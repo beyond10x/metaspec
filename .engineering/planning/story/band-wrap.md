@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:band-wrap
 kind: story
-status: active
+status: implemented
 title: A band of the layout rows wraps after a set number of boxes
 summary: 'A view''s wrap: <n> cuts each band of rows into rows of at most n boxes, in a deterministic order; generated views inherit it.'
 relations:
@@ -41,10 +41,11 @@ scope:
   path: schema/metaspec-pack-1.schema.json
 - confidence: cited
   path: spec/domains/documents.yaml
-revision: 10
+revision: 12
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T20:23:26Z", actor: "human:operator", revision: 9}
 - {from: "proposed", to: "active", at: "2026-11-28T20:23:26Z", actor: "human:operator", revision: 10}
+- {from: "active", to: "implemented", at: "2026-11-28T21:50:46Z", actor: "human:operator", revision: 11, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # A band of the layout rows wraps after a set number of boxes
 
@@ -203,3 +204,17 @@ Tests live in `crates/metaspec-layout/tests/cases/wrap.rs` and the cases of `met
 `task check:docs` passes with the new harbor goldens regenerated and no change to the goldens of
 the orchard pack and of every other harbor view. Each test runs under 5 s; the step under the
 repository's 60 s and 120 s bounds.
+
+## Consumer notice (not sent)
+
+Not sent: the consumer's session is stopped on the operator's order (2026-11-28); a message would
+start it again. To send when it runs, once this story is on main (with the notice held in
+story:block-groups):
+
+- Gap G8 (story:band-wrap) is on metaspec main at <sha>.
+- `wrap: <n>` on a `rows` view cuts each band into rows of at most n boxes; a band that wraps is
+  titled `<title> (k/m)`. Drill-down views (`<view>/<region>`, `<view>/<group>`) and
+  `<view>/edges` take it from their view.
+- Measured on the public cloudspec `architectures/groups.yaml` with `architecture` collapsed: the
+  11-box drill-down view goes from 1730 px to 967 px with `wrap: 6`.
+- `wrap` on a `nested` view warns `view_wrap_nested`.
