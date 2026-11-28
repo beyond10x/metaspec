@@ -11,6 +11,9 @@
 //! The hubs of a view get the bottom row, `hubs`, and are never drawn inside a host; a link to a
 //! hub is a badge inside its caller's box, which grows by the rows of its badges.
 //!
+//! A view with `wrap: <n>` cuts each band of more than `n` boxes into rows of at most `n`, in the
+//! order of the boxes, before the sweeps; each row is a row of its own, titled `<band> (k/m)`.
+//!
 //! The idea and the placement are lifted from agenticspec's renderer and made generic: rows come
 //! from the layers of the pack, not from a table of block names.
 
@@ -221,14 +224,33 @@ pub fn layout(
     let mut keys: Vec<(i64, String)> = nodes.iter().map(row_key).collect();
     keys.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
     keys.dedup();
-    let row_of: Vec<usize> = nodes
+    let band_of: Vec<usize> = nodes
         .iter()
         .map(|n| {
             let k = row_key(n);
             keys.iter().position(|r| *r == k).unwrap_or(0)
         })
         .collect();
-    let n_layers = 2 * keys.len() + 1;
+    // A band of more than `wrap` boxes is cut into rows of at most `wrap`, in the order of the
+    // nodes; each row is a layer of its own. A band that wrapped titles each row `(k/m)`.
+    let per_row = view.wrap.filter(|&n| n > 0).unwrap_or(usize::MAX);
+    let mut titles: Vec<String> = Vec::new();
+    let mut row_of: Vec<usize> = vec![0; nodes.len()];
+    for (band, (_, title)) in keys.iter().enumerate() {
+        let members: Vec<usize> = (0..nodes.len()).filter(|&k| band_of[k] == band).collect();
+        let m = members.len().div_ceil(per_row).max(1);
+        for (j, &k) in members.iter().enumerate() {
+            row_of[k] = titles.len() + j / per_row;
+        }
+        for k in 1..=m {
+            titles.push(if m == 1 {
+                title.clone()
+            } else {
+                format!("{title} ({k}/{m})")
+            });
+        }
+    }
+    let n_layers = 2 * titles.len() + 1;
 
     // Items: the boxes, then the labels and gaps of the edges.
     let mut items: Vec<Item> = nodes
@@ -466,14 +488,14 @@ pub fn layout(
     for it in &mut items {
         it.x = (it.x + shift).round();
     }
-    let titles = keys
+    let title_w = titles
         .iter()
-        .map(|(_, t)| crate::text::width(t, 11.0, true) + 2.0 * MARGIN + 8.0)
+        .map(|t| crate::text::width(t, 11.0, true) + 2.0 * MARGIN + 8.0)
         .fold(0.0, f64::max);
     let width = items
         .iter()
         .map(|it| it.x + it.w / 2.0 + MARGIN)
-        .fold(titles.max(2.0 * MARGIN), f64::max)
+        .fold(title_w.max(2.0 * MARGIN), f64::max)
         .ceil();
 
     // Vertical placement.
@@ -627,10 +649,10 @@ pub fn layout(
         });
     }
 
-    let rows = keys
+    let rows = titles
         .iter()
         .enumerate()
-        .map(|(r, (_, title))| {
+        .map(|(r, title)| {
             let l = 2 * r + 1;
             Band {
                 title: title.clone(),

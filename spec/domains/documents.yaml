@@ -245,6 +245,12 @@ entities:
         summary: >-
           Absent for a view that draws every part. A view with collapsed regions is followed,
           for a document, by the view `<id>/<region>` of each region it collapses there.
+      - name: wrap
+        type: Optional<Integer>
+        summary: >-
+          Absent for a view that draws every band of `rows` in one row; else 2 or more, the
+          most boxes in one row, a band of more cut into rows in the order of its boxes. The
+          views made of the view have the same; layout nested ignores it.
       - {name: implicit, type: Boolean}
     lifecycle:
       initial: Loaded

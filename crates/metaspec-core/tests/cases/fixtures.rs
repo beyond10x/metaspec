@@ -417,6 +417,38 @@ fn group_unknown_block_and_field_are_named() {
 }
 
 #[test]
+fn wrap_on_nested_is_named() {
+    use metaspec_core::manifest::Layout;
+    for (name, dir) in packs() {
+        let with = |layout: Layout| {
+            load_changed(&dir, |m| {
+                let view = m.documents[0].views.first_mut().expect("a view");
+                view.layout = layout;
+                view.wrap = Some(4);
+            })
+            .0
+        };
+        let report = with(Layout::Nested);
+        assert!(report.valid, "{name}");
+        assert_eq!(
+            codes(&report.warnings),
+            vec!["view_wrap_nested"],
+            "{name}: {:?}",
+            report.warnings
+        );
+        let pack = load_pack(&dir).1.expect("loads");
+        let class = &pack.manifest.documents[0];
+        assert_eq!(
+            report.warnings[0].subject,
+            format!("view:{}/{}", class.class, class.views[0].id),
+            "{name}: the warning names the view"
+        );
+        let report = with(Layout::Rows);
+        assert!(report.warnings.is_empty(), "{name}: {:?}", report.warnings);
+    }
+}
+
+#[test]
 fn group_named_edges_is_named() {
     let mut tested = 0;
     for (name, fixture) in packs() {

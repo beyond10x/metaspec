@@ -190,6 +190,9 @@ pub struct ViewSpec {
     pub apart: Option<Hubs>,
     /// The id of the declared view this view is made from (`<id>/edges`, `<id>/<region>`).
     pub of: Option<String>,
+    /// For layout `rows`: the most boxes in one row; a band of more is cut into rows in the
+    /// order of its boxes. None keeps every band one row. The views made of a view share it.
+    pub wrap: Option<usize>,
     pub implicit: bool,
 }
 
@@ -219,6 +222,7 @@ impl From<&View> for ViewSpec {
             group: None,
             apart: None,
             of: None,
+            wrap: view.wrap,
             implicit: false,
         }
     }
@@ -325,6 +329,7 @@ pub fn views_of_checked(
             group: None,
             apart: None,
             of: None,
+            wrap: None,
             implicit: true,
         });
     }
