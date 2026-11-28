@@ -1,9 +1,10 @@
 //! Band wrap: a `rows` view with `wrap: <n>` draws each band of more than `n` boxes in rows of at
 //! most `n` boxes, the next `n` boxes of the node order in each row; a band that wrapped is
 //! titled `<title> (<k>/<m>)` on each of its rows. On hand-written graphs of invented words, and
-//! on the committed scenes of both fixture packs for the views without `wrap`.
+//! on the views without `wrap` of both fixture packs, drawn with and without a `wrap` no band
+//! reaches.
 
-use super::common::{drawn, repo};
+use super::common::drawn;
 use metaspec_core::graph::{self, Graph};
 use metaspec_core::manifest::{self, Hubs, Layout, RowsBy};
 use metaspec_layout::scene::{Band, Scene, SceneBox};
@@ -429,36 +430,38 @@ fn wrap_generated_views_inherit_it() {
     );
 }
 
-/// The committed scenes are written by the scenes test; this reads them, so a view without
-/// `wrap` is held to its bytes even when `METASPEC_BLESS=1` rewrites the files.
+/// Every view without `wrap` of both fixture packs, drawn as declared and with a `wrap` larger
+/// than any band can be (more than the parts and link ends of the document), gives one scene:
+/// a band that fits takes the path without `wrap`. This compares two fresh layouts and reads no
+/// committed file, so `METASPEC_BLESS=1` cannot pass it; the scenes test holds the bytes.
 #[test]
-fn wrap_view_without_wrap_keeps_its_bytes() {
+fn wrap_larger_than_every_band_draws_the_scene_without_wrap() {
     let mut n = 0;
+    let mut rows = 0;
     let mut packs = std::collections::BTreeSet::new();
     for d in drawn() {
+        let larger = d.graph.parts.len() + 2 * d.graph.links.len() + 1;
         for v in d.views.iter().filter(|v| v.wrap.is_none()) {
-            let stem = d
-                .graph
-                .document
-                .rsplit('/')
-                .next()
-                .unwrap()
-                .trim_end_matches(".yaml");
-            let rel = format!(
-                "fixtures/expected/{}/scenes/{}/{stem}.{}.json",
-                d.pack,
-                d.class,
-                v.id.replace('/', ".")
+            let declared = layout(&d.graph, v, &d.style, &d.findings);
+            let wide = ViewSpec {
+                wrap: Some(larger),
+                ..v.clone()
+            };
+            assert_eq!(
+                declared,
+                layout(&d.graph, &wide, &d.style, &d.findings),
+                "{} {}",
+                d.graph.document,
+                v.id
             );
-            let want =
-                std::fs::read_to_string(repo().join(&rel)).unwrap_or_else(|e| panic!("{rel}: {e}"));
-            let s = layout(&d.graph, v, &d.style, &d.findings);
-            let text = serde_json::to_string_pretty(&s).unwrap() + "\n";
-            assert!(text == want, "{rel} differs");
             n += 1;
+            if v.layout == Layout::Rows && !declared.rows.is_empty() {
+                rows += 1;
+            }
             packs.insert(d.pack.clone());
         }
     }
     assert!(n >= 20, "{n} scenes");
+    assert!(rows >= 10, "{rows} scenes of layout rows with bands");
     assert_eq!(packs.len(), 2, "both fixture packs");
 }
