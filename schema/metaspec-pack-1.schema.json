@@ -277,6 +277,11 @@
                 "description": "For layout rows: a part's row is the layer of its block (`layer`, the default) or the row of its block's family (`family`).",
                 "enum": ["layer", "family"]
               },
+              "wrap": {
+                "description": "For layout rows: a band of more than `wrap` boxes is drawn in rows of at most `wrap` boxes, top to bottom: the boxes in the order the links first name them, then the document's, cut into consecutive rows. Each row of a band that wrapped is titled `<title> (<k>/<m>)`. The views made of this view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) wrap the same. Layout nested ignores it (`metaspec pack check` warns `view_wrap_nested`).",
+                "type": "integer",
+                "minimum": 2
+              },
               "blocks": { "type": "array", "items": { "$ref": "#/$defs/key" } },
               "carries": { "type": "array", "items": { "$ref": "#/$defs/key" } },
               "hubs": {

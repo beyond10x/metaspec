@@ -7,3 +7,4 @@ mod palette;
 mod regions;
 mod regions_hubs;
 mod scenes;
+mod wrap;

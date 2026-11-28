@@ -1182,6 +1182,138 @@ fn group_fixture_view_page_holds_the_boxes() {
     assert!(marina, "the page of the document marina");
 }
 
+/// The tops of a scene's boxes drawn in no other box, per band: the band's title and the ids of
+/// the boxes inside it.
+fn band_boxes(scene: &Value) -> Vec<(String, Vec<String>)> {
+    let boxes = scene["boxes"].as_array().unwrap();
+    scene["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|band| {
+            let (y, h) = (band["y"].as_f64().unwrap(), band["h"].as_f64().unwrap());
+            let ids = boxes
+                .iter()
+                .filter(|b| b.get("parent").is_none_or(Value::is_null))
+                .filter(|b| {
+                    let (by, bh) = (b["y"].as_f64().unwrap(), b["h"].as_f64().unwrap());
+                    by >= y && by + bh <= y + h + 0.05
+                })
+                .map(|b| b["id"].as_str().unwrap().to_string())
+                .collect();
+            (band["title"].as_str().unwrap().to_string(), ids)
+        })
+        .collect()
+}
+
+#[test]
+fn wrap_fixture_view_page_holds_the_rows() {
+    let dir = packs()
+        .into_iter()
+        .find(|d| d.ends_with("harbor"))
+        .expect("the harbor fixture");
+    // The view and its family, from the manifest: no word of a pack in the code.
+    let text = std::fs::read_to_string(manifest_of(&dir)).unwrap();
+    let mut manifest: Value = serde_yaml_ng::from_str(&text).unwrap();
+    let views = manifest["documents"][0]["views"].as_array().unwrap();
+    let k = views
+        .iter()
+        .position(|v| v["id"] == "wrapped")
+        .expect("the view wrapped in the manifest");
+    assert_eq!(views[k]["layout"], "rows");
+    assert_eq!(views[k]["rows"], "family");
+    assert_eq!(views[k]["wrap"], 3);
+    let families = manifest["presentation"]["families"].as_object().unwrap();
+
+    let marina = |state: &Path, out: &Path, manifest: &Path| -> (String, Value) {
+        assert_eq!(trust_with(state, &dir, manifest).status.code(), Some(0));
+        let o = render_with(state, &dir, manifest, out, &[]);
+        assert_eq!(o.status.code(), Some(0), "{o:?}");
+        let html = std::fs::read_to_string(out.join("plan/marina.html")).unwrap();
+        let data = page_data(&html);
+        let scene = data["scenes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["view"]["id"] == "wrapped")
+            .expect("the view wrapped")
+            .clone();
+        (html, scene)
+    };
+    let (html, wrapped) = marina(
+        &scratch("wrap-state"),
+        &scratch("wrap-pages"),
+        &manifest_of(&dir),
+    );
+    let bands = band_boxes(&wrapped);
+    let cut: Vec<&(String, Vec<String>)> =
+        bands.iter().filter(|(t, _)| t.ends_with("/3)")).collect();
+    assert_eq!(cut.len(), 3, "{bands:?}");
+    let family = cut[0].0.rsplit_once(" (").unwrap().0.to_string();
+    assert!(families.contains_key(&family), "{family} is a family");
+    let titles: Vec<&str> = cut.iter().map(|(t, _)| t.as_str()).collect();
+    assert_eq!(
+        titles,
+        (1..=3)
+            .map(|k| format!("{family} ({k}/3)"))
+            .collect::<Vec<_>>()
+    );
+    let counts: Vec<usize> = cut.iter().map(|(_, ids)| ids.len()).collect();
+    assert_eq!(counts, vec![3, 3, 2]);
+    let drawn = svg_of_view(&html, "wrapped");
+    assert_eq!(
+        drawn.matches("<text class=\"band-title\"").count(),
+        bands.len(),
+        "one band-title text per row"
+    );
+    for t in &titles {
+        assert_eq!(drawn.matches(&format!(">{t}</text>")).count(), 1, "{t}");
+    }
+    assert_eq!(
+        drawn.matches(&format!(">{family} (")).count(),
+        3,
+        "three band titles of the family"
+    );
+
+    // The same view with `wrap` absent, from a copy of the manifest outside the tree.
+    manifest["documents"][0]["views"][k]
+        .as_object_mut()
+        .unwrap()
+        .remove("wrap");
+    let plain_dir = scratch("wrap-plain");
+    let plain_manifest = plain_dir.join("harbor.yaml");
+    std::fs::write(
+        &plain_manifest,
+        serde_yaml_ng::to_string(&manifest).unwrap(),
+    )
+    .unwrap();
+    let (_, plain) = marina(
+        &plain_dir.join("state"),
+        &plain_dir.join("pages"),
+        &plain_manifest,
+    );
+    let plain_bands = band_boxes(&plain);
+    let whole: Vec<&(String, Vec<String>)> =
+        plain_bands.iter().filter(|(t, _)| *t == family).collect();
+    assert_eq!(whole.len(), 1, "{plain_bands:?}");
+    assert_eq!(whole[0].1.len(), 8, "one band of 8 boxes");
+    let mut joined: Vec<String> = cut.iter().flat_map(|(_, ids)| ids.clone()).collect();
+    let mut all = whole[0].1.clone();
+    joined.sort();
+    all.sort();
+    assert_eq!(joined, all, "the rows hold the boxes of the band");
+    assert!(
+        plain_bands.iter().all(|(t, _)| !t.ends_with(')')),
+        "no (k/m) title without wrap: {plain_bands:?}"
+    );
+    assert!(
+        wrapped["width"].as_f64().unwrap() < plain["width"].as_f64().unwrap(),
+        "{} narrower than {}",
+        wrapped["width"],
+        plain["width"]
+    );
+}
+
 #[test]
 fn hub_edges_view_svg_ids_stay_apart_from_a_declared_view_of_the_same_prefix() {
     let dir = packs()

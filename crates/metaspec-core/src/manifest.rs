@@ -178,6 +178,10 @@ pub struct View {
     /// The regions the view draws collapsed, each one box with a view of its own parts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub collapse: Option<Collapse>,
+    /// For layout `rows`: a band of more boxes is drawn in rows of at most this many boxes, 2 or
+    /// more (the schema holds the bound). `nested` ignores it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wrap: Option<usize>,
 }
 
 /// The regions a view draws collapsed. A region is a shown part that a shown part sits `in`.

@@ -448,6 +448,37 @@ fn group_manifest_takes_blocks_and_groups() {
     );
 }
 
+#[test]
+fn wrap_manifest_takes_an_integer_of_two_or_more() {
+    let view = |wrap: &str| {
+        format!(
+            "{}documents:\n  - {{ class: c, title: C, paths: [d/*.yaml], shape: parts-links/1, name: n, views: [{{ id: v, title: V, layout: rows{wrap} }}] }}\n",
+            minimal()
+        )
+    };
+    let wrap_of = |wrap: &str| {
+        let m = parse(&view(wrap)).unwrap_or_else(|e| panic!("{wrap}: {e:?}"));
+        m.documents[0].views[0].wrap
+    };
+    assert_eq!(wrap_of(""), None, "no wrap by default");
+    assert_eq!(wrap_of(", wrap: 6"), Some(6));
+    assert_eq!(wrap_of(", wrap: 2"), Some(2));
+    for bad in [
+        ", wrap: 1",
+        ", wrap: 0",
+        ", wrap: '6'",
+        ", wrap: 2.5",
+        ", wrap: -3",
+    ] {
+        assert!(parse(&view(bad)).is_err(), "{bad} is refused");
+    }
+    let m = parse(&view("")).unwrap();
+    assert!(
+        !serde_json::to_string(&m).unwrap().contains("wrap"),
+        "a view without wrap writes none, so a manifest's digest stays"
+    );
+}
+
 /// A word no fixture pack has as a block.
 const ALIAS: &str = "zz_alias_word";
 
