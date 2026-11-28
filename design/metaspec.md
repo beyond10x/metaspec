@@ -591,10 +591,10 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   document (a border, a contract, a parity scope, the architecture itself) is a finding on the
   document, its message led by the subject. `architectures/` also holds bindings
   (`*.binding.yaml`) and contracts (`*.contract.yaml`); the manifest's `exclude` leaves them out,
-  so a contract (`cloudspec-contract/1`) is neither drawn nor checked. A view selects blocks and
-  exact `carries` names only, and cloudspec's `carries` are protocol names and contract
-  operations: views by a field of the part and by link name patterns, and a region (`in:`)
-  drawn collapsed, are the next stories of `epic:cloudspec-pack`. A large architecture with a few
+  so a contract (`cloudspec-contract/1`) is neither drawn nor checked. A view may select parts
+  by a field (`where`) and links by a name prefix (`carries: [store.*]`, "Decided: view
+  selectors"), and draw a region (`in:`) collapsed; `packs/cloudspec.yaml` declares no such view
+  yet, so its pages are as before. A large architecture with a few
   targets of many links reads with `hubs` (story:hub-badges); `packs/cloudspec.yaml` declares no
   view with hubs, so its pages are as before. Not compared: its own page,
   `cloudspec render html` (no parity script as for agenticspec). Its runs wait for `simulate`
@@ -729,7 +729,8 @@ defaults.
   outside parts and links (agenticspec's `policies`).
 - A view without `blocks` shows every part, without `carries` every link. A link is shown when
   both its ends are shown or are no part at all; a name no part has is drawn as a dashed ghost
-  box, so a finding on such a link is drawn too.
+  box, so a finding on such a link is drawn too. (Since "Decided: view selectors" a view also
+  selects parts by `where` and links by prefix patterns in `carries`.)
 - Nothing of a document is hidden: when the views of a class leave a part or a link out, or the
   class declares none, metaspec adds the view "All parts and links" (`rows`, `implicit: true`).
 - `rows` puts the highest layer on top. A view may say `rows: family` (new optional manifest
@@ -1443,6 +1444,53 @@ cloudspec was 9221 px wide for 22 boxes, because `rows` draws every box of a ban
   band is one row, the code path that existed. The harbor fixture has the view `wrapped`
   (`rows: family`, `wrap: 3`); on the document `marina` its band of 8 boxes is three rows of 3,
   3 and 2.
+
+## Decided: view selectors (2026-11-28)
+
+`story:view-selectors` of `epic:cloudspec-pack`: an architecture of about 100 parts and 200
+links does not read as one picture, a view of one concern cuts across blocks, and cloudspec's
+link names are protocols and contract operations (`http`, `store.put`, `queue.enqueue`).
+
+- A view's `carries` (`metaspec-pack/1`) takes, beside link names, prefix patterns: an entry
+  that ends in `*` and holds no other `*` selects every link whose name starts with the text
+  before the `*` (`store.*` selects `store.put`, not `store` or `restore.put`). An entry without
+  `*` stays an exact name; a link without a name is selected only by a view without `carries`.
+  An entry is any text now, not only a key, so a name with a dot can be listed exactly.
+- A view's `where` (`metaspec-pack/1`, optional) maps a part field to its values, one or more:
+  `where: { kind: [worker, job] }`. A part is selected when, for every field, its value is a
+  scalar whose text (a string as it is, a number or a boolean as its text, a marked place by its
+  value) is one of the values. A part without the field, or with a list, a mapping or null in
+  it, is not selected. Fields are those of `metaspec-graph/1` (every field but `block`); the
+  schema refuses the key `block`, which `blocks` selects by. With `blocks` both hold.
+- A link is shown when its name is selected and both its ends are shown or are no part at all,
+  as before: a part `where` leaves out is not drawn as a ghost, and a link to it is not shown.
+- Selection happens first, on the document's graph; `collapse`, `groups`, the roll-up, `hubs`,
+  `wrap` and the layout see only the selected parts and links. So a region is a selected part
+  that a selected part sits `in`, and a region whose holder `where` leaves out is no region; a
+  collapsed box counts its selected parts only, and its rolled-up edges stand for selected links
+  only. A group is made of the selected parts of its block; `by` reads the same fields `where`
+  does, and the two may name one field. `hubs` judges `in_degree` on the selected links, and
+  `hubs.parts` naming a part `where` leaves out draws nothing. `wrap` cuts the bands of what is
+  drawn. `blocks.aliases` applies before selection, so `blocks` names the target block; `where`
+  reads the fields, which aliases do not touch.
+- The views made of a view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) are copies of its
+  spec (`..spec.clone()`) and keep `carries` and `where`: the view of a region draws the region
+  and its selected parts only, the view of a group its selected members.
+- The implicit view "All parts and links" has no selector and follows whenever the declared
+  views leave a part or link out, which a selector usually does. A view that selects nothing in
+  a document is drawn empty for it (`0 part(s)`), as a view of `blocks` the document lacks.
+- `metaspec pack check` reads `where` where it judges regions (`view_unknown_collapse`,
+  `view_region_edges`). A part `collapse` lists that is a region of a document but not of what
+  the view selects is still `view_unknown_collapse`, and its message says that `<x> is left out
+  by the view's where` (or that the parts inside it are); a part that is a region of no document
+  keeps the message "a region of no document of the class". It names no `where` field that no
+  part has: such a view is drawn empty.
+- `metaspec pack words` lists a view's `carries` entry as a link word unless it is a pattern;
+  the links a pattern selects are words by their own names.
+- The harbor fixture's document `marina` gives most parts a field `basin`, and the view `north`
+  (`carries: [moor*]`, `where: { basin: [north] }`) draws the two moorings of the north basin,
+  leaves out the guiding link between two of its parts, and is empty on the other plans. A view
+  without `where` and without a pattern keeps its scenes, pages and sites byte for byte.
 
 ## Open questions
 

@@ -1,8 +1,8 @@
 ---
 title: marina
 sidebar_label: marina
-description: "An invented marina whose vessels and tugs lie outside its quay; its berths are pontoons of the quay."
-lede: "An invented marina whose vessels and tugs lie outside its quay; its berths are pontoons of the quay."
+description: "An invented marina whose vessels and tugs lie outside its quay; its berths are pontoons of the quay, and most parts lie in its north or south basin."
+lede: "An invented marina whose vessels and tugs lie outside its quay; its berths are pontoons of the quay, and most parts lie in its north or south basin."
 kicker: "Harbor plans"
 source: "harbors/marina.yaml"
 ---
@@ -73,6 +73,12 @@ Layout `rows`: 11 parts, 8 links, 0 finding marks.
 
 <GraphView data={page.data["scene-9"]} presentation={site.presentation} />
 
+## Moorings of the north basin
+
+Layout `rows`: 5 parts, 2 links, 0 finding marks.
+
+<GraphView data={page.data["scene-10"]} presentation={site.presentation} />
+
 ## Findings
 
 None.
@@ -81,17 +87,17 @@ None.
 
 | part | block | contained | fields |
 |---|---|---|---|
-| `marina_quay` | [quay](../blocks/1-shore/quay.mdx) | – | – |
-| `pontoon_a` | [berth](../blocks/1-shore/berth.mdx) | in `marina_quay` | `within` marina\_quay |
-| `pontoon_b` | [berth](../blocks/1-shore/berth.mdx) | in `marina_quay` | `within` marina\_quay |
-| `sloop` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |
-| `yawl` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |
+| `marina_quay` | [quay](../blocks/1-shore/quay.mdx) | – | `basin` north |
+| `pontoon_a` | [berth](../blocks/1-shore/berth.mdx) | in `marina_quay` | `basin` north; `within` marina\_quay |
+| `pontoon_b` | [berth](../blocks/1-shore/berth.mdx) | in `marina_quay` | `basin` south; `within` marina\_quay |
+| `sloop` | [vessel](../blocks/2-craft/vessel.mdx) | – | `basin` north; `draught` 2m |
+| `yawl` | [vessel](../blocks/2-craft/vessel.mdx) | – | `basin` north; `draught` 2m |
 | `dinghy` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |
-| `schooner` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 3m |
-| `trawler` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 3m |
-| `tug_red` | [tug](../blocks/2-craft/tug.mdx) | – | – |
+| `schooner` | [vessel](../blocks/2-craft/vessel.mdx) | – | `basin` south; `draught` 3m |
+| `trawler` | [vessel](../blocks/2-craft/vessel.mdx) | – | `basin` south; `draught` 3m |
+| `tug_red` | [tug](../blocks/2-craft/tug.mdx) | – | `basin` south |
 | `tug_green` | [tug](../blocks/2-craft/tug.mdx) | – | – |
-| `tug_blue` | [tug](../blocks/2-craft/tug.mdx) | – | – |
+| `tug_blue` | [tug](../blocks/2-craft/tug.mdx) | – | `basin` north |
 
 ## Links
 

@@ -170,8 +170,14 @@ pub struct View {
     pub rows: RowsBy,
     #[serde(default)]
     pub blocks: Vec<String>,
+    /// The link names the view shows, each exact or, ending in `*`, a prefix (see
+    /// [`carries_selects`]); empty shows every link.
     #[serde(default)]
     pub carries: Vec<String>,
+    /// The parts the view shows by a field they write: each field holds one of its values (see
+    /// [`where_selects`]); empty selects every part.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub r#where: BTreeMap<String, Vec<String>>,
     /// The parts the view draws apart, each link to them a badge on its caller.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hubs: Option<Hubs>,
@@ -507,6 +513,41 @@ pub fn parse(text: &str) -> Result<Manifest, Vec<Issue>> {
         return Err(issues);
     }
     Ok(manifest)
+}
+
+/// Whether a view's `carries` selects a link of the name `name`: `carries` is empty, or an entry
+/// equals the name, or an entry ends in `*` and the name starts with the text before it. A link
+/// without a name is selected only by an empty `carries`.
+pub fn carries_selects(carries: &[String], name: Option<&str>) -> bool {
+    if carries.is_empty() {
+        return true;
+    }
+    let Some(name) = name else {
+        return false;
+    };
+    carries.iter().any(|c| match c.strip_suffix('*') {
+        Some(prefix) => name.starts_with(prefix),
+        None => c == name,
+    })
+}
+
+/// Whether a view's `where` selects a part with the fields `fields` (every field but `block`):
+/// for each entry the part's field is a scalar whose text (a string as it is, a number or a
+/// boolean as its text) is one of the entry's values. A part without the field, or with a list,
+/// a mapping or null in it, is not selected. An empty `where` selects every part.
+pub fn where_selects(
+    r#where: &BTreeMap<String, Vec<String>>,
+    fields: &serde_json::Map<String, Value>,
+) -> bool {
+    r#where.iter().all(|(field, values)| {
+        let text = match fields.get(field) {
+            Some(Value::String(s)) => s.clone(),
+            Some(Value::Number(n)) => n.to_string(),
+            Some(Value::Bool(b)) => b.to_string(),
+            _ => return false,
+        };
+        values.contains(&text)
+    })
 }
 
 /// The `blocks` of a manifest that names none, for [`Manifest::blocks`].

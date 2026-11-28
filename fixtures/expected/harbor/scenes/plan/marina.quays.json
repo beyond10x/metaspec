@@ -40,7 +40,7 @@
       "on_border": false,
       "ghost": false,
       "findings": [],
-      "title": "sloop (block vessel), craft\ndraught: 2m"
+      "title": "sloop (block vessel), craft\nbasin: north\ndraught: 2m"
     },
     {
       "id": "marina_quay",
@@ -66,7 +66,7 @@
         "findings": []
       },
       "findings": [],
-      "title": "marina_quay (block quay), shore\n2 parts inside, drawn in the view quays/marina_quay"
+      "title": "marina_quay (block quay), shore\nbasin: north\n2 parts inside, drawn in the view quays/marina_quay"
     },
     {
       "id": "yawl",
@@ -86,7 +86,7 @@
       "on_border": false,
       "ghost": false,
       "findings": [],
-      "title": "yawl (block vessel), craft\ndraught: 2m"
+      "title": "yawl (block vessel), craft\nbasin: north\ndraught: 2m"
     },
     {
       "id": "dinghy",
@@ -126,7 +126,7 @@
       "on_border": false,
       "ghost": false,
       "findings": [],
-      "title": "schooner (block vessel), craft\ndraught: 3m"
+      "title": "schooner (block vessel), craft\nbasin: south\ndraught: 3m"
     },
     {
       "id": "trawler",
@@ -146,7 +146,7 @@
       "on_border": false,
       "ghost": false,
       "findings": [],
-      "title": "trawler (block vessel), craft\ndraught: 3m"
+      "title": "trawler (block vessel), craft\nbasin: south\ndraught: 3m"
     },
     {
       "id": "tug_red",
@@ -166,7 +166,7 @@
       "on_border": false,
       "ghost": false,
       "findings": [],
-      "title": "tug_red (block tug), craft"
+      "title": "tug_red (block tug), craft\nbasin: south"
     },
     {
       "id": "tug_green",
@@ -206,7 +206,7 @@
       "on_border": false,
       "ghost": false,
       "findings": [],
-      "title": "tug_blue (block tug), craft"
+      "title": "tug_blue (block tug), craft\nbasin: north"
     }
   ],
   "edges": [

@@ -283,7 +283,18 @@
                 "minimum": 2
               },
               "blocks": { "type": "array", "items": { "$ref": "#/$defs/key" } },
-              "carries": { "type": "array", "items": { "$ref": "#/$defs/key" } },
+              "carries": {
+                "description": "The link names the view shows; without it every link. An entry is a link name, or a prefix pattern: text that ends in `*` and holds no other `*`, which selects every link whose name starts with the text before the `*` (`store.*`). A link is shown when its name is selected and both its ends are shown or are no part at all. Selection happens before collapse, roll-up and wrap; the views made of the view select the same.",
+                "type": "array",
+                "items": { "type": "string", "pattern": "^[^*]+\\*?$" }
+              },
+              "where": {
+                "description": "Selects parts by fields they write: a mapping from a part field to its values, one or more. A part is shown when, for every field, its value is a scalar whose text (a number or a boolean as its text) is one of the values, and its block is one of `blocks` when the view names them. A part without the field, or with a list or mapping in it, is not selected. `block` is no key: `blocks` selects by block. Selection happens before collapse, roll-up and wrap; the views made of the view select the same.",
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": { "$ref": "#/$defs/key", "not": { "const": "block" } },
+                "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+              },
               "hubs": {
                 "description": "The parts the view draws apart, once, each link to them from a part that is no hub a badge on its caller and not an edge: the parts with at least `in_degree` incoming links shown in the view, the parts `parts` names and the parts of the blocks `blocks` names. One of them or more; a list names one entry or more. A view with hubs that elides a link of a document is drawn twice for it: `<id>` with the badges and `<id>/edges` with every link an edge.",
                 "type": "object",

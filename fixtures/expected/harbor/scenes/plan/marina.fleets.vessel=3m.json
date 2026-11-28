@@ -35,7 +35,7 @@
       "on_border": false,
       "ghost": false,
       "findings": [],
-      "title": "schooner (block vessel), craft\ndraught: 3m"
+      "title": "schooner (block vessel), craft\nbasin: south\ndraught: 3m"
     },
     {
       "id": "trawler",
@@ -55,7 +55,7 @@
       "on_border": false,
       "ghost": false,
       "findings": [],
-      "title": "trawler (block vessel), craft\ndraught: 3m"
+      "title": "trawler (block vessel), craft\nbasin: south\ndraught: 3m"
     }
   ],
   "edges": [],

@@ -43,6 +43,11 @@ documents:
         layout: rows
         rows: family
         wrap: 3
+      - id: north
+        title: Moorings of the north basin
+        layout: rows
+        carries: [moor*]
+        where: { basin: [north] }
   - class: bylaw
     title: Bylaws
     paths: [bylaws/*.yaml]
