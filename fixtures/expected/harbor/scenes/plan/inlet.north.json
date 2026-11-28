@@ -1,0 +1,17 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "harbors/inlet.yaml",
+  "view": {
+    "id": "north",
+    "title": "Moorings of the north basin",
+    "layout": "rows",
+    "implicit": false
+  },
+  "width": 32.0,
+  "height": 32.0,
+  "rows": [],
+  "boxes": [],
+  "edges": [],
+  "marks": [],
+  "legend": []
+}

@@ -948,8 +948,8 @@ fn layer_of(dir: &str) -> Option<Layer> {
 /// The documents of one class: every file its globs match and no `exclude` glob matches, inside
 /// the pack, read as YAML.
 /// The warnings of a view's `collapse` over the documents of its class, read as their pages read
-/// them (with the manifest's aliases). A region is a part of the view's blocks that such a part
-/// sits `in`.
+/// them (with the manifest's aliases). A region is a part of the view's blocks that its `where`
+/// selects and that such a part sits `in`.
 ///
 /// - `view_unknown_collapse`: an id `collapse` lists that is a region of no document: no part
 ///   has it, or parts are only `per` it.
@@ -990,7 +990,9 @@ fn collapse_warnings(
             .parts
             .iter()
             .filter(|p| {
-                view.blocks.is_empty() || p.block.as_ref().is_some_and(|b| view.blocks.contains(b))
+                (view.blocks.is_empty()
+                    || p.block.as_ref().is_some_and(|b| view.blocks.contains(b)))
+                    && manifest::where_selects(&view.r#where, &p.fields)
             })
             .map(|p| (p.id.as_str(), p))
             .collect();

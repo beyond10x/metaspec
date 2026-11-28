@@ -1,19 +1,19 @@
 format: harbor-plan/1
 harbor: marina
-summary: An invented marina whose vessels and tugs lie outside its quay; its berths are pontoons of the quay.
+summary: An invented marina whose vessels and tugs lie outside its quay; its berths are pontoons of the quay, and most parts lie in its north or south basin.
 
 parts:
-  marina_quay: { block: quay }
-  pontoon_a:   { block: berth, within: marina_quay }
-  pontoon_b:   { block: berth, within: marina_quay }
-  sloop:       { block: vessel, draught: 2m }
-  yawl:        { block: vessel, draught: 2m }
+  marina_quay: { block: quay, basin: north }
+  pontoon_a:   { block: berth, basin: north, within: marina_quay }
+  pontoon_b:   { block: berth, basin: south, within: marina_quay }
+  sloop:       { block: vessel, basin: north, draught: 2m }
+  yawl:        { block: vessel, basin: north, draught: 2m }
   dinghy:      { block: vessel, draught: 2m }
-  schooner:    { block: vessel, draught: 3m }
-  trawler:     { block: vessel, draught: 3m }
-  tug_red:     { block: tug }
+  schooner:    { block: vessel, basin: south, draught: 3m }
+  trawler:     { block: vessel, basin: south, draught: 3m }
+  tug_red:     { block: tug, basin: south }
   tug_green:   { block: tug }
-  tug_blue:    { block: tug }
+  tug_blue:    { block: tug, basin: north }
 
 links:
   - { from: sloop,     to: pontoon_a, carries: moors_at }

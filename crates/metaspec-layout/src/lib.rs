@@ -32,7 +32,7 @@ pub mod svg;
 pub mod text;
 
 use metaspec_core::graph::{Graph, Part};
-use metaspec_core::manifest::{Collapse, DocumentClass, Hubs, Layout, RowsBy, View};
+use metaspec_core::manifest::{self, Collapse, DocumentClass, Hubs, Layout, RowsBy, View};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::{Finding, Subject};
 use scene::{LegendEntry, Mark, Scene, SceneBox, SceneView};
@@ -174,8 +174,13 @@ pub struct ViewSpec {
     pub rows: RowsBy,
     /// The blocks the view shows; empty shows every block.
     pub blocks: Vec<String>,
-    /// The link names the view shows; empty shows every link.
+    /// The link names the view shows, each exact or, ending in `*`, a prefix; empty shows every
+    /// link.
     pub carries: Vec<String>,
+    /// The values a part's field holds for the view to show it, per field; empty selects every
+    /// part. The views made of a view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) share it
+    /// and `carries`: they select before collapse, roll-up and wrap, as the view does.
+    pub r#where: BTreeMap<String, Vec<String>>,
     /// The parts drawn apart, each link to them a badge on its caller; none draws every link as
     /// an edge.
     pub hubs: Option<Hubs>,
@@ -216,6 +221,7 @@ impl From<&View> for ViewSpec {
             rows: view.rows,
             blocks: view.blocks.clone(),
             carries: view.carries.clone(),
+            r#where: view.r#where.clone(),
             hubs: view.hubs.clone(),
             collapse: view.collapse.clone(),
             region: None,
@@ -323,6 +329,7 @@ pub fn views_of_checked(
             rows: RowsBy::Layer,
             blocks: Vec::new(),
             carries: Vec::new(),
+            r#where: BTreeMap::new(),
             hubs: None,
             collapse: None,
             region: None,
@@ -559,11 +566,13 @@ fn name_groups(graph: &Graph, ghosts: &[String], unknown: &[String], collapsed: 
     }
 }
 
-/// The parts of the view's blocks (every part when it names none) and the links of the view's
-/// names (every link when it names none) whose ends are both shown or are no part at all. The
-/// view of a region shows the region and the parts inside it, the view of a group its members;
-/// a view with `collapse` shows a collapsed region without the parts inside it, and no member of
-/// a group, which [`Selection::collapsed`] lists.
+/// The parts of the view's blocks (every part when it names none) that its `where` selects, and
+/// the links its `carries` selects (exact names and prefixes `<p>*`; every link when it names
+/// none) whose ends are both shown or are no part at all. Selection comes first: regions,
+/// groups, the roll-up and wrap see only what it selects. The view of a region shows the region
+/// and the parts inside it, the view of a group its members; a view with `collapse` shows a
+/// collapsed region without the parts inside it, and no member of a group, which
+/// [`Selection::collapsed`] lists.
 pub fn select(graph: &Graph, view: &ViewSpec) -> Selection {
     select_with(graph, view, &[])
 }
@@ -585,15 +594,16 @@ fn unknown_subjects(graph: &Graph, findings: &[Finding]) -> Vec<String> {
 
 /// [`select`], with the part ids findings name that no part has (see [`unknown_subjects`]).
 fn select_with(graph: &Graph, view: &ViewSpec, unknown: &[String]) -> Selection {
-    let shows_block = |part: &Part| {
-        view.blocks.is_empty()
+    let shows_part = |part: &Part| {
+        (view.blocks.is_empty()
             || part
                 .block
                 .as_ref()
-                .is_some_and(|b| view.blocks.iter().any(|v| v == b))
+                .is_some_and(|b| view.blocks.iter().any(|v| v == b)))
+            && manifest::where_selects(&view.r#where, &part.fields)
     };
     let mut parts: Vec<usize> = (0..graph.parts.len())
-        .filter(|&i| shows_block(&graph.parts[i]))
+        .filter(|&i| shows_part(&graph.parts[i]))
         .collect();
     if let Some(region) = &view.region {
         let parents = in_parents(graph, &parts);
@@ -620,12 +630,7 @@ fn select_with(graph: &Graph, view: &ViewSpec, unknown: &[String]) -> Selection 
     let mut links = Vec::new();
     let mut ghosts: Vec<String> = Vec::new();
     for (i, link) in graph.links.iter().enumerate() {
-        let carried = view.carries.is_empty()
-            || link
-                .carries
-                .as_ref()
-                .is_some_and(|c| view.carries.iter().any(|v| v == c));
-        if !carried {
+        if !manifest::carries_selects(&view.carries, link.carries.as_deref()) {
             continue;
         }
         let ends = [link.from.as_deref(), link.to.as_deref()];

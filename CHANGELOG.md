@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- A view selects parts by a field and links by a name prefix (`metaspec-pack/1`): `where: {
+  <field>: [<values>] }` shows a part when each field holds a scalar whose text is one of its
+  values (a part without the field is not selected; the key `block` is refused, `blocks` selects
+  by block, and with `blocks` both hold), and a `carries` entry that ends in `*` selects every
+  link whose name starts with the text before it (`store.*`). A `carries` entry may now be any
+  text, so a name with a dot is listed exactly. A link is shown when its name is selected and
+  both its ends are shown, as before. Selection happens before collapse, groups, the roll-up,
+  hubs and wrap, and the views made of a view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`)
+  keep its selectors (`ViewSpec::where`), so a region's view draws its selected parts only.
+  `metaspec_core::manifest::carries_selects` and `where_selects` decide it for the layout and for
+  the region warnings of `metaspec pack check`. `metaspec pack words` lists no pattern as a link
+  word. The harbor fixture's `marina` has a part field `basin` and the view `north`. Scenes,
+  pages and sites of views without selectors keep their bytes.
 - A view of layout `rows` may say `wrap: <n>` (`metaspec-pack/1`, an integer of 2 or more): a
   band of more than `n` boxes is drawn in rows of at most `n` boxes, the boxes in the order the
   links first name them, then the document's, cut into consecutive rows before the barycentre

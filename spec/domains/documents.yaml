@@ -218,10 +218,12 @@ entities:
   - name: metaspec.documents.View
     naming:
       summary: >-
-        A view of a parts-links/1 class: which blocks and link names it shows, how it is laid
-        out and which parts it draws apart as hubs. A view without `blocks` shows every part,
-        without `carries` every link; metaspec adds the implicit view "All parts and links" when
-        the declared ones leave something out.
+        A view of a parts-links/1 class: which blocks, part field values and link names it
+        shows, how it is laid out and which parts it draws apart as hubs. A view without
+        `blocks` and `where` shows every part, without `carries` every link; metaspec adds the
+        implicit view "All parts and links" when the declared ones leave something out.
+        Selection comes before collapse, roll-up and wrap, and the views made of the view select
+        the same.
     provided: true
     identity:
       name: view_id
@@ -233,7 +235,17 @@ entities:
       - {name: layout, type: metaspec.documents.Layout}
       - {name: rows, type: metaspec.documents.RowsBy}
       - {name: blocks, type: List<String>}
-      - {name: carries, type: List<String>}
+      - name: carries
+        type: List<String>
+        summary: >-
+          The link names the view shows, each a name or a prefix pattern that ends in `*` (it
+          selects every link whose name starts with the text before the `*`).
+      - name: where
+        type: Map<String, List<String>>
+        summary: >-
+          A part field mapped to its values, one or more each; empty selects every part. A part
+          is shown when each field holds a scalar whose text is one of its values; a part
+          without the field is not selected. The schema metaspec-pack-1 refuses the key `block`.
       - name: hubs
         type: Optional<metaspec.documents.Hubs>
         summary: >-

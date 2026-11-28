@@ -2762,3 +2762,190 @@ fn group_values_x_and_x_edges_are_two_views_without_a_switch() {
         "both group views are drawings of their own: {drawn:?}"
     );
 }
+
+/// The fixture view with `where` and its manifest, read from the harbor fixture's manifest: no
+/// word of a pack in the code. Returns the manifest, the view's position and the view.
+fn selector_view(dir: &Path) -> (Value, usize, Value) {
+    let text = std::fs::read_to_string(manifest_of(dir)).unwrap();
+    let manifest: Value = serde_yaml_ng::from_str(&text).unwrap();
+    let views = manifest["documents"][0]["views"].as_array().unwrap();
+    let k = views
+        .iter()
+        .position(|v| v.get("where").is_some())
+        .expect("a view with where in the harbor manifest");
+    let view = views[k].clone();
+    (manifest, k, view)
+}
+
+/// Whether a part of a page's graph is one `where` selects: each field holds one of its values.
+fn selector_where_holds(part: &Value, r#where: &Value) -> bool {
+    r#where.as_object().unwrap().iter().all(|(field, values)| {
+        let text = match &part["fields"][field] {
+            Value::String(s) => s.clone(),
+            Value::Number(n) => n.to_string(),
+            Value::Bool(b) => b.to_string(),
+            _ => return false,
+        };
+        values.as_array().unwrap().iter().any(|v| v == &text)
+    })
+}
+
+/// Whether a link name is one the view's `carries` names (exactly, or by a prefix `<p>*`).
+fn selector_carries_holds(name: Option<&str>, carries: &Value) -> bool {
+    let Some(list) = carries.as_array() else {
+        return true;
+    };
+    let Some(name) = name else { return false };
+    list.iter()
+        .map(|c| c.as_str().unwrap())
+        .any(|c| match c.strip_suffix('*') {
+            Some(prefix) => name.starts_with(prefix),
+            None => name == c,
+        })
+}
+
+fn selector_ids(
+    items: &Value,
+    keep: impl Fn(&Value) -> bool,
+) -> std::collections::BTreeSet<String> {
+    items
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|x| keep(x))
+        .map(|x| x["id"].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn view_selector_fixture_page_holds_the_selected_parts_and_links_only() {
+    let dir = packs()
+        .into_iter()
+        .find(|d| d.ends_with("harbor"))
+        .expect("the harbor fixture");
+    let (_, _, view) = selector_view(&dir);
+    let id = view["id"].as_str().unwrap();
+    assert!(
+        view["carries"]
+            .as_array()
+            .is_some_and(|c| c.iter().any(|c| c.as_str().unwrap().ends_with('*'))),
+        "the view names a prefix pattern"
+    );
+    let state = scratch("selector-state");
+    let out = scratch("selector-pages");
+    trust(&state, &dir);
+    assert_eq!(render(&state, &dir, &out, &[]).status.code(), Some(0));
+    let (mut dropped_parts, mut dropped_links, mut shown_links) = (0, 0, 0);
+    let mut pages = 0;
+    for rel in files(&out).into_iter().filter(|f| f.starts_with("plan/")) {
+        let html = std::fs::read_to_string(out.join(&rel)).unwrap();
+        let data = page_data(&html);
+        let graph = &data["graph"];
+        let scene = data["scenes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["view"]["id"] == id)
+            .unwrap_or_else(|| panic!("{rel}: the view {id}"));
+        let parts = selector_ids(&graph["parts"], |p| selector_where_holds(p, &view["where"]));
+        let links = selector_ids(&graph["links"], |l| {
+            let end = |k: &str| l[k].as_str().is_some_and(|e| parts.contains(e));
+            end("from")
+                && end("to")
+                && selector_carries_holds(l["carries"].as_str(), &view["carries"])
+        });
+        let boxes = selector_ids(&scene["boxes"], |b| b["ghost"] != true);
+        let edges = selector_ids(&scene["edges"], |_| true);
+        assert_eq!(boxes, parts, "{rel}: the boxes are the parts where selects");
+        assert_eq!(
+            edges, links,
+            "{rel}: the edges are the links the view selects"
+        );
+        assert!(
+            selector_ids(&scene["boxes"], |b| b["ghost"] == true).is_empty(),
+            "{rel}: a part left out is no ghost"
+        );
+        dropped_parts += graph["parts"].as_array().unwrap().len() - parts.len();
+        dropped_links += selector_ids(&graph["links"], |l| {
+            let end = |k: &str| l[k].as_str().is_some_and(|e| parts.contains(e));
+            end("from") && end("to")
+        })
+        .len()
+            - links.len();
+        shown_links += links.len();
+        assert!(
+            svg_of_view(&html, id).contains("<svg"),
+            "{rel}: the page draws {id}"
+        );
+        pages += 1;
+    }
+    assert!(pages >= 5, "{pages} harbor pages");
+    assert!(shown_links >= 2, "the view draws links: {shown_links}");
+    assert!(dropped_parts >= 1, "where leaves parts out");
+    assert!(
+        dropped_links >= 1,
+        "the pattern leaves out a link whose ends are both shown"
+    );
+}
+
+#[test]
+fn view_where_region_drill_down_on_the_page_holds_only_selected_members() {
+    let dir = packs()
+        .into_iter()
+        .find(|d| d.ends_with("harbor"))
+        .expect("the harbor fixture");
+    let (mut manifest, k, view) = selector_view(&dir);
+    let id = view["id"].as_str().unwrap().to_string();
+    // The same view with `collapse: all`, from a copy of the manifest outside the tree.
+    manifest["documents"][0]["views"][k]["collapse"] = Value::from("all");
+    let root = scratch("selector-region");
+    let copy = root.join("harbor.yaml");
+    std::fs::write(&copy, serde_yaml_ng::to_string(&manifest).unwrap()).unwrap();
+    let state = root.join("state");
+    let out = root.join("pages");
+    assert_eq!(trust_with(&state, &dir, &copy).status.code(), Some(0));
+    let run = render_with(&state, &dir, &copy, &out, &[]);
+    assert_eq!(run.status.code(), Some(0), "{run:?}");
+    let mut regions = 0;
+    for rel in files(&out).into_iter().filter(|f| f.starts_with("plan/")) {
+        let html = std::fs::read_to_string(out.join(&rel)).unwrap();
+        let data = page_data(&html);
+        let graph = &data["graph"];
+        let scenes = data["scenes"].as_array().unwrap();
+        let scene = scenes.iter().find(|s| s["view"]["id"] == id).unwrap();
+        for b in scene["boxes"].as_array().unwrap() {
+            let Some(c) = b.get("collapsed") else {
+                continue;
+            };
+            let region = b["id"].as_str().unwrap();
+            let inside = parts_inside(graph, region);
+            let selected: std::collections::BTreeSet<String> = graph["parts"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|p| inside.iter().any(|i| p["id"] == i.as_str()))
+                .filter(|p| selector_where_holds(p, &view["where"]))
+                .map(|p| p["id"].as_str().unwrap().to_string())
+                .collect();
+            assert!(
+                selected.len() < inside.len(),
+                "{rel}: where leaves a part of {region} out"
+            );
+            assert_eq!(c["parts"].as_u64(), Some(selected.len() as u64), "{rel}");
+            let drill = format!("{id}/{region}");
+            let inner = scenes
+                .iter()
+                .find(|s| s["view"]["id"] == drill.as_str())
+                .unwrap_or_else(|| panic!("{rel}: a scene {drill}"));
+            let mut want = selected.clone();
+            want.insert(region.to_string());
+            assert_eq!(
+                selector_ids(&inner["boxes"], |b| b["ghost"] != true),
+                want,
+                "{rel}: {drill} draws the region and its selected parts only"
+            );
+            regions += 1;
+        }
+    }
+    assert!(regions >= 1, "a region of the view drawn collapsed");
+}

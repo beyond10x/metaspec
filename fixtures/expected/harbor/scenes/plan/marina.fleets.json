@@ -76,7 +76,7 @@
       "on_border": false,
       "ghost": false,
       "findings": [],
-      "title": "pontoon_a (block berth), shore\nwithin: marina_quay"
+      "title": "pontoon_a (block berth), shore\nbasin: north\nwithin: marina_quay"
     },
     {
       "id": "pontoon_b",
@@ -97,7 +97,7 @@
       "on_border": false,
       "ghost": false,
       "findings": [],
-      "title": "pontoon_b (block berth), shore\nwithin: marina_quay"
+      "title": "pontoon_b (block berth), shore\nbasin: south\nwithin: marina_quay"
     },
     {
       "id": "vessel=3m",
@@ -182,7 +182,7 @@
       "on_border": false,
       "ghost": false,
       "findings": [],
-      "title": "marina_quay (block quay), shore"
+      "title": "marina_quay (block quay), shore\nbasin: north"
     }
   ],
   "edges": [
