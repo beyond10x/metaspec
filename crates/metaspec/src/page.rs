@@ -108,7 +108,7 @@ pub fn document(p: &DocumentPage) -> String {
         let _ = write!(
             h,
             "<li><a href=\"#view-{}\">{}</a></li>",
-            esc(&s.view.id),
+            esc(&svg::view_key(&s.view.id)),
             esc(&s.view.title)
         );
     }
@@ -119,7 +119,7 @@ pub fn document(p: &DocumentPage) -> String {
             h,
             "<section class=\"view\" id=\"view-{id}\" aria-labelledby=\"view-{id}-h\"><h2 id=\"view-{id}-h\">{}</h2>",
             esc(&s.view.title),
-            id = esc(&s.view.id)
+            id = esc(&svg::view_key(&s.view.id))
         );
         let edges = s.edges.len();
         let boxes = s.boxes.iter().filter(|b| !b.ghost).count();
@@ -147,18 +147,28 @@ pub fn document(p: &DocumentPage) -> String {
                 s.view.id
             ));
         }
-        let collapsed = s.boxes.iter().filter(|b| b.collapsed.is_some()).count();
-        if collapsed > 0 {
+        let groups = s
+            .boxes
+            .iter()
+            .filter(|b| b.collapsed.as_ref().is_some_and(|c| !c.members.is_empty()))
+            .count();
+        let regions = s.boxes.iter().filter(|b| b.collapsed.is_some()).count() - groups;
+        if regions > 0 {
             meta.push(' ');
-            meta.push_str(&metaspec_docs::documents::region_sentence(collapsed));
+            meta.push_str(&metaspec_docs::documents::region_sentence(regions));
+        }
+        if groups > 0 {
+            meta.push(' ');
+            meta.push_str(&metaspec_docs::documents::group_sentence(groups));
         }
         let _ = writeln!(h, "<p class=\"meta\">{}</p>", esc(&meta));
-        // A view key is `[A-Za-z_][A-Za-z0-9_-]*` (metaspec-pack-1): the `/` of `<id>/edges`
-        // becomes a `.`, which no key has, so its SVG ids meet no declared view's.
+        // The SVG prefix is the view's key (`svg::view_key`: every byte outside `[A-Za-z0-9_/-]`
+        // escaped as `~xx`, so no two views share it and it holds no whitespace) with `/` as `.`,
+        // which no key holds: the ids of `<id>/edges` and `<id>/<box>` meet no declared view's.
         let _ = writeln!(
             h,
             "<figure class=\"drawing\">{}</figure>",
-            svg::svg(s, &format!("v-{}", s.view.id.replace('/', ".")))
+            svg::svg(s, &svg::view_prefix(&s.view.id))
         );
         h.push_str("<ul class=\"legend\" aria-label=\"Legend\">");
         for entry in &s.legend {
@@ -198,7 +208,11 @@ pub fn document(p: &DocumentPage) -> String {
                             .iter()
                             .find(|s| &s.view.id == v)
                             .map_or(v.as_str(), |s| s.view.title.as_str());
-                        format!("<a href=\"#view-{}\">{}</a>", esc(v), esc(title))
+                        format!(
+                            "<a href=\"#view-{}\">{}</a>",
+                            esc(&svg::view_key(v)),
+                            esc(title)
+                        )
                     })
                     .collect::<Vec<_>>()
                     .join(", ")

@@ -374,7 +374,8 @@ fn region_collapse_takes_part_ids_all_or_blocks() {
     assert_eq!(
         collapse_of(", collapse: { blocks: [b1, b2] }"),
         Some(Collapse::Blocks(CollapseBlocks {
-            blocks: vec![String::from("b1"), String::from("b2")]
+            blocks: vec![String::from("b1"), String::from("b2")],
+            groups: Vec::new(),
         }))
     );
     for bad in [
@@ -393,6 +394,57 @@ fn region_collapse_takes_part_ids_all_or_blocks() {
     assert!(
         !serde_json::to_string(&m).unwrap().contains("collapse"),
         "a view without collapse writes none, so a manifest's digest stays"
+    );
+}
+
+#[test]
+fn group_manifest_takes_blocks_and_groups() {
+    use metaspec_core::manifest::{Collapse, CollapseBlocks, CollapseGroup};
+    let view = |collapse: &str| {
+        format!(
+            "{}documents:\n  - {{ class: c, title: C, paths: [d/*.yaml], shape: parts-links/1, name: n, views: [{{ id: v, title: V, layout: rows, collapse: {collapse} }}] }}\n",
+            minimal()
+        )
+    };
+    let collapse_of = |collapse: &str| {
+        let m = parse(&view(collapse)).unwrap_or_else(|e| panic!("{collapse}: {e:?}"));
+        m.documents[0].views[0].collapse.clone()
+    };
+    let group = |block: &str, by: Option<&str>| CollapseGroup {
+        block: block.to_string(),
+        by: by.map(String::from),
+    };
+    let groups = vec![group("lima", Some("draught")), group("mike", None)];
+    assert_eq!(
+        collapse_of("{ groups: [{ block: lima, by: draught }, { block: mike }] }"),
+        Some(Collapse::Blocks(CollapseBlocks {
+            blocks: Vec::new(),
+            groups: groups.clone(),
+        }))
+    );
+    assert_eq!(
+        collapse_of("{ blocks: [kilo], groups: [{ block: lima, by: draught }, { block: mike }] }"),
+        Some(Collapse::Blocks(CollapseBlocks {
+            blocks: vec![String::from("kilo")],
+            groups,
+        }))
+    );
+    for bad in [
+        "{ groups: [] }",
+        "{}",
+        "{ groups: [{ by: draught }] }",
+        "{ groups: [{ block: lima }, { block: lima }] }",
+        "{ groups: [{ block: lima, by: draught }, { block: lima, by: draught }] }",
+        "{ groups: [{ block: lima, by: draught }, { block: lima }] }",
+        "{ groups: [{ block: lima, by: '' }] }",
+        "{ groups: [{ block: lima, size: 2 }] }",
+    ] {
+        assert!(parse(&view(bad)).is_err(), "{bad} is refused");
+    }
+    let m = parse(&view("{ blocks: [kilo] }")).unwrap();
+    assert!(
+        !serde_json::to_string(&m).unwrap().contains("groups"),
+        "a collapse without groups writes none, so a manifest's digest stays"
     );
 }
 

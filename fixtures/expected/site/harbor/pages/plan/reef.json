@@ -10,7 +10,7 @@
     "kicker": "Harbor plans",
     "source": "harbors/reef.yaml"
   },
-  "markdown": "## Check\n\nNot valid. The pack's tool reports 3 finding(s), 2 gated, 1 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 2 parts, 1 link, 2 finding marks. 1 dashed box for names that links give and no part has.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 3 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 2 parts, 2 links, 2 finding marks. 1 dashed box for names that links give and no part has. 1 region drawn collapsed: it is one box with the number of parts inside, the links across its border are rolled up by far end and name with a count, and the box links the view of the region and its parts.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Quays folded: region outer\\_quay\n\nLayout `rows`: 2 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| `outer_quay` | [quay](../blocks/1-shore/quay.mdx) | – | – |\n| `ketch` (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| `pilot` | [tug](../blocks/2-craft/tug.mdx) | in `outer_quay` | `within` outer\\_quay |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `ketch` | `moors at` | `berth_x` | – |\n| `pilot` | `guides` | `ketch` | – |\n\n## Border\n\nThe parts on the border of the document: `ketch`, `sandbar`.\n\n## Marked places\n\nNone: no value of this document is marked for a search.\n\n",
+  "markdown": "## Check\n\nNot valid. The pack's tool reports 3 finding(s), 2 gated, 1 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 2 parts, 1 link, 2 finding marks. 1 dashed box for names that links give and no part has.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 3 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 2 parts, 2 links, 2 finding marks. 1 dashed box for names that links give and no part has. 1 region drawn collapsed: it is one box with the number of parts inside, the links across its border are rolled up by far end and name with a count, and the box links the view of the region and its parts.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Quays folded: region outer\\_quay\n\nLayout `rows`: 2 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 3 parts, 2 links, 2 finding marks. 1 dashed box for names that links give and no part has.\n\n<GraphView data={page.data[\"scene-5\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| `outer_quay` | [quay](../blocks/1-shore/quay.mdx) | – | – |\n| `ketch` (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| `pilot` | [tug](../blocks/2-craft/tug.mdx) | in `outer_quay` | `within` outer\\_quay |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `ketch` | `moors at` | `berth_x` | – |\n| `pilot` | `guides` | `ketch` | – |\n\n## Border\n\nThe parts on the border of the document: `ketch`, `sandbar`.\n\n## Marked places\n\nNone: no value of this document is marked for a search.\n\n",
   "components": [
     "FindingsList",
     "GraphView"
@@ -625,6 +625,241 @@
         }
       ]
     },
+    "scene-5": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/reef.yaml",
+      "view": {
+        "id": "fleets",
+        "title": "Fleets grouped",
+        "layout": "rows",
+        "implicit": false
+      },
+      "width": 314.0,
+      "height": 348.0,
+      "rows": [
+        {
+          "title": "2 craft",
+          "y": 38.0,
+          "h": 92.0
+        },
+        {
+          "title": "1 shore",
+          "y": 156.0,
+          "h": 77.0
+        },
+        {
+          "title": "names no part has",
+          "y": 251.0,
+          "h": 77.0
+        }
+      ],
+      "boxes": [
+        {
+          "id": "ketch",
+          "block": "vessel",
+          "label": "ketch",
+          "lines": [
+            "vessel",
+            "on the border"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 42.0,
+          "y": 62.0,
+          "w": 112.0,
+          "h": 64.0,
+          "container": false,
+          "on_border": true,
+          "ghost": false,
+          "findings": [
+            2
+          ],
+          "title": "ketch (block vessel), craft\ndraught: 2m"
+        },
+        {
+          "id": "pilot",
+          "block": "tug",
+          "label": "pilot",
+          "lines": [
+            "tug",
+            "in outer_quay"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 186.0,
+          "y": 62.0,
+          "w": 112.0,
+          "h": 64.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [],
+          "title": "pilot (block tug), craft\nwithin: outer_quay"
+        },
+        {
+          "id": "outer_quay",
+          "block": "quay",
+          "label": "outer_quay",
+          "lines": [
+            "quay"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 16.0,
+          "y": 180.0,
+          "w": 118.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [],
+          "title": "outer_quay (block quay), shore"
+        },
+        {
+          "id": "berth_x",
+          "label": "berth_x",
+          "lines": [
+            "no part has this name"
+          ],
+          "colour": "slate",
+          "group": "a name no part has",
+          "x": 109.0,
+          "y": 275.0,
+          "w": 136.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": true,
+          "findings": [],
+          "title": "berth_x: a link names it, and no part of the document has this name"
+        }
+      ],
+      "edges": [
+        {
+          "id": "ketch->berth_x:moors_at",
+          "from": "ketch",
+          "to": "berth_x",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              98.0,
+              126.0
+            ],
+            [
+              129.0,
+              143.0
+            ],
+            [
+              156.0,
+              160.0
+            ],
+            [
+              156.0,
+              229.0
+            ],
+            [
+              170.0,
+              237.0
+            ],
+            [
+              170.0,
+              247.0
+            ],
+            [
+              177.0,
+              275.0
+            ]
+          ],
+          "label_at": {
+            "x": 87.0,
+            "y": 134.0,
+            "w": 83.9,
+            "h": 18.0
+          },
+          "findings": [
+            1
+          ],
+          "title": "ketch->berth_x:moors_at"
+        },
+        {
+          "id": "pilot->ketch:guides",
+          "from": "pilot",
+          "to": "ketch",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              242.0,
+              62.0
+            ],
+            [
+              170.0,
+              25.0
+            ],
+            [
+              98.0,
+              62.0
+            ]
+          ],
+          "label_at": {
+            "x": 145.4,
+            "y": 16.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "pilot->ketch:guides"
+        }
+      ],
+      "marks": [
+        {
+          "finding": 1,
+          "rule": "mooring_without_berth",
+          "gate": true,
+          "subject": "link:ketch->berth_x:moors_at",
+          "x": 99.8,
+          "y": 143.0,
+          "w": 19.6
+        },
+        {
+          "finding": 2,
+          "rule": "vessel_without_berth",
+          "gate": true,
+          "subject": "part:ketch",
+          "x": 138.2,
+          "y": 62.0,
+          "w": 19.6
+        }
+      ],
+      "legend": [
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel",
+            "tug"
+          ]
+        },
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "quay"
+          ]
+        },
+        {
+          "label": "a name no part has",
+          "colour": "slate",
+          "blocks": []
+        }
+      ]
+    },
     "findings": {
       "findings": [
         {
@@ -635,7 +870,8 @@
           "message": "The mooring names berth_x, which the plan does not have.",
           "drawn_in": [
             "layout",
-            "quays"
+            "quays",
+            "fleets"
           ]
         },
         {
@@ -647,7 +883,8 @@
           "drawn_in": [
             "layout",
             "guidance",
-            "quays"
+            "quays",
+            "fleets"
           ]
         },
         {
@@ -675,6 +912,10 @@
         {
           "id": "quays/outer_quay",
           "title": "Quays folded: region outer_quay"
+        },
+        {
+          "id": "fleets",
+          "title": "Fleets grouped"
         }
       ]
     }

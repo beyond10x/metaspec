@@ -1,0 +1,96 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "harbors/marina.yaml",
+  "view": {
+    "id": "quays/marina_quay",
+    "title": "Quays folded: region marina_quay",
+    "layout": "rows",
+    "implicit": false
+  },
+  "width": 449.0,
+  "height": 124.0,
+  "rows": [
+    {
+      "title": "1 shore",
+      "y": 12.0,
+      "h": 92.0
+    }
+  ],
+  "boxes": [
+    {
+      "id": "marina_quay",
+      "block": "quay",
+      "label": "marina_quay",
+      "lines": [
+        "quay"
+      ],
+      "colour": "teal",
+      "icon": "anchor",
+      "group": "shore",
+      "x": 16.5,
+      "y": 36.0,
+      "w": 129.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "marina_quay (block quay), shore"
+    },
+    {
+      "id": "pontoon_a",
+      "block": "berth",
+      "label": "pontoon_a",
+      "lines": [
+        "berth",
+        "in marina_quay"
+      ],
+      "colour": "teal",
+      "icon": "anchor",
+      "group": "shore",
+      "x": 177.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 64.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "pontoon_a (block berth), shore\nwithin: marina_quay"
+    },
+    {
+      "id": "pontoon_b",
+      "block": "berth",
+      "label": "pontoon_b",
+      "lines": [
+        "berth",
+        "in marina_quay"
+      ],
+      "colour": "teal",
+      "icon": "anchor",
+      "group": "shore",
+      "x": 321.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 64.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "pontoon_b (block berth), shore\nwithin: marina_quay"
+    }
+  ],
+  "edges": [],
+  "marks": [],
+  "legend": [
+    {
+      "label": "shore",
+      "colour": "teal",
+      "icon": "anchor",
+      "blocks": [
+        "quay",
+        "berth"
+      ]
+    }
+  ]
+}

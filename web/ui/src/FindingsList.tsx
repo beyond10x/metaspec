@@ -1,4 +1,5 @@
 import {useRef, type ReactNode} from 'react';
+import {viewKey} from './anchor.js';
 import {useScrollRegion} from './scroll.js';
 import type {FindingsData, Presentation} from './types.js';
 
@@ -50,7 +51,7 @@ export function FindingsList({data}: {data: FindingsData; presentation?: Present
                   : f.drawn_in.map((v, i) => (
                       <span key={v}>
                         {i > 0 && ', '}
-                        <a href={`#view-${v}`}>{title(v)}</a>
+                        <a href={`#view-${viewKey(v)}`}>{title(v)}</a>
                       </span>
                     ))}
               </td>

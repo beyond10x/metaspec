@@ -7,7 +7,7 @@ use metaspec_core::manifest::{Shape, Visibility};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::{self, Check, CheckState, Subject};
 use metaspec_layout::scene::Scene;
-use metaspec_layout::{Style, layout, views_of};
+use metaspec_layout::{Style, layout, views_of_checked};
 use serde::Serialize;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -127,7 +127,7 @@ pub fn build(
                 let graph = graph::read_with_aliases(class, &document.path, value, aliases);
                 let check = tool::check(pack, &document.path, Some(&graph), state, deadline);
                 let findings = check.findings().to_vec();
-                let scenes: Vec<Scene> = views_of(class, &graph)
+                let scenes: Vec<Scene> = views_of_checked(class, &graph, &findings)
                     .iter()
                     .map(|view| layout(&graph, view, &style, &findings))
                     .collect();

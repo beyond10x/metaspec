@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-28T21:22:49Z",
+  "actor": "human:operator",
+  "artifact": "story:block-groups",
+  "kind": "story",
+  "revision": 11,
+  "change": {
+    "change": "evidence",
+    "kind": "test_result",
+    "source": "task check and three-pack acceptance on 72be4d4: 247 tests, 135 scenarios, 19 vitest, 156 rows equal"
+  }
+}

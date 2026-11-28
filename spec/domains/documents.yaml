@@ -81,7 +81,10 @@ types:
         part that a shown part sits `in`. The manifest writes a list of part ids (`parts`),
         `all` (`all`: every region that sits in no shown region) or `{blocks: [<block>]}`
         (`blocks`: every region whose block, after the manifest's aliases, is listed); exactly
-        one of the three, and a list names one entry or more (schema metaspec-pack-1).
+        one of the three, and a list names one entry or more (schema metaspec-pack-1). The
+        object form may also hold `groups` (`{groups: [...]}` or `{blocks: [...], groups:
+        [...]}`; one of the two keys is required): the parts in no region drawn as one box per
+        group.
     fields:
       - name: all
         type: Boolean
@@ -92,6 +95,32 @@ types:
       - name: blocks
         type: List<String>
         summary: The blocks whose regions collapse.
+      - name: groups
+        type: List<metaspec.documents.Group>
+        summary: >-
+          The collapse owns its groups, one or more when given, each of another block (the
+          manifest's parser refuses a block twice). Empty for a collapse of regions only.
+
+  - name: metaspec.documents.Group
+    kind: struct
+    naming:
+      summary: >-
+        One entry of the view's `collapse: {groups: [...]}`: the shown parts of `block` that sit
+        in no region (no shown part holds them and they sit in, or are `per`, no shown part) and
+        that are no hub by `hubs.parts` or `hubs.blocks`, drawn as one box per value of the part
+        field `by` (one box without `by`). A box is the group of its members, one to many; a part
+        is a member of at most one box of a view. A box of one part stays a plain part. The box
+        id is `<block>` or `<block>=<value>`, its view `<view>/<box id>` draws its members.
+    fields:
+      - name: block
+        type: String
+        summary: A block of the pack, after the manifest's aliases.
+      - name: by
+        type: Optional<String>
+        summary: >-
+          The name of a part field; a scalar value (text, number, boolean) names the box. A part
+          without it, with a list or mapping in it, or with an empty text is in the box
+          `<block>=`, titled `<block> (no <by>)`.
 
   - name: metaspec.documents.Table
     kind: struct

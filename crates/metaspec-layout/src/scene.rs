@@ -40,6 +40,10 @@ pub struct SceneView {
     pub layout: String,
     /// Whether metaspec added the view because the declared views leave a part or link out.
     pub implicit: bool,
+    /// For the view `<id>/edges` the layout made of a view with hubs: that view's id. Never
+    /// written: the docs site reads it to draw the two as one view with a switch.
+    #[serde(skip)]
+    pub edges_of: Option<String>,
 }
 
 /// One row of the layout `rows`.
@@ -132,6 +136,21 @@ pub struct Collapsed {
     /// The numbers of the findings about a part inside the region or a link between two of its
     /// parts; they are drawn in the region's view.
     pub findings: Vec<usize>,
+    /// For the box of a group: the ids of its parts, in the document's order. Absent for a
+    /// region.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub members: Vec<String>,
+    /// For the box of a group split by a part field: the field and the value of its parts, the
+    /// empty text for the parts without a value. Absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<By>,
+}
+
+/// The field a group is split by and the value of its parts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct By {
+    pub field: String,
+    pub value: String,
 }
 
 /// A link to a hub drawn on its caller's box: the hub's name and the link's name in a pill.

@@ -1352,6 +1352,66 @@ the private pack's directory, where the base's tool is not.
   given; the tests are named `inherit_<case>`. The acceptance has two cloudspec rows through a
   manifest of its run that extends cloudspec.
 
+## Decided: block groups (2026-11-28)
+
+`story:block-groups` of `epic:cloudspec-pack`: an architecture of a consumer that extends
+cloudspec holds many parts of one block that sit in no region, each drawn as a box of its own;
+collapsed regions do not reach them.
+
+- `collapse`'s object form takes `groups` beside `blocks`: `{ groups: [{ block: <block>, by:
+  <field> }, { block: <block> }] }` or `{ blocks: [...], groups: [...] }`; one of the two keys is
+  required, `groups` names one entry or more, `by` is optional. `all` and a list of ids cannot
+  hold groups. The same block twice in `groups` is refused by the parser, whatever its `by`.
+- A group is made from the shown parts of its block in no region: a part that sits `in` no shown
+  part, that no shown part sits `in`, that has no shown `per` host and that `hubs.parts` and
+  `hubs.blocks` do not name. They are one box per value of `by`, or one box per block. A value is
+  a scalar (text, number, boolean); a part without the field, with a list or mapping in it, or
+  with an empty text has none and is in the box `<block>=`, titled `<block> (no <by>)` (D65). A
+  group of one part stays a plain part, with no view. A block named in both `blocks` and `groups`
+  has its regions collapsed and its other parts grouped.
+- The box id is `<block>` without `by` and `<block>=<value>` with it. An id that equals a part's
+  id, a name a link gives that no part has, a part id a finding of the document names that no
+  part has, or an earlier box's id takes `#2` (then `#3`), so no finding is drawn on a box:
+  `views_of_checked` and `layout` name the boxes the same with the same findings (`views_of` is
+  `views_of_checked` without findings). A group whose box id is `edges` is never made, as a
+  region named `edges` (`view_region_edges`).
+- View keys (D68): a view id holds any text a group value has. Where a view id becomes an HTML
+  id, a fragment, an `aria-labelledby` token or an SVG prefix (the static page and the docs
+  site's components), it stands as its key: each byte outside `[A-Za-z0-9_/-]` is `~` and two
+  lowercase hex digits, `~` itself `~7e` (`metaspec_layout::svg::view_key`, `viewKey` of the
+  UI). The key is injective and holds no whitespace; the SVG prefix is `v-` and the key with `/`
+  as `.` (`view_prefix`), which no key holds. An id made only of `[A-Za-z0-9_/-]` keeps its
+  bytes, so pages and sites of views without groups do not change; a group id with `=`, `.`, a
+  space or `#` does. Titles, visible text and the JSON of a scene keep the raw id.
+- The docs site draws a view and its `<id>/edges` as one view with a switch only when the layout
+  made the second as that view's edges view: `SceneView::edges_of` (from `ViewSpec::edges_of`, a
+  view made of a declared view that is no region's and no group's), never written into the scene.
+  A group of the value `x/edges` beside one of `x` is two views.
+- One roll-up: a group is a `Region` without a part, with the box id, the group's block, the
+  member ids (D62); the fold appends each group box to the folded graph as a part of that id and
+  block with no fields (D64), so everything after the fold (rows, nested, hubs, badges) draws it
+  as a part. Links roll up, are counted and badged as for a collapsed region; a link between two
+  members is drawn only in the group's view.
+- Hubs (D63): parts that `hubs.parts` or `hubs.blocks` name are never members (`metaspec pack
+  check` names a block in both `hubs.blocks` and `groups`, `view_group_hub`); an `in_degree` hub
+  is judged after the roll-up, so a part that would be a hub only by `in_degree` joins its group,
+  and a group box is a hub when its rolled-up incoming links reach `in_degree`. The view
+  `<id>/edges` keeps its view's groups: its spec carries that view's hubs (`apart`) for the
+  membership only.
+- The box's text is `<n> parts` (and `<m> findings inside`); its title starts with the box id
+  (or `<block> (no <by>)`), lists the member ids one per line in the document's order and names
+  the drill-down view. Its `collapsed` (`metaspec-scene/1`) holds `parts`, `view`, `findings` and,
+  for a group only, `members` and `by` (`{ field, value }`, absent without `by`).
+- Drill-down: each group adds the view `<id>/<box id>` after the view, its `<id>/edges` and its
+  region views; the view without `collapse` and `hubs`, whose `group` holds the member ids, so it
+  draws the members and the links among them.
+- `metaspec pack check`: a block of `groups` the pack does not have is `view_unknown_block`, an
+  alias word `view_alias_block`, a `by` no part of the block has in a document of the class
+  `view_unknown_group_field`. For an alias word the `by` is looked up on the alias's target
+  block, so an alias whose block has the field is `view_alias_block` alone.
+- A page and the docs site say groups in their own sentence, only for a scene that has one; a
+  scene, page and site without groups keeps its bytes.
+
 ## Open questions
 
 Each with the default this design takes.

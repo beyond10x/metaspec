@@ -1,4 +1,5 @@
 import {useState, type ReactNode} from 'react';
+import {viewKey} from './anchor.js';
 import {GraphView} from './GraphView.js';
 import type {GraphSwitchData, Presentation} from './types.js';
 
@@ -13,7 +14,7 @@ export function GraphSwitch({data, presentation}: {data: GraphSwitchData; presen
   const choices = ['Hubs as badges', 'Every link an edge'];
   return (
     <div className="sa-switch">
-      <span id={`view-${views[1 - shown].view.id}`} />
+      <span id={`view-${viewKey(views[1 - shown].view.id)}`} />
       <div className="sa-switch__choices" role="group" aria-label={`How ${views[0].view.title} draws the links to its hubs`}>
         {choices.map((label, i) => (
           <button

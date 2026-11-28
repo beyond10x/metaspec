@@ -615,11 +615,20 @@ fn load_inherited(
         }
         for view in &class.views {
             let hub_blocks = view.hubs.iter().flat_map(|h| h.blocks.iter());
-            let collapse_blocks = match &view.collapse {
-                Some(crate::manifest::Collapse::Blocks(c)) => c.blocks.as_slice(),
-                _ => &[],
+            let (collapse_blocks, groups) = match &view.collapse {
+                Some(crate::manifest::Collapse::Blocks(c)) => {
+                    (c.blocks.as_slice(), c.groups.as_slice())
+                }
+                _ => (&[][..], &[][..]),
             };
-            for block in view.blocks.iter().chain(hub_blocks).chain(collapse_blocks) {
+            let group_blocks = groups.iter().map(|g| &g.block);
+            for block in view
+                .blocks
+                .iter()
+                .chain(hub_blocks)
+                .chain(collapse_blocks)
+                .chain(group_blocks)
+            {
                 if let Some(target) = manifest.blocks().aliases.get(block) {
                     warnings.push(Issue::new(
                         "view_alias_block",
@@ -631,6 +640,22 @@ fn load_inherited(
                         "view_unknown_block",
                         format!("view:{}/{}", class.class, view.id),
                         format!("the view names the block {block}, which the blocks do not have"),
+                    ));
+                }
+            }
+            for group in groups {
+                if view
+                    .hubs
+                    .as_ref()
+                    .is_some_and(|h| h.blocks.contains(&group.block))
+                {
+                    warnings.push(Issue::new(
+                        "view_group_hub",
+                        format!("view:{}/{}", class.class, view.id),
+                        format!(
+                            "the block {} is in hubs.blocks and in collapse.groups; its parts stay hubs and make no group",
+                            group.block
+                        ),
                     ));
                 }
             }
@@ -920,7 +945,10 @@ fn layer_of(dir: &str) -> Option<Layer> {
 /// - `view_unknown_collapse`: an id `collapse` lists that is a region of no document: no part
 ///   has it, or parts are only `per` it.
 /// - `view_region_edges`: a region named [`manifest::REGION_EDGES`] that the view would collapse;
-///   it stays expanded, since its view would take the id of the view `<id>/edges`.
+///   it stays expanded, since its view would take the id of the view `<id>/edges`. The same for
+///   a group of the block [`manifest::REGION_EDGES`] without `by` that two parts or more of a
+///   document would make: they stay plain parts.
+/// - `view_unknown_group_field`: a group's `by` that no part of its block has in a document.
 fn collapse_warnings(
     manifest: &Manifest,
     class: &DocumentClass,
@@ -933,6 +961,12 @@ fn collapse_warnings(
     let subject = format!("view:{}/{}", class.class, view.id);
     let mut regions: BTreeSet<String> = BTreeSet::new();
     let mut edges_in: Vec<&str> = Vec::new();
+    let groups = match collapse {
+        Collapse::Blocks(c) => c.groups.as_slice(),
+        _ => &[],
+    };
+    let mut with_field: BTreeSet<(&str, &str)> = BTreeSet::new();
+    let mut grouped_edges_in: Vec<&str> = Vec::new();
     for document in documents {
         let Some(value) = &document.value else {
             continue;
@@ -972,6 +1006,75 @@ fn collapse_warnings(
                 edges_in.push(document.path.as_str());
             }
         }
+        for group in groups {
+            // An alias word is `view_alias_block`; its field is the field of the block it names.
+            let block = manifest
+                .blocks()
+                .aliases
+                .get(&group.block)
+                .unwrap_or(&group.block);
+            if let Some(by) = &group.by
+                && graph
+                    .parts
+                    .iter()
+                    .any(|p| p.block.as_ref() == Some(block) && p.fields.contains_key(by))
+            {
+                with_field.insert((group.block.as_str(), by.as_str()));
+            }
+        }
+        // A group of the block `edges` without `by`: its box id would be `edges`.
+        if groups
+            .iter()
+            .any(|g| g.block == manifest::REGION_EDGES && g.by.is_none())
+        {
+            let hubs = view.hubs.clone().unwrap_or_default();
+            let shown_other =
+                |id: Option<&str>, own: &str| id.is_some_and(|h| h != own && shown.contains_key(h));
+            let members = shown
+                .values()
+                .filter(|p| p.block.as_deref() == Some(manifest::REGION_EDGES))
+                .filter(|p| {
+                    !shown_other(p.inside.as_deref(), &p.id)
+                        && !held.contains(p.id.as_str())
+                        && !shown_other(p.per.as_deref(), &p.id)
+                        && !hubs.parts.contains(&p.id)
+                        && !hubs.blocks.iter().any(|b| b == manifest::REGION_EDGES)
+                })
+                .count();
+            if members >= 2 {
+                grouped_edges_in.push(document.path.as_str());
+            }
+        }
+    }
+    // A class without a document is `class_empty` already; it names no field.
+    let read = documents.iter().any(|d| d.value.is_some());
+    for group in groups.iter().filter(|_| read) {
+        if let Some(by) = &group.by
+            && !with_field.contains(&(group.block.as_str(), by.as_str()))
+        {
+            warnings.push(Issue::new(
+                "view_unknown_group_field",
+                &subject,
+                format!(
+                    "the view groups the block {} by {by}, which no part of the block has in a document of the class",
+                    group.block
+                ),
+            ));
+        }
+    }
+    if !grouped_edges_in.is_empty() {
+        warnings.push(Issue::new(
+            "view_region_edges",
+            &subject,
+            format!(
+                "the view would group the parts of the block {} of {} as one box {}; they stay plain parts, since its view would take the id {}/{}",
+                manifest::REGION_EDGES,
+                grouped_edges_in.join(", "),
+                manifest::REGION_EDGES,
+                view.id,
+                manifest::REGION_EDGES
+            ),
+        ));
     }
     if let Collapse::Parts(ids) = collapse {
         for id in ids {

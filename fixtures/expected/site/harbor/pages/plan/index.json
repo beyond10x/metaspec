@@ -5,10 +5,10 @@
   "front_matter": {
     "title": "Harbor plans",
     "sidebar_label": "Overview",
-    "description": "Harbor plans of Harbor: 4 documents.",
+    "description": "Harbor plans of Harbor: 5 documents.",
     "source": "harbors/*.yaml"
   },
-  "markdown": "4 documents of the class `plan` (`parts-links/1`), read from `harbors/*.yaml`.\n\nEach page draws the document in the views of its class, with the findings of the pack's tool on the parts and links they name.\n\n| document | parts | links | check | findings |\n|---|---|---|---|---|\n| [cove](./cove.mdx) | 5 | 3 | valid | 0 |\n| [inlet](./inlet.mdx) | 2 | 1 | not valid | 1 |\n| [lagoon](./lagoon.mdx) | 4 | 2 | valid | 0 |\n| [reef](./reef.mdx) | 3 | 2 | not valid | 3 |\n",
+  "markdown": "5 documents of the class `plan` (`parts-links/1`), read from `harbors/*.yaml`.\n\nEach page draws the document in the views of its class, with the findings of the pack's tool on the parts and links they name.\n\n| document | parts | links | check | findings |\n|---|---|---|---|---|\n| [cove](./cove.mdx) | 5 | 3 | valid | 0 |\n| [inlet](./inlet.mdx) | 2 | 1 | not valid | 1 |\n| [lagoon](./lagoon.mdx) | 4 | 2 | valid | 0 |\n| [marina](./marina.mdx) | 11 | 8 | valid | 0 |\n| [reef](./reef.mdx) | 3 | 2 | not valid | 3 |\n",
   "components": [],
   "data": {}
 }

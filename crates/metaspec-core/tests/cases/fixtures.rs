@@ -223,6 +223,7 @@ fn region_collapse_block_the_blocks_do_not_have_is_named_like_a_view_block() {
             view.collapse = Some(metaspec_core::manifest::Collapse::Blocks(
                 metaspec_core::manifest::CollapseBlocks {
                     blocks: vec![String::from("no_such_block_anywhere")],
+                    groups: Vec::new(),
                 },
             ));
         });
@@ -320,6 +321,189 @@ fn region_collapse_of_no_region_and_of_a_region_named_edges_are_named() {
         tested += 1;
     }
     assert!(tested >= 1, "a fixture class contains by `in`");
+}
+
+/// `collapse: { groups: [...] }` of `(block, by)` entries.
+fn groups(entries: &[(&str, Option<&str>)]) -> metaspec_core::manifest::Collapse {
+    use metaspec_core::manifest::{Collapse, CollapseBlocks, CollapseGroup};
+    Collapse::Blocks(CollapseBlocks {
+        blocks: Vec::new(),
+        groups: entries
+            .iter()
+            .map(|(block, by)| CollapseGroup {
+                block: block.to_string(),
+                by: by.map(String::from),
+            })
+            .collect(),
+    })
+}
+
+#[test]
+fn group_unknown_block_and_field_are_named() {
+    for (name, dir) in packs() {
+        let pack = load_pack(&dir).1.expect("loads");
+        let class = &pack.manifest.documents[0];
+        // A block with a part in a document of the first class.
+        let block = pack.documents[0]
+            .iter()
+            .filter_map(|d| d.value.as_ref())
+            .flat_map(|v| metaspec_core::graph::read(class, "d.yaml", v).parts)
+            .find_map(|p| p.block)
+            .expect("a part with a block");
+        let with = |entries: &[(&str, Option<&str>)], hub: bool| {
+            load_changed(&dir, |m| {
+                let view = m.documents[0].views.first_mut().expect("a view");
+                view.blocks.clear();
+                view.hubs = hub.then(|| metaspec_core::manifest::Hubs {
+                    blocks: vec![block.clone()],
+                    ..Default::default()
+                });
+                view.collapse = Some(groups(entries));
+            })
+            .0
+        };
+        let report = with(&[("no_such_block_anywhere", None)], false);
+        assert!(report.valid, "{name}");
+        assert_eq!(
+            codes(&report.warnings),
+            vec!["view_unknown_block"],
+            "{name}"
+        );
+        assert!(
+            report.warnings[0]
+                .message
+                .contains("no_such_block_anywhere")
+        );
+
+        let report = with(&[(block.as_str(), Some("zz_no_such_field"))], false);
+        assert_eq!(
+            codes(&report.warnings),
+            vec!["view_unknown_group_field"],
+            "{name}: {:?}",
+            report.warnings
+        );
+        assert!(
+            report.warnings[0].message.contains("zz_no_such_field")
+                && report.warnings[0].message.contains(&block),
+            "{name}: {}",
+            report.warnings[0].message
+        );
+
+        let report = with(&[(block.as_str(), None)], true);
+        assert_eq!(
+            codes(&report.warnings),
+            vec!["view_group_hub"],
+            "{name}: {:?}",
+            report.warnings
+        );
+        assert!(report.warnings[0].message.contains(&block), "{name}");
+
+        let report = with(&[(block.as_str(), None)], false);
+        assert!(report.warnings.is_empty(), "{name}: {:?}", report.warnings);
+
+        let (report, _) =
+            super::common::load_with_aliases_and(&dir, &[("zz_alias_word", block.as_str())], |m| {
+                let view = m.documents[0].views.first_mut().expect("a view");
+                view.blocks.clear();
+                view.collapse = Some(groups(&[("zz_alias_word", None)]));
+            });
+        assert_eq!(
+            codes(&report.warnings),
+            vec!["view_alias_block"],
+            "{name}: {:?}",
+            report.warnings
+        );
+    }
+}
+
+#[test]
+fn group_named_edges_is_named() {
+    let mut tested = 0;
+    for (name, fixture) in packs() {
+        let manifest = metaspec_core::pack::read_manifest(&super::common::manifest_of(&fixture))
+            .expect("manifest");
+        let class = &manifest.documents[0];
+        let dir = super::common::scratch(&format!("group-warnings-{name}")).join(&name);
+        super::common::copy_dir(&fixture, &dir);
+        // A block `edges` more: one domain of the blocks, in the layer of the last block.
+        let blocks = dir.join(&manifest.blocks().path);
+        let prefix = manifest.blocks().strip_prefix.clone().unwrap_or_default();
+        let inputs = std::fs::read_to_string(blocks.join("ess-inputs.yaml")).unwrap();
+        let last = inputs
+            .lines()
+            .filter_map(|l| l.trim().strip_prefix("- "))
+            .rfind(|l| l.contains('/'))
+            .expect("a block file in a layer");
+        let layer = last.rsplit_once('/').unwrap().0;
+        std::fs::write(
+            blocks.join(layer).join("edges.yaml"),
+            format!(
+                "domain: {prefix}edges\n\nsummary: A block named edges.\n\nnaming:\n  wire: edges\n  display: Edges\n"
+            ),
+        )
+        .unwrap();
+        std::fs::write(
+            blocks.join("ess-inputs.yaml"),
+            inputs.replace(
+                &format!("  - {last}\n"),
+                &format!("  - {last}\n  - {layer}/edges.yaml\n"),
+            ),
+        )
+        .unwrap();
+        let system = std::fs::read_to_string(blocks.join("system.yaml")).unwrap();
+        let system = system.replacen("domains:\n", &format!("domains:\n  - {prefix}edges\n"), 1);
+        std::fs::write(blocks.join("system.yaml"), system).unwrap();
+        // One document more: three parts of the block `edges`, in no region, each with a field
+        // `zone`.
+        let parts = serde_json::json!({
+            "zz_e1": { "block": "edges", "zone": "a" },
+            "zz_e2": { "block": "edges", "zone": "a" },
+            "zz_e3": { "block": "edges", "zone": "b" },
+        });
+        let doc = serde_json::json!({ class.name.as_str(): "zz", "parts": parts, "links": [] });
+        let path = class.paths[0].replace('*', "zz-group-edges");
+        std::fs::write(dir.join(&path), doc.to_string()).unwrap();
+
+        let with = |by: Option<&str>| {
+            load_changed(&dir, |m| {
+                let view = m.documents[0].views.first_mut().expect("a view");
+                view.blocks.clear();
+                view.hubs = None;
+                view.collapse = Some(groups(&[("edges", by)]));
+                if let Some(family) = m
+                    .presentation
+                    .as_mut()
+                    .and_then(|p| p.families.values_mut().next())
+                {
+                    family.blocks.push(String::from("edges"));
+                }
+            })
+            .0
+        };
+        let report = with(None);
+        assert!(report.valid, "{name}: {:?}", report.errors);
+        assert_eq!(
+            codes(&report.warnings),
+            vec!["view_region_edges"],
+            "{name}: {:?}",
+            report.warnings
+        );
+        assert!(
+            report.warnings[0].message.contains("edges")
+                && report.warnings[0].message.contains(&path),
+            "{name}: {}",
+            report.warnings[0].message
+        );
+        let report = with(Some("zone"));
+        assert_eq!(
+            codes(&report.warnings),
+            Vec::<&str>::new(),
+            "{name}: {:?}",
+            report.warnings
+        );
+        tested += 1;
+    }
+    assert!(tested >= 2, "both fixture packs");
 }
 
 #[test]
