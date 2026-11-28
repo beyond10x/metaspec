@@ -1480,7 +1480,11 @@ link names are protocols and contract operations (`http`, `store.put`, `queue.en
   views leave a part or link out, which a selector usually does. A view that selects nothing in
   a document is drawn empty for it (`0 part(s)`), as a view of `blocks` the document lacks.
 - `metaspec pack check` reads `where` where it judges regions (`view_unknown_collapse`,
-  `view_region_edges`). It names no `where` field that no part has: such a view is drawn empty.
+  `view_region_edges`). A part `collapse` lists that is a region of a document but not of what
+  the view selects is still `view_unknown_collapse`, and its message says that `<x> is left out
+  by the view's where` (or that the parts inside it are); a part that is a region of no document
+  keeps the message "a region of no document of the class". It names no `where` field that no
+  part has: such a view is drawn empty.
 - `metaspec pack words` lists a view's `carries` entry as a link word unless it is a pattern;
   the links a pattern selects are words by their own names.
 - The harbor fixture's document `marina` gives most parts a field `basin`, and the view `north`

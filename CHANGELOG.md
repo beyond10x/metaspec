@@ -12,7 +12,8 @@
   hubs and wrap, and the views made of a view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`)
   keep its selectors (`ViewSpec::where`), so a region's view draws its selected parts only.
   `metaspec_core::manifest::carries_selects` and `where_selects` decide it for the layout and for
-  the region warnings of `metaspec pack check`. `metaspec pack words` lists no pattern as a link
+  the region warnings of `metaspec pack check`; `view_unknown_collapse` says when a listed
+  region is left out by the view's `where`. `metaspec pack words` lists no pattern as a link
   word. The harbor fixture's `marina` has a part field `basin` and the view `north`. Scenes,
   pages and sites of views without selectors keep their bytes.
 - A view of layout `rows` may say `wrap: <n>` (`metaspec-pack/1`, an integer of 2 or more): a

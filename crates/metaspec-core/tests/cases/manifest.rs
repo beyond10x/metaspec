@@ -3,7 +3,7 @@
 
 use super::common::{
     block_names, load_pack, load_with_aliases, load_with_aliases_and, manifest_of, packs, repo,
-    schema_errors,
+    schema_errors, scratch,
 };
 use metaspec_core::known;
 use metaspec_core::manifest::{self, PALETTE, Visibility, parse};
@@ -789,34 +789,46 @@ fn view_where_selects_exactly_the_parts_whose_field_holds_one_of_the_values() {
 
 #[test]
 fn view_where_narrows_the_shown_parts_of_collapse_warnings() {
-    // A view that collapses a region `where` leaves out names it: the region is shown in no
-    // document, so `view_unknown_collapse` names it; the same view without `where` does not.
-    for (name, dir) in packs() {
-        let Some(pack) = load_pack(&dir).1 else {
+    // A view that collapses a region its `where` takes away names it, `view_unknown_collapse`,
+    // and says that its `where` leaves the region, or every part inside it, out; the same view
+    // without `where` names nothing, and an id that is no region keeps the text it had. On a
+    // copy of each fixture pack with a document of invented words, in the directory of a
+    // document of the first class with `contain: { in: ... }`.
+    let mut seen = 0;
+    for (name, fixture) in packs() {
+        let Some(pack) = load_pack(&fixture).1 else {
             panic!("{name}: loads");
         };
-        let Some((c, region)) =
+        let Some((c, inside, folder)) =
             pack.manifest
                 .documents
                 .iter()
                 .enumerate()
                 .find_map(|(c, class)| {
-                    let documents = pack.documents.get(c)?;
-                    documents.iter().find_map(|d| {
-                        let value = d.value.as_ref()?;
-                        let graph = metaspec_core::graph::read(class, &d.path, value);
-                        let region = graph.parts.iter().find_map(|p| {
-                            let holder = p.inside.as_ref()?;
-                            graph.part(holder).map(|h| h.id.clone())
-                        })?;
-                        Some((c, region))
-                    })
+                    let inside = class.contain.as_ref()?.inside.clone()?;
+                    let path = &pack.documents.get(c)?.first()?.path;
+                    let folder = path.rsplit_once('/').map(|(d, _)| d.to_string())?;
+                    Some((c, inside, folder))
                 })
         else {
             continue;
         };
-        let with = |selector: bool| {
-            let region = region.clone();
+        let key = pack.manifest.documents[c].name.clone();
+        let dir = scratch(&format!("view-where-collapse-{name}")).join(&name);
+        super::common::copy_dir(&fixture, &dir);
+        // zz_hold holds zz_in and zz_out; only zz_hold writes zz_mark.
+        std::fs::write(
+            dir.join(&folder).join("zz_where.yaml"),
+            format!(
+                "{key}: zz_where\nparts:\n  zz_hold: {{ zz_mark: zz_on }}\n  zz_in: {{ {inside}: zz_hold, zz_tag: zz_a }}\n  zz_out: {{ {inside}: zz_hold }}\n"
+            ),
+        )
+        .unwrap();
+        let warned = |r#where: &[(&str, &str)]| -> Vec<String> {
+            let r#where: Vec<(String, String)> = r#where
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect();
             let (report, _) = super::common::load_changed(&dir, move |m| {
                 let view = &mut m.documents[c].views;
                 let mut v = view.first().cloned().expect("a view");
@@ -825,12 +837,12 @@ fn view_where_narrows_the_shown_parts_of_collapse_warnings() {
                 v.carries = Vec::new();
                 v.hubs = None;
                 v.wrap = None;
-                v.collapse = Some(manifest::Collapse::Parts(vec![region]));
-                if selector {
-                    v.r#where.insert(
-                        String::from("zz_no_field"),
-                        vec![String::from("zz_no_value")],
-                    );
+                v.collapse = Some(manifest::Collapse::Parts(vec![
+                    String::from("zz_hold"),
+                    String::from("zz_no_part"),
+                ]));
+                for (field, value) in r#where {
+                    v.r#where.insert(field, vec![value]);
                 }
                 view.push(v);
             });
@@ -840,11 +852,42 @@ fn view_where_narrows_the_shown_parts_of_collapse_warnings() {
                 .filter(|w| {
                     w.code == "view_unknown_collapse" && w.subject.ends_with("/zz_selected")
                 })
-                .count()
+                .map(|w| w.message.clone())
+                .collect()
         };
-        assert_eq!(with(false), 0, "{name}: {region} is a region");
-        assert_eq!(with(true), 1, "{name}: where shows no part, so no region");
-        return;
+        let no_region = "the view collapses zz_no_part, which is a region (a part other parts sit in) of no document of the class";
+        assert_eq!(
+            warned(&[]),
+            vec![no_region.to_string()],
+            "{name}: zz_hold is a region; zz_no_part keeps its text"
+        );
+        assert_eq!(
+            warned(&[("zz_tag", "zz_a")]),
+            vec![
+                String::from(
+                    "the view collapses zz_hold, a region (a part other parts sit in) of a document of the class; zz_hold is left out by the view's where"
+                ),
+                no_region.to_string(),
+            ],
+            "{name}: where shows zz_in but not its holder"
+        );
+        assert_eq!(
+            warned(&[("zz_mark", "zz_on")]),
+            vec![
+                String::from(
+                    "the view collapses zz_hold, a region (a part other parts sit in) of a document of the class; the parts inside zz_hold are left out by the view's where"
+                ),
+                no_region.to_string(),
+            ],
+            "{name}: where shows zz_hold but no part inside it"
+        );
+        assert!(
+            warned(&[("zz_mark", "zz_on"), ("zz_tag", "zz_a")])
+                .iter()
+                .any(|m| m.contains("zz_hold is left out")),
+            "{name}: both fields hold for no part, so zz_hold is left out"
+        );
+        seen += 1;
     }
-    panic!("a fixture pack has a region");
+    assert!(seen >= 1, "a fixture pack has a class with contain in");
 }

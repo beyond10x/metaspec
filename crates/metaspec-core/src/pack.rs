@@ -952,7 +952,9 @@ fn layer_of(dir: &str) -> Option<Layer> {
 /// selects and that such a part sits `in`.
 ///
 /// - `view_unknown_collapse`: an id `collapse` lists that is a region of no document: no part
-///   has it, or parts are only `per` it.
+///   has it, or parts are only `per` it. When it is a region of the view's blocks that `where`
+///   takes away, the message says that the view's `where` leaves it (or every part inside it)
+///   out.
 /// - `view_region_edges`: a region named [`manifest::REGION_EDGES`] that the view would collapse;
 ///   it stays expanded, since its view would take the id of the view `<id>/edges`. The same for
 ///   a group of the block [`manifest::REGION_EDGES`] without `by` that two parts or more of a
@@ -969,6 +971,8 @@ fn collapse_warnings(
     use manifest::Collapse;
     let subject = format!("view:{}/{}", class.class, view.id);
     let mut regions: BTreeSet<String> = BTreeSet::new();
+    let mut left_out: BTreeSet<String> = BTreeSet::new();
+    let mut emptied: BTreeSet<String> = BTreeSet::new();
     let mut edges_in: Vec<&str> = Vec::new();
     let groups = match collapse {
         Collapse::Blocks(c) => c.groups.as_slice(),
@@ -986,21 +990,38 @@ fn collapse_warnings(
             value,
             &manifest.blocks().aliases,
         );
-        let shown: BTreeMap<&str, &crate::graph::Part> = graph
+        let of_blocks: BTreeMap<&str, &crate::graph::Part> = graph
             .parts
             .iter()
             .filter(|p| {
-                (view.blocks.is_empty()
-                    || p.block.as_ref().is_some_and(|b| view.blocks.contains(b)))
-                    && manifest::where_selects(&view.r#where, &p.fields)
+                view.blocks.is_empty() || p.block.as_ref().is_some_and(|b| view.blocks.contains(b))
             })
             .map(|p| (p.id.as_str(), p))
             .collect();
-        let held: BTreeSet<&str> = shown
-            .values()
-            .filter_map(|p| p.inside.as_deref().filter(|h| *h != p.id))
-            .filter(|h| shown.contains_key(h))
+        let shown: BTreeMap<&str, &crate::graph::Part> = of_blocks
+            .iter()
+            .filter(|(_, p)| manifest::where_selects(&view.r#where, &p.fields))
+            .map(|(id, p)| (*id, *p))
             .collect();
+        let held_in = |parts: &BTreeMap<&str, &crate::graph::Part>| -> BTreeSet<String> {
+            parts
+                .values()
+                .filter_map(|p| p.inside.as_deref().filter(|h| *h != p.id))
+                .filter(|h| parts.contains_key(h))
+                .map(String::from)
+                .collect()
+        };
+        let held_set = held_in(&shown);
+        let held: BTreeSet<&str> = held_set.iter().map(String::as_str).collect();
+        // A region of the view's blocks that `where` takes away: the part itself, or every part
+        // inside it, is left out.
+        for h in held_in(&of_blocks).difference(&held_set) {
+            if shown.contains_key(h.as_str()) {
+                emptied.insert(h.clone());
+            } else {
+                left_out.insert(h.clone());
+            }
+        }
         regions.extend(held.iter().map(|h| h.to_string()));
         if let Some(part) = shown.get(manifest::REGION_EDGES)
             && held.contains(manifest::REGION_EDGES)
@@ -1089,15 +1110,23 @@ fn collapse_warnings(
     }
     if let Collapse::Parts(ids) = collapse {
         for id in ids {
-            if !regions.contains(id) {
-                warnings.push(Issue::new(
-                    "view_unknown_collapse",
-                    &subject,
-                    format!(
-                        "the view collapses {id}, which is a region (a part other parts sit in) of no document of the class"
-                    ),
-                ));
+            if regions.contains(id) {
+                continue;
             }
+            let message = if left_out.contains(id) {
+                format!(
+                    "the view collapses {id}, a region (a part other parts sit in) of a document of the class; {id} is left out by the view's where"
+                )
+            } else if emptied.contains(id) {
+                format!(
+                    "the view collapses {id}, a region (a part other parts sit in) of a document of the class; the parts inside {id} are left out by the view's where"
+                )
+            } else {
+                format!(
+                    "the view collapses {id}, which is a region (a part other parts sit in) of no document of the class"
+                )
+            };
+            warnings.push(Issue::new("view_unknown_collapse", &subject, message));
         }
     }
     if !edges_in.is_empty() {
