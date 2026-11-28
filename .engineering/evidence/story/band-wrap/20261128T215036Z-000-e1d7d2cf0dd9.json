@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-28T21:50:36Z",
+  "actor": "human:operator",
+  "artifact": "story:band-wrap",
+  "kind": "story",
+  "revision": 10,
+  "change": {
+    "change": "evidence",
+    "kind": "test_result",
+    "source": "task check and three-pack acceptance on 2024000: 260 tests, 135 scenarios, 19 vitest, 156 rows equal"
+  }
+}

@@ -1412,6 +1412,38 @@ collapsed regions do not reach them.
 - A page and the docs site say groups in their own sentence, only for a scene that has one; a
   scene, page and site without groups keeps its bytes.
 
+## Decided: band wrap (2026-11-28)
+
+`story:band-wrap` of `epic:cloudspec-pack`: a drill-down view of a consumer that extends
+cloudspec was 9221 px wide for 22 boxes, because `rows` draws every box of a band in one row.
+
+- A view of layout `rows` may say `wrap: <n>`, an integer of 2 or more (`metaspec-pack/1`).
+  A band of more than `n` boxes is drawn in rows of at most `n` boxes, top to bottom. A box is a
+  node of `rows`: a part with the parts drawn inside it by `per`, a ghost, a hub, a collapsed
+  region or a group box is one box. Every band wraps: hubs and names no part has too.
+- Which box lands in which row is the order `rows` already makes (the boxes in the order the
+  links first name them, then the document's, then the names no part has), cut into consecutive
+  rows of `n`. The cut is made before the barycentre sweeps, which then order the boxes inside
+  each row; no text is measured and no hash order is read, so the same input gives the same
+  bytes. A cut that keeps linked boxes in one row, and a bound by width, are not made: box widths
+  follow their text, and the count already gives a deterministic result.
+- Each row of a wrapped band is a row of its own, with a label row between it and the next. An
+  edge between two rows of one band is an edge across rows, its label in the label row between
+  them; an edge inside one row goes up to its label in the label row above. Ports spread as
+  before. A view reads better, not with fewer crossings: more rows are more label rows.
+- The scene has one band per row (`metaspec-scene/1` does not change). A band that wrapped is
+  titled `<title> (<k>/<m>)` on each of its rows; a band that fits keeps its title, so a scene in
+  which every band fits equals the scene without `wrap`.
+- The views made of a view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) have its `wrap`; the
+  implicit view "All parts and links" has none. A drill-down view does not get a number of its
+  own.
+- `nested` wraps by width already and ignores `wrap`; `metaspec pack check` warns
+  `view_wrap_nested` for it, naming the view.
+- A view without `wrap` keeps its scenes, pages and sites byte for byte: with no `wrap` every
+  band is one row, the code path that existed. The harbor fixture has the view `wrapped`
+  (`rows: family`, `wrap: 3`); on the document `marina` its band of 8 boxes is three rows of 3,
+  3 and 2.
+
 ## Open questions
 
 Each with the default this design takes.

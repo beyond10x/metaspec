@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- A view of layout `rows` may say `wrap: <n>` (`metaspec-pack/1`, an integer of 2 or more): a
+  band of more than `n` boxes is drawn in rows of at most `n` boxes, the boxes in the order the
+  links first name them, then the document's, cut into consecutive rows before the barycentre
+  sweeps. Every band wraps, hubs and names no part has included. Each row is a row of the layout
+  with a label row between it and the next, so edges and labels take the routing that exists;
+  each row of a band that wrapped is a `Band` titled `<title> (<k>/<m>)` (`metaspec-scene/1` does
+  not change). `ViewSpec::wrap` is shared by the views made of a view (`<id>/edges`,
+  `<id>/<region>`, `<id>/<box id>`); the implicit view has none. `metaspec pack check` warns
+  `view_wrap_nested` for `wrap` on a view of layout `nested`, which ignores it. The harbor
+  fixture has the view `wrapped`. Scenes, pages and sites of views without `wrap` keep their
+  bytes.
 - A view may draw the parts of a block that sit in no region as one box: `collapse: { groups:
   [{ block: <block>, by: <field> }, { block: <block> }] }`, alone or beside `blocks`
   (`metaspec-pack/1`: `blocks` is optional in the object form, one of the two keys is required;

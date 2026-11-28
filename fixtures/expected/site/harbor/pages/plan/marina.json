@@ -10,7 +10,7 @@
     "kicker": "Harbor plans",
     "source": "harbors/marina.yaml"
   },
-  "markdown": "## Check\n\nValid. The pack's tool reports 0 finding(s), 0 gated, 0 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 8 parts, 5 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 11 parts, 3 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 9 parts, 8 links, 0 finding marks. 1 region drawn collapsed: it is one box with the number of parts inside, the links across its border are rolled up by far end and name with a count, and the box links the view of the region and its parts.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Quays folded: region marina\\_quay\n\nLayout `rows`: 3 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 6 parts, 5 links, 0 finding marks. 3 groups drawn as one box each: each holds the parts of one block that sit in no region (of one value of a field when the view splits the block by one) with their number, the links of its parts are rolled up by far end and name with a count, and the box links the view of its parts.\n\n<GraphView data={page.data[\"scene-5\"]} presentation={site.presentation} />\n\n## Fleets grouped: group vessel=2m\n\nLayout `rows`: 3 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-6\"]} presentation={site.presentation} />\n\n## Fleets grouped: group vessel=3m\n\nLayout `rows`: 2 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-7\"]} presentation={site.presentation} />\n\n## Fleets grouped: group tug\n\nLayout `rows`: 3 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-8\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| `marina_quay` | [quay](../blocks/1-shore/quay.mdx) | – | – |\n| `pontoon_a` | [berth](../blocks/1-shore/berth.mdx) | in `marina_quay` | `within` marina\\_quay |\n| `pontoon_b` | [berth](../blocks/1-shore/berth.mdx) | in `marina_quay` | `within` marina\\_quay |\n| `sloop` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| `yawl` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| `dinghy` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| `schooner` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 3m |\n| `trawler` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 3m |\n| `tug_red` | [tug](../blocks/2-craft/tug.mdx) | – | – |\n| `tug_green` | [tug](../blocks/2-craft/tug.mdx) | – | – |\n| `tug_blue` | [tug](../blocks/2-craft/tug.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `sloop` | `moors at` | `pontoon_a` | – |\n| `yawl` | `moors at` | `pontoon_a` | – |\n| `dinghy` | `moors at` | `pontoon_b` | – |\n| `schooner` | `moors at` | `pontoon_b` | – |\n| `trawler` | `moors at` | `pontoon_b` | – |\n| `tug_red` | `guides` | `schooner` | – |\n| `tug_green` | `guides` | `trawler` | – |\n| `tug_blue` | `guides` | `sloop` | – |\n\n## Marked places\n\nNone: no value of this document is marked for a search.\n\n",
+  "markdown": "## Check\n\nValid. The pack's tool reports 0 finding(s), 0 gated, 0 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 8 parts, 5 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 11 parts, 3 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 9 parts, 8 links, 0 finding marks. 1 region drawn collapsed: it is one box with the number of parts inside, the links across its border are rolled up by far end and name with a count, and the box links the view of the region and its parts.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Quays folded: region marina\\_quay\n\nLayout `rows`: 3 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 6 parts, 5 links, 0 finding marks. 3 groups drawn as one box each: each holds the parts of one block that sit in no region (of one value of a field when the view splits the block by one) with their number, the links of its parts are rolled up by far end and name with a count, and the box links the view of its parts.\n\n<GraphView data={page.data[\"scene-5\"]} presentation={site.presentation} />\n\n## Fleets grouped: group vessel=2m\n\nLayout `rows`: 3 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-6\"]} presentation={site.presentation} />\n\n## Fleets grouped: group vessel=3m\n\nLayout `rows`: 2 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-7\"]} presentation={site.presentation} />\n\n## Fleets grouped: group tug\n\nLayout `rows`: 3 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-8\"]} presentation={site.presentation} />\n\n## Craft in rows of three\n\nLayout `rows`: 11 parts, 8 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-9\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| `marina_quay` | [quay](../blocks/1-shore/quay.mdx) | – | – |\n| `pontoon_a` | [berth](../blocks/1-shore/berth.mdx) | in `marina_quay` | `within` marina\\_quay |\n| `pontoon_b` | [berth](../blocks/1-shore/berth.mdx) | in `marina_quay` | `within` marina\\_quay |\n| `sloop` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| `yawl` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| `dinghy` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| `schooner` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 3m |\n| `trawler` | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 3m |\n| `tug_red` | [tug](../blocks/2-craft/tug.mdx) | – | – |\n| `tug_green` | [tug](../blocks/2-craft/tug.mdx) | – | – |\n| `tug_blue` | [tug](../blocks/2-craft/tug.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `sloop` | `moors at` | `pontoon_a` | – |\n| `yawl` | `moors at` | `pontoon_a` | – |\n| `dinghy` | `moors at` | `pontoon_b` | – |\n| `schooner` | `moors at` | `pontoon_b` | – |\n| `trawler` | `moors at` | `pontoon_b` | – |\n| `tug_red` | `guides` | `schooner` | – |\n| `tug_green` | `guides` | `trawler` | – |\n| `tug_blue` | `guides` | `sloop` | – |\n\n## Marked places\n\nNone: no value of this document is marked for a search.\n\n",
   "components": [
     "GraphView"
   ],
@@ -1913,6 +1913,663 @@
           "icon": "sailboat",
           "blocks": [
             "tug"
+          ]
+        }
+      ]
+    },
+    "scene-9": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/marina.yaml",
+      "view": {
+        "id": "wrapped",
+        "title": "Craft in rows of three",
+        "layout": "rows",
+        "implicit": false
+      },
+      "width": 655.0,
+      "height": 425.0,
+      "rows": [
+        {
+          "title": "craft (1/3)",
+          "y": 12.0,
+          "h": 77.0
+        },
+        {
+          "title": "craft (2/3)",
+          "y": 115.0,
+          "h": 77.0
+        },
+        {
+          "title": "craft (3/3)",
+          "y": 218.0,
+          "h": 77.0
+        },
+        {
+          "title": "shore",
+          "y": 313.0,
+          "h": 92.0
+        }
+      ],
+      "boxes": [
+        {
+          "id": "sloop",
+          "block": "vessel",
+          "label": "sloop",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 217.0,
+          "y": 36.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [],
+          "title": "sloop (block vessel), craft\ndraught: 2m"
+        },
+        {
+          "id": "pontoon_a",
+          "block": "berth",
+          "label": "pontoon_a",
+          "lines": [
+            "berth",
+            "in marina_quay"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 53.0,
+          "y": 337.0,
+          "w": 112.0,
+          "h": 64.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [],
+          "title": "pontoon_a (block berth), shore\nwithin: marina_quay"
+        },
+        {
+          "id": "yawl",
+          "block": "vessel",
+          "label": "yawl",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 16.0,
+          "y": 36.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [],
+          "title": "yawl (block vessel), craft\ndraught: 2m"
+        },
+        {
+          "id": "dinghy",
+          "block": "vessel",
+          "label": "dinghy",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 396.0,
+          "y": 36.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [],
+          "title": "dinghy (block vessel), craft\ndraught: 2m"
+        },
+        {
+          "id": "pontoon_b",
+          "block": "berth",
+          "label": "pontoon_b",
+          "lines": [
+            "berth",
+            "in marina_quay"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 366.0,
+          "y": 337.0,
+          "w": 112.0,
+          "h": 64.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [],
+          "title": "pontoon_b (block berth), shore\nwithin: marina_quay"
+        },
+        {
+          "id": "schooner",
+          "block": "vessel",
+          "label": "schooner",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 142.0,
+          "y": 139.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [],
+          "title": "schooner (block vessel), craft\ndraught: 3m"
+        },
+        {
+          "id": "trawler",
+          "block": "vessel",
+          "label": "trawler",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 493.0,
+          "y": 139.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [],
+          "title": "trawler (block vessel), craft\ndraught: 3m"
+        },
+        {
+          "id": "tug_red",
+          "block": "tug",
+          "label": "tug_red",
+          "lines": [
+            "tug"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 286.0,
+          "y": 139.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [],
+          "title": "tug_red (block tug), craft"
+        },
+        {
+          "id": "tug_green",
+          "block": "tug",
+          "label": "tug_green",
+          "lines": [
+            "tug"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 527.0,
+          "y": 242.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [],
+          "title": "tug_green (block tug), craft"
+        },
+        {
+          "id": "tug_blue",
+          "block": "tug",
+          "label": "tug_blue",
+          "lines": [
+            "tug"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 324.0,
+          "y": 242.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [],
+          "title": "tug_blue (block tug), craft"
+        },
+        {
+          "id": "marina_quay",
+          "block": "quay",
+          "label": "marina_quay",
+          "lines": [
+            "quay"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 205.5,
+          "y": 337.0,
+          "w": 129.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [],
+          "title": "marina_quay (block quay), shore"
+        }
+      ],
+      "edges": [
+        {
+          "id": "sloop->pontoon_a:moors_at",
+          "from": "sloop",
+          "to": "pontoon_a",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              264.0,
+              85.0
+            ],
+            [
+              198.0,
+              93.0
+            ],
+            [
+              198.0,
+              111.0
+            ],
+            [
+              120.0,
+              119.0
+            ],
+            [
+              120.0,
+              188.0
+            ],
+            [
+              136.0,
+              205.0
+            ],
+            [
+              128.0,
+              222.0
+            ],
+            [
+              128.0,
+              291.0
+            ],
+            [
+              120.0,
+              299.0
+            ],
+            [
+              120.0,
+              309.0
+            ],
+            [
+              118.0,
+              337.0
+            ]
+          ],
+          "label_at": {
+            "x": 105.4,
+            "y": 196.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "sloop->pontoon_a:moors_at"
+        },
+        {
+          "id": "yawl->pontoon_a:moors_at",
+          "from": "yawl",
+          "to": "pontoon_a",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              72.0,
+              85.0
+            ],
+            [
+              72.0,
+              93.0
+            ],
+            [
+              72.0,
+              111.0
+            ],
+            [
+              69.0,
+              119.0
+            ],
+            [
+              69.0,
+              188.0
+            ],
+            [
+              65.0,
+              205.0
+            ],
+            [
+              81.0,
+              222.0
+            ],
+            [
+              81.0,
+              291.0
+            ],
+            [
+              96.0,
+              299.0
+            ],
+            [
+              96.0,
+              309.0
+            ],
+            [
+              100.0,
+              337.0
+            ]
+          ],
+          "label_at": {
+            "x": 34.4,
+            "y": 196.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "yawl->pontoon_a:moors_at"
+        },
+        {
+          "id": "dinghy->pontoon_b:moors_at",
+          "from": "dinghy",
+          "to": "pontoon_b",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              452.0,
+              85.0
+            ],
+            [
+              452.0,
+              93.0
+            ],
+            [
+              452.0,
+              111.0
+            ],
+            [
+              449.0,
+              119.0
+            ],
+            [
+              449.0,
+              188.0
+            ],
+            [
+              445.0,
+              205.0
+            ],
+            [
+              458.0,
+              222.0
+            ],
+            [
+              458.0,
+              291.0
+            ],
+            [
+              439.0,
+              299.0
+            ],
+            [
+              439.0,
+              309.0
+            ],
+            [
+              422.0,
+              337.0
+            ]
+          ],
+          "label_at": {
+            "x": 414.4,
+            "y": 196.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "dinghy->pontoon_b:moors_at"
+        },
+        {
+          "id": "schooner->pontoon_b:moors_at",
+          "from": "schooner",
+          "to": "pontoon_b",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              198.0,
+              188.0
+            ],
+            [
+              251.0,
+              205.0
+            ],
+            [
+              302.0,
+              222.0
+            ],
+            [
+              302.0,
+              291.0
+            ],
+            [
+              363.0,
+              299.0
+            ],
+            [
+              363.0,
+              309.0
+            ],
+            [
+              404.0,
+              337.0
+            ]
+          ],
+          "label_at": {
+            "x": 220.4,
+            "y": 196.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "schooner->pontoon_b:moors_at"
+        },
+        {
+          "id": "trawler->pontoon_b:moors_at",
+          "from": "trawler",
+          "to": "pontoon_b",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              540.0,
+              188.0
+            ],
+            [
+              516.0,
+              205.0
+            ],
+            [
+              487.0,
+              222.0
+            ],
+            [
+              487.0,
+              291.0
+            ],
+            [
+              457.0,
+              299.0
+            ],
+            [
+              457.0,
+              309.0
+            ],
+            [
+              440.0,
+              337.0
+            ]
+          ],
+          "label_at": {
+            "x": 485.4,
+            "y": 196.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "trawler->pontoon_b:moors_at"
+        },
+        {
+          "id": "tug_red->schooner:guides",
+          "from": "tug_red",
+          "to": "schooner",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              342.0,
+              139.0
+            ],
+            [
+              270.0,
+              102.0
+            ],
+            [
+              198.0,
+              139.0
+            ]
+          ],
+          "label_at": {
+            "x": 245.4,
+            "y": 93.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "tug_red->schooner:guides"
+        },
+        {
+          "id": "tug_green->trawler:guides",
+          "from": "tug_green",
+          "to": "trawler",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              583.0,
+              242.0
+            ],
+            [
+              581.0,
+              205.0
+            ],
+            [
+              558.0,
+              188.0
+            ]
+          ],
+          "label_at": {
+            "x": 556.4,
+            "y": 196.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "tug_green->trawler:guides"
+        },
+        {
+          "id": "tug_blue->sloop:guides",
+          "from": "tug_blue",
+          "to": "sloop",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              380.0,
+              242.0
+            ],
+            [
+              400.0,
+              214.0
+            ],
+            [
+              400.0,
+              196.0
+            ],
+            [
+              420.0,
+              188.0
+            ],
+            [
+              420.0,
+              119.0
+            ],
+            [
+              348.0,
+              102.0
+            ],
+            [
+              282.0,
+              85.0
+            ]
+          ],
+          "label_at": {
+            "x": 323.4,
+            "y": 93.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "tug_blue->sloop:guides"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel",
+            "tug"
+          ]
+        },
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "berth",
+            "quay"
           ]
         }
       ]

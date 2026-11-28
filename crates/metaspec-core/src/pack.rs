@@ -659,6 +659,15 @@ fn load_inherited(
                     ));
                 }
             }
+            if let (Some(n), crate::manifest::Layout::Nested) = (view.wrap, view.layout) {
+                warnings.push(Issue::new(
+                    "view_wrap_nested",
+                    format!("view:{}/{}", class.class, view.id),
+                    format!(
+                        "wrap: {n} applies to layout rows; layout nested wraps by width and ignores it"
+                    ),
+                ));
+            }
             if let (Some(collapse), Some(found)) = (&view.collapse, documents.last()) {
                 collapse_warnings(&manifest, class, view, collapse, found, &mut warnings);
             }

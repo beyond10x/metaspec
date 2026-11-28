@@ -38,6 +38,11 @@ documents:
         title: Fleets grouped
         layout: rows
         collapse: { groups: [{ block: vessel, by: draught }, { block: tug }] }
+      - id: wrapped
+        title: Craft in rows of three
+        layout: rows
+        rows: family
+        wrap: 3
   - class: bylaw
     title: Bylaws
     paths: [bylaws/*.yaml]
