@@ -147,10 +147,19 @@ pub fn document(p: &DocumentPage) -> String {
                 s.view.id
             ));
         }
-        let collapsed = s.boxes.iter().filter(|b| b.collapsed.is_some()).count();
-        if collapsed > 0 {
+        let groups = s
+            .boxes
+            .iter()
+            .filter(|b| b.collapsed.as_ref().is_some_and(|c| !c.members.is_empty()))
+            .count();
+        let regions = s.boxes.iter().filter(|b| b.collapsed.is_some()).count() - groups;
+        if regions > 0 {
             meta.push(' ');
-            meta.push_str(&metaspec_docs::documents::region_sentence(collapsed));
+            meta.push_str(&metaspec_docs::documents::region_sentence(regions));
+        }
+        if groups > 0 {
+            meta.push(' ');
+            meta.push_str(&metaspec_docs::documents::group_sentence(groups));
         }
         let _ = writeln!(h, "<p class=\"meta\">{}</p>", esc(&meta));
         // A view key is `[A-Za-z_][A-Za-z0-9_-]*` (metaspec-pack-1): the `/` of `<id>/edges`

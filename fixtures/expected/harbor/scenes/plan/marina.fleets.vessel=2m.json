@@ -1,0 +1,93 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "harbors/marina.yaml",
+  "view": {
+    "id": "fleets/vessel=2m",
+    "title": "Fleets grouped: group vessel=2m",
+    "layout": "rows",
+    "implicit": false
+  },
+  "width": 432.0,
+  "height": 109.0,
+  "rows": [
+    {
+      "title": "2 craft",
+      "y": 12.0,
+      "h": 77.0
+    }
+  ],
+  "boxes": [
+    {
+      "id": "sloop",
+      "block": "vessel",
+      "label": "sloop",
+      "lines": [
+        "vessel"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 16.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "sloop (block vessel), craft\ndraught: 2m"
+    },
+    {
+      "id": "yawl",
+      "block": "vessel",
+      "label": "yawl",
+      "lines": [
+        "vessel"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 160.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "yawl (block vessel), craft\ndraught: 2m"
+    },
+    {
+      "id": "dinghy",
+      "block": "vessel",
+      "label": "dinghy",
+      "lines": [
+        "vessel"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 304.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "dinghy (block vessel), craft\ndraught: 2m"
+    }
+  ],
+  "edges": [],
+  "marks": [],
+  "legend": [
+    {
+      "label": "craft",
+      "colour": "amber",
+      "icon": "sailboat",
+      "blocks": [
+        "vessel"
+      ]
+    }
+  ]
+}

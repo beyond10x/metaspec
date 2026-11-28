@@ -1014,6 +1014,10 @@ fn region_page_holds_the_parts_of_each_collapsed_region_and_its_box_links_them()
                     let Some(c) = b.get("collapsed") else {
                         continue;
                     };
+                    // A group's box is no region (group_fixture_view_page_holds_the_boxes).
+                    if c.get("members").is_some() {
+                        continue;
+                    }
                     let region = b["id"].as_str().unwrap();
                     let drill = c["view"].as_str().unwrap();
                     assert_eq!(drill, format!("{id}/{region}"), "{rel}");
@@ -1067,6 +1071,113 @@ fn region_page_holds_the_parts_of_each_collapsed_region_and_its_box_links_them()
         rolled >= 1,
         "a fixture page rolls two links or more into one edge: {rolled}"
     );
+}
+
+/// The boxes of groups in a scene of a page: id, part count and members.
+fn group_boxes(scene: &Value) -> Vec<(String, u64, Vec<String>)> {
+    scene["boxes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|b| {
+            let c = b.get("collapsed")?;
+            let members: Vec<String> = c
+                .get("members")?
+                .as_array()?
+                .iter()
+                .map(|m| m.as_str().unwrap().to_string())
+                .collect();
+            Some((
+                b["id"].as_str().unwrap().to_string(),
+                c["parts"].as_u64().unwrap(),
+                members,
+            ))
+        })
+        .collect()
+}
+
+#[test]
+fn group_fixture_view_page_holds_the_boxes() {
+    let dir = packs()
+        .into_iter()
+        .find(|d| d.ends_with("harbor"))
+        .expect("the harbor fixture");
+    let state = scratch("group-state");
+    let out = scratch("group-pages");
+    trust(&state, &dir);
+    assert_eq!(render(&state, &dir, &out, &[]).status.code(), Some(0));
+    let mut others = 0;
+    let mut marina = false;
+    for rel in files(&out).into_iter().filter(|f| f.starts_with("plan/")) {
+        let html = std::fs::read_to_string(out.join(&rel)).unwrap();
+        let data = page_data(&html);
+        let scenes = data["scenes"].as_array().unwrap();
+        if rel != "plan/marina.html" {
+            for scene in scenes {
+                assert!(
+                    group_boxes(scene).is_empty(),
+                    "{rel}: no group box in {}",
+                    scene["view"]["id"]
+                );
+            }
+            others += 1;
+            continue;
+        }
+        let fleets = scenes
+            .iter()
+            .find(|s| s["view"]["id"] == "fleets")
+            .expect("the view fleets");
+        let mut got: Vec<(String, u64)> = group_boxes(fleets)
+            .into_iter()
+            .map(|(id, n, members)| {
+                assert_eq!(members.len() as u64, n, "{id}");
+                (id, n)
+            })
+            .collect();
+        got.sort();
+        // The blocks the view groups, from the manifest: no word of a pack in the code.
+        let manifest: Value =
+            serde_yaml_ng::from_str(&std::fs::read_to_string(manifest_of(&dir)).unwrap()).unwrap();
+        let fleets_view = manifest["documents"][0]["views"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|v| v["id"] == "fleets")
+            .expect("the view fleets in the manifest");
+        let block = |n: usize| {
+            fleets_view["collapse"]["groups"][n]["block"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        };
+        let (by_draught, whole) = (block(0), block(1));
+        let mut want = vec![
+            (whole, 3),
+            (format!("{by_draught}=2m"), 3),
+            (format!("{by_draught}=3m"), 2),
+        ];
+        want.sort();
+        assert_eq!(got, want);
+        let drawn = svg_of_view(&html, "fleets");
+        for (id, _) in &got {
+            assert!(
+                drawn.contains(&format!("<a href=\"#view-fleets/{id}\">")),
+                "the box {id} links its view"
+            );
+            assert!(
+                svg_of_view(&html, &format!("fleets/{id}")).contains("<svg"),
+                "the page draws fleets/{id}"
+            );
+        }
+        assert!(
+            drawn.contains("3 groups drawn as one box each"),
+            "the view says what a group box is"
+        );
+        assert!(!drawn.contains("collapsed regions"), "no region in fleets");
+        marina = true;
+    }
+    assert!(others >= 4, "{others} other harbor pages");
+    assert!(marina, "the page of the document marina");
 }
 
 #[test]

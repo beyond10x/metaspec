@@ -319,6 +319,8 @@ fn view(layout_: Layout, hubs: Option<Hubs>) -> ViewSpec {
         hubs,
         collapse: None,
         region: None,
+        group: None,
+        apart: None,
         of: None,
         implicit: false,
     }

@@ -104,12 +104,27 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
         )
     };
     let collapsed = scene.boxes.iter().filter(|b| b.collapsed.is_some()).count();
-    let badges = if collapsed == 0 {
+    let groups = scene
+        .boxes
+        .iter()
+        .filter(|b| b.collapsed.as_ref().is_some_and(|c| !c.members.is_empty()))
+        .count();
+    let regions = collapsed - groups;
+    let badges = if regions == 0 {
         badges
     } else {
         format!(
-            "{badges}; {collapsed} collapsed regions, each one box that links the view of its parts"
+            "{badges}; {regions} collapsed regions, each one box that links the view of its parts"
         )
+    };
+    let badges = match groups {
+        0 => badges,
+        1 => format!(
+            "{badges}; 1 group of parts outside a region, one box that links the view of its parts"
+        ),
+        n => format!(
+            "{badges}; {n} groups of parts outside a region, each one box that links the view of its parts"
+        ),
     };
     let _ = write!(
         out,

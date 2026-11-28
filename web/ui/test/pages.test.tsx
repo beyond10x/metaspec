@@ -50,10 +50,13 @@ function tags(mdx: string, page: {data: Record<string, unknown>}): Tag[] {
 afterEach(cleanup);
 
 let regionsDrawn = 0;
+let groupsDrawn = 0;
 
 afterAll(() => {
   // The fixture site holds collapsed regions, so the test of their links checks something.
   expect(regionsDrawn).toBeGreaterThan(1);
+  // The fixture site holds groups (the harbor view fleets), so the test of their boxes checks something.
+  expect(groupsDrawn).toBeGreaterThan(2);
 });
 
 describe.each(packs)('pack %s', (pack) => {
@@ -163,6 +166,34 @@ describe.each(packs)('pack %s', (pack) => {
       }
     }
     regionsDrawn += regions;
+  });
+
+  it('the box of a group names its parts and the drawing counts the groups', () => {
+    let groups = 0;
+    for (const file of walk(join(root, 'pages'))) {
+      const page = JSON.parse(readFileSync(file, 'utf8'));
+      const scenes = Object.entries(page.data)
+        .filter(([k]) => k.startsWith('scene-'))
+        .flatMap(([, value]) => ('views' in (value as object) ? (value as GraphSwitchData).views : [value as Scene]));
+      for (const scene of scenes) {
+        const grouped = scene.boxes.filter((b) => (b.collapsed?.members?.length ?? 0) > 0);
+        if (grouped.length === 0) continue;
+        const {container} = render(<ui.GraphView data={scene} presentation={site.presentation} />);
+        const where = `${relative(root, file)} ${scene.view.id}`;
+        const n = grouped.length;
+        expect(container.querySelector('desc')!.textContent, where).toContain(n === 1 ? '1 group of parts' : `${n} groups of parts`);
+        for (const b of grouped) {
+          const box = container.querySelector(`g.sa-scene__box[data-id="${b.id}"]`);
+          expect(box, `${where} ${b.id}`).not.toBeNull();
+          const title = box!.querySelector('title')!.textContent ?? '';
+          for (const m of b.collapsed!.members!) expect(title.split('\n'), `${where} ${b.id}`).toContain(m);
+          expect(b.collapsed!.parts, `${where} ${b.id}`).toBe(b.collapsed!.members!.length);
+          groups += 1;
+        }
+        cleanup();
+      }
+    }
+    groupsDrawn += groups;
   });
 
   it('a view with hubs and its edges view are one drawing with a switch', () => {

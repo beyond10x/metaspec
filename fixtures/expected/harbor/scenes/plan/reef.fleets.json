@@ -1,0 +1,235 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "harbors/reef.yaml",
+  "view": {
+    "id": "fleets",
+    "title": "Fleets grouped",
+    "layout": "rows",
+    "implicit": false
+  },
+  "width": 314.0,
+  "height": 348.0,
+  "rows": [
+    {
+      "title": "2 craft",
+      "y": 38.0,
+      "h": 92.0
+    },
+    {
+      "title": "1 shore",
+      "y": 156.0,
+      "h": 77.0
+    },
+    {
+      "title": "names no part has",
+      "y": 251.0,
+      "h": 77.0
+    }
+  ],
+  "boxes": [
+    {
+      "id": "ketch",
+      "block": "vessel",
+      "label": "ketch",
+      "lines": [
+        "vessel",
+        "on the border"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 42.0,
+      "y": 62.0,
+      "w": 112.0,
+      "h": 64.0,
+      "container": false,
+      "on_border": true,
+      "ghost": false,
+      "findings": [
+        2
+      ],
+      "title": "ketch (block vessel), craft\ndraught: 2m"
+    },
+    {
+      "id": "pilot",
+      "block": "tug",
+      "label": "pilot",
+      "lines": [
+        "tug",
+        "in outer_quay"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 186.0,
+      "y": 62.0,
+      "w": 112.0,
+      "h": 64.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "pilot (block tug), craft\nwithin: outer_quay"
+    },
+    {
+      "id": "outer_quay",
+      "block": "quay",
+      "label": "outer_quay",
+      "lines": [
+        "quay"
+      ],
+      "colour": "teal",
+      "icon": "anchor",
+      "group": "shore",
+      "x": 16.0,
+      "y": 180.0,
+      "w": 118.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "outer_quay (block quay), shore"
+    },
+    {
+      "id": "berth_x",
+      "label": "berth_x",
+      "lines": [
+        "no part has this name"
+      ],
+      "colour": "slate",
+      "group": "a name no part has",
+      "x": 109.0,
+      "y": 275.0,
+      "w": 136.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": true,
+      "findings": [],
+      "title": "berth_x: a link names it, and no part of the document has this name"
+    }
+  ],
+  "edges": [
+    {
+      "id": "ketch->berth_x:moors_at",
+      "from": "ketch",
+      "to": "berth_x",
+      "carries": "moors_at",
+      "label": "moors at",
+      "points": [
+        [
+          98.0,
+          126.0
+        ],
+        [
+          129.0,
+          143.0
+        ],
+        [
+          156.0,
+          160.0
+        ],
+        [
+          156.0,
+          229.0
+        ],
+        [
+          170.0,
+          237.0
+        ],
+        [
+          170.0,
+          247.0
+        ],
+        [
+          177.0,
+          275.0
+        ]
+      ],
+      "label_at": {
+        "x": 87.0,
+        "y": 134.0,
+        "w": 83.9,
+        "h": 18.0
+      },
+      "findings": [
+        1
+      ],
+      "title": "ketch->berth_x:moors_at"
+    },
+    {
+      "id": "pilot->ketch:guides",
+      "from": "pilot",
+      "to": "ketch",
+      "carries": "guides",
+      "label": "guides",
+      "points": [
+        [
+          242.0,
+          62.0
+        ],
+        [
+          170.0,
+          25.0
+        ],
+        [
+          98.0,
+          62.0
+        ]
+      ],
+      "label_at": {
+        "x": 145.4,
+        "y": 16.0,
+        "w": 49.2,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "pilot->ketch:guides"
+    }
+  ],
+  "marks": [
+    {
+      "finding": 1,
+      "rule": "mooring_without_berth",
+      "gate": true,
+      "subject": "link:ketch->berth_x:moors_at",
+      "x": 99.8,
+      "y": 143.0,
+      "w": 19.6
+    },
+    {
+      "finding": 2,
+      "rule": "vessel_without_berth",
+      "gate": true,
+      "subject": "part:ketch",
+      "x": 138.2,
+      "y": 62.0,
+      "w": 19.6
+    }
+  ],
+  "legend": [
+    {
+      "label": "craft",
+      "colour": "amber",
+      "icon": "sailboat",
+      "blocks": [
+        "vessel",
+        "tug"
+      ]
+    },
+    {
+      "label": "shore",
+      "colour": "teal",
+      "icon": "anchor",
+      "blocks": [
+        "quay"
+      ]
+    },
+    {
+      "label": "a name no part has",
+      "colour": "slate",
+      "blocks": []
+    }
+  ]
+}

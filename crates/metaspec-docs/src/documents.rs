@@ -278,6 +278,20 @@ pub fn region_sentence(regions: usize) -> String {
     )
 }
 
+/// What a view with groups says of them: `groups` groups of parts outside a region.
+pub fn group_sentence(groups: usize) -> String {
+    format!(
+        "{} drawn as one box{}: {} the parts of one block that sit in no region (of one value of a field when the view splits the block by one) with their number, the links of its parts are rolled up by far end and name with a count, and the box links the view of its parts.",
+        plural(groups, "group", "groups"),
+        if groups == 1 { "" } else { " each" },
+        if groups == 1 {
+            "it holds"
+        } else {
+            "each holds"
+        }
+    )
+}
+
 fn document_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage) -> Page {
     let id = d.page.clone();
     let mut p = Page::new(id.clone(), "document");
@@ -339,9 +353,17 @@ fn document_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage) -> Page {
             let hubs = scene.boxes.iter().filter(|b| b.hub).count();
             let _ = write!(meta, " {}", hub_sentence(scene.badges.len(), hubs));
         }
-        let collapsed = scene.boxes.iter().filter(|b| b.collapsed.is_some()).count();
-        if collapsed > 0 {
-            let _ = write!(meta, " {}", region_sentence(collapsed));
+        let groups = scene
+            .boxes
+            .iter()
+            .filter(|b| b.collapsed.as_ref().is_some_and(|c| !c.members.is_empty()))
+            .count();
+        let regions = scene.boxes.iter().filter(|b| b.collapsed.is_some()).count() - groups;
+        if regions > 0 {
+            let _ = write!(meta, " {}", region_sentence(regions));
+        }
+        if groups > 0 {
+            let _ = write!(meta, " {}", group_sentence(groups));
         }
         match edges {
             Some(edges) => {

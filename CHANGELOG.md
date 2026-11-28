@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- A view may draw the parts of a block that sit in no region as one box: `collapse: { groups:
+  [{ block: <block>, by: <field> }, { block: <block> }] }`, alone or beside `blocks`
+  (`metaspec-pack/1`: `blocks` is optional in the object form, one of the two keys is required;
+  the same block twice in `groups` is refused). A group is the shown parts of its block that sit
+  `in` no shown part, that no shown part sits `in`, that have no shown `per` host and that
+  `hubs.parts` and `hubs.blocks` do not name; one box per value of the part field `by` (a scalar;
+  none, a list, a mapping or an empty text is the box `<block>=`, titled `<block> (no <by>)`), or
+  one box per block. A group of one part stays a plain part. The box id is `<block>` or
+  `<block>=<value>` (`#2` after it when a part, a name no part has or another box has the id); a
+  group whose id is `edges` is never made. Its links roll up as for a collapsed region (one
+  roll-up: `metaspec_layout::Region` has the box id, the group's block and an optional `part`, and
+  the fold draws a group box as a part), an `in_degree` hub is judged after the roll-up, and the
+  view `<id>/<box id>` (`ViewSpec::group`, the member ids) draws the members. The view `<id>/edges`
+  keeps its view's groups (`ViewSpec::apart`). `metaspec-scene/1`: a group box's `collapsed` has
+  `members` and `by` (`{ field, value }`). `metaspec pack check` names a `by` no part of the block
+  has (`view_unknown_group_field`), a block in `hubs.blocks` and `groups` (`view_group_hub`), an
+  unknown or alias block (`view_unknown_block`, `view_alias_block`) and a group named `edges`
+  (`view_region_edges`). Pages and the docs site say groups in a sentence of their own. The harbor
+  fixture has the document `marina` and the view `fleets`. Scenes, pages and sites without groups
+  keep their bytes.
 - A manifest that `extends` a pack may leave out `blocks`, `kpis` and `tool`: each is the base
   pack's, whole (`blocks.aliases` included, the alias target check against the base's blocks), its
   paths read in the base pack's directory, which the new flag `--base-pack <DIR>` of `pack check`,

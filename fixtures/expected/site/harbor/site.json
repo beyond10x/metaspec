@@ -11,8 +11,8 @@
     "layers": 3,
     "kpis": 4,
     "planned_blocks": 1,
-    "documents": 5,
-    "pages": 17
+    "documents": 6,
+    "pages": 18
   },
   "sidebar": [
     "index",
@@ -67,6 +67,7 @@
         "plan/cove",
         "plan/inlet",
         "plan/lagoon",
+        "plan/marina",
         "plan/reef"
       ]
     },
@@ -162,6 +163,12 @@
       "kind": "document",
       "slug": "/harbor/plan/lagoon",
       "title": "lagoon"
+    },
+    {
+      "id": "plan/marina",
+      "kind": "document",
+      "slug": "/harbor/plan/marina",
+      "title": "marina"
     },
     {
       "id": "plan/reef",

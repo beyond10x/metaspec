@@ -10,7 +10,7 @@
     "kicker": "Harbor plans",
     "source": "harbors/inlet.yaml"
   },
-  "markdown": "## Check\n\nNot valid. The pack's tool reports 1 finding(s), 1 gated, 0 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 2 parts, 0 links, 1 finding mark.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| `lone_berth` | [berth](../blocks/1-shore/berth.mdx) | – | – |\n| `barge` (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 3m |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `barge` | `moors at` | `lone_berth` | – |\n\n## Border\n\nThe parts on the border of the document: `barge`.\n\n## Marked places\n\nA marked place carries `vary`: the value as written and the values a search may try there.\n\n| place | as written | a search may try |\n|---|---|---|\n| `parts.barge.draught` | 3m | 2m, 3m, 4m |\n\n",
+  "markdown": "## Check\n\nNot valid. The pack's tool reports 1 finding(s), 1 gated, 0 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 2 parts, 0 links, 1 finding mark.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| `lone_berth` | [berth](../blocks/1-shore/berth.mdx) | – | – |\n| `barge` (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 3m |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `barge` | `moors at` | `lone_berth` | – |\n\n## Border\n\nThe parts on the border of the document: `barge`.\n\n## Marked places\n\nA marked place carries `vary`: the value as written and the values a search may try there.\n\n| place | as written | a search may try |\n|---|---|---|\n| `parts.barge.draught` | 3m | 2m, 3m, 4m |\n\n",
   "components": [
     "FindingsList",
     "GraphView"
@@ -361,6 +361,136 @@
         }
       ]
     },
+    "scene-4": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/inlet.yaml",
+      "view": {
+        "id": "fleets",
+        "title": "Fleets grouped",
+        "layout": "rows",
+        "implicit": false
+      },
+      "width": 146.0,
+      "height": 242.0,
+      "rows": [
+        {
+          "title": "2 craft",
+          "y": 12.0,
+          "h": 107.0
+        },
+        {
+          "title": "1 shore",
+          "y": 145.0,
+          "h": 77.0
+        }
+      ],
+      "boxes": [
+        {
+          "id": "barge",
+          "block": "vessel",
+          "label": "barge",
+          "lines": [
+            "vessel",
+            "varies: draught",
+            "on the border"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 17.0,
+          "y": 36.0,
+          "w": 112.0,
+          "h": 79.0,
+          "container": false,
+          "on_border": true,
+          "ghost": false,
+          "findings": [],
+          "title": "barge (block vessel), craft\ndraught: 3m\nvaries draught: 3m over [2m, 3m, 4m]"
+        },
+        {
+          "id": "lone_berth",
+          "block": "berth",
+          "label": "lone_berth",
+          "lines": [
+            "berth"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 16.0,
+          "y": 169.0,
+          "w": 114.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "findings": [
+            1
+          ],
+          "title": "lone_berth (block berth), shore"
+        }
+      ],
+      "edges": [
+        {
+          "id": "barge->lone_berth:moors_at",
+          "from": "barge",
+          "to": "lone_berth",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              73.0,
+              115.0
+            ],
+            [
+              73.0,
+              132.0
+            ],
+            [
+              73.0,
+              169.0
+            ]
+          ],
+          "label_at": {
+            "x": 42.4,
+            "y": 123.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "barge->lone_berth:moors_at"
+        }
+      ],
+      "marks": [
+        {
+          "finding": 1,
+          "rule": "berth_without_quay",
+          "gate": true,
+          "subject": "part:lone_berth",
+          "x": 114.2,
+          "y": 169.0,
+          "w": 19.6
+        }
+      ],
+      "legend": [
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel"
+          ]
+        },
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "berth"
+          ]
+        }
+      ]
+    },
     "findings": {
       "findings": [
         {
@@ -372,7 +502,8 @@
           "drawn_in": [
             "layout",
             "guidance",
-            "quays"
+            "quays",
+            "fleets"
           ]
         }
       ],
@@ -388,6 +519,10 @@
         {
           "id": "quays",
           "title": "Quays folded"
+        },
+        {
+          "id": "fleets",
+          "title": "Fleets grouped"
         }
       ]
     }

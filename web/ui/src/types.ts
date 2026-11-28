@@ -151,8 +151,12 @@ export interface SceneBox extends Rect {
   ghost: boolean;
   /** A hub of the view: drawn once, apart; each link to it is a badge on its caller. */
   hub?: boolean;
-  /** A collapsed region: one box for it and its parts, linking the view `<view>/<region>`. */
-  collapsed?: {parts: number; view: string; findings: number[]};
+  /**
+   * A collapsed region: one box for it and its parts, linking the view `<view>/<region>`; or a group
+   * of the parts of one block outside a region, linking `<view>/<box id>`, with its `members` and,
+   * when the view splits the block by a field, `by`.
+   */
+  collapsed?: {parts: number; view: string; findings: number[]; members?: string[]; by?: {field: string; value: string}};
   findings: number[];
   title: string;
 }
