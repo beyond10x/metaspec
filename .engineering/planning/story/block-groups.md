@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:block-groups
 kind: story
-status: active
+status: implemented
 title: Parts outside a region collapse into one box per block, split by a field
 summary: 'collapse gains groups: parts in no region, by block and optionally one field, become one box with a count and the member names; links roll up and drill down as for collapsed regions.'
 relations:
@@ -56,10 +56,11 @@ scope:
   path: web/ui/src/GraphView.tsx
 - confidence: inferred
   path: web/ui/test/pages.test.tsx
-revision: 11
+revision: 13
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T20:23:26Z", actor: "human:operator", revision: 10}
 - {from: "proposed", to: "active", at: "2026-11-28T20:23:26Z", actor: "human:operator", revision: 11}
+- {from: "active", to: "implemented", at: "2026-11-28T21:23:05Z", actor: "human:operator", revision: 12, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # Parts outside a region collapse into one box per block
 
@@ -327,3 +328,19 @@ field `draught`). No word of a real pack is in a test.
 `task check:docs` passes with the new harbor goldens regenerated and no change to the goldens of
 the orchard pack and of every other harbor view. Each test runs under 5 s; the step under the
 repository's 60 s and 120 s bounds.
+
+## Consumer notice (not sent)
+
+Not sent: the consumer's session is stopped on the operator's order (2026-11-28); a message would
+start it again. To send when it runs, once this story is on main:
+
+- Gaps G6 and G7 (story:block-groups) are on metaspec main at <sha>.
+- In a view: `collapse: { blocks: [...], groups: [{ block: <block>, by: <field> }, { block: <block> }] }`.
+  Parts of the block that sit in no region become one box per block, or one box per value of
+  `by`, with the count and the member names; links roll up with a count; each box opens a
+  drill-down view `<view>/<box id>`.
+- A part without a value of `by` goes into the box `<block>=`; a group of one part stays plain;
+  an alias word in `groups` warns `view_alias_block`.
+- Page ids escape bytes outside `[A-Za-z0-9_/-]` as `~xx` (D68), so a field value with a space or
+  a `/` is safe.
+- G8 (story:band-wrap) is in implementation.
