@@ -1014,6 +1014,10 @@ fn region_page_holds_the_parts_of_each_collapsed_region_and_its_box_links_them()
                     let Some(c) = b.get("collapsed") else {
                         continue;
                     };
+                    // A group's box is no region (group_fixture_view_page_holds_the_boxes).
+                    if c.get("members").is_some() {
+                        continue;
+                    }
                     let region = b["id"].as_str().unwrap();
                     let drill = c["view"].as_str().unwrap();
                     assert_eq!(drill, format!("{id}/{region}"), "{rel}");
@@ -1067,6 +1071,115 @@ fn region_page_holds_the_parts_of_each_collapsed_region_and_its_box_links_them()
         rolled >= 1,
         "a fixture page rolls two links or more into one edge: {rolled}"
     );
+}
+
+/// The boxes of groups in a scene of a page: id, part count and members.
+fn group_boxes(scene: &Value) -> Vec<(String, u64, Vec<String>)> {
+    scene["boxes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|b| {
+            let c = b.get("collapsed")?;
+            let members: Vec<String> = c
+                .get("members")?
+                .as_array()?
+                .iter()
+                .map(|m| m.as_str().unwrap().to_string())
+                .collect();
+            Some((
+                b["id"].as_str().unwrap().to_string(),
+                c["parts"].as_u64().unwrap(),
+                members,
+            ))
+        })
+        .collect()
+}
+
+#[test]
+fn group_fixture_view_page_holds_the_boxes() {
+    let dir = packs()
+        .into_iter()
+        .find(|d| d.ends_with("harbor"))
+        .expect("the harbor fixture");
+    let state = scratch("group-state");
+    let out = scratch("group-pages");
+    trust(&state, &dir);
+    assert_eq!(render(&state, &dir, &out, &[]).status.code(), Some(0));
+    let mut others = 0;
+    let mut marina = false;
+    for rel in files(&out).into_iter().filter(|f| f.starts_with("plan/")) {
+        let html = std::fs::read_to_string(out.join(&rel)).unwrap();
+        let data = page_data(&html);
+        let scenes = data["scenes"].as_array().unwrap();
+        if rel != "plan/marina.html" {
+            for scene in scenes {
+                assert!(
+                    group_boxes(scene).is_empty(),
+                    "{rel}: no group box in {}",
+                    scene["view"]["id"]
+                );
+            }
+            others += 1;
+            continue;
+        }
+        let fleets = scenes
+            .iter()
+            .find(|s| s["view"]["id"] == "fleets")
+            .expect("the view fleets");
+        let mut got: Vec<(String, u64)> = group_boxes(fleets)
+            .into_iter()
+            .map(|(id, n, members)| {
+                assert_eq!(members.len() as u64, n, "{id}");
+                (id, n)
+            })
+            .collect();
+        got.sort();
+        // The blocks the view groups, from the manifest: no word of a pack in the code.
+        let manifest: Value =
+            serde_yaml_ng::from_str(&std::fs::read_to_string(manifest_of(&dir)).unwrap()).unwrap();
+        let fleets_view = manifest["documents"][0]["views"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|v| v["id"] == "fleets")
+            .expect("the view fleets in the manifest");
+        let block = |n: usize| {
+            fleets_view["collapse"]["groups"][n]["block"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        };
+        let (by_draught, whole) = (block(0), block(1));
+        let mut want = vec![
+            (whole, 3),
+            (format!("{by_draught}=2m"), 3),
+            (format!("{by_draught}=3m"), 2),
+        ];
+        want.sort();
+        assert_eq!(got, want);
+        let drawn = svg_of_view(&html, "fleets");
+        for (id, _) in &got {
+            // D68: a view id becomes an HTML id with `=` escaped as `~3d`.
+            let key = id.replace('=', "~3d");
+            assert!(
+                drawn.contains(&format!("<a href=\"#view-fleets/{key}\">")),
+                "the box {id} links its view"
+            );
+            assert!(
+                svg_of_view(&html, &format!("fleets/{key}")).contains("<svg"),
+                "the page draws fleets/{id}"
+            );
+        }
+        assert!(
+            drawn.contains("3 groups drawn as one box each"),
+            "the view says what a group box is"
+        );
+        assert!(!drawn.contains("collapsed regions"), "no region in fleets");
+        marina = true;
+    }
+    assert!(others >= 4, "{others} other harbor pages");
+    assert!(marina, "the page of the document marina");
 }
 
 #[test]
@@ -2315,4 +2428,205 @@ fn inherit_base_pack_without_extends_warns_base_pack_unused_on_the_command_line(
         .map(|w| w["code"].as_str().unwrap())
         .collect();
     assert_eq!(codes, vec!["base_pack_unused"], "{report}");
+}
+
+/// Adversarial pass (story:block-groups): a copy of the harbor fixture whose document `marina`
+/// has the split value of the parts in `values` replaced (part id, new value), and one link more
+/// between the first two of them (a copy of the name of a link of the document), so the
+/// drill-down view of their group draws an edge. Renders it and returns the page of `marina`.
+fn group_adversary_page(name: &str, values: &[(&str, &str)]) -> String {
+    let fixture = packs()
+        .into_iter()
+        .find(|d| d.ends_with("harbor"))
+        .expect("the harbor fixture");
+    let root = scratch(name);
+    let dir = root.join("harbor");
+    copy(&fixture, &dir);
+    let path = dir.join("harbors/marina.yaml");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let mut out = String::new();
+    let mut carries = None;
+    for line in text.lines() {
+        let mut line = line.to_string();
+        for (part, value) in values {
+            if line.trim_start().starts_with(&format!("{part}:")) {
+                // `<id>: { block: <block>, <field>: <value> }`: the last value replaced.
+                let (head, _) = line.rsplit_once(": ").unwrap();
+                line = format!("{head}: \"{value}\" }}");
+            }
+        }
+        if carries.is_none()
+            && let Some((_, name)) = line.rsplit_once("carries: ")
+        {
+            carries = Some(name.trim_end_matches(" }").trim().to_string());
+        }
+        out.push_str(&line);
+        out.push('\n');
+    }
+    out.push_str(&format!(
+        "  - {{ from: {}, to: {}, carries: {} }}\n",
+        values[0].0,
+        values[1].0,
+        carries.expect("a link of the document")
+    ));
+    std::fs::write(&path, out).unwrap();
+    let state = scratch(&format!("{name}-state"));
+    let pages = scratch(&format!("{name}-pages"));
+    let manifest = manifest_of(&fixture);
+    assert_eq!(trust_with(&state, &dir, &manifest).status.code(), Some(0));
+    let run = render_with(&state, &dir, &manifest, &pages, &[]);
+    assert_eq!(
+        run.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    std::fs::read_to_string(pages.join("plan/marina.html")).unwrap()
+}
+
+/// The values of an attribute in a page, in order.
+fn group_adversary_attrs<'a>(html: &'a str, attr: &str) -> Vec<&'a str> {
+    let key = format!(" {attr}=\"");
+    html.match_indices(&key)
+        .map(|(at, _)| {
+            let from = at + key.len();
+            &html[from..from + html[from..].find('"').unwrap()]
+        })
+        .collect()
+}
+
+#[test]
+fn group_adversary_two_values_that_differ_by_a_slash_and_a_dot_keep_their_svg_ids_apart() {
+    let html = group_adversary_page(
+        "group-adv-slash",
+        &[
+            ("sloop", "a/b"),
+            ("yawl", "a/b"),
+            ("dinghy", "a.b"),
+            ("schooner", "a.b"),
+        ],
+    );
+    let views: Vec<&str> = group_adversary_attrs(&html, "id")
+        .into_iter()
+        .filter(|id| id.starts_with("view-") && !id.ends_with("-h"))
+        .collect();
+    assert!(
+        views.iter().any(|v| v.ends_with("~3da/b"))
+            && views.iter().any(|v| v.ends_with("~3da~2eb")),
+        "the two group views are drawn: {views:?}"
+    );
+    let mut seen = std::collections::BTreeMap::new();
+    for id in group_adversary_attrs(&html, "id") {
+        *seen.entry(id).or_insert(0) += 1;
+    }
+    let twice: Vec<(&str, i32)> = seen.into_iter().filter(|(_, n)| *n > 1).collect();
+    assert!(
+        twice.is_empty(),
+        "every id of the page is one element; the views of the groups a/b and a.b share: {twice:?}"
+    );
+}
+
+#[test]
+fn group_adversary_a_value_with_a_space_keeps_the_svg_references_whole() {
+    let html = group_adversary_page(
+        "group-adv-space",
+        &[("sloop", "eu west"), ("yawl", "eu west")],
+    );
+    let ids: std::collections::BTreeSet<&str> =
+        group_adversary_attrs(&html, "id").into_iter().collect();
+    assert!(
+        ids.iter()
+            .any(|id| id.starts_with("view-") && id.ends_with("~3deu~20west")),
+        "the group view is drawn"
+    );
+    let mut broken = Vec::new();
+    for refs in group_adversary_attrs(&html, "aria-labelledby") {
+        for token in refs.split_ascii_whitespace() {
+            if !ids.contains(token) {
+                broken.push(format!("aria-labelledby names no element: {token}"));
+            }
+        }
+    }
+    for target in group_adversary_attrs(&html, "marker-end") {
+        if target.chars().any(|c| c.is_ascii_whitespace()) {
+            broken.push(format!("marker-end is no CSS url: {target}"));
+        }
+    }
+    assert!(
+        broken.is_empty(),
+        "an SVG of the page refers to its own ids by a text that is not one token: {broken:?}"
+    );
+}
+
+/// Adversary pass 1, decision 4: the docs site pairs a scene with its `<id>/edges` switch only
+/// when the layout made it as that view's edges view. A group of the value `x` and a group of the
+/// value `x/edges` are two group views: two drawings, no switch.
+#[test]
+fn group_values_x_and_x_edges_are_two_views_without_a_switch() {
+    let fixture = packs()
+        .into_iter()
+        .find(|d| d.ends_with("harbor"))
+        .expect("the harbor fixture");
+    let root = scratch("group-x-edges");
+    let dir = root.join("harbor");
+    copy(&fixture, &dir);
+    let path = dir.join("harbors/marina.yaml");
+    let values = [
+        ("sloop", "x"),
+        ("yawl", "x"),
+        ("dinghy", "x/edges"),
+        ("schooner", "x/edges"),
+    ];
+    let text = std::fs::read_to_string(&path).unwrap();
+    let mut out = String::new();
+    for line in text.lines() {
+        let mut line = line.to_string();
+        for (part, value) in values {
+            if line.trim_start().starts_with(&format!("{part}:")) {
+                let (head, _) = line.rsplit_once(": ").unwrap();
+                line = format!("{head}: \"{value}\" }}");
+            }
+        }
+        out.push_str(&line);
+        out.push('\n');
+    }
+    std::fs::write(&path, out).unwrap();
+    let state = scratch("group-x-edges-state");
+    assert_eq!(trust(&state, &dir).status.code(), Some(0));
+    let site = scratch("group-x-edges-site");
+    let run = docs(&state, std::slice::from_ref(&dir), &site, &[]);
+    assert_eq!(
+        run.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    let page: Value = serde_json::from_str(
+        &std::fs::read_to_string(site.join("harbor/pages/plan/marina.json")).unwrap(),
+    )
+    .unwrap();
+    let mut drawn = Vec::new();
+    for (key, data) in page["data"].as_object().unwrap() {
+        if !key.starts_with("scene-") {
+            continue;
+        }
+        if let Some(views) = data.get("views").and_then(Value::as_array) {
+            let ids: Vec<&str> = views
+                .iter()
+                .map(|v| v["view"]["id"].as_str().unwrap())
+                .collect();
+            assert!(
+                ids.iter()
+                    .all(|id| !id.ends_with("=x") && !id.ends_with("=x/edges")),
+                "{key}: a switch pairs the group views {ids:?}"
+            );
+        } else {
+            drawn.push(data["view"]["id"].as_str().unwrap().to_string());
+        }
+    }
+    assert!(
+        drawn.iter().any(|id| id.ends_with("=x"))
+            && drawn.iter().any(|id| id.ends_with("=x/edges")),
+        "both group views are drawings of their own: {drawn:?}"
+    );
 }

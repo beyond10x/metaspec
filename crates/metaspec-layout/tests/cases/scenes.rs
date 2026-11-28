@@ -72,6 +72,14 @@ fn every_shown_part_has_one_box_and_every_shown_link_one_edge() {
                 .parts
                 .iter()
                 .map(|&i| d.graph.parts[i].id.as_str())
+                // A group is no part: its box stands for its members.
+                .chain(
+                    shown
+                        .collapsed
+                        .iter()
+                        .filter(|r| r.is_group())
+                        .map(|r| r.id.as_str()),
+                )
                 .collect();
             assert_eq!(
                 parts.iter().collect::<BTreeSet<_>>(),

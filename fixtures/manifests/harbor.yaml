@@ -34,6 +34,10 @@ documents:
         title: Quays folded
         layout: rows
         collapse: { blocks: [quay] }
+      - id: fleets
+        title: Fleets grouped
+        layout: rows
+        collapse: { groups: [{ block: vessel, by: draught }, { block: tug }] }
   - class: bylaw
     title: Bylaws
     paths: [bylaws/*.yaml]

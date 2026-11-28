@@ -50,10 +50,13 @@ function tags(mdx: string, page: {data: Record<string, unknown>}): Tag[] {
 afterEach(cleanup);
 
 let regionsDrawn = 0;
+let groupsDrawn = 0;
 
 afterAll(() => {
   // The fixture site holds collapsed regions, so the test of their links checks something.
   expect(regionsDrawn).toBeGreaterThan(1);
+  // The fixture site holds groups (the harbor view fleets), so the test of their boxes checks something.
+  expect(groupsDrawn).toBeGreaterThan(2);
 });
 
 describe.each(packs)('pack %s', (pack) => {
@@ -125,7 +128,7 @@ describe.each(packs)('pack %s', (pack) => {
         const where = `${relative(root, file)} ${key}`;
         expect(container.querySelectorAll('g.sa-scene__badge').length, where).toBe(scene.badges?.length ?? 0);
         expect(container.querySelectorAll('g.sa-scene__box--hub').length, where).toBe(scene.boxes.filter((b) => b.hub).length);
-        expect(container.querySelector(`[id="view-${scene.view.id}"]`), where).not.toBeNull();
+        expect(container.querySelector(`[id="view-${ui.viewKey(scene.view.id)}"]`), where).not.toBeNull();
         expect(container.querySelectorAll('g.sa-scene__box').length, where).toBe(scene.boxes.length);
         expect(container.querySelectorAll('g.sa-scene__edge').length, where).toBe(scene.edges.length);
         const marks = container.querySelectorAll('a[href^="#finding-"]');
@@ -153,7 +156,7 @@ describe.each(packs)('pack %s', (pack) => {
         const where = `${relative(root, file)} ${scene.view.id}`;
         expect(container.querySelectorAll('g.sa-scene__box--collapsed').length, where).toBe(collapsed.length);
         for (const b of collapsed) {
-          const link = container.querySelector(`a[href="#view-${b.collapsed!.view}"]`);
+          const link = container.querySelector(`a[href="#view-${ui.viewKey(b.collapsed!.view)}"]`);
           expect(link, `${where} ${b.id}`).not.toBeNull();
           expect(link!.querySelector(`g.sa-scene__box[data-id="${b.id}"]`), `${where} ${b.id}`).not.toBeNull();
           expect(scenes.some((s) => s.view.id === b.collapsed!.view), `${where}: the page draws ${b.collapsed!.view}`).toBe(true);
@@ -163,6 +166,34 @@ describe.each(packs)('pack %s', (pack) => {
       }
     }
     regionsDrawn += regions;
+  });
+
+  it('the box of a group names its parts and the drawing counts the groups', () => {
+    let groups = 0;
+    for (const file of walk(join(root, 'pages'))) {
+      const page = JSON.parse(readFileSync(file, 'utf8'));
+      const scenes = Object.entries(page.data)
+        .filter(([k]) => k.startsWith('scene-'))
+        .flatMap(([, value]) => ('views' in (value as object) ? (value as GraphSwitchData).views : [value as Scene]));
+      for (const scene of scenes) {
+        const grouped = scene.boxes.filter((b) => (b.collapsed?.members?.length ?? 0) > 0);
+        if (grouped.length === 0) continue;
+        const {container} = render(<ui.GraphView data={scene} presentation={site.presentation} />);
+        const where = `${relative(root, file)} ${scene.view.id}`;
+        const n = grouped.length;
+        expect(container.querySelector('desc')!.textContent, where).toContain(n === 1 ? '1 group of parts' : `${n} groups of parts`);
+        for (const b of grouped) {
+          const box = container.querySelector(`g.sa-scene__box[data-id="${b.id}"]`);
+          expect(box, `${where} ${b.id}`).not.toBeNull();
+          const title = box!.querySelector('title')!.textContent ?? '';
+          for (const m of b.collapsed!.members!) expect(title.split('\n'), `${where} ${b.id}`).toContain(m);
+          expect(b.collapsed!.parts, `${where} ${b.id}`).toBe(b.collapsed!.members!.length);
+          groups += 1;
+        }
+        cleanup();
+      }
+    }
+    groupsDrawn += groups;
   });
 
   it('a view with hubs and its edges view are one drawing with a switch', () => {
@@ -181,8 +212,8 @@ describe.each(packs)('pack %s', (pack) => {
         const {container} = render(<ui.GraphSwitch data={data} presentation={site.presentation} />);
         const buttons = container.querySelectorAll('button');
         expect(buttons.length, where).toBe(2);
-        expect(container.querySelector(`[id="view-${hubs.view.id}"]`), where).not.toBeNull();
-        expect(container.querySelector(`[id="view-${edges.view.id}"]`), where).not.toBeNull();
+        expect(container.querySelector(`[id="view-${ui.viewKey(hubs.view.id)}"]`), where).not.toBeNull();
+        expect(container.querySelector(`[id="view-${ui.viewKey(edges.view.id)}"]`), where).not.toBeNull();
         expect(container.querySelectorAll('g.sa-scene__badge').length, where).toBe(hubs.badges?.length ?? 0);
         expect(container.querySelectorAll('g.sa-scene__edge').length, where).toBe(hubs.edges.length);
         fireEvent.click(buttons[1]);
@@ -220,6 +251,14 @@ describe('components know no pack', () => {
       />,
     );
     expect(container.querySelector('.sa-c-slate')).not.toBeNull();
+  });
+
+  it('a view id is an HTML id by its key: injective, no whitespace, plain ids unchanged', () => {
+    expect(ui.viewKey('v/x-y_z/edges')).toBe('v/x-y_z/edges');
+    expect(ui.viewKey('v/b=eu west')).toBe('v/b~3deu~20west');
+    expect(ui.viewKey('v/b=a.b')).toBe('v/b~3da~2eb');
+    expect(ui.viewKey('v/b~3d')).toBe('v/b~7e3d');
+    expect(ui.viewKey('v/ü')).toBe('v/~c3~bc');
   });
 
   it('a result stub says that no result is committed', () => {

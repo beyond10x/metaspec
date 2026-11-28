@@ -183,7 +183,8 @@ pub struct View {
 /// The regions a view draws collapsed. A region is a shown part that a shown part sits `in`.
 /// `[<part id>]` names regions, `all` collapses every region that sits in no shown region, and
 /// `{ blocks: [<block>] }` every region whose block (after `blocks.aliases`) is listed. A
-/// region inside a collapsed region is inside its box.
+/// region inside a collapsed region is inside its box. The object form may also hold `groups`
+/// (see [`CollapseBlocks`]): the parts of a block in no region, one box per group.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum Collapse {
@@ -191,7 +192,7 @@ pub enum Collapse {
     Every(Every),
     /// The ids of the regions, one or more.
     Parts(Vec<String>),
-    /// The blocks whose regions collapse.
+    /// The blocks whose regions collapse, and the groups.
     Blocks(CollapseBlocks),
 }
 
@@ -207,11 +208,27 @@ pub enum Every {
     All,
 }
 
-/// `collapse: { blocks: [<block>] }`.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+/// `collapse: { blocks: [<block>], groups: [...] }`, one of the two keys or both.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct CollapseBlocks {
+    /// The blocks whose regions collapse.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub blocks: Vec<String>,
+    /// The groups: the shown parts of a block in no region, one box per block or per value of
+    /// a part field.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub groups: Vec<CollapseGroup>,
+}
+
+/// One entry of `collapse: { groups: [...] }`: the parts of `block` in no region, one box per
+/// value of the part field `by`, or one box without `by`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CollapseGroup {
+    pub block: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
 }
 
 /// The hubs of a view: the parts with at least `in_degree` incoming links shown in the view,
@@ -461,6 +478,29 @@ pub fn parse(text: &str) -> Result<Manifest, Vec<Issue>> {
             "manifest",
             "at /: the manifest names no `blocks`; only a manifest that `extends` a pack may leave them out, to inherit the base's",
         )]);
+    }
+    let mut issues = Vec::new();
+    for (c, class) in manifest.documents.iter().enumerate() {
+        for (v, view) in class.views.iter().enumerate() {
+            let Some(Collapse::Blocks(collapse)) = &view.collapse else {
+                continue;
+            };
+            for (g, group) in collapse.groups.iter().enumerate() {
+                if collapse.groups[..g].iter().any(|o| o.block == group.block) {
+                    issues.push(Issue::new(
+                        "manifest_invalid",
+                        "manifest",
+                        format!(
+                            "at /documents/{c}/views/{v}/collapse/groups/{g}: the block {} is grouped twice; a part would be in two boxes, or one entry would be dead",
+                            group.block
+                        ),
+                    ));
+                }
+            }
+        }
+    }
+    if !issues.is_empty() {
+        return Err(issues);
     }
     Ok(manifest)
 }

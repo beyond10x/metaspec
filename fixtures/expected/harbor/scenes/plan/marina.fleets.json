@@ -1,0 +1,379 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "harbors/marina.yaml",
+  "view": {
+    "id": "fleets",
+    "title": "Fleets grouped",
+    "layout": "rows",
+    "implicit": false
+  },
+  "width": 567.0,
+  "height": 268.0,
+  "rows": [
+    {
+      "title": "2 craft",
+      "y": 38.0,
+      "h": 92.0
+    },
+    {
+      "title": "1 shore",
+      "y": 156.0,
+      "h": 92.0
+    }
+  ],
+  "boxes": [
+    {
+      "id": "vessel=2m",
+      "block": "vessel",
+      "label": "vessel=2m",
+      "lines": [
+        "vessel",
+        "3 parts"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 308.0,
+      "y": 62.0,
+      "w": 116.0,
+      "h": 64.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "collapsed": {
+        "parts": 3,
+        "view": "fleets/vessel=2m",
+        "findings": [],
+        "members": [
+          "sloop",
+          "yawl",
+          "dinghy"
+        ],
+        "by": {
+          "field": "draught",
+          "value": "2m"
+        }
+      },
+      "findings": [],
+      "title": "vessel=2m\nsloop\nyawl\ndinghy\n3 parts, drawn in the view fleets/vessel=2m"
+    },
+    {
+      "id": "pontoon_a",
+      "block": "berth",
+      "label": "pontoon_a",
+      "lines": [
+        "berth",
+        "in marina_quay"
+      ],
+      "colour": "teal",
+      "icon": "anchor",
+      "group": "shore",
+      "x": 134.0,
+      "y": 180.0,
+      "w": 112.0,
+      "h": 64.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "pontoon_a (block berth), shore\nwithin: marina_quay"
+    },
+    {
+      "id": "pontoon_b",
+      "block": "berth",
+      "label": "pontoon_b",
+      "lines": [
+        "berth",
+        "in marina_quay"
+      ],
+      "colour": "teal",
+      "icon": "anchor",
+      "group": "shore",
+      "x": 278.0,
+      "y": 180.0,
+      "w": 112.0,
+      "h": 64.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "pontoon_b (block berth), shore\nwithin: marina_quay"
+    },
+    {
+      "id": "vessel=3m",
+      "block": "vessel",
+      "label": "vessel=3m",
+      "lines": [
+        "vessel",
+        "2 parts"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 16.0,
+      "y": 62.0,
+      "w": 116.0,
+      "h": 64.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "collapsed": {
+        "parts": 2,
+        "view": "fleets/vessel=3m",
+        "findings": [],
+        "members": [
+          "schooner",
+          "trawler"
+        ],
+        "by": {
+          "field": "draught",
+          "value": "3m"
+        }
+      },
+      "findings": [],
+      "title": "vessel=3m\nschooner\ntrawler\n2 parts, drawn in the view fleets/vessel=3m"
+    },
+    {
+      "id": "tug",
+      "block": "tug",
+      "label": "tug",
+      "lines": [
+        "tug",
+        "3 parts"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 164.0,
+      "y": 62.0,
+      "w": 112.0,
+      "h": 64.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "collapsed": {
+        "parts": 3,
+        "view": "fleets/tug",
+        "findings": [],
+        "members": [
+          "tug_red",
+          "tug_green",
+          "tug_blue"
+        ]
+      },
+      "findings": [],
+      "title": "tug\ntug_red\ntug_green\ntug_blue\n3 parts, drawn in the view fleets/tug"
+    },
+    {
+      "id": "marina_quay",
+      "block": "quay",
+      "label": "marina_quay",
+      "lines": [
+        "quay"
+      ],
+      "colour": "teal",
+      "icon": "anchor",
+      "group": "shore",
+      "x": 421.5,
+      "y": 180.0,
+      "w": 129.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "marina_quay (block quay), shore"
+    }
+  ],
+  "edges": [
+    {
+      "id": "vessel=2m->pontoon_a:moors_at",
+      "from": "vessel=2m",
+      "to": "pontoon_a",
+      "carries": "moors_at",
+      "label": "moors at ×2",
+      "points": [
+        [
+          357.0,
+          126.0
+        ],
+        [
+          276.0,
+          143.0
+        ],
+        [
+          190.0,
+          180.0
+        ]
+      ],
+      "label_at": {
+        "x": 237.2,
+        "y": 134.0,
+        "w": 77.6,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "2 links of the parts of a group:\nsloop->pontoon_a:moors_at\nyawl->pontoon_a:moors_at",
+      "count": 2,
+      "links": [
+        "sloop->pontoon_a:moors_at",
+        "yawl->pontoon_a:moors_at"
+      ]
+    },
+    {
+      "id": "vessel=2m->pontoon_b:moors_at",
+      "from": "vessel=2m",
+      "to": "pontoon_b",
+      "carries": "moors_at",
+      "label": "moors at",
+      "points": [
+        [
+          375.0,
+          126.0
+        ],
+        [
+          356.0,
+          143.0
+        ],
+        [
+          343.0,
+          180.0
+        ]
+      ],
+      "label_at": {
+        "x": 325.4,
+        "y": 134.0,
+        "w": 61.3,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "1 link of the parts of a group:\ndinghy->pontoon_b:moors_at",
+      "count": 1,
+      "links": [
+        "dinghy->pontoon_b:moors_at"
+      ]
+    },
+    {
+      "id": "vessel=3m->pontoon_b:moors_at",
+      "from": "vessel=3m",
+      "to": "pontoon_b",
+      "carries": "moors_at",
+      "label": "moors at ×2",
+      "points": [
+        [
+          74.0,
+          126.0
+        ],
+        [
+          189.0,
+          143.0
+        ],
+        [
+          325.0,
+          180.0
+        ]
+      ],
+      "label_at": {
+        "x": 150.2,
+        "y": 134.0,
+        "w": 77.6,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "2 links of the parts of a group:\nschooner->pontoon_b:moors_at\ntrawler->pontoon_b:moors_at",
+      "count": 2,
+      "links": [
+        "schooner->pontoon_b:moors_at",
+        "trawler->pontoon_b:moors_at"
+      ]
+    },
+    {
+      "id": "tug->vessel=3m:guides",
+      "from": "tug",
+      "to": "vessel=3m",
+      "carries": "guides",
+      "label": "guides ×2",
+      "points": [
+        [
+          211.0,
+          62.0
+        ],
+        [
+          147.0,
+          25.0
+        ],
+        [
+          74.0,
+          62.0
+        ]
+      ],
+      "label_at": {
+        "x": 114.3,
+        "y": 16.0,
+        "w": 65.5,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "2 links of the parts of a group:\ntug_red->schooner:guides\ntug_green->trawler:guides",
+      "count": 2,
+      "links": [
+        "tug_red->schooner:guides",
+        "tug_green->trawler:guides"
+      ]
+    },
+    {
+      "id": "tug->vessel=2m:guides",
+      "from": "tug",
+      "to": "vessel=2m",
+      "carries": "guides",
+      "label": "guides",
+      "points": [
+        [
+          229.0,
+          62.0
+        ],
+        [
+          293.0,
+          25.0
+        ],
+        [
+          366.0,
+          62.0
+        ]
+      ],
+      "label_at": {
+        "x": 268.4,
+        "y": 16.0,
+        "w": 49.2,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "1 link of the parts of a group:\ntug_blue->sloop:guides",
+      "count": 1,
+      "links": [
+        "tug_blue->sloop:guides"
+      ]
+    }
+  ],
+  "marks": [],
+  "legend": [
+    {
+      "label": "craft",
+      "colour": "amber",
+      "icon": "sailboat",
+      "blocks": [
+        "vessel",
+        "tug"
+      ]
+    },
+    {
+      "label": "shore",
+      "colour": "teal",
+      "icon": "anchor",
+      "blocks": [
+        "berth",
+        "quay"
+      ]
+    }
+  ]
+}

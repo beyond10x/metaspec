@@ -648,6 +648,7 @@ pub fn layout(
             title: String::new(),
             layout: String::new(),
             implicit: false,
+            edges_of: None,
         },
         width: scene::round(width),
         height: scene::round(height),

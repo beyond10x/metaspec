@@ -1,0 +1,73 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "harbors/marina.yaml",
+  "view": {
+    "id": "fleets/vessel=3m",
+    "title": "Fleets grouped: group vessel=3m",
+    "layout": "rows",
+    "implicit": false
+  },
+  "width": 288.0,
+  "height": 109.0,
+  "rows": [
+    {
+      "title": "2 craft",
+      "y": 12.0,
+      "h": 77.0
+    }
+  ],
+  "boxes": [
+    {
+      "id": "schooner",
+      "block": "vessel",
+      "label": "schooner",
+      "lines": [
+        "vessel"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 16.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "schooner (block vessel), craft\ndraught: 3m"
+    },
+    {
+      "id": "trawler",
+      "block": "vessel",
+      "label": "trawler",
+      "lines": [
+        "vessel"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 160.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "trawler (block vessel), craft\ndraught: 3m"
+    }
+  ],
+  "edges": [],
+  "marks": [],
+  "legend": [
+    {
+      "label": "craft",
+      "colour": "amber",
+      "icon": "sailboat",
+      "blocks": [
+        "vessel"
+      ]
+    }
+  ]
+}

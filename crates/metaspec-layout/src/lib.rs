@@ -16,7 +16,9 @@
 //! A view with `collapse` draws each collapsed region (a shown part a shown part sits `in`) as
 //! one box with the number of parts inside, rolls the links across its border up by far end and
 //! name with a count ([`Selection::collapsed`]), and [`views_of`] follows it with the view
-//! `<id>/<region>` of the region and its parts.
+//! `<id>/<region>` of the region and its parts. Its `groups` draw the parts of a block in no
+//! region as one box per block, or per value of a part field; a group is a [`Region`] without a
+//! part, rolled up by the same fold, and followed by the view `<id>/<box id>` of its members.
 //!
 //! The same input gives the same bytes: no hash order, no clock, coordinates rounded to one
 //! decimal. This crate knows no pack: names, colours and icons come from the manifest.
@@ -181,9 +183,25 @@ pub struct ViewSpec {
     pub collapse: Option<Collapse>,
     /// For the view of one collapsed region, `<view>/<region>`: the region, whose parts it shows.
     pub region: Option<String>,
+    /// For the view of one group, `<view>/<box id>`: the ids of its members, the parts it shows.
+    pub group: Option<Vec<String>>,
+    /// For the view `<id>/edges` of a view with hubs and groups: that view's hubs, whose parts
+    /// `hubs.parts` and `hubs.blocks` name stay out of a group here as they do there.
+    pub apart: Option<Hubs>,
     /// The id of the declared view this view is made from (`<id>/edges`, `<id>/<region>`).
     pub of: Option<String>,
     pub implicit: bool,
+}
+
+impl ViewSpec {
+    /// For the view `<id>/edges` that [`views_of`] makes of a view with hubs: that view's id. A
+    /// view made of a declared view (`of`) that is no region's and no group's is its edges view,
+    /// whatever its id says: a group's id may end in `/edges`.
+    pub fn edges_of(&self) -> Option<&str> {
+        self.of
+            .as_deref()
+            .filter(|_| self.region.is_none() && self.group.is_none())
+    }
 }
 
 impl From<&View> for ViewSpec {
@@ -198,6 +216,8 @@ impl From<&View> for ViewSpec {
             hubs: view.hubs.clone(),
             collapse: view.collapse.clone(),
             region: None,
+            group: None,
+            apart: None,
             of: None,
             implicit: false,
         }
@@ -212,10 +232,22 @@ impl From<&View> for ViewSpec {
 /// its view `<id>/edges`: the same parts and links with every link an edge. A static page has no
 /// switch, so the two are two views; the docs site shows them as one view with a switch.
 pub fn views_of(class: &DocumentClass, graph: &Graph) -> Vec<ViewSpec> {
+    views_of_checked(class, graph, &[])
+}
+
+/// [`views_of`] for a document with the findings of its check: a group's box, and so its view
+/// `<id>/<box id>`, takes no id that a finding names and no part has ([`layout`] names it the
+/// same with the same findings).
+pub fn views_of_checked(
+    class: &DocumentClass,
+    graph: &Graph,
+    findings: &[Finding],
+) -> Vec<ViewSpec> {
+    let unknown = unknown_subjects(graph, findings);
     let mut views: Vec<ViewSpec> = Vec::new();
     for view in &class.views {
         let spec = ViewSpec::from(view);
-        let shown = select(graph, &spec);
+        let shown = select_with(graph, &spec, &unknown);
         // Elision is decided on the links the view draws: after the roll-up, as `layout` does.
         let elides = if shown.collapsed.is_empty() {
             !elided(graph, &spec, &shown).is_empty()
@@ -223,27 +255,43 @@ pub fn views_of(class: &DocumentClass, graph: &Graph) -> Vec<ViewSpec> {
             let folded = fold(graph, &shown);
             !elided(&folded.graph, &spec, &folded.selection).is_empty()
         };
+        let grouped = matches!(&spec.collapse, Some(Collapse::Blocks(c)) if !c.groups.is_empty());
         let edges = elides.then(|| ViewSpec {
             id: format!("{}/edges", spec.id),
             title: format!("{}, every link an edge", spec.title),
             hubs: None,
+            apart: spec.hubs.clone().filter(|_| grouped),
             of: Some(spec.id.clone()),
             ..spec.clone()
         });
+        // The view of each collapsed region, then of each group.
         let regions: Vec<ViewSpec> = shown
             .collapsed
             .iter()
-            .map(|r| {
-                let region = &graph.parts[r.part].id;
-                ViewSpec {
-                    id: format!("{}/{region}", spec.id),
-                    title: format!("{}: region {region}", spec.title),
+            .map(|r| match r.part {
+                Some(_) => ViewSpec {
+                    id: format!("{}/{}", spec.id, r.id),
+                    title: format!("{}: region {}", spec.title, r.id),
                     hubs: None,
                     collapse: None,
-                    region: Some(region.clone()),
+                    region: Some(r.id.clone()),
                     of: Some(spec.id.clone()),
                     ..spec.clone()
-                }
+                },
+                None => ViewSpec {
+                    id: format!("{}/{}", spec.id, r.id),
+                    title: format!("{}: group {}", spec.title, r.title),
+                    hubs: None,
+                    collapse: None,
+                    group: Some(
+                        r.inside
+                            .iter()
+                            .map(|&i| graph.parts[i].id.clone())
+                            .collect(),
+                    ),
+                    of: Some(spec.id.clone()),
+                    ..spec.clone()
+                },
             })
             .collect();
         views.push(spec);
@@ -253,7 +301,7 @@ pub fn views_of(class: &DocumentClass, graph: &Graph) -> Vec<ViewSpec> {
     let mut parts = BTreeSet::new();
     let mut links = BTreeSet::new();
     for view in &views {
-        let shown = select(graph, view);
+        let shown = select_with(graph, view, &unknown);
         parts.extend(shown.parts.iter().copied());
         links.extend(shown.links.iter().copied());
     }
@@ -274,6 +322,8 @@ pub fn views_of(class: &DocumentClass, graph: &Graph) -> Vec<ViewSpec> {
             hubs: None,
             collapse: None,
             region: None,
+            group: None,
+            apart: None,
             of: None,
             implicit: true,
         });
@@ -288,22 +338,41 @@ pub struct Selection {
     pub parts: Vec<usize>,
     pub links: Vec<usize>,
     pub ghosts: Vec<String>,
-    /// The regions drawn collapsed. `parts` holds each region and none of the parts inside it;
-    /// `links` holds no link between two parts of one region.
+    /// The regions drawn collapsed, then the groups. `parts` holds each region and none of the
+    /// parts inside it, and no member of a group; `links` holds no link between two parts of one
+    /// region or two members of one group.
     pub collapsed: Vec<Region>,
 }
 
 pub use metaspec_core::manifest::REGION_EDGES;
 
-/// One collapsed region of what a view shows.
+/// One box of what a view shows that stands for several parts: a collapsed region, or a group
+/// (the parts of one block in no region, per value of a field).
 #[derive(Debug, Clone, Default)]
 pub struct Region {
-    /// The region, an index of the graph's parts.
-    pub part: usize,
-    /// The shown parts inside it through `in`, at any depth, in the graph's order.
+    /// The region, an index of the graph's parts; none for a group, which is no part.
+    pub part: Option<usize>,
+    /// The id of the box: the region's part id, or `<block>` or `<block>=<value>` of a group
+    /// (`#<n>` after it when a part, a name no part has or another box has that id).
+    pub id: String,
+    /// The block of a group; none for a region.
+    pub block: Option<String>,
+    /// The field a group is split by and the value of its members, empty for none.
+    pub by: Option<(String, String)>,
+    /// The first line of the box's title: its id, or `<block> (no <by>)`.
+    pub title: String,
+    /// The shown parts inside the region through `in`, at any depth, or the members of the
+    /// group, in the graph's order.
     pub inside: Vec<usize>,
-    /// The shown links between two of the region's parts or a part and the region.
+    /// The shown links between two of the box's parts or a part and the region.
     pub links: Vec<usize>,
+}
+
+impl Region {
+    /// Whether the box is a group.
+    pub fn is_group(&self) -> bool {
+        self.part.is_none()
+    }
 }
 
 /// For each of `shown` (indices of the graph's parts) that sits `in` another of them: that one.
@@ -367,7 +436,9 @@ fn regions(graph: &Graph, shown: &[usize], collapse: &Collapse) -> Vec<Region> {
     let mut out: Vec<Region> = outer
         .iter()
         .map(|&part| Region {
-            part,
+            part: Some(part),
+            id: graph.parts[part].id.clone(),
+            title: graph.parts[part].id.clone(),
             ..Region::default()
         })
         .collect();
@@ -383,11 +454,132 @@ fn regions(graph: &Graph, shown: &[usize], collapse: &Collapse) -> Vec<Region> {
     out
 }
 
+/// The value of a part's field that names its group: a scalar as text, else the empty text (no
+/// value: the field absent, a list, a mapping, or an empty text).
+fn group_value(value: Option<&serde_json::Value>) -> String {
+    match value {
+        Some(serde_json::Value::String(s)) => s.clone(),
+        Some(serde_json::Value::Number(n)) => n.to_string(),
+        Some(serde_json::Value::Bool(b)) => b.to_string(),
+        _ => String::new(),
+    }
+}
+
+/// The groups of `shown` that `collapse` names, each with its members, in the order of their
+/// first member. A member is a shown part of the group's block that sits `in` no shown part,
+/// that no shown part sits `in`, that has no shown `per` host and that `apart` (the view's hubs)
+/// does not name by `parts` or `blocks`. A group of one part, and a group whose id is
+/// [`REGION_EDGES`], is not made.
+fn groups(
+    graph: &Graph,
+    shown: &[usize],
+    collapse: &Collapse,
+    apart: Option<&Hubs>,
+) -> Vec<Region> {
+    let Collapse::Blocks(c) = collapse else {
+        return Vec::new();
+    };
+    if c.groups.is_empty() {
+        return Vec::new();
+    }
+    let parents = in_parents(graph, shown);
+    let holders: BTreeSet<usize> = parents.values().copied().collect();
+    let mut index: BTreeMap<&str, usize> = BTreeMap::new();
+    for &i in shown {
+        index.entry(graph.parts[i].id.as_str()).or_insert(i);
+    }
+    let mut out: Vec<Region> = Vec::new();
+    for &i in shown {
+        let part = &graph.parts[i];
+        let Some(block) = &part.block else { continue };
+        let Some(group) = c.groups.iter().find(|g| &g.block == block) else {
+            continue;
+        };
+        let hosted = part
+            .per
+            .as_deref()
+            .and_then(|h| index.get(h))
+            .is_some_and(|&h| h != i);
+        let hub = apart.is_some_and(|h| h.parts.contains(&part.id) || h.blocks.contains(block));
+        if parents.contains_key(&i) || holders.contains(&i) || hosted || hub {
+            continue;
+        }
+        let by = group
+            .by
+            .as_ref()
+            .map(|field| (field.clone(), group_value(part.fields.get(field))));
+        let id = match &by {
+            None => block.clone(),
+            Some((_, value)) => format!("{block}={value}"),
+        };
+        match out.iter_mut().find(|r| r.id == id) {
+            Some(r) => r.inside.push(i),
+            None => out.push(Region {
+                part: None,
+                id,
+                block: Some(block.clone()),
+                by,
+                inside: vec![i],
+                ..Region::default()
+            }),
+        }
+    }
+    out.retain(|r| r.inside.len() > 1 && r.id != REGION_EDGES);
+    out
+}
+
+/// Gives each group an id no part, name a link gives that no part has, part id a finding names
+/// that no part has (`unknown`), or earlier box has (`#2`, `#3`, ... after it), and its title.
+fn name_groups(graph: &Graph, ghosts: &[String], unknown: &[String], collapsed: &mut [Region]) {
+    let mut taken: BTreeSet<String> = graph.parts.iter().map(|p| p.id.clone()).collect();
+    taken.extend(ghosts.iter().cloned());
+    taken.extend(unknown.iter().cloned());
+    for r in collapsed.iter_mut() {
+        if r.is_group() {
+            if taken.contains(&r.id) {
+                let mut n = 2;
+                while taken.contains(&format!("{}#{n}", r.id)) {
+                    n += 1;
+                }
+                r.id = format!("{}#{n}", r.id);
+            }
+            r.title = match (&r.by, &r.block) {
+                (Some((field, value)), Some(block)) if value.is_empty() => {
+                    format!("{block} (no {field})")
+                }
+                _ => r.id.clone(),
+            };
+        }
+        taken.insert(r.id.clone());
+    }
+}
+
 /// The parts of the view's blocks (every part when it names none) and the links of the view's
 /// names (every link when it names none) whose ends are both shown or are no part at all. The
-/// view of a region shows the region and the parts inside it; a view with `collapse` shows a
-/// collapsed region without the parts inside it, which [`Selection::collapsed`] lists.
+/// view of a region shows the region and the parts inside it, the view of a group its members;
+/// a view with `collapse` shows a collapsed region without the parts inside it, and no member of
+/// a group, which [`Selection::collapsed`] lists.
 pub fn select(graph: &Graph, view: &ViewSpec) -> Selection {
+    select_with(graph, view, &[])
+}
+
+/// The part ids the findings name that no part of the graph has: a group's box takes none of
+/// them, so no such finding is drawn on it.
+fn unknown_subjects(graph: &Graph, findings: &[Finding]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for f in findings {
+        if let Subject::Part(id) = f.subject()
+            && graph.part(id).is_none()
+            && !out.iter().any(|o| o == id)
+        {
+            out.push(id.to_string());
+        }
+    }
+    out
+}
+
+/// [`select`], with the part ids findings name that no part has (see [`unknown_subjects`]).
+fn select_with(graph: &Graph, view: &ViewSpec, unknown: &[String]) -> Selection {
     let shows_block = |part: &Part| {
         view.blocks.is_empty()
             || part
@@ -406,8 +598,16 @@ pub fn select(graph: &Graph, view: &ViewSpec) -> Selection {
             .find(|&i| &graph.parts[i].id == region);
         parts.retain(|&i| Some(i) == r || r.is_some_and(|r| ancestors(&parents, i).contains(&r)));
     }
+    if let Some(members) = &view.group {
+        parts.retain(|&i| members.contains(&graph.parts[i].id));
+    }
     let mut collapsed = match &view.collapse {
-        Some(collapse) => regions(graph, &parts, collapse),
+        Some(collapse) => {
+            let mut out = regions(graph, &parts, collapse);
+            let apart = view.hubs.as_ref().or(view.apart.as_ref());
+            out.extend(groups(graph, &parts, collapse, apart));
+            out
+        }
         None => Vec::new(),
     };
     let shown = |name: &str| parts.iter().any(|&i| graph.parts[i].id == name);
@@ -434,7 +634,7 @@ pub fn select(graph: &Graph, view: &ViewSpec) -> Selection {
         let region_of = |end: Option<&str>| {
             collapsed.iter().position(|r| {
                 end.is_some_and(|name| {
-                    graph.parts[r.part].id == name
+                    r.part.is_some_and(|p| graph.parts[p].id == name)
                         || r.inside.iter().any(|&k| graph.parts[k].id == name)
                 })
             })
@@ -453,6 +653,7 @@ pub fn select(graph: &Graph, view: &ViewSpec) -> Selection {
             }
         }
     }
+    name_groups(graph, &ghosts, unknown, &mut collapsed);
     let hidden: BTreeSet<usize> = collapsed
         .iter()
         .flat_map(|r| r.inside.iter().copied())
@@ -469,7 +670,7 @@ pub fn select(graph: &Graph, view: &ViewSpec) -> Selection {
 /// Lays out one view of a graph. `findings` is the check result of the document; a finding's
 /// number is its position in that list, from 1.
 pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding]) -> Scene {
-    let selection = select(graph, view);
+    let selection = select_with(graph, view, &unknown_subjects(graph, findings));
     if selection.collapsed.is_empty() {
         return draw(graph, view, style, findings, &selection, None);
     }
@@ -497,20 +698,48 @@ struct Folded {
 /// The drawn ends of a link and its name: what a rolled-up edge is one per.
 type Ends = (Option<String>, Option<String>, Option<String>);
 
-/// Rolls up the links of what a view shows that end at a collapsed region or a part inside
-/// one: such a link is drawn from or to the region's box, and the links with the same two
+/// Rolls up the links of what a view shows that end at a collapsed region, a part inside one or
+/// a member of a group: such a link is drawn from or to the box, and the links with the same two
 /// ends and name are one link, `<from>-><to>:<name>` of the ends drawn.
+///
+/// Each group box is a part of the folded graph, after the graph's own parts: its id, the
+/// group's block and no fields. The folded selection lists it where its first member was, so
+/// everything after the fold draws it as a part.
 fn fold(graph: &Graph, sel: &Selection) -> Folded {
-    let mut owner: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut owner: BTreeMap<&str, &str> = BTreeMap::new();
     for r in &sel.collapsed {
-        owner.insert(graph.parts[r.part].id.as_str(), r.part);
+        if let Some(p) = r.part {
+            owner.insert(graph.parts[p].id.as_str(), r.id.as_str());
+        }
         for &i in &r.inside {
-            owner.insert(graph.parts[i].id.as_str(), r.part);
+            owner.insert(graph.parts[i].id.as_str(), r.id.as_str());
         }
     }
     let mut out = graph.clone();
     let mut selection = sel.clone();
     selection.links.clear();
+    // By the index of a group's first member: the index of its box in the folded graph.
+    let mut boxes: BTreeMap<usize, usize> = BTreeMap::new();
+    for r in sel.collapsed.iter().filter(|r| r.is_group()) {
+        out.parts.push(Part {
+            id: r.id.clone(),
+            block: r.block.clone(),
+            kind: None,
+            fields: Default::default(),
+            inside: None,
+            per: None,
+            on_border: false,
+            markers: Vec::new(),
+        });
+        boxes.insert(r.inside[0], out.parts.len() - 1);
+    }
+    if !boxes.is_empty() {
+        let shown: BTreeSet<usize> = sel.parts.iter().copied().collect();
+        selection.parts = (0..graph.parts.len())
+            .flat_map(|i| [shown.contains(&i).then_some(i), boxes.get(&i).copied()])
+            .flatten()
+            .collect();
+    }
     let mut rolled: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     let mut groups: BTreeMap<Ends, usize> = BTreeMap::new();
     for &li in &sel.links {
@@ -519,7 +748,7 @@ fn fold(graph: &Graph, sel: &Selection) -> Folded {
             let drawn = name.as_deref().and_then(|n| owner.get(n));
             (
                 drawn.is_some(),
-                drawn.map_or_else(|| name.clone(), |&r| Some(graph.parts[r].id.clone())),
+                drawn.map_or_else(|| name.clone(), |&r| Some(r.to_string())),
             )
         };
         let ((af, from), (at, to)) = (end(&link.from), end(&link.to));
@@ -571,6 +800,13 @@ fn region_lines(parts: usize, findings: usize) -> Vec<String> {
     lines
 }
 
+/// The text of a group's box: its parts, and its findings inside when it has.
+fn group_lines(parts: usize, findings: usize) -> Vec<String> {
+    let mut lines = region_lines(parts, findings);
+    lines[0] = format!("{parts} parts");
+    lines
+}
+
 /// Lays out what a view shows. With `folded`, the selection before the fold and the fold: the
 /// collapsed regions' boxes and the rolled-up edges say what they stand for.
 fn draw(
@@ -583,8 +819,8 @@ fn draw(
 ) -> Scene {
     let (by_part, by_link) = numbers(findings);
     let mut marked = by_link.clone();
-    // Per collapsed region: its box's id, the parts inside and the findings inside.
-    let mut regions: Vec<(String, usize, Vec<usize>)> = Vec::new();
+    // Per collapsed region and group: the box, the lines of its text and its findings inside.
+    let mut regions: Vec<(&Region, Vec<String>, Vec<usize>)> = Vec::new();
     if let Some((before, f)) = folded {
         for (&k, members) in &f.rolled {
             let mut ns: Vec<usize> = members
@@ -611,7 +847,12 @@ fn draw(
                 .collect();
             ns.sort_unstable();
             ns.dedup();
-            regions.push((graph.parts[r.part].id.clone(), r.inside.len(), ns));
+            let lines = if r.is_group() {
+                group_lines(r.inside.len(), ns.len())
+            } else {
+                region_lines(r.inside.len(), ns.len())
+            };
+            regions.push((r, lines, ns));
         }
     }
     let counts: BTreeMap<usize, usize> = folded
@@ -620,10 +861,8 @@ fn draw(
     let (kept, mut elision) = elide(graph, view, selection, style, &marked, &counts);
     elision.counts = counts;
     if folded.is_some() {
-        for (id, parts, ns) in &regions {
-            elision
-                .lines
-                .insert(id.clone(), region_lines(*parts, ns.len()));
+        for (r, lines, _) in &regions {
+            elision.lines.insert(r.id.clone(), lines.clone());
         }
     }
     let mut scene = match view.layout {
@@ -634,29 +873,63 @@ fn draw(
     if let Some((_, f)) = folded {
         let base = view.of.as_deref().unwrap_or(&view.id);
         for b in scene.boxes.iter_mut().filter(|b| !b.ghost) {
-            let Some((_, parts, ns)) = regions.iter().find(|(id, _, _)| id == &b.id) else {
+            let Some((r, lines, ns)) = regions.iter().find(|(r, _, _)| r.id == b.id) else {
                 continue;
             };
             let drill = format!("{base}/{}", b.id);
-            b.title.push_str(&format!(
-                "\n{}, drawn in the view {drill}",
-                region_lines(*parts, ns.len()).join(", ")
-            ));
+            let members: Vec<String> = if r.is_group() {
+                r.inside
+                    .iter()
+                    .map(|&i| graph.parts[i].id.clone())
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            if r.is_group() {
+                // A group's box is no part: its title names the group and its members.
+                b.title = format!(
+                    "{}\n{}\n{}, drawn in the view {drill}",
+                    r.title,
+                    members.join("\n"),
+                    lines.join(", ")
+                );
+            } else {
+                b.title.push_str(&format!(
+                    "\n{}, drawn in the view {drill}",
+                    lines.join(", ")
+                ));
+            }
             b.collapsed = Some(scene::Collapsed {
-                parts: *parts,
+                parts: r.inside.len(),
                 view: drill,
                 findings: ns.clone(),
+                members,
+                by: r.by.as_ref().map(|(field, value)| scene::By {
+                    field: field.clone(),
+                    value: value.clone(),
+                }),
             });
         }
         // A rolled-up link, drawn as an edge or as a badge, names the links it stands for.
+        let region_box = |id: Option<&str>| {
+            regions
+                .iter()
+                .any(|(r, _, _)| !r.is_group() && Some(r.id.as_str()) == id)
+        };
         let rolled = |id: &str| -> Option<(usize, Vec<String>, String)> {
-            let (_, members) = f.rolled.iter().find(|(k, _)| graph.links[**k].id == id)?;
+            let (&k, members) = f.rolled.iter().find(|(k, _)| graph.links[**k].id == id)?;
             let ids: Vec<String> = members
                 .iter()
                 .map(|&li| graph.links[li].id.clone())
                 .collect();
+            let link = &graph.links[k];
+            let what = if region_box(link.from.as_deref()) || region_box(link.to.as_deref()) {
+                "across the border of a collapsed region"
+            } else {
+                "of the parts of a group"
+            };
             let title = format!(
-                "{} across the border of a collapsed region:\n{}",
+                "{} {what}:\n{}",
                 if ids.len() == 1 {
                     String::from("1 link")
                 } else {
@@ -684,6 +957,7 @@ fn draw(
         title: view.title.clone(),
         layout: view.layout.as_str().to_string(),
         implicit: view.implicit,
+        edges_of: view.edges_of().map(String::from),
     };
     attach(&mut scene, findings);
     scene.legend = legend(&scene, style);

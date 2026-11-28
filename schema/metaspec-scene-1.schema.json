@@ -61,14 +61,22 @@
           "ghost": { "type": "boolean" },
           "hub": { "description": "A hub of the view: drawn once, apart, and each link to it from a part that is no hub is a badge on its caller. Absent when false.", "type": "boolean" },
           "collapsed": {
-            "description": "A collapsed region: one box for the region and the parts inside it. Absent for any other box.",
+            "description": "A collapsed region: one box for the region and the parts inside it; or a group: one box for the parts of one block that sit in no region, of one value of a field when the view splits by one. Absent for any other box.",
             "type": "object",
             "additionalProperties": false,
             "required": ["parts", "view", "findings"],
             "properties": {
-              "parts": { "description": "The number of parts inside the region, at any depth.", "type": "integer", "minimum": 1 },
-              "view": { "description": "The id of the view that draws the region and its parts, `<view>/<region>`.", "type": "string", "minLength": 1 },
-              "findings": { "description": "The findings about a part inside the region or a link between two of its parts, drawn in its view.", "$ref": "#/$defs/numbers" }
+              "parts": { "description": "The number of parts inside the region, at any depth, or of the group.", "type": "integer", "minimum": 1 },
+              "view": { "description": "The id of the view that draws the region and its parts, `<view>/<region>`, or the parts of the group, `<view>/<box id>`.", "type": "string", "minLength": 1 },
+              "findings": { "description": "The findings about a part inside the region or of the group, or a link between two of its parts, drawn in its view.", "$ref": "#/$defs/numbers" },
+              "members": { "description": "For a group only: the ids of its parts, two or more, in the document's order.", "type": "array", "minItems": 2, "items": { "type": "string" } },
+              "by": {
+                "description": "For a group split by a part field only: the field and the value of its parts, the empty text for the parts without a value.",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["field", "value"],
+                "properties": { "field": { "type": "string", "minLength": 1 }, "value": { "type": "string" } }
+              }
             }
           },
           "findings": { "$ref": "#/$defs/numbers" },

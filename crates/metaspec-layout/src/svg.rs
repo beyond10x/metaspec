@@ -85,6 +85,28 @@ fn polyline(points: &[[f64; 2]]) -> String {
     d
 }
 
+/// A view id as it stands in an HTML id, a fragment, an `aria-labelledby` token or an SVG prefix
+/// of a page: each byte outside `[A-Za-z0-9_/-]` is `~` and two lowercase hex digits (`~` is
+/// `~7e`), so the key is injective, holds no whitespace and no `.`, and an id made only of those
+/// characters keeps its bytes. A view id is the raw text everywhere it is read.
+pub fn view_key(id: &str) -> String {
+    let mut out = String::with_capacity(id.len());
+    for b in id.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'_' | b'/' | b'-') {
+            out.push(char::from(b));
+        } else {
+            out.push_str(&format!("~{b:02x}"));
+        }
+    }
+    out
+}
+
+/// The SVG prefix of a view on a page: `v-` and its [`view_key`] with `/` as `.`, which no key
+/// holds, so the views `<id>/edges` and `<id>/<box>` meet no declared view's ids.
+pub fn view_prefix(id: &str) -> String {
+    format!("v-{}", view_key(id).replace('/', "."))
+}
+
 /// The SVG of a scene. `prefix` makes its element ids unique in a page that holds several
 /// scenes: a box is `<prefix>-b<n>`, an edge `<prefix>-e<n>`, in the order of the scene.
 pub fn svg(scene: &Scene, prefix: &str) -> String {
@@ -104,12 +126,27 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
         )
     };
     let collapsed = scene.boxes.iter().filter(|b| b.collapsed.is_some()).count();
-    let badges = if collapsed == 0 {
+    let groups = scene
+        .boxes
+        .iter()
+        .filter(|b| b.collapsed.as_ref().is_some_and(|c| !c.members.is_empty()))
+        .count();
+    let regions = collapsed - groups;
+    let badges = if regions == 0 {
         badges
     } else {
         format!(
-            "{badges}; {collapsed} collapsed regions, each one box that links the view of its parts"
+            "{badges}; {regions} collapsed regions, each one box that links the view of its parts"
         )
+    };
+    let badges = match groups {
+        0 => badges,
+        1 => format!(
+            "{badges}; 1 group of parts outside a region, one box that links the view of its parts"
+        ),
+        n => format!(
+            "{badges}; {n} groups of parts outside a region, each one box that links the view of its parts"
+        ),
     };
     let _ = write!(
         out,
@@ -174,7 +211,7 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
             }
         }
         if let Some(c) = &b.collapsed {
-            let _ = write!(out, "<a href=\"#view-{}\">", esc(&c.view));
+            let _ = write!(out, "<a href=\"#view-{}\">", esc(&view_key(&c.view)));
         }
         let _ = write!(
             out,

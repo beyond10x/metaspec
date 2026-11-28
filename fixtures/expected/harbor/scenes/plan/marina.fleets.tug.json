@@ -1,0 +1,93 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "harbors/marina.yaml",
+  "view": {
+    "id": "fleets/tug",
+    "title": "Fleets grouped: group tug",
+    "layout": "rows",
+    "implicit": false
+  },
+  "width": 432.0,
+  "height": 109.0,
+  "rows": [
+    {
+      "title": "2 craft",
+      "y": 12.0,
+      "h": 77.0
+    }
+  ],
+  "boxes": [
+    {
+      "id": "tug_red",
+      "block": "tug",
+      "label": "tug_red",
+      "lines": [
+        "tug"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 16.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "tug_red (block tug), craft"
+    },
+    {
+      "id": "tug_green",
+      "block": "tug",
+      "label": "tug_green",
+      "lines": [
+        "tug"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 160.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "tug_green (block tug), craft"
+    },
+    {
+      "id": "tug_blue",
+      "block": "tug",
+      "label": "tug_blue",
+      "lines": [
+        "tug"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 304.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "tug_blue (block tug), craft"
+    }
+  ],
+  "edges": [],
+  "marks": [],
+  "legend": [
+    {
+      "label": "craft",
+      "colour": "amber",
+      "icon": "sailboat",
+      "blocks": [
+        "tug"
+      ]
+    }
+  ]
+}

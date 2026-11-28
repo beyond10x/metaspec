@@ -25,6 +25,8 @@ fn view(layout_: Layout, blocks: &[&str]) -> ViewSpec {
         hubs: None,
         collapse: None,
         region: None,
+        group: None,
+        apart: None,
         of: None,
         implicit: false,
     }
