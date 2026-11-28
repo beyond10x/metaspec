@@ -1370,8 +1370,23 @@ collapsed regions do not reach them.
   group of one part stays a plain part, with no view. A block named in both `blocks` and `groups`
   has its regions collapsed and its other parts grouped.
 - The box id is `<block>` without `by` and `<block>=<value>` with it. An id that equals a part's
-  id, a name a link gives that no part has, or an earlier box's id takes `#2` (then `#3`). A
-  group whose box id is `edges` is never made, as a region named `edges` (`view_region_edges`).
+  id, a name a link gives that no part has, a part id a finding of the document names that no
+  part has, or an earlier box's id takes `#2` (then `#3`), so no finding is drawn on a box:
+  `views_of_checked` and `layout` name the boxes the same with the same findings (`views_of` is
+  `views_of_checked` without findings). A group whose box id is `edges` is never made, as a
+  region named `edges` (`view_region_edges`).
+- View keys (D68): a view id holds any text a group value has. Where a view id becomes an HTML
+  id, a fragment, an `aria-labelledby` token or an SVG prefix (the static page and the docs
+  site's components), it stands as its key: each byte outside `[A-Za-z0-9_/-]` is `~` and two
+  lowercase hex digits, `~` itself `~7e` (`metaspec_layout::svg::view_key`, `viewKey` of the
+  UI). The key is injective and holds no whitespace; the SVG prefix is `v-` and the key with `/`
+  as `.` (`view_prefix`), which no key holds. An id made only of `[A-Za-z0-9_/-]` keeps its
+  bytes, so pages and sites of views without groups do not change; a group id with `=`, `.`, a
+  space or `#` does. Titles, visible text and the JSON of a scene keep the raw id.
+- The docs site draws a view and its `<id>/edges` as one view with a switch only when the layout
+  made the second as that view's edges view: `SceneView::edges_of` (from `ViewSpec::edges_of`, a
+  view made of a declared view that is no region's and no group's), never written into the scene.
+  A group of the value `x/edges` beside one of `x` is two views.
 - One roll-up: a group is a `Region` without a part, with the box id, the group's block, the
   member ids (D62); the fold appends each group box to the folded graph as a part of that id and
   block with no fields (D64), so everything after the fold (rows, nested, hubs, badges) draws it
@@ -1392,7 +1407,8 @@ collapsed regions do not reach them.
   draws the members and the links among them.
 - `metaspec pack check`: a block of `groups` the pack does not have is `view_unknown_block`, an
   alias word `view_alias_block`, a `by` no part of the block has in a document of the class
-  `view_unknown_group_field`.
+  `view_unknown_group_field`. For an alias word the `by` is looked up on the alias's target
+  block, so an alias whose block has the field is `view_alias_block` alone.
 - A page and the docs site say groups in their own sentence, only for a scene that has one; a
   scene, page and site without groups keeps its bytes.
 

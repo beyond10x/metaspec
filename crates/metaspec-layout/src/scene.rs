@@ -40,6 +40,10 @@ pub struct SceneView {
     pub layout: String,
     /// Whether metaspec added the view because the declared views leave a part or link out.
     pub implicit: bool,
+    /// For the view `<id>/edges` the layout made of a view with hubs: that view's id. Never
+    /// written: the docs site reads it to draw the two as one view with a switch.
+    #[serde(skip)]
+    pub edges_of: Option<String>,
 }
 
 /// One row of the layout `rows`.

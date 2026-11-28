@@ -1,4 +1,5 @@
 import {useId, useRef, type ReactNode} from 'react';
+import {viewKey} from './anchor.js';
 import {Icon} from './Icon.js';
 import {useScrollRegion} from './scroll.js';
 import type {Presentation, Scene} from './types.js';
@@ -60,7 +61,7 @@ export function GraphView({data, presentation}: {data: Scene; presentation?: Pre
   const markWidth = (subject: string, n: number) =>
     scene.marks.find((m) => m.finding === n && m.subject === subject)?.w ?? 22;
   return (
-    <figure className="sa-graph" id={`view-${scene.view.id}`}>
+    <figure className="sa-graph" id={`view-${viewKey(scene.view.id)}`}>
       <div className="sa-graph__frame" ref={frame} {...region}>
         <svg
           className="sa-scene"
@@ -140,7 +141,7 @@ export function GraphView({data, presentation}: {data: Scene; presentation?: Pre
               );
               // A collapsed region's box links the view of the region and its parts, a group's box the view of its parts.
               return b.collapsed ? (
-                <a key={`${b.id}-${i}`} href={`#view-${b.collapsed.view}`}>
+                <a key={`${b.id}-${i}`} href={`#view-${viewKey(b.collapsed.view)}`}>
                   {box}
                 </a>
               ) : (

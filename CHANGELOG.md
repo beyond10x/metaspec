@@ -22,6 +22,17 @@
   (`view_region_edges`). Pages and the docs site say groups in a sentence of their own. The harbor
   fixture has the document `marina` and the view `fleets`. Scenes, pages and sites without groups
   keep their bytes.
+- A view id stands in an HTML id, a fragment, an `aria-labelledby` token and an SVG prefix as its
+  key: each byte outside `[A-Za-z0-9_/-]` is `~` and two lowercase hex digits (`~7e` for `~`), in
+  the static page (`metaspec_layout::svg::view_key`, `view_prefix`) and in the docs site's
+  components (`viewKey` of `@beyond10x/metaspec-ui`). Ids of those characters keep their bytes; a
+  group view whose value holds `=`, `.`, a space or `#` gets an escaped anchor, so two such views
+  never share an id and every SVG reference is one token. A group box takes `#2` when its id is a
+  part id a finding names that no part has (`metaspec_layout::views_of_checked` gives the views of
+  a document with its findings). The docs site pairs a view with its `<id>/edges` switch only when
+  the layout made that view as its edges view (`SceneView::edges_of`, not serialized), so a group
+  value `x/edges` is no switch. `metaspec pack check` looks up a group's `by` on an alias's
+  target block: an alias word whose block has the field is `view_alias_block` only.
 - A manifest that `extends` a pack may leave out `blocks`, `kpis` and `tool`: each is the base
   pack's, whole (`blocks.aliases` included, the alias target check against the base's blocks), its
   paths read in the base pack's directory, which the new flag `--base-pack <DIR>` of `pack check`,

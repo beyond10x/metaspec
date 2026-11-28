@@ -1,6 +1,7 @@
 mod common;
 mod contain_edges;
 mod groups;
+mod groups_adversary;
 mod hubs;
 mod palette;
 mod regions;

@@ -1007,11 +1007,17 @@ fn collapse_warnings(
             }
         }
         for group in groups {
+            // An alias word is `view_alias_block`; its field is the field of the block it names.
+            let block = manifest
+                .blocks()
+                .aliases
+                .get(&group.block)
+                .unwrap_or(&group.block);
             if let Some(by) = &group.by
                 && graph
                     .parts
                     .iter()
-                    .any(|p| p.block.as_ref() == Some(&group.block) && p.fields.contains_key(by))
+                    .any(|p| p.block.as_ref() == Some(block) && p.fields.contains_key(by))
             {
                 with_field.insert((group.block.as_str(), by.as_str()));
             }

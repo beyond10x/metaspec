@@ -12,6 +12,20 @@ use metaspec_layout::{Style, ViewSpec, layout, svg, views_of};
 use serde_json::json;
 use std::collections::BTreeSet;
 
+/// D68: a view id is an HTML id, a fragment, an `aria-labelledby` token and an SVG prefix by its
+/// key: injective, without whitespace, and an id of `[A-Za-z0-9_/-]` keeps its bytes.
+#[test]
+fn group_view_key_is_injective_and_keeps_plain_ids() {
+    assert_eq!(svg::view_key("v/x-y_z/edges"), "v/x-y_z/edges");
+    assert_eq!(svg::view_key("v/b=eu west"), "v/b~3deu~20west");
+    assert_eq!(svg::view_key("v/b=a.b"), "v/b~3da~2eb");
+    assert_ne!(svg::view_key("v/b=a.b"), svg::view_key("v/b=a/b"));
+    assert_eq!(svg::view_key("v/b~3d"), "v/b~7e3d");
+    assert_eq!(svg::view_key("v/\u{fc}"), "v/~c3~bc");
+    assert_eq!(svg::view_prefix("v/edges"), "v-v.edges");
+    assert_eq!(svg::view_prefix("v/b=a.b"), "v-v.b~3da~2eb");
+}
+
 /// A class of an invented pack with `contain: { in: in, per: per }` and the views `views`.
 fn class(views: &str) -> DocumentClass {
     let text = format!(

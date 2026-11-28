@@ -193,6 +193,17 @@ pub struct ViewSpec {
     pub implicit: bool,
 }
 
+impl ViewSpec {
+    /// For the view `<id>/edges` that [`views_of`] makes of a view with hubs: that view's id. A
+    /// view made of a declared view (`of`) that is no region's and no group's is its edges view,
+    /// whatever its id says: a group's id may end in `/edges`.
+    pub fn edges_of(&self) -> Option<&str> {
+        self.of
+            .as_deref()
+            .filter(|_| self.region.is_none() && self.group.is_none())
+    }
+}
+
 impl From<&View> for ViewSpec {
     fn from(view: &View) -> ViewSpec {
         ViewSpec {
@@ -221,10 +232,22 @@ impl From<&View> for ViewSpec {
 /// its view `<id>/edges`: the same parts and links with every link an edge. A static page has no
 /// switch, so the two are two views; the docs site shows them as one view with a switch.
 pub fn views_of(class: &DocumentClass, graph: &Graph) -> Vec<ViewSpec> {
+    views_of_checked(class, graph, &[])
+}
+
+/// [`views_of`] for a document with the findings of its check: a group's box, and so its view
+/// `<id>/<box id>`, takes no id that a finding names and no part has ([`layout`] names it the
+/// same with the same findings).
+pub fn views_of_checked(
+    class: &DocumentClass,
+    graph: &Graph,
+    findings: &[Finding],
+) -> Vec<ViewSpec> {
+    let unknown = unknown_subjects(graph, findings);
     let mut views: Vec<ViewSpec> = Vec::new();
     for view in &class.views {
         let spec = ViewSpec::from(view);
-        let shown = select(graph, &spec);
+        let shown = select_with(graph, &spec, &unknown);
         // Elision is decided on the links the view draws: after the roll-up, as `layout` does.
         let elides = if shown.collapsed.is_empty() {
             !elided(graph, &spec, &shown).is_empty()
@@ -278,7 +301,7 @@ pub fn views_of(class: &DocumentClass, graph: &Graph) -> Vec<ViewSpec> {
     let mut parts = BTreeSet::new();
     let mut links = BTreeSet::new();
     for view in &views {
-        let shown = select(graph, view);
+        let shown = select_with(graph, view, &unknown);
         parts.extend(shown.parts.iter().copied());
         links.extend(shown.links.iter().copied());
     }
@@ -505,11 +528,12 @@ fn groups(
     out
 }
 
-/// Gives each group an id no part, name a link gives that no part has, or earlier box has
-/// (`#2`, `#3`, ... after it), and its title.
-fn name_groups(graph: &Graph, ghosts: &[String], collapsed: &mut [Region]) {
+/// Gives each group an id no part, name a link gives that no part has, part id a finding names
+/// that no part has (`unknown`), or earlier box has (`#2`, `#3`, ... after it), and its title.
+fn name_groups(graph: &Graph, ghosts: &[String], unknown: &[String], collapsed: &mut [Region]) {
     let mut taken: BTreeSet<String> = graph.parts.iter().map(|p| p.id.clone()).collect();
     taken.extend(ghosts.iter().cloned());
+    taken.extend(unknown.iter().cloned());
     for r in collapsed.iter_mut() {
         if r.is_group() {
             if taken.contains(&r.id) {
@@ -536,6 +560,26 @@ fn name_groups(graph: &Graph, ghosts: &[String], collapsed: &mut [Region]) {
 /// a view with `collapse` shows a collapsed region without the parts inside it, and no member of
 /// a group, which [`Selection::collapsed`] lists.
 pub fn select(graph: &Graph, view: &ViewSpec) -> Selection {
+    select_with(graph, view, &[])
+}
+
+/// The part ids the findings name that no part of the graph has: a group's box takes none of
+/// them, so no such finding is drawn on it.
+fn unknown_subjects(graph: &Graph, findings: &[Finding]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for f in findings {
+        if let Subject::Part(id) = f.subject()
+            && graph.part(id).is_none()
+            && !out.iter().any(|o| o == id)
+        {
+            out.push(id.to_string());
+        }
+    }
+    out
+}
+
+/// [`select`], with the part ids findings name that no part has (see [`unknown_subjects`]).
+fn select_with(graph: &Graph, view: &ViewSpec, unknown: &[String]) -> Selection {
     let shows_block = |part: &Part| {
         view.blocks.is_empty()
             || part
@@ -609,7 +653,7 @@ pub fn select(graph: &Graph, view: &ViewSpec) -> Selection {
             }
         }
     }
-    name_groups(graph, &ghosts, &mut collapsed);
+    name_groups(graph, &ghosts, unknown, &mut collapsed);
     let hidden: BTreeSet<usize> = collapsed
         .iter()
         .flat_map(|r| r.inside.iter().copied())
@@ -626,7 +670,7 @@ pub fn select(graph: &Graph, view: &ViewSpec) -> Selection {
 /// Lays out one view of a graph. `findings` is the check result of the document; a finding's
 /// number is its position in that list, from 1.
 pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding]) -> Scene {
-    let selection = select(graph, view);
+    let selection = select_with(graph, view, &unknown_subjects(graph, findings));
     if selection.collapsed.is_empty() {
         return draw(graph, view, style, findings, &selection, None);
     }
@@ -913,6 +957,7 @@ fn draw(
         title: view.title.clone(),
         layout: view.layout.as_str().to_string(),
         implicit: view.implicit,
+        edges_of: view.edges_of().map(String::from),
     };
     attach(&mut scene, findings);
     scene.legend = legend(&scene, style);

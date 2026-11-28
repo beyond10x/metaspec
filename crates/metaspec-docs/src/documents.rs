@@ -322,11 +322,12 @@ fn document_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage) -> Page {
         if skip.contains(&n) {
             continue;
         }
-        // A view with hubs and its view `<id>/edges` are one view with a switch.
+        // A view with hubs and its view `<id>/edges` are one view with a switch: the scene the
+        // layout made as its edges view (`edges_of`), not any scene whose id ends in `/edges`.
         let edges = d
             .scenes
             .get(n + 1)
-            .filter(|e| e.view.id == format!("{}/edges", scene.view.id));
+            .filter(|e| e.view.edges_of.as_deref() == Some(scene.view.id.as_str()));
         let _ = writeln!(s, "## {}\n", text(&scene.view.title));
         let boxes = scene.boxes.iter().filter(|b| !b.ghost).count();
         let ghosts = scene.boxes.len() - boxes;

@@ -128,7 +128,7 @@ describe.each(packs)('pack %s', (pack) => {
         const where = `${relative(root, file)} ${key}`;
         expect(container.querySelectorAll('g.sa-scene__badge').length, where).toBe(scene.badges?.length ?? 0);
         expect(container.querySelectorAll('g.sa-scene__box--hub').length, where).toBe(scene.boxes.filter((b) => b.hub).length);
-        expect(container.querySelector(`[id="view-${scene.view.id}"]`), where).not.toBeNull();
+        expect(container.querySelector(`[id="view-${ui.viewKey(scene.view.id)}"]`), where).not.toBeNull();
         expect(container.querySelectorAll('g.sa-scene__box').length, where).toBe(scene.boxes.length);
         expect(container.querySelectorAll('g.sa-scene__edge').length, where).toBe(scene.edges.length);
         const marks = container.querySelectorAll('a[href^="#finding-"]');
@@ -156,7 +156,7 @@ describe.each(packs)('pack %s', (pack) => {
         const where = `${relative(root, file)} ${scene.view.id}`;
         expect(container.querySelectorAll('g.sa-scene__box--collapsed').length, where).toBe(collapsed.length);
         for (const b of collapsed) {
-          const link = container.querySelector(`a[href="#view-${b.collapsed!.view}"]`);
+          const link = container.querySelector(`a[href="#view-${ui.viewKey(b.collapsed!.view)}"]`);
           expect(link, `${where} ${b.id}`).not.toBeNull();
           expect(link!.querySelector(`g.sa-scene__box[data-id="${b.id}"]`), `${where} ${b.id}`).not.toBeNull();
           expect(scenes.some((s) => s.view.id === b.collapsed!.view), `${where}: the page draws ${b.collapsed!.view}`).toBe(true);
@@ -212,8 +212,8 @@ describe.each(packs)('pack %s', (pack) => {
         const {container} = render(<ui.GraphSwitch data={data} presentation={site.presentation} />);
         const buttons = container.querySelectorAll('button');
         expect(buttons.length, where).toBe(2);
-        expect(container.querySelector(`[id="view-${hubs.view.id}"]`), where).not.toBeNull();
-        expect(container.querySelector(`[id="view-${edges.view.id}"]`), where).not.toBeNull();
+        expect(container.querySelector(`[id="view-${ui.viewKey(hubs.view.id)}"]`), where).not.toBeNull();
+        expect(container.querySelector(`[id="view-${ui.viewKey(edges.view.id)}"]`), where).not.toBeNull();
         expect(container.querySelectorAll('g.sa-scene__badge').length, where).toBe(hubs.badges?.length ?? 0);
         expect(container.querySelectorAll('g.sa-scene__edge').length, where).toBe(hubs.edges.length);
         fireEvent.click(buttons[1]);
@@ -251,6 +251,14 @@ describe('components know no pack', () => {
       />,
     );
     expect(container.querySelector('.sa-c-slate')).not.toBeNull();
+  });
+
+  it('a view id is an HTML id by its key: injective, no whitespace, plain ids unchanged', () => {
+    expect(ui.viewKey('v/x-y_z/edges')).toBe('v/x-y_z/edges');
+    expect(ui.viewKey('v/b=eu west')).toBe('v/b~3deu~20west');
+    expect(ui.viewKey('v/b=a.b')).toBe('v/b~3da~2eb');
+    expect(ui.viewKey('v/b~3d')).toBe('v/b~7e3d');
+    expect(ui.viewKey('v/ü')).toBe('v/~c3~bc');
   });
 
   it('a result stub says that no result is committed', () => {
