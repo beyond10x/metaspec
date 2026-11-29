@@ -294,8 +294,18 @@ fn member_links_adversary_four_members_with_long_labels() {
     );
 }
 
+fn hub_view() -> Option<Hubs> {
+    Some(Hubs {
+        in_degree: None,
+        parts: vec![String::from("hub")],
+        blocks: Vec::new(),
+    })
+}
+
 #[test]
 fn member_links_adversary_badges_on_the_container_and_a_member_link() {
+    // A badge no longer widens its box (D313): the container is as wide as its one part, and
+    // the member label is short enough to fit it, so the gap sits under the badge rows.
     check(
         json!({
             "hold": { "block": "alpha" },
@@ -305,15 +315,53 @@ fn member_links_adversary_badges_on_the_container_and_a_member_link() {
         json!([
             { "from": "hold", "to": "hub", "carries": "hub_contract_one/1" },
             { "from": "left", "to": "hub", "carries": "hub_contract_two/1" },
-            { "from": "hold", "to": "left", "carries": "member_contract_name/1" },
+            { "from": "hold", "to": "left", "carries": "member_contract/1" },
         ]),
-        Some(Hubs {
-            in_degree: None,
-            parts: vec![String::from("hub")],
-            blocks: Vec::new(),
-        }),
+        hub_view(),
         1,
     );
+}
+
+#[test]
+fn member_links_adversary_badges_on_the_container_and_a_member_label_wider_than_it() {
+    // The badges of the container are cut to its width (D313), so they make no room for a
+    // member label wider than the container: it takes no gap row (D332), and the container and
+    // its part are drawn as without the link.
+    let parts = json!({
+        "hold": { "block": "alpha" },
+        "left": { "block": "bravo", "in": "hold" },
+        "hub": { "block": "bravo" },
+    });
+    let badges = json!([
+        { "from": "hold", "to": "hub", "carries": "hub_contract_one/1" },
+        { "from": "left", "to": "hub", "carries": "hub_contract_two/1" },
+    ]);
+    let mut links = badges.as_array().unwrap().clone();
+    links.push(json!({ "from": "hold", "to": "left", "carries": "member_contract_name/1" }));
+    let view = nested(hub_view());
+    let s = layout(
+        &graph_with(parts.clone(), json!(links)),
+        &view,
+        &Style::default(),
+        &[],
+    );
+    let bare = layout(&graph_with(parts, badges), &view, &Style::default(), &[]);
+    let geometry = |s: &Scene| -> Vec<(String, f64, f64, f64, f64)> {
+        s.boxes
+            .iter()
+            .map(|b| (b.id.clone(), b.x, b.y, b.w, b.h))
+            .collect()
+    };
+    let hold = s.boxes.iter().find(|b| b.id == "hold").unwrap();
+    let e = s.edges.iter().find(|e| e.from == "hold").unwrap();
+    assert!(e.label_at.w > hold.w, "{} fits {}", e.label_at.w, hold.w);
+    assert_eq!(
+        geometry(&s),
+        geometry(&bare),
+        "a gap row for a label that fits no row"
+    );
+    assert_eq!(s.badges.len(), 2);
+    assert_eq!(s.edges.len(), 1);
 }
 
 #[test]
