@@ -1,0 +1,116 @@
+{
+  "format": "metaspec-result/1",
+  "pack": "orchard",
+  "document": "orchards/hillside.yaml",
+  "digest": "sha256:186aeaa47bf78a18bdbb67c3718af2c2c4670f38d3ad375079811b6cca362aba",
+  "verb": "search",
+  "baseline": {
+    "score": {
+      "format": "metaspec-score/1",
+      "pack": "orchard",
+      "document": "orchards/hillside.yaml",
+      "state": "ran",
+      "valid": true,
+      "gated": 0,
+      "findings": {
+        "format": "metaspec-findings/1",
+        "valid": true,
+        "findings": []
+      },
+      "kpis": []
+    }
+  },
+  "seed": null,
+  "budget": 50,
+  "deadline_seconds": 30,
+  "time_limit_seconds": 300,
+  "runs": 3,
+  "variants": [
+    {
+      "id": "v1",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 1
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [
+            {
+              "rule": "harvest_unhauled",
+              "gate": false,
+              "subject": "part:crop",
+              "message": "One hand leaves part of the harvest unpicked."
+            }
+          ]
+        },
+        "kpis": [],
+        "verdicts": {}
+      }
+    },
+    {
+      "id": "v2",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 3
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": false,
+        "gated": 1,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": false,
+          "findings": [
+            {
+              "rule": "fill_over_capacity",
+              "gate": true,
+              "subject": "link:picker->basket:fills",
+              "message": "Three hands fill one basket faster than it is hauled away."
+            }
+          ]
+        },
+        "kpis": [],
+        "verdicts": {}
+      }
+    }
+  ],
+  "trace": [
+    {
+      "eval": 1,
+      "variant": "v1"
+    },
+    {
+      "eval": 2,
+      "variant": "v2"
+    }
+  ],
+  "stop": {
+    "reason": "exhausted",
+    "evaluated": 2
+  }
+}

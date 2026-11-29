@@ -1,0 +1,189 @@
+{
+  "format": "metaspec-result/1",
+  "pack": "harbor",
+  "document": "harbors/inlet.yaml",
+  "digest": "sha256:04631ed88e0e502896fc678bcf6163def8f5c4075892c277205937941733c61b",
+  "verb": "search",
+  "baseline": {
+    "score": {
+      "format": "metaspec-score/1",
+      "pack": "harbor",
+      "document": "harbors/inlet.yaml",
+      "state": "ran",
+      "valid": true,
+      "gated": 0,
+      "findings": {
+        "format": "metaspec-findings/1",
+        "valid": true,
+        "findings": [],
+        "kpis": {
+          "berth_idle_share": 0.25,
+          "tug_wait_minutes": 20,
+          "vessel_unmoored_count": 0
+        }
+      },
+      "kpis": [
+        {
+          "id": "berth_idle_share",
+          "value": 0.25,
+          "direction": "lower",
+          "gate": false
+        },
+        {
+          "id": "tug_wait_minutes",
+          "value": 20,
+          "direction": "lower",
+          "gate": false
+        },
+        {
+          "id": "vessel_unmoored_count",
+          "value": 0,
+          "direction": "lower",
+          "gate": true
+        }
+      ]
+    }
+  },
+  "seed": null,
+  "budget": 50,
+  "deadline_seconds": 30,
+  "time_limit_seconds": 300,
+  "runs": 3,
+  "variants": [
+    {
+      "id": "v1",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:barge",
+            "path": "draught",
+            "value": "2m"
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "harbor",
+        "document": "harbors/inlet.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "berth_idle_share": 0.5,
+            "tug_wait_minutes": 10,
+            "vessel_unmoored_count": 0
+          }
+        },
+        "kpis": [
+          {
+            "id": "berth_idle_share",
+            "value": 0.5,
+            "direction": "lower",
+            "gate": false
+          },
+          {
+            "id": "tug_wait_minutes",
+            "value": 10,
+            "direction": "lower",
+            "gate": false
+          },
+          {
+            "id": "vessel_unmoored_count",
+            "value": 0,
+            "direction": "lower",
+            "gate": true
+          }
+        ],
+        "verdicts": {
+          "berth_idle_share": "worse",
+          "tug_wait_minutes": "better",
+          "vessel_unmoored_count": "same"
+        }
+      }
+    },
+    {
+      "id": "v2",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:barge",
+            "path": "draught",
+            "value": "4m"
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "harbor",
+        "document": "harbors/inlet.yaml",
+        "state": "ran",
+        "valid": false,
+        "gated": 1,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": false,
+          "findings": [
+            {
+              "rule": "draught_over_depth",
+              "gate": true,
+              "subject": "part:barge",
+              "message": "A draught of 4m is deeper than the berth."
+            }
+          ],
+          "kpis": {
+            "berth_idle_share": 0,
+            "tug_wait_minutes": 30,
+            "vessel_unmoored_count": 1
+          }
+        },
+        "kpis": [
+          {
+            "id": "berth_idle_share",
+            "value": 0,
+            "direction": "lower",
+            "gate": false
+          },
+          {
+            "id": "tug_wait_minutes",
+            "value": 30,
+            "direction": "lower",
+            "gate": false
+          },
+          {
+            "id": "vessel_unmoored_count",
+            "value": 1,
+            "direction": "lower",
+            "gate": true
+          }
+        ],
+        "verdicts": {
+          "berth_idle_share": "better",
+          "tug_wait_minutes": "worse",
+          "vessel_unmoored_count": "worse"
+        }
+      }
+    }
+  ],
+  "trace": [
+    {
+      "eval": 1,
+      "variant": "v1"
+    },
+    {
+      "eval": 2,
+      "variant": "v2"
+    }
+  ],
+  "stop": {
+    "reason": "exhausted",
+    "evaluated": 2
+  }
+}
