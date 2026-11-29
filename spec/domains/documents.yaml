@@ -186,7 +186,13 @@ types:
     fields:
       - {name: path, type: String}
       - {name: value, type: Json}
-      - {name: vary, type: Json}
+      - name: vary
+        type: Json
+        summary: >-
+          A non-empty list of values, or a mapping of min, max and optionally step, each a number
+          or each a text of a number and the same unit suffix; without step the step is 1 in the
+          unit of min (D96: real documents omit step). A mapping of value and vary whose vary is
+          in neither form is no marker.
 
 entities:
   - name: metaspec.documents.DocumentClass
@@ -390,7 +396,10 @@ entities:
         summary: The part's name in the document.
       - name: block
         type: Optional<String>
-        summary: The block the part names, as written.
+        summary: >-
+          The block the part names, as written. The field it is read from may be marked
+          ({value, vary}): its value is the word, and the marker, with that field as its path, is
+          in markers.
       - name: block_id
         type: Optional<metaspec.blocks.BlockId>
         summary: The block of that name; absent for a block the pack does not have.

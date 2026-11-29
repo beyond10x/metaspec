@@ -16,5 +16,7 @@ mod search_result;
 mod search_result_adversary;
 mod search_score;
 mod search_score_adversary;
+mod search_space;
+mod search_space_adversary;
 mod tools;
 mod trust;

@@ -1,0 +1,13 @@
+{
+  "document": "harbors/inlet.yaml",
+  "places": [
+    {
+      "subject": "part:barge",
+      "path": "draught",
+      "value": "3m",
+      "range": ["2m", "3m", "4m"]
+    }
+  ],
+  "ignored": [],
+  "size": 3
+}
