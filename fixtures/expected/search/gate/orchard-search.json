@@ -1,0 +1,141 @@
+{
+  "format": "metaspec-result/1",
+  "pack": "orchard",
+  "document": "orchards/hillside.yaml",
+  "digest": "sha256:186aeaa47bf78a18bdbb67c3718af2c2c4670f38d3ad375079811b6cca362aba",
+  "verb": "search",
+  "baseline": {
+    "score": {
+      "format": "metaspec-score/1",
+      "pack": "orchard",
+      "document": "orchards/hillside.yaml",
+      "state": "ran",
+      "valid": true,
+      "gated": 0,
+      "findings": {
+        "format": "metaspec-findings/1",
+        "valid": true,
+        "findings": [],
+        "kpis": {
+          "basket_overflow_count": 2
+        }
+      },
+      "kpis": [
+        {
+          "id": "basket_overflow_count",
+          "value": 2,
+          "direction": "lower",
+          "gate": true
+        }
+      ]
+    }
+  },
+  "seed": null,
+  "budget": 50,
+  "deadline_seconds": 30,
+  "time_limit_seconds": 300,
+  "runs": 3,
+  "variants": [
+    {
+      "id": "v1",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 1
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "basket_overflow_count": 1
+          }
+        },
+        "kpis": [
+          {
+            "id": "basket_overflow_count",
+            "value": 1,
+            "direction": "lower",
+            "gate": true
+          }
+        ],
+        "verdicts": {
+          "basket_overflow_count": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v2",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 3
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "basket_overflow_count": 3
+          }
+        },
+        "kpis": [
+          {
+            "id": "basket_overflow_count",
+            "value": 3,
+            "direction": "lower",
+            "gate": true
+          }
+        ],
+        "verdicts": {
+          "basket_overflow_count": "worse"
+        },
+        "gate_failed": [
+          "basket_overflow_count"
+        ],
+        "feasible": false
+      }
+    }
+  ],
+  "trace": [
+    {
+      "eval": 1,
+      "variant": "v1"
+    },
+    {
+      "eval": 2,
+      "variant": "v2"
+    }
+  ],
+  "stop": {
+    "reason": "exhausted",
+    "evaluated": 2
+  }
+}

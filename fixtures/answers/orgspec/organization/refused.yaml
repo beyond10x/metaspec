@@ -1,0 +1,25 @@
+format: orgspec-organization/1
+organization: kiosk-loop
+type: base
+origin: invented
+summary: "An invented kiosk the check refuses: two positions report to each other, and a customer demands of a position."
+
+parts:
+  kiosk:   { block: organization, form: company }
+  owners:  { block: unit, nature: governing, in: kiosk }
+  counter: { block: unit, nature: line, basis: function, in: kiosk }
+  keeper:  { block: position, in: counter }
+  seller:  { block: position, in: counter, seats: 3 }
+  snacks:  { block: offering, audience: external }
+  walkers: { block: relationship, tie: customer }
+  stock:   { block: decision_class }
+
+links:
+  - { from: seller,  to: keeper, carries: reports_to }
+  - { from: keeper,  to: seller, carries: reports_to }
+  - { from: keeper,  to: snacks, carries: accountable }
+  - { from: walkers, to: snacks, carries: demand }
+  - { from: owners,  to: stock,  carries: decides, mode: consent }
+  - { from: walkers, to: keeper, carries: demand }
+
+border: [keeper]

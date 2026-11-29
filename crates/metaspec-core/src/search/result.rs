@@ -198,7 +198,9 @@ pub fn write(result: &SearchResult) -> Result<String, Vec<Issue>> {
 ///   (`3.0`, `1e20`, `-0.0`), which a JSON Schema `integer` admits, is refused;
 /// - the n-th variant's id is `v<n>`; the first one that is not is refused;
 /// - the verdicts of each variant whose check ran are those of [`score::verdicts`] against the
-///   baseline: each missing, extra or different verdict is refused.
+///   baseline: each missing, extra or different verdict is refused;
+/// - the `gate_failed` and `feasible` of each variant that records either are those of
+///   [`score::gate`] against the baseline: each different one is refused.
 pub fn validate(value: &Value) -> Result<(), Vec<Issue>> {
     let mut issues = schema_issues(value);
     if issues.is_empty() {
@@ -210,6 +212,9 @@ pub fn validate(value: &Value) -> Result<(), Vec<Issue>> {
         issues = ids(&result);
         if issues.is_empty() {
             issues = verdicts(&result);
+        }
+        if issues.is_empty() {
+            issues = gates(&result);
         }
     }
     if issues.is_empty() {
@@ -343,6 +348,45 @@ fn verdicts(result: &SearchResult) -> Vec<Issue> {
                 );
                 issues.push(Issue::new("result_invalid", at, message));
             }
+        }
+    }
+    issues
+}
+
+/// The `gate_failed` and `feasible` of each variant that are not those [`score::gate`] writes
+/// against the baseline, each named by its pointer. A variant that records neither was written
+/// before the gate test and is passed over.
+fn gates(result: &SearchResult) -> Vec<Issue> {
+    let ids = |f: &Option<Vec<String>>| {
+        f.as_ref()
+            .map_or_else(|| String::from("none"), |f| format!("[{}]", f.join(", ")))
+    };
+    let truth = |f: Option<bool>| f.map_or_else(|| String::from("none"), |f| f.to_string());
+    let mut issues = Vec::new();
+    for (n, v) in result.variants.iter().enumerate() {
+        if v.score.gate_failed.is_none() && v.score.feasible.is_none() {
+            continue;
+        }
+        let mut computed = v.score.clone();
+        score::gate(&result.baseline.score, &mut computed);
+        let at = |m: &str| member(&format!("/variants/{n}/score"), m);
+        if computed.gate_failed != v.score.gate_failed {
+            let at = at("gate_failed");
+            let message = format!(
+                "at {at}: the gate test against the baseline gives {}, the result has {}",
+                ids(&computed.gate_failed),
+                ids(&v.score.gate_failed)
+            );
+            issues.push(Issue::new("result_invalid", at, message));
+        }
+        if computed.feasible != v.score.feasible {
+            let at = at("feasible");
+            let message = format!(
+                "at {at}: the gate test against the baseline gives {}, the result has {}",
+                truth(computed.feasible),
+                truth(v.score.feasible)
+            );
+            issues.push(Issue::new("result_invalid", at, message));
         }
     }
     issues

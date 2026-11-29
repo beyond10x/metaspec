@@ -7,6 +7,10 @@
 //!
 //! [`compare`] gives the verdict per KPI of a candidate's score against a reference's. How the
 //! verdicts of whole scores combine is not decided here.
+//!
+//! [`gate_failed`] is the gate test of a KPI value: the gated KPIs a candidate fails against the
+//! baseline, the original document being the floor. [`feasible`] is whether a candidate ran, is
+//! valid and fails no gate.
 
 use crate::graph::{self, Graph};
 use crate::manifest::{KpiDirections, Shape};
@@ -51,7 +55,7 @@ pub struct KpiScore {
     pub id: String,
     pub value: Number,
     pub direction: Direction,
-    /// The `gate` of the catalogue row; false without a row. Shown, not tested.
+    /// The `gate` of the catalogue row; false without a row. Read by the gate test, [`gate_failed`].
     pub gate: bool,
     /// The verb the value came from; only in a score with the simulation
     /// ([`crate::search::simulate`]).
@@ -90,6 +94,14 @@ pub struct Score {
     /// variant of a search whose check ran.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub verdicts: Option<BTreeMap<String, Verdict>>,
+    /// The gated KPI ids this score fails against the baseline ([`gate_failed`]); only in the
+    /// score of a variant of a search whose check ran, omitted when it fails none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gate_failed: Option<Vec<String>>,
+    /// Whether the candidate is feasible ([`feasible`]); in the score of every variant of a
+    /// search, never in the baseline's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feasible: Option<bool>,
 }
 
 /// The verdict of one KPI of a candidate against a reference.
@@ -173,6 +185,8 @@ pub fn of_check(pack: &Pack, document: &str, check: Check) -> Score {
         findings: None,
         kpis: None,
         verdicts: None,
+        gate_failed: None,
+        feasible: None,
     };
     let result = match check.result {
         Some(result) if check.state == CheckState::Ran => result,
@@ -265,6 +279,48 @@ pub fn verdicts(reference: &Score, candidate: &Score) -> BTreeMap<String, Verdic
         .into_iter()
         .map(|k| (k.id, k.verdict))
         .collect()
+}
+
+/// The gated KPI ids a candidate's score fails against the baseline's, in the order of the ids:
+/// the original document is the floor. A KPI fails when an entry of it in either score has
+/// `gate` true and the verdict of [`compare`] is `worse`, or when the baseline answered it with
+/// `gate` true and a direction and the candidate does not answer it: a missing value cannot show
+/// that the candidate is no worse. A KPI without a direction never fails.
+pub fn gate_failed(baseline: &Score, candidate: &Score) -> Vec<String> {
+    let of = |s: &Score| s.kpis.clone().unwrap_or_default();
+    let (before, after) = (of(baseline), of(candidate));
+    compare(baseline, candidate)
+        .into_iter()
+        .filter(|v| {
+            let a = before.iter().find(|k| k.id == v.id);
+            let b = after.iter().find(|k| k.id == v.id);
+            let gated = a.into_iter().chain(b).any(|k| k.gate);
+            let missing =
+                matches!(a, Some(a) if a.direction != Direction::Unordered) && b.is_none();
+            gated && (v.verdict == Verdict::Worse || missing)
+        })
+        .map(|v| v.id)
+        .collect()
+}
+
+/// Whether a candidate is feasible: its check ran, found it valid, and it fails no gate (its
+/// `gate_failed` is absent or empty).
+pub fn feasible(score: &Score) -> bool {
+    score.state == CheckState::Ran
+        && score.valid == Some(true)
+        && score.gate_failed.as_ref().is_none_or(Vec::is_empty)
+}
+
+/// Writes what a search writes beside the verdicts into the score of a variant: `gate_failed`
+/// against the baseline when its check ran, omitted when empty, and `feasible`.
+pub fn gate(baseline: &Score, score: &mut Score) {
+    let failed = if score.state == CheckState::Ran {
+        gate_failed(baseline, score)
+    } else {
+        Vec::new()
+    };
+    score.gate_failed = (!failed.is_empty()).then_some(failed);
+    score.feasible = Some(feasible(score));
 }
 
 /// The verdict of the value `after` against `before` in a direction.
