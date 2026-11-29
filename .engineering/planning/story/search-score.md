@@ -11,6 +11,7 @@ relations:
 - depends_on: story:cloudspec-manifest
 - depends_on: story:extends-inherits
 - depends_on: story:band-wrap
+- depends_on: story:part-block-field
 scope:
 - confidence: cited
   path: CHANGELOG.md
@@ -50,7 +51,7 @@ scope:
   path: scripts/replay-answers.sh
 - confidence: inferred
   path: scripts/replay-answers.test.sh
-revision: 27
+revision: 28
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:10Z", actor: "human:operator", revision: 24}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:10Z", actor: "human:operator", revision: 25}
@@ -138,6 +139,7 @@ candidates by score, so the score comes first and is shown on its own.
   orders the waves when they are accepted. No edge to drafts.
 - `crates/metaspec-core/src/manifest.rs` and `schema/metaspec-pack-1.schema.json`: also written by draft
   `story:kpi-quality-values`, draft `story:spec-quality-conformance` and draft `story:spec-quality-drift` (drafts of other epics; the coordinator orders the waves when they are accepted; no edge to drafts).
+- D71 (taken by the coordinator): `story:part-block-field` lands before this story and shares `crates/metaspec-core/src/manifest.rs`, `schema/metaspec-pack-1.schema.json`, `design/metaspec.md` and `CHANGELOG.md` with it; this story depends_on it.
 
 ## Domain relations
 

@@ -1,0 +1,14 @@
+{
+  "at": "2026-11-29T00:20:14Z",
+  "actor": "human:operator",
+  "artifact": "story:view-selectors",
+  "kind": "story",
+  "revision": 22,
+  "change": {
+    "change": "evidence",
+    "kind": "review_outcome",
+    "source": "review-result:adversary-view-selectors-pass-1",
+    "review": "review-result:adversary-view-selectors-pass-1",
+    "outcome": "fixed"
+  }
+}

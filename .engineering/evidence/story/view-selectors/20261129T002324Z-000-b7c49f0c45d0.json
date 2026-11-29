@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-29T00:23:24Z",
+  "actor": "human:operator",
+  "artifact": "story:view-selectors",
+  "kind": "story",
+  "revision": 22,
+  "change": {
+    "change": "evidence",
+    "kind": "test_result",
+    "source": "task check and three-pack acceptance on 21da006: 296 tests, 135 scenarios, 19 vitest, 156 rows equal"
+  }
+}

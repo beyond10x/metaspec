@@ -12,6 +12,7 @@ relations:
 - depends_on: story:collapsed-regions
 - depends_on: story:extends-inherits
 - depends_on: story:band-wrap
+- depends_on: story:part-block-field
 scope:
 - confidence: inferred
   path: CHANGELOG.md
@@ -55,7 +56,7 @@ scope:
   path: scripts/acceptance.sh
 - confidence: inferred
   path: spec/domains/documents.yaml
-revision: 25
+revision: 26
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T13:54:28Z", actor: "human:operator", revision: 2}
 - {from: "proposed", to: "active", at: "2026-11-28T13:54:29Z", actor: "human:operator", revision: 3}
@@ -77,6 +78,7 @@ metaspec's static pages run no script, so the selection is a link to a page.
   need.
 - The docs site shows the focus page of the part clicked; the studio (wave 5) may later do the
   same live.
+- D71 (taken by the coordinator): story:part-block-field lands before this story and shares `manifest.rs`, `document.rs`, `schema/metaspec-pack-1.schema.json`, `design/metaspec.md` and `scripts/acceptance.sh` with it; this story depends_on it.
 
 ## Acceptance
 

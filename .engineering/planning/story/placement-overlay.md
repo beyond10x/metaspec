@@ -7,6 +7,7 @@ title: 'A placement view: the parts of one pack''s document inside the units of 
 summary: Draws a document's parts inside the units of a translated document of another pack, from a placement file; found by a consumer.
 relations:
 - depends_on: story:band-wrap
+- depends_on: story:part-block-field
 scope:
 - confidence: inferred
   path: crates/metaspec-core/src/manifest.rs

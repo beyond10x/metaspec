@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:view-selectors
 kind: story
-status: active
+status: implemented
 title: Views select parts by a field and links by a name pattern
 summary: 'View gains carries prefix patterns and where: {field: values}.'
 relations:
@@ -47,10 +47,11 @@ scope:
   path: schema/metaspec-pack-1.schema.json
 - confidence: inferred
   path: spec/domains/documents.yaml
-revision: 22
+revision: 23
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T13:51:13Z", actor: "human:operator", revision: 2}
 - {from: "proposed", to: "active", at: "2026-11-28T13:51:13Z", actor: "human:operator", revision: 3}
+- {from: "active", to: "implemented", at: "2026-11-29T00:23:31Z", actor: "human:operator", revision: 23, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # Views select parts by a field and links by a name pattern
 

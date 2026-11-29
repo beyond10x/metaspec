@@ -9,6 +9,7 @@ relations:
 - decomposes: epic:shared-search
 - informed_by: architecture-decision-record:shared-search
 - depends_on: story:search-result-format
+- depends_on: story:part-block-field
 scope:
 - confidence: cited
   path: CHANGELOG.md
@@ -28,7 +29,7 @@ scope:
   path: schema/metaspec-graph-1.schema.json
 - confidence: cited
   path: spec/domains/documents.yaml
-revision: 16
+revision: 21
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:10Z", actor: "human:operator", revision: 15}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:10Z", actor: "human:operator", revision: 16}
@@ -79,6 +80,8 @@ edits on marked places only, a marked block included; this story builds exactly 
   specify validate` accepts it (`task check:spec`).
 - Not in this story: scoring (`story:search-score`), the search loop (`story:search-enumerate`),
   the text of `design/metaspec.md` (`story:search-design`).
+- A marked word is read in every field `blocks.field` lists (story:part-block-field), not only in `block`: `{ value, vary }` in any listed field is a marker whose path is that field, and the part block is its value when that field is the one the word is read from.
+  - D76 (taken by the coordinator): a marked word in a listed field counts as that field's word, in listed order. A marked first field wins over a plain second field: with `[block, kind]`, a marked `block` and a plain `kind` give the part the block of the marker's value. story:part-block-field passes a mapping over to the next listed field (D73); this story is what reads the marker, so the marker is read before the plain next field is looked at.
 
 ## Surfaces
 
@@ -97,6 +100,7 @@ edits on marked places only, a marked block included; this story builds exactly 
 - `crates/metaspec-core/src/search/mod.rs`: also changed by `story:search-enumerate` and
   `story:search-simulate-adapter`, which depend on this story through `story:search-enumerate`.
 - `crates/metaspec-core/tests/cases/mod.rs`: one line, as in `story:search-score`.
+- D71 (taken by the coordinator): `story:part-block-field` lands before this story and shares `crates/metaspec-core/src/graph.rs` (the line of `graph::read` that reads the block word) with it; story:part-block-field does not change `spec/domains/documents.yaml`; this story depends_on it.
 
 ## Domain relations
 
@@ -111,9 +115,12 @@ edits on marked places only, a marked block included; this story builds exactly 
 - Tests: the marked documents of the two fixture packs and documents the test writes into a
   scratch copy; no tool starts, no model call, no network. No test over 60 s, the test step within
   120 s; a test over 5 s is named with its time. A slot job ends within 10 minutes. No Python.
+- cloudspec main c095b53 writes `vary` as a non-empty list or as `{ min, max, step }`; `$defs/marker` in `schema/metaspec-graph-1.schema.json` does not restrict `vary` and should match those two forms (story:part-block-field leaves it to this story).
 
 ## Acceptance
 
 `cargo nextest run -p metaspec-core search_space` passes: the cases list the marked places, ranges and
 product size of the marked document of each fixture pack against `fixtures/expected/space/<pack>.json`,
 read both forms of `vary` and a marked `block`, and list a malformed `vary` as ignored.
+`cargo nextest run -p metaspec-core search_space_marked_word_in_a_listed_field` passes: on a manifest the test writes with `field: [zz_field_a, zz_field_b]`, a part with `zz_field_b: { value: zz_word_a, vary: [zz_word_a, zz_word_b] }` and no `zz_field_a` has a marker with path `zz_field_b` and the block of `zz_word_a`.
+`cargo nextest run -p metaspec-core search_space_marked_first_field_wins_over_plain_second` passes (D76): on a manifest the test writes with `field: [block, kind]`, a part with `block: { value: zz_word_a, vary: [zz_word_a, zz_word_b] }` and a plain `kind: zz_word_b` has a marker with path `block` and the block of `zz_word_a`, not the block of `zz_word_b`.
