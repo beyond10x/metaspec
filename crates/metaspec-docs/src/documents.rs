@@ -297,9 +297,17 @@ fn class_index(
     } else {
         format!(" except {}", globs(&class.exclude))
     };
+    let formats = if class.formats.is_empty() {
+        String::new()
+    } else {
+        format!(
+            ", those whose `format` is one of {} or absent",
+            globs(&class.formats)
+        )
+    };
     let _ = writeln!(
         s,
-        "{} of the class {} ({}), read from {}{except}.\n",
+        "{} of the class {} ({}), read from {}{except}{formats}.\n",
         plural(documents.len(), "document", "documents"),
         code(&class.class),
         code(class.shape.as_str()),

@@ -227,7 +227,9 @@ cloudspec's (`packs/cloudspec.yaml`) has `strip_prefix: cloud.`, `kpis` (`kpis/c
 rows, with directions), two document classes
 of `parts-links/1` with `contain: { in: in, per: per }`, `architecture` (`architectures/*.yaml`)
 and `broken-architecture` (`architectures/broken/*.yaml`), each with an `exclude` for the
-bindings, contracts and load profiles beside the architectures, two views (`architecture`,
+bindings, contracts and load profiles beside the architectures and `formats:
+[cloudspec-architecture/2, cloudspec-architecture/1]` for the files of other formats among them
+(KPI bindings, measured values), two views (`architecture`,
 `layout: nested`, first, so each part is drawn inside its `in` or `per` container and the default
 scene stays 1600 px wide at most, `story:cloudspec-views`; and `layers`, `layout: rows` with
 `wrap: 8`), a third class
@@ -266,6 +268,13 @@ Rules of the manifest:
   slash (a glob has no negation, and a pack may keep other files beside its documents). A
   leading `./` is no part of the match. An exclude that matches none of the files the paths
   match is named (`exclude_matches_nothing`).
+- A document class may name `formats: [<value>, …]` (D285, `story:cloudspec-architecture-files`):
+  a file its `paths` match belongs to the class when its top-level `format` is one of the values
+  or it has no `format` (the retired form; a `format` that is no text, null, a number, a list
+  or a mapping, counts as none, D301); any other file is left out as `exclude` leaves it
+  out: no page, not counted, no finding. A class whose `formats` leave out every file is named
+  (`class_empty`). The page of the class adds `, those whose format is one of <values> or
+  absent`. Without `formats` every file is read, as before.
 - `blocks.field` is optional: the part field that carries the block word, or an ordered list of
   them; `[block]` without it. A part's word is that of the first listed field it has as one
   word (see "Decided: the block word field").

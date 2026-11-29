@@ -197,6 +197,34 @@
   `collapse:warned` and `collapse:none` (`scripts/acceptance.d/cloudspec-collapse.sh`). No
   committed fixture page, scene or site file changes.
 
+- A document class reads the files of its formats only (`story:cloudspec-architecture-files`,
+  D285). `metaspec-pack/1`, the version unchanged: a class may name `formats: [<value>, …]` (at
+  least one, each a non-empty text, no value twice). A file its `paths` match belongs to the class
+  when its top-level `format` is one of the values or it has no `format` (the retired form; a
+  `format` that is no text counts as none, D301); any other file is left out as `exclude` leaves
+  it out (no page, not counted, no finding). A class
+  whose `formats` leave out every file is named (`class_empty`, "the formats of the class leave
+  out every file its paths match"). The page of the class adds `, those whose `format` is one of
+  <values> or absent`. A class without `formats` reads every file, as before.
+  `packs/cloudspec.yaml` names `formats: [cloudspec-architecture/2, cloudspec-architecture/1]` on
+  `architecture` and `broken-architecture`, so the KPI bindings and measured values among the
+  broken architectures are no documents of the class. No committed fixture page, scene or site
+  file changes.
+- The cloudspec rows of the acceptance count architecture files only
+  (`story:cloudspec-architecture-files`, D258, D300). `scripts/acceptance.sh`
+  (`cloud_architectures`) keeps an entry of `cloudspec check --json` whose `format` is
+  `cloudspec-architecture/2` or `cloudspec-architecture/1`; in an answer without the key `format`
+  (cloudspec before it named each file's format), an entry whose `parts` is not null, no longer
+  one with the key `architecture`: cloudspec sets `parts` exactly when the file is an
+  architecture, and leaves `architecture` out for an architecture without a name. Such an
+  architecture now counts in the wants of `documents:architecture`,
+  `documents:broken-architecture`, `pages:architecture` and `pages:broken`; a file of another
+  format still does not. New rows (`scripts/acceptance.d/cloudspec-architecture-files.sh`):
+  `files:architecture` and `files:broken` (the page stems of each class against the files
+  cloudspec reads as architectures, file by file), `files:unnamed` and `files:format`
+  (`cloud_architectures` on a stand-in answer without and with `format`). No format, page or
+  fixture changes.
+
 ## 0.2.0 (2026-11-29)
 
 - Structured part fields are drawn (`story:part-structured-fields`, D200 to D202, D213 to

@@ -244,6 +244,12 @@ pub struct DocumentClass {
     /// is not read. Each glob is matched against the whole path relative to the pack.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exclude: Vec<String>,
+    /// The values of a document's top-level `format` that belong to the class (D285): a file
+    /// `paths` match whose `format` is another value is left out as `exclude` leaves it out; a
+    /// file without `format`, or whose `format` is no text (D301), is kept. Empty: every file is
+    /// read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub formats: Vec<String>,
     pub shape: Shape,
     pub name: String,
     #[serde(default)]

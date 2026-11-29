@@ -40,6 +40,7 @@ documents:
     title: Architectures
     paths: [architectures/*.yaml]
     exclude: [architectures/*.binding.yaml, architectures/*.contract.yaml, architectures/*.load.yaml]
+    formats: [cloudspec-architecture/2, cloudspec-architecture/1]
     shape: parts-links/1
     name: architecture
     contain: { in: in, per: per }
@@ -79,6 +80,7 @@ documents:
     title: Broken architectures
     paths: [architectures/broken/*.yaml]
     exclude: [architectures/broken/*.binding.yaml, architectures/broken/*.contract.yaml, architectures/broken/*.load.yaml]
+    formats: [cloudspec-architecture/2, cloudspec-architecture/1]
     shape: parts-links/1
     name: architecture
     contain: { in: in, per: per }

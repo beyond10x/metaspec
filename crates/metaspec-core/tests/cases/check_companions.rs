@@ -248,6 +248,7 @@ fn stub_pack(tag: &str, classes: bool) -> (Pack, String) {
             title: String::from("Profiles"),
             paths: vec![String::from("profiles/*.yaml")],
             exclude: Vec::new(),
+            formats: Vec::new(),
             shape: Shape::Records,
             name: String::from("profile"),
             contain: None,

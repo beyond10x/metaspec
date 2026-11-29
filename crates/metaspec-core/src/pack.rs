@@ -1634,8 +1634,21 @@ fn read_class(
             ));
         }
     }
-    if files.is_empty() {
-        let message = if left_out.iter().any(|n| *n > 0) {
+    let matched = files.len();
+    let read: Vec<(PathBuf, Option<Value>)> = files
+        .into_iter()
+        .map(|path| {
+            let value = std::fs::read_to_string(&path)
+                .ok()
+                .and_then(|text| serde_yaml_ng::from_str::<Value>(&text).ok());
+            (path, value)
+        })
+        .filter(|(_, value)| of_formats(class, value.as_ref()))
+        .collect();
+    if read.is_empty() {
+        let message = if matched > 0 {
+            "the formats of the class leave out every file its paths match"
+        } else if left_out.iter().any(|n| *n > 0) {
             "the exclude of the class leaves out every file its paths match"
         } else {
             "the paths of the class match no file"
@@ -1647,11 +1660,8 @@ fn read_class(
         ));
     }
     let mut documents = Vec::new();
-    for path in files {
+    for (path, value) in read {
         let rel = shown(root, &path);
-        let value = std::fs::read_to_string(&path)
-            .ok()
-            .and_then(|text| serde_yaml_ng::from_str::<Value>(&text).ok());
         match &value {
             None => warnings.push(Issue::new(
                 "document_unreadable",
@@ -1683,6 +1693,19 @@ fn read_class(
         documents.push(Document { path: rel, value });
     }
     Ok(documents)
+}
+
+/// Whether a file `paths` match belongs to the class by its `format` (D285): always without
+/// `formats`; else when its top-level `format` is one of them or it has no `format` (the
+/// retired form, a file that is no YAML mapping, and a `format` that is no text, D301).
+fn of_formats(class: &DocumentClass, value: Option<&Value>) -> bool {
+    if class.formats.is_empty() {
+        return true;
+    }
+    match value.and_then(|v| v.get("format")).and_then(Value::as_str) {
+        None => true,
+        Some(format) => class.formats.iter().any(|w| w == format),
+    }
 }
 
 /// Whether the first element of `tool.run` names a program that can be started: a path inside

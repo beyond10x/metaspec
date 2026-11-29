@@ -1526,6 +1526,62 @@ fn exclude_is_named_on_the_page_of_its_class() {
 }
 
 #[test]
+fn formats_are_named_on_the_page_of_its_class() {
+    let dir = &packs()[0];
+    let mut manifest: serde_yaml_ng::Value =
+        serde_yaml_ng::from_str(&std::fs::read_to_string(manifest_of(dir)).unwrap()).unwrap();
+    let class = &mut manifest["documents"][0];
+    let name = class["class"].as_str().unwrap().to_string();
+    let glob = class["paths"][0].as_str().unwrap().to_string();
+    let first = std::fs::read_dir(dir.join(glob.rsplit_once('/').unwrap().0))
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "yaml"))
+        .min()
+        .unwrap();
+    let doc: serde_yaml_ng::Value =
+        serde_yaml_ng::from_str(&std::fs::read_to_string(first).unwrap()).unwrap();
+    let own = doc["format"].as_str().unwrap().to_string();
+    class.as_mapping_mut().unwrap().insert(
+        "formats".into(),
+        serde_yaml_ng::Value::Sequence(vec![own.clone().into(), "invented-retired/1".into()]),
+    );
+    let work = scratch("docs-formats");
+    let file = work.join("manifest.yaml");
+    std::fs::write(&file, serde_yaml_ng::to_string(&manifest).unwrap()).unwrap();
+    let out = work.join("site");
+    let run = metaspec_with(
+        &work.join("state"),
+        &[
+            "docs".into(),
+            "build".into(),
+            "--manifest".into(),
+            file.into(),
+            "--pack".into(),
+            dir.into(),
+            "--out".into(),
+            out.clone().into(),
+        ],
+    );
+    assert_eq!(
+        run.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    let pack = dir.file_name().unwrap().to_string_lossy();
+    let page = std::fs::read_to_string(out.join(&*pack).join("docs").join(&name).join("index.mdx"))
+        .unwrap();
+    assert!(
+        page.contains(&format!(
+            "read from `{glob}`, those whose `format` is one of `{own}`, `invented-retired/1` or absent."
+        )),
+        "{page}"
+    );
+}
+
+#[test]
 fn docs_build_refuses_bad_pack_arguments_and_two_packs_of_one_name_with_2() {
     let state = scratch("docs-state-bad-pack-arguments");
     let out = scratch("docs-bad-pack-arguments");

@@ -16,6 +16,8 @@ mod contract_blocks_adversary;
 mod contract_files_beside_adversary;
 mod exclude_edges;
 mod fixtures;
+mod formats;
+mod formats_adversary;
 mod graph;
 mod groups_adversary;
 mod inherit;
