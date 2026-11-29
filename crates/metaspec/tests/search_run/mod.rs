@@ -76,3 +76,101 @@ fn search_run_cli_writes_the_golden_to_out_and_refuses_a_budget_of_0() {
         assert_eq!(zero.status.code(), Some(2), "{name}: {zero:?}");
     }
 }
+
+/// Place A of the grid of `metaspec-core`'s `search_climb` per fixture pack: the pack, the part
+/// before the marked one and its numeric field.
+const PLACE_A: [(&str, &str, &str); 2] = [
+    ("harbor", "lone_berth", "reach"),
+    ("orchard", "apple", "age"),
+];
+
+/// The grid of `story:search-hill-climb` in a copy of the pack under `at`: the marked place of
+/// the marked document (place B) and place A each `{ value: 0, vary: { min: 0, max: 3, step: 1 } }`,
+/// written as `metaspec-core`'s `search_climb` writes it; and a copy of the fixture manifest whose
+/// check is `sh fixtures/search/stub-check-grid.sh <pack>`, read by a neutral adapter.
+fn grid(dir: &Path, at: &Path) -> (PathBuf, PathBuf, String) {
+    let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+    let text = std::fs::read_to_string(repo().join(format!("fixtures/expected/space/{name}.json")))
+        .unwrap();
+    let space: Value = serde_json::from_str(&text).unwrap();
+    let document = space["document"].as_str().unwrap().to_string();
+    let place = &space["places"][0];
+    let b_part = place["subject"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("part:")
+        .unwrap();
+    let b_path = place["path"].as_str().unwrap();
+    let (_, a_part, a_path) = PLACE_A.iter().find(|(p, _, _)| *p == name).unwrap();
+
+    let copy = at.join(&name);
+    super::copy(dir, &copy);
+    let text = std::fs::read_to_string(copy.join(&document)).unwrap();
+    let mut doc: Value = serde_yaml_ng::from_str(&text).unwrap();
+    let marker = serde_json::json!({ "value": 0, "vary": { "min": 0, "max": 3, "step": 1 } });
+    doc["parts"][*a_part][*a_path] = marker.clone();
+    doc["parts"][b_part][b_path] = marker;
+    std::fs::write(
+        copy.join(&document),
+        serde_yaml_ng::to_string(&doc).unwrap(),
+    )
+    .unwrap();
+
+    let text = std::fs::read_to_string(manifest_of(dir)).unwrap();
+    let mut manifest: Value = serde_yaml_ng::from_str(&text).unwrap();
+    let stub = repo().join("fixtures/search/stub-check-grid.sh");
+    manifest["tool"] = serde_json::json!({
+        "run": ["sh"],
+        "verbs": { "check": {
+            "args": [stub.to_string_lossy(), name],
+            "error": "/error",
+            "valid": { "at": "/valid" },
+            "kpis": "/kpis",
+            "findings": [{
+                "at": "/findings",
+                "rule": "{/rule}",
+                "gate": true,
+                "message": "{/message}",
+                "subject": "document",
+            }],
+        } },
+    });
+    let path = at.join(format!("{name}.yaml"));
+    std::fs::write(&path, serde_yaml_ng::to_string(&manifest).unwrap()).unwrap();
+    (copy, path, document)
+}
+
+#[test]
+fn search_run_cli_strategy_hill_climb_climbs_the_grid() {
+    for dir in packs() {
+        let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+        let at = scratch(&format!("search-run-cli-climb-{name}"));
+        let state = at.join("state");
+        let (copy, manifest, document) = grid(&dir, &at);
+        let trusted = trust_with(&state, &copy, &manifest);
+        assert_eq!(trusted.status.code(), Some(0), "{name}: {trusted:?}");
+
+        let run = search(
+            &state,
+            &manifest,
+            &copy,
+            &document,
+            &["--strategy", "hill_climb", "--seed", "1"],
+        );
+        assert_eq!(run.status.code(), Some(0), "{name}: {run:?}");
+        let text = String::from_utf8(run.stdout).unwrap();
+        assert!(
+            text.contains(r#""strategy": "hill_climb""#),
+            "{name}: {text}"
+        );
+        let result: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(result["runs"], 5, "{name}: the baseline and 4 candidates");
+        assert_eq!(result["stop"]["reason"], "no_better_neighbour", "{name}");
+        let golden = repo().join(format!("fixtures/expected/search/climb/{name}-seed1.json"));
+        assert!(
+            text.as_bytes() == std::fs::read(&golden).unwrap(),
+            "{name}: the result differs from {}",
+            golden.display()
+        );
+    }
+}

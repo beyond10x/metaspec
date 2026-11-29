@@ -148,8 +148,30 @@ impl Space {
             .fold(1u64, |n, p| n.saturating_mul(p.range.len() as u64))
     }
 
+    /// The point whose positions in each range are `at`, one per place, the inverse of
+    /// [`Space::positions`]; none when a position is past its range or the number passes u64.
+    pub(crate) fn number(&self, at: &[usize]) -> Option<u64> {
+        if at.len() != self.places.len()
+            || self.places.iter().zip(at).any(|(p, &i)| i >= p.range.len())
+        {
+            return None;
+        }
+        if self.places.iter().zip(at).all(|(p, &i)| i == p.original) {
+            return Some(0);
+        }
+        let odometer = |pick: &dyn Fn(&Place, usize) -> usize| {
+            self.places.iter().zip(at).fold(0u128, |r, (p, &i)| {
+                r.saturating_mul(p.range.len() as u128)
+                    .saturating_add(pick(p, i) as u128)
+            })
+        };
+        let rank = odometer(&|p, _| p.original);
+        let c = odometer(&|_, i| i);
+        u64::try_from(if c < rank { c + 1 } else { c }).ok()
+    }
+
     /// The positions in each range of point `n`; none past the last point.
-    fn positions(&self, n: u64) -> Option<Vec<usize>> {
+    pub(crate) fn positions(&self, n: u64) -> Option<Vec<usize>> {
         if n == 0 {
             return Some(self.places.iter().map(|p| p.original).collect());
         }

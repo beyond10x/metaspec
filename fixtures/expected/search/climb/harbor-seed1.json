@@ -1,0 +1,243 @@
+{
+  "format": "metaspec-result/1",
+  "pack": "harbor",
+  "document": "harbors/inlet.yaml",
+  "digest": "sha256:14416325daf0bbd1ef2e5f2883fac05024a892ae06784051717ec84f560c9e19",
+  "verb": "search",
+  "baseline": {
+    "score": {
+      "format": "metaspec-score/1",
+      "pack": "harbor",
+      "document": "harbors/inlet.yaml",
+      "state": "ran",
+      "valid": true,
+      "gated": 0,
+      "findings": {
+        "format": "metaspec-findings/1",
+        "valid": true,
+        "findings": [],
+        "kpis": {
+          "crane_lift_rate": 0
+        }
+      },
+      "kpis": [
+        {
+          "id": "crane_lift_rate",
+          "value": 0,
+          "direction": "higher",
+          "gate": false
+        }
+      ]
+    }
+  },
+  "seed": 1,
+  "budget": 50,
+  "deadline_seconds": 30,
+  "time_limit_seconds": 300,
+  "strategy": "hill_climb",
+  "runs": 5,
+  "variants": [
+    {
+      "id": "v1",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:barge",
+            "path": "draught",
+            "value": 1
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "harbor",
+        "document": "harbors/inlet.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "crane_lift_rate": 3
+          }
+        },
+        "kpis": [
+          {
+            "id": "crane_lift_rate",
+            "value": 3,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "crane_lift_rate": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v2",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:lone_berth",
+            "path": "reach",
+            "value": 1
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "harbor",
+        "document": "harbors/inlet.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "crane_lift_rate": 3
+          }
+        },
+        "kpis": [
+          {
+            "id": "crane_lift_rate",
+            "value": 3,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "crane_lift_rate": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v3",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:barge",
+            "path": "draught",
+            "value": 2
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "harbor",
+        "document": "harbors/inlet.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "crane_lift_rate": 3
+          }
+        },
+        "kpis": [
+          {
+            "id": "crane_lift_rate",
+            "value": 3,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "crane_lift_rate": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v4",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:lone_berth",
+            "path": "reach",
+            "value": 1
+          },
+          {
+            "op": "set_field",
+            "subject": "part:barge",
+            "path": "draught",
+            "value": 1
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "harbor",
+        "document": "harbors/inlet.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "crane_lift_rate": 3
+          }
+        },
+        "kpis": [
+          {
+            "id": "crane_lift_rate",
+            "value": 3,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "crane_lift_rate": "better"
+        },
+        "feasible": true
+      }
+    }
+  ],
+  "trace": [
+    {
+      "eval": 1,
+      "variant": "v1"
+    },
+    {
+      "eval": 2,
+      "variant": "v2"
+    },
+    {
+      "eval": 3,
+      "variant": "v3"
+    },
+    {
+      "eval": 4,
+      "variant": "v4"
+    }
+  ],
+  "stop": {
+    "reason": "no_better_neighbour",
+    "evaluated": 4
+  },
+  "front": [
+    "v1",
+    "v2",
+    "v3",
+    "v4"
+  ]
+}
