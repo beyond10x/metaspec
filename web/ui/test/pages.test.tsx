@@ -17,6 +17,8 @@ import type {
   Presentation,
   RecordTableData,
   Scene,
+  SceneBox,
+  SceneEdge,
 } from '../src/index.js';
 
 const expected = resolve(process.cwd(), '../../fixtures/expected/site');
@@ -359,6 +361,44 @@ describe('components know no pack', () => {
     expect(link).not.toBeNull();
     const lines = [...link!.querySelectorAll('text.sa-scene__line')].map((t) => t.textContent);
     expect(lines).toEqual(['3 parts inside', 'north row', 'sequences: t1']);
+  });
+
+  it('a sides drawing gives each box and edge its own HTML id, a part drawn on both sides too', () => {
+    const box = (id: string, parent: string | undefined, y: number, extra: Partial<SceneBox> = {}): SceneBox => ({
+      id, label: id, lines: [], colour: 'slate', group: 'g', parent, container: parent === undefined && id.startsWith('side:'),
+      on_border: false, ghost: false, findings: [], title: id, x: 0, y, w: 80, h: 20, ...extra,
+    });
+    const edge = (id: string, from: string, to: string): SceneEdge => ({
+      id, from, to, label: id, points: [[0, 0], [10, 10]], label_at: {x: 0, y: 0, w: 10, h: 10}, findings: [], title: id,
+    });
+    const scene: Scene = {
+      format: 'metaspec-scene/1', document: 'd', view: {id: 'focus', title: 'b', layout: 'sides', implicit: false},
+      width: 400, height: 200, rows: [],
+      boxes: [
+        box('side:callers:lamp', undefined, 0),
+        box('group:i1:lamp', 'side:callers:lamp', 10, {members: ['w1', 'w3'], lines: ['w1', 'w3']}),
+        box('side:callers:horn', undefined, 40),
+        box('group:i1:horn', 'side:callers:horn', 50, {members: ['w2', 'w4'], lines: ['w2', 'w4']}),
+        box('a', 'side:callers:horn', 70, {lines: ['kind: horn']}),
+        box('side:callees:horn', undefined, 0),
+        box('a', 'side:callees:horn', 10, {lines: ['kind: horn']}),
+        box('b', undefined, 0, {lines: ['3 callers']}),
+      ],
+      edges: [
+        edge('group:i1:lamp->b', 'group:i1:lamp', 'b'),
+        edge('group:i1:horn->b', 'group:i1:horn', 'b'),
+        edge('a->b', 'a', 'b'),
+        edge('b->a', 'b', 'a'),
+      ],
+      marks: [], legend: [],
+    };
+    const {container} = render(<ui.GraphView data={scene} />);
+    const ids = [...container.querySelectorAll('[id]')].map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    const drawn = [...container.querySelectorAll('[data-id]')].map((e) => e.getAttribute('data-id'));
+    expect(drawn.filter((d) => d === 'a')).toHaveLength(2);
+    expect(drawn).toContain('group:i1:lamp');
+    expect(drawn).toContain('group:i1:horn');
   });
 
   it('a result stub says that no result is committed', () => {

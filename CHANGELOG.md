@@ -70,6 +70,36 @@
   and `every-card` included, D250), their wants read from cloudspec's files and check answers. No
   committed fixture page, scene or site file changes.
 
+- Focus pages draw in sides (`story:focus-sections`, D223 to D230, D253 to D256).
+  `metaspec-pack/1`, the version unchanged: `focus` takes `{ min_links?, sides?: { by?, order?, label?, card?,
+  group_over? } }`, one key or more (`min_links` optional; `focus: {}`, `min_links: 0`,
+  `sides: {}`, `order` without `by`, an empty `label` or `card` and `group_over: 0` are refused).
+  With `sides` each focus page of the class draws in the layout `sides` (`metaspec-scene/1`
+  gains `sides` in its layout enum, no declared view can name it): the part's callers left, the
+  part as a card in the middle, its callees right; each side in container boxes
+  `side:<callers|callees>:<value>`, one per value of the part field `by` (`order` first, then
+  the document's order, `other` for a part without a scalar in it, one section `all` without
+  `by`); one straight edge per link, labelled by the first entry of `label` the link holds a
+  scalar in (`carries` reads the link's name), else as before; the edges of one box spaced so
+  their labels do not overlap; a part both caller and callee on both sides; a self link and a
+  link between two neighbours not drawn (the page's graph and table of links keep them). A side
+  of more than `group_over` parts (8) draws the parts that share their `in` holder and their `by`
+  value, two or more, as one box in that value's section, `group:<holder>` (`group:<holder>:<value>`
+  when the holder has groups in two or more sections, with `<side>:` before the value when it
+  has one of that value on both sides, so box ids stay unique), with the new optional
+  `members` of a box, the marks of its members' findings, and one edge labelled with the sorted
+  labels and `×<k>` (`count`, `links`). The card: one line `<field>: <value>` per
+  `card` field the part holds, `<n> callers`, `<m> callees` (distinct parts, before grouping), one
+  line per finding about the part with its fields. Such a page lists every finding about its
+  parts and links (`drawn_in` empty when the scene draws no mark of it) and ends with a selector:
+  links to the focus pages of the document's regions (parts other parts are `in`), then of the
+  parts of this part's region; `metaspec-document/1` gains the optional `selector` (`regions`,
+  `region`, `members`), the docs site writes the same lists. A class without `sides` writes the
+  focus pages of before. `packs/cloudspec.yaml` declares `focus: { sides: { by: kind, label:
+  [protocol, carries], card: [kind, in, replicas] } }` on both drawn classes. New acceptance rows
+  `sides:*` (`scripts/acceptance.d/cloudspec-sides.sh`), wants in cloudspec's own words. No
+  committed fixture page, scene or site file changes.
+
 ## 0.2.0 (2026-11-29)
 
 - Structured part fields are drawn (`story:part-structured-fields`, D200 to D202, D213 to

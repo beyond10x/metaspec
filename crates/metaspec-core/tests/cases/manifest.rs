@@ -1051,3 +1051,65 @@ fn focus_manifest_takes_false_true_or_min_links_on_a_graph_class() {
         "a class without focus writes none, so a manifest's digest stays"
     );
 }
+
+/// A `parts-links/1` class of the minimal manifest with `extra` after its keys.
+fn graph_class(extra: &str) -> String {
+    format!(
+        "{}documents:\n  - {{ class: c, title: C, paths: [d/*.yaml], shape: parts-links/1, name: n{extra} }}\n",
+        minimal()
+    )
+}
+
+#[test]
+fn sides_manifest_takes_by_order_label_card_and_group_over_beside_min_links() {
+    let m = parse(&graph_class(
+        ", focus: { min_links: 2, sides: { by: zz_kind, order: [zz_lamp, zz_horn], label: [zz_signal, zz_name], card: [zz_depth, zz_crew], group_over: 3 } }",
+    ))
+    .unwrap_or_else(|e| panic!("{e:?}"));
+    let class = &m.documents[0];
+    assert_eq!(class.focus_min_links(), Some(2));
+    let sides = class.focus_sides().expect("sides is read");
+    assert_eq!(sides.by.as_deref(), Some("zz_kind"));
+    assert_eq!(sides.order, ["zz_lamp", "zz_horn"]);
+    assert_eq!(sides.label, ["zz_signal", "zz_name"]);
+    assert_eq!(sides.card, ["zz_depth", "zz_crew"]);
+    assert_eq!(sides.group_over(), 3);
+
+    // `min_links` is optional beside `sides`: every part has a page; `group_over` is 8 by default.
+    let m = parse(&graph_class(", focus: { sides: { by: zz_kind } }"))
+        .unwrap_or_else(|e| panic!("{e:?}"));
+    assert_eq!(m.documents[0].focus_min_links(), Some(0));
+    let sides = m.documents[0].focus_sides().expect("sides is read");
+    assert_eq!(sides.group_over(), 8);
+    assert!(sides.order.is_empty() && sides.label.is_empty() && sides.card.is_empty());
+    let written = serde_json::to_value(&m).unwrap()["documents"][0]["focus"].clone();
+    assert_eq!(
+        written,
+        serde_json::json!({ "sides": { "by": "zz_kind" } }),
+        "a manifest writes back what it read"
+    );
+
+    // Without `sides` a focus page draws as before.
+    for plain in ["", ", focus: true", ", focus: { min_links: 3 }"] {
+        let m = parse(&graph_class(plain)).unwrap_or_else(|e| panic!("{plain}: {e:?}"));
+        assert!(m.documents[0].focus_sides().is_none(), "{plain}");
+    }
+}
+
+#[test]
+fn sides_manifest_refuses_an_empty_sides_and_keeps_its_old_refusals() {
+    for bad in [
+        ", focus: { sides: {} }",
+        ", focus: {}",
+        ", focus: { min_links: 0 }",
+        ", focus: { min_links: 0, sides: { by: zz_kind } }",
+        ", focus: { sides: { order: [zz_lamp] } }",
+        ", focus: { sides: { by: zz_kind, group_over: 0 } }",
+        ", focus: { sides: { by: zz_kind, label: [] } }",
+        ", focus: { sides: { by: zz_kind, card: [] } }",
+        ", focus: { sides: { by: zz_kind, zz_other: 1 } }",
+        ", focus: { sides: true }",
+    ] {
+        assert!(parse(&graph_class(bad)).is_err(), "{bad} is refused");
+    }
+}

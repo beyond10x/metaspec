@@ -16,7 +16,7 @@
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "title": { "type": "string", "minLength": 1 },
-        "layout": { "description": "A scene of layout matrix has no coordinates: width and height 0, no rows, boxes, edges, badges or marks, and its `matrix`. A scene of layout lanes has one row (band) per sequence, or per row of a sequence that wrapped, its boxes in the order of the path: a part may have several boxes, each edge is a straight line of two points, and a box marked by a finding bound to the sequence shows its reason. A scene of layout cards has one row (band) per band of cards, or per row of a band that wrapped, titled `entries`, `reached from an entry`, `other regions`, `groups` or `other parts` (`(<k>/<m>)` after it on a wrapped band), one box per card and no edges and no badges.", "enum": ["rows", "nested", "matrix", "lanes", "cards"] },
+        "layout": { "description": "A scene of layout matrix has no coordinates: width and height 0, no rows, boxes, edges, badges or marks, and its `matrix`. A scene of layout lanes has one row (band) per sequence, or per row of a sequence that wrapped, its boxes in the order of the path: a part may have several boxes, each edge is a straight line of two points, and a box marked by a finding bound to the sequence shows its reason. A scene of layout cards has one row (band) per band of cards, or per row of a band that wrapped, titled `entries`, `reached from an entry`, `other regions`, `groups` or `other parts` (`(<k>/<m>)` after it on a wrapped band), one box per card and no edges and no badges. A scene of layout sides is the focus page of one part: its callers left in sections, the part as a card in the middle, its callees right in sections, each edge a straight line of two points between a neighbour (or a group of neighbours) and the part.", "enum": ["rows", "nested", "matrix", "lanes", "cards", "sides"] },
         "implicit": { "description": "metaspec added the view because the declared views leave a part or link out.", "type": "boolean" }
       }
     },
@@ -44,7 +44,7 @@
         "additionalProperties": false,
         "required": ["id", "label", "lines", "colour", "group", "x", "y", "w", "h", "container", "on_border", "ghost", "findings", "title"],
         "properties": {
-          "id": { "description": "The part's id; for a ghost, the name a link gives that no part has, or in the layout lanes the end of a step that names no link. Unique in a scene but in the layout lanes, which draws a part as often as a path names it.", "type": "string" },
+          "id": { "description": "The part's id; for a ghost, the name a link gives that no part has, or in the layout lanes the end of a step that names no link. Unique in a scene but in the layout lanes, which draws a part as often as a path names it, and in the layout sides, which draws a part that is both caller and callee on both sides; in the layout sides a section is a container box `side:<callers|callees>:<value>` and a group box `group:<holder>`, or `group:<holder>:<value>` and `group:<holder>:<side>:<value>` when the holder has groups in two sections; only a part drawn on both sides repeats an id there.", "type": "string" },
           "block": { "type": "string" },
           "label": { "type": "string" },
           "lines": { "type": "array", "items": { "type": "string" } },
@@ -61,6 +61,7 @@
           "ghost": { "type": "boolean" },
           "hub": { "description": "A hub of the view: drawn once, apart, and each link to it from a part that is no hub is a badge on its caller. Absent when false.", "type": "boolean" },
           "focus": { "description": "The address of the part's focus page as the page that draws the scene links it: on a page of metaspec render a path relative to that page, on the docs site the route of the focus page. A page writer sets it; absent for a part without a focus page, a ghost, a collapsed region or a group, and in a scene as the layout makes it.", "type": "string", "minLength": 1 },
+          "members": { "description": "For a group box of the layout sides (`group:<holder>`, `group:<holder>:<value>` or `group:<holder>:<side>:<value>`): the ids of the parts it stands for, two or more, of one holder and one section, in the document's order; its findings are theirs. Absent for every other box.", "type": "array", "minItems": 2, "items": { "type": "string" } },
           "collapsed": {
             "description": "A collapsed region: one box for the region and the parts inside it; or a group: one box for the parts of one block that sit in no region, of one value of a field when the view splits by one. Absent for any other box.",
             "type": "object",
