@@ -13,8 +13,8 @@
 //! to the release the blocks' `ess-inputs.yaml` pins, and `ess --version`, run in the same
 //! directory, names the release that answers. Stdin is closed; after its deadline ([`DEADLINE`],
 //! or the seconds of `METASPEC_ESS_DEADLINE`, at least [`DEADLINE_FLOOR`]) the run's process
-//! group gets SIGTERM and, 2 s later, SIGKILL, and the run ends without waiting for a process that
-//! left the group and still holds a pipe.
+//! group gets SIGTERM and, 2 s later, SIGKILL (on Windows its job object is ended, `crate::group`),
+//! and the run ends without waiting for a process that left the group and still holds a pipe.
 //! Within [`scoped`] the program, the cache and the deadline are given, and each answer is asked
 //! once per scope.
 //!
@@ -23,6 +23,7 @@
 //!
 //! Later stories ask their own commands through [`answer`] and do not change this file.
 
+use crate::group::Group;
 use crate::pack::Pack;
 use crate::paths::{resolved_inside, shown};
 use serde_json::Value;
@@ -117,7 +118,7 @@ impl Ess {
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("ess"));
         let xdg = std::env::var_os("XDG_CACHE_HOME");
-        let home = std::env::var_os("HOME");
+        let home = crate::paths::home();
         let deadline = std::env::var_os(DEADLINE_VAR);
         Ess::new(program, cache_dir(xdg.as_deref(), home.as_deref()))
             .with_deadline(deadline_of(deadline.as_deref()))
@@ -340,16 +341,14 @@ enum Ran {
 /// deadline, at most [`GRACE`] after the exit, and then the group is stopped: the run lasts at
 /// most `deadline` + [`GRACE`] + [`SETTLE`], whatever ess started.
 fn run(dir: &Path, program: &Path, args: &[&str], deadline: Duration) -> Ran {
-    use std::os::unix::process::CommandExt;
-    let mut child = match Command::new(program)
+    let mut command = Command::new(program);
+    command
         .args(args)
         .current_dir(dir)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .process_group(0)
-        .spawn()
-    {
+        .stderr(Stdio::piped());
+    let mut child = match Group::isolate(&mut command).spawn() {
         Ok(child) => child,
         Err(error) => {
             return Ran::Failed(format!("{} cannot be started: {error}", program.display()));
@@ -357,7 +356,7 @@ fn run(dir: &Path, program: &Path, args: &[&str], deadline: Duration) -> Ran {
     };
     let mut stdout = Drain::start(child.stdout.take());
     let mut stderr = Drain::start(child.stderr.take());
-    let group = child.id() as i32;
+    let group = Group::of(&child);
     let start = Instant::now();
     let end = start
         .checked_add(deadline)
@@ -368,19 +367,19 @@ fn run(dir: &Path, program: &Path, args: &[&str], deadline: Duration) -> Ran {
             Ok(None) if Instant::now() >= end => break None,
             Ok(None) => std::thread::sleep(Duration::from_millis(5)),
             Err(error) => {
-                stop(group, Some(&mut child), &mut stdout, &mut stderr);
+                stop(&group, Some(&mut child), &mut stdout, &mut stderr);
                 return Ran::Failed(format!("ess cannot be waited for: {error}"));
             }
         }
     };
     let Some(status) = status else {
-        stop(group, Some(&mut child), &mut stdout, &mut stderr);
+        stop(&group, Some(&mut child), &mut stdout, &mut stderr);
         return Ran::TimedOut(deadline);
     };
     let exited = Instant::now();
     let until = (exited + GRACE).min(end).max(exited + SETTLE);
     if !(stdout.closed_by(until) && stderr.closed_by(until)) {
-        stop(group, None, &mut stdout, &mut stderr);
+        stop(&group, None, &mut stdout, &mut stderr);
     }
     Ran::Exited(Exited {
         code: status.code(),
@@ -392,8 +391,8 @@ fn run(dir: &Path, program: &Path, args: &[&str], deadline: Duration) -> Ran {
 /// Stops the process group of a run: SIGTERM, then SIGKILL once ess has ended and its pipes are
 /// closed or after [`GRACE`]; then the pipes are read for at most [`SETTLE`]. A process that left
 /// the group and holds a pipe is not waited for: its reader is left to end with it.
-fn stop(group: i32, mut child: Option<&mut Child>, stdout: &mut Drain, stderr: &mut Drain) {
-    signal(group, libc::SIGTERM);
+fn stop(group: &Group, mut child: Option<&mut Child>, stdout: &mut Drain, stderr: &mut Drain) {
+    group.terminate();
     let until = Instant::now() + GRACE;
     while let Some(c) = child.as_mut() {
         match c.try_wait() {
@@ -402,21 +401,12 @@ fn stop(group: i32, mut child: Option<&mut Child>, stdout: &mut Drain, stderr: &
         }
     }
     let _ = stdout.closed_by(until) && stderr.closed_by(until);
-    signal(group, libc::SIGKILL);
+    group.kill();
     if let Some(c) = child {
         let _ = c.wait();
     }
     let settle = Instant::now() + SETTLE;
     let _ = stdout.closed_by(settle) && stderr.closed_by(settle);
-}
-
-/// Sends `signal` to the process group `group`.
-fn signal(group: i32, signal: libc::c_int) {
-    // SAFETY: kill(2) with a negative pid signals a process group; it touches no memory of this
-    // process. A group without processes left answers ESRCH, which is ignored.
-    unsafe {
-        libc::kill(-group, signal);
-    }
 }
 
 /// A pipe read to its end on a thread of its own; what it read so far can be taken at any time.

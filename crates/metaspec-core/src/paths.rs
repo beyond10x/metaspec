@@ -40,6 +40,34 @@ pub fn resolved_inside(root: &Path, path: &Path) -> Result<PathBuf, String> {
     }
 }
 
+/// The user's home directory: `HOME`; on Windows, where `HOME` is seldom set, else `USERPROFILE`.
+pub fn home() -> Option<std::ffi::OsString> {
+    let windows: &[&str] = if cfg!(windows) { &["USERPROFILE"] } else { &[] };
+    std::iter::once("HOME")
+        .chain(windows.iter().copied())
+        .find_map(|name| std::env::var_os(name).filter(|d| !d.is_empty()))
+}
+
+/// The extensions of a file Windows starts as a program.
+pub const WINDOWS_PROGRAMS: [&str; 4] = ["exe", "com", "bat", "cmd"];
+
+/// The file name Windows starts for the program file name `name`, as `std::process::Command`
+/// starts it: `name` itself when its extension is one of [`WINDOWS_PROGRAMS`] (any case), else
+/// `name` with `.exe` appended, whatever extension it has.
+pub fn windows_program(name: &str) -> String {
+    let starts = name.rsplit_once('.').is_some_and(|(stem, extension)| {
+        !stem.is_empty()
+            && WINDOWS_PROGRAMS
+                .iter()
+                .any(|e| extension.eq_ignore_ascii_case(e))
+    });
+    if starts {
+        name.to_string()
+    } else {
+        format!("{name}.exe")
+    }
+}
+
 /// The path of `path` relative to `root`, with forward slashes, for a message.
 pub fn shown(root: &Path, path: &Path) -> String {
     path.strip_prefix(root)

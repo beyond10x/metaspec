@@ -3,7 +3,7 @@
 use super::common::{
     codes, compiled, copy_dir, load_changed, load_pack, manifest_of, packs, scratch,
 };
-use metaspec_core::paths::relative_inside;
+use metaspec_core::paths::{relative_inside, windows_program};
 use metaspec_core::{load, load_with};
 
 #[test]
@@ -13,6 +13,27 @@ fn a_path_text_that_leaves_the_pack_is_refused() {
     }
     for text in ["x", "a/b.yaml", "a/*.yaml", "./a/b", "a/b/"] {
         assert!(relative_inside(text).is_ok(), "{text:?}");
+    }
+}
+
+/// D375: on Windows a tool's file name is checked as `std::process::Command` starts it: a name
+/// with the extension `.exe`, `.com`, `.bat` or `.cmd` (any case) as it is, any other name with
+/// `.exe` appended, whatever extension it has.
+#[test]
+fn the_file_windows_starts_for_a_tool_name_is_the_name_or_the_name_with_exe() {
+    for name in ["tool.exe", "tool.COM", "run.bat", "run.Cmd", "a.b.exe"] {
+        assert_eq!(windows_program(name), name, "{name}");
+    }
+    for (name, file) in [
+        ("tool", "tool.exe"),
+        ("tool.sh", "tool.sh.exe"),
+        ("harbor-tool.sh", "harbor-tool.sh.exe"),
+        ("v1.2", "v1.2.exe"),
+        ("tool.exe.sh", "tool.exe.sh.exe"),
+        ("exe", "exe.exe"),
+        (".exe", ".exe.exe"),
+    ] {
+        assert_eq!(windows_program(name), file, "{name}");
     }
 }
 

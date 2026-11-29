@@ -21,3 +21,4 @@ jsonschema = { version = "0.58", default-features = false }
 clap = { version = "4", features = ["derive"] }
 sha2 = "0.10"
 libc = "0.2"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
