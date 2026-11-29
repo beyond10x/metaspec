@@ -1898,6 +1898,26 @@ every variant carries `feasible`, the baseline's carries neither. An infeasible 
 the result with its score; how it ranks is `story:search-dominance`. A page reads `feasible` and
 computes nothing.
 
+The order of candidates (`story:search-dominance`, option A of `decision-blocker:kpi-order`):
+dominance. A candidate dominates another when every KPI with a direction is at least as good in it
+and one is better: its verdict against the other (`search::score::compare`) is `worse` for no KPI
+and `better` for at least one, and it answers every KPI the other answers with a direction. A
+missing value cannot show that the candidate is no worse, as in the gate test; any other KPI that
+is `not_ordered` (direction `none`, answered by the candidate only, or with two directions) is left
+out. `search::order::better` is the whole order: a feasible candidate beats an infeasible one, two
+feasible ones compare by dominance, and among infeasible ones one that ran beats one that did not,
+then fewer gated findings win, then fewer failed gates; anything else is no order. No weight, no
+priority list and no tie-break. The front (`search::order::front`) is the feasible candidates of a
+list that no candidate of it is better than, in list order; two with equal values are both in it.
+`search::run` computes it once at the end of a search over the baseline followed by every variant
+and writes it as `front`, a variant by its id and the baseline, when it is feasible and no variant
+dominates it, as `baseline`; `best` is the one variant of a front of exactly one variant that
+dominates a feasible baseline or stands beside an infeasible one, and is absent otherwise.
+`metaspec-result/1` gains four optional properties, the format unchanged: `best`, `front`,
+`strategy` (`enumerate`, `hill_climb`, `beam`; absent means `enumerate`) and `beam_width` (at least
+1), the last two written by the strategy stories. `search::result::validate` recomputes `front` and
+`best` of a result that records either, with the gate test of each variant computed afresh.
+
 - For a simulate run the exit code decides before the error text: an exit outside `exit` is a
   failed run, with the text at `error` as its message when the answer has one; only an exit in
   `exit` lets that text refuse the document. (`check` differs: an error text refuses whatever the
@@ -1921,8 +1941,8 @@ until an `apply` adapter exists (deferred to a later epic by the answer of
 `decision-blocker:search-edits`). The strategies other than `enumerate`, the order of valid
 candidates, the gate test of a KPI value and the best are decided
 (`decision-blocker:kpi-order`, `decision-blocker:gate-threshold`); each story writes its own
-paragraph here: the gate test's (`story:search-gate`) is written above, and those of
-`story:search-dominance`, `story:search-hill-climb`, `story:search-beam` and
+paragraph here: the gate test's (`story:search-gate`) and the order's (`story:search-dominance`)
+are written above, and those of `story:search-hill-climb`, `story:search-beam` and
 `story:search-result-best` are not written yet.
 
 ## Open questions

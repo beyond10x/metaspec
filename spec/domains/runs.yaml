@@ -59,9 +59,23 @@ entities:
       - name: message
         type: Optional<String>
         summary: The tool's error, or why the run failed.
-      # The run's result (metaspec-result/1: baseline and best, KPI values per document and per
-      # part, the marked places, a trace) has no typed members until metaspec-result/1 has a
-      # schema.
+      # The order of decision-blocker:kpi-order, answer A (dominance): the candidates of which
+      # none is dominated are kept as the front; `best` and `front` of metaspec-result/1.
+      # UNMAPPED: the member `baseline` of the result's front (the baseline is no variant), the
+      # rule that `best` is the one variant of a front of exactly one variant, and the order of
+      # infeasible candidates come from story:search-dominance; the answer does not state them.
+      - name: best
+        type: Optional<metaspec.runs.VariantId>
+        summary: >-
+          The one variant of a front of exactly one variant, which ranks above the original
+          document; absent otherwise.
+      - name: front
+        type: List<metaspec.runs.VariantId>
+        summary: >-
+          The variants no other feasible candidate dominates, in evaluation order. Empty before
+          the run finished.
+      # The rest of the run's result (KPI values per document and per part, the marked places,
+      # a trace) has no typed members yet.
     invariants:
       - {any: [not defined(budget), budget >= 1]}
     relations:
@@ -80,6 +94,17 @@ entities:
         target: metaspec.runs.Variant
         cardinality: many
         via: run_id
+      # A reference, not an ownership: the run owns its variants through `variants`.
+      - name: best
+        kind: references
+        target: metaspec.runs.Variant
+        cardinality: one
+        via: best
+      - name: front
+        kind: references
+        target: metaspec.runs.Variant
+        cardinality: many
+        via: front
       - name: kpi_values
         kind: owns
         target: metaspec.runs.KpiValue
