@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-gate
 kind: story
-status: active
+status: implemented
 title: 'The gate test of a KPI value: a candidate worse than the original on a gated KPI fails'
 summary: 'search::score::gate_failed and feasible: the original is the floor; optional gate_failed in metaspec-score/1.'
 relations:
@@ -16,6 +16,8 @@ relations:
 scope:
 - confidence: cited
   path: CHANGELOG.md
+- confidence: cited
+  path: crates/metaspec-core/src/search/result.rs
 - confidence: inferred
   path: crates/metaspec-core/src/search/run.rs
 - confidence: inferred
@@ -24,6 +26,12 @@ scope:
   path: crates/metaspec-core/tests/cases/mod.rs
 - confidence: inferred
   path: crates/metaspec-core/tests/cases/search_gate.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/search_gate_adversary.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/search_score.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/search_score_adversary.rs
 - confidence: cited
   path: design/metaspec.md
 - confidence: inferred
@@ -36,12 +44,15 @@ scope:
   path: fixtures/expected/site
 - confidence: inferred
   path: fixtures/search/stub-check-gate.sh
+- confidence: cited
+  path: schema/metaspec-result-1.schema.json
 - confidence: inferred
   path: schema/metaspec-score-1.schema.json
-revision: 13
+revision: 15
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:11Z", actor: "human:operator", revision: 12}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:11Z", actor: "human:operator", revision: 13}
+- {from: "active", to: "implemented", at: "2026-11-29T05:59:39Z", actor: "human:operator", revision: 15, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # The gate test of a KPI value: a candidate worse than the original on a gated KPI fails
 

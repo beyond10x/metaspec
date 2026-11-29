@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-orgspec
 kind: story
-status: active
+status: implemented
 title: orgspec through score and search
 summary: orgspec directions and KPI values in its manifest where its tool answers them, recorded answers, an acceptance row that scores every example and searches a marked copy.
 relations:
@@ -24,10 +24,17 @@ scope:
   path: packs/orgspec.yaml
 - confidence: inferred
   path: scripts/acceptance.d/search-orgspec.sh
-revision: 18
+- confidence: cited
+  path: scripts/record-answers.sh
+- confidence: cited
+  path: scripts/record-answers.test.sh
+- confidence: cited
+  path: scripts/replay-answers.sh
+revision: 20
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:11Z", actor: "human:operator", revision: 17}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:12Z", actor: "human:operator", revision: 18}
+- {from: "active", to: "implemented", at: "2026-11-29T05:59:39Z", actor: "human:operator", revision: 20, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # orgspec through score and search
 

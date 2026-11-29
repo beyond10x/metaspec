@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-29T05:59:27Z",
+  "actor": "human:operator",
+  "artifact": "story:search-orgspec",
+  "kind": "story",
+  "revision": 19,
+  "change": {
+    "change": "evidence",
+    "kind": "test_result",
+    "source": "task check and three-pack acceptance (agenticspec 7e9c076, cloudspec 84663ec) on 9b4fb8b: 474 tests, 135 scenarios, 36 vitest, 187 rows equal"
+  }
+}
