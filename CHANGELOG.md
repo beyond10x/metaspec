@@ -56,6 +56,16 @@
   `crates/metaspec/tests/check_companions/mod.rs` (the rules page) and a vitest of the findings
   list.
 
+- `packs/cloudspec.yaml` draws each architecture nested (`story:cloudspec-views`): the first
+  view `architecture` of both classes is `layout: nested`, so a part is drawn inside the part it
+  sits `in` (or exists `per`), and a second view `layers` keeps the rows by layer with `wrap: 8`.
+  No code change. On cloudspec 74a1185 the widest default scene went from 4705 px (`groups`, its
+  groups drawn apart from their members) to 1070 px. The acceptance row file
+  `scripts/acceptance.d/cloudspec-views.sh` adds `view:within-bound` and `view:widest-px` (every
+  default scene 1600 px wide at most), `view:default-nested` (every page's default scene is
+  nested), `view:nested-source` and `view:groups-nested` (every part whose architecture file names
+  `in` or `per`, read with yq, is drawn inside that container in the default scene), and
+  `view:layers-wrap` (every page has a `layers` scene in rows with 8 boxes a row at most).
 - `metaspec-result/1` ties `beam_width` to `strategy` `beam` (`story:result-beam-width-strategy`):
   `schema/metaspec-result-1.schema.json` requires `beam_width` beside `strategy` `beam` and
   refuses it beside any other strategy or none (`if`/`then`/`else`), so

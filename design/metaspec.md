@@ -226,7 +226,10 @@ nor `counts` inherits both from the base.
 cloudspec's (`packs/cloudspec.yaml`) has `strip_prefix: cloud.`, no `kpis`, two document classes
 of `parts-links/1` with `contain: { in: in, per: per }`, `architecture` (`architectures/*.yaml`)
 and `broken-architecture` (`architectures/broken/*.yaml`), each with an `exclude` for the
-bindings, contracts and load profiles beside the architectures, a third class
+bindings, contracts and load profiles beside the architectures, two views (`architecture`,
+`layout: nested`, first, so each part is drawn inside its `in` or `per` container and the default
+scene stays 1600 px wide at most, `story:cloudspec-views`; and `layers`, `layout: rows` with
+`wrap: 8`), a third class
 `broken-load-profile` of `records/1` (`architectures/broken/*.load.yaml`, a table of its
 journeys and one of its parts), and a `tool` whose `check` runs
 `target/debug/cloudspec check --json --batch --binding-beside <architecture>` (each architecture
