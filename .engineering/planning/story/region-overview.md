@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:region-overview
 kind: story
-status: draft
+status: implemented
 title: 'Region overview: region cards in derived bands and a region-level link-count matrix'
 summary: 'Draft, a consumer''s view need: cards per region without edges, bands derived from reach, and a matrix of link counts between regions and other groups.'
 relations:
@@ -11,7 +11,6 @@ relations:
 - depends_on: story:block-groups
 - depends_on: story:band-wrap
 - depends_on: story:collapsed-regions
-- depends_on: story:focus-sections
 - depends_on: story:journey-lanes
 scope:
 - confidence: inferred
@@ -20,22 +19,50 @@ scope:
   path: crates/metaspec-core/src/manifest.rs
 - confidence: cited
   path: crates/metaspec-core/src/pack.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/cards.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/cards_adversary.rs
 - confidence: inferred
   path: crates/metaspec-core/tests/cases/manifest.rs
 - confidence: cited
+  path: crates/metaspec-core/tests/cases/mod.rs
+- confidence: cited
+  path: crates/metaspec-docs/src/document.rs
+- confidence: cited
   path: crates/metaspec-docs/src/documents.rs
+- confidence: cited
+  path: crates/metaspec-layout/src/cards.rs
 - confidence: cited
   path: crates/metaspec-layout/src/lib.rs
 - confidence: inferred
   path: crates/metaspec-layout/src/overview.rs
 - confidence: cited
   path: crates/metaspec-layout/src/scene.rs
+- confidence: cited
+  path: crates/metaspec-layout/src/svg.rs
+- confidence: cited
+  path: crates/metaspec-layout/tests/cases/cards.rs
+- confidence: cited
+  path: crates/metaspec-layout/tests/cases/cards_adversary.rs
+- confidence: cited
+  path: crates/metaspec-layout/tests/cases/contain_edges.rs
+- confidence: cited
+  path: crates/metaspec-layout/tests/cases/hubs.rs
 - confidence: inferred
   path: crates/metaspec-layout/tests/cases/mod.rs
 - confidence: inferred
   path: crates/metaspec-layout/tests/cases/overview.rs
 - confidence: cited
+  path: crates/metaspec-layout/tests/cases/wrap.rs
+- confidence: cited
+  path: crates/metaspec-layout/tests/cases/wrap_adversary.rs
+- confidence: cited
   path: crates/metaspec/src/page.rs
+- confidence: cited
+  path: crates/metaspec/tests/cards/mod.rs
+- confidence: cited
+  path: crates/metaspec/tests/cards_adversary/mod.rs
 - confidence: inferred
   path: crates/metaspec/tests/main.rs
 - confidence: inferred
@@ -47,12 +74,30 @@ scope:
 - confidence: inferred
   path: fixtures/packs/wharf
 - confidence: cited
+  path: packs/cloudspec.yaml
+- confidence: cited
   path: schema/metaspec-pack-1.schema.json
+- confidence: cited
+  path: schema/metaspec-pack-check-1.schema.json
 - confidence: cited
   path: schema/metaspec-scene-1.schema.json
 - confidence: cited
+  path: scripts/acceptance.d/cloudspec-cards.sh
+- confidence: cited
+  path: scripts/acceptance.d/cloudspec-overview.sh
+- confidence: cited
   path: spec/domains/documents.yaml
-revision: 3
+- confidence: cited
+  path: web/ui/src/GraphView.tsx
+- confidence: cited
+  path: web/ui/src/types.ts
+- confidence: cited
+  path: web/ui/test/pages.test.tsx
+revision: 10
+transitions:
+- {from: "draft", to: "proposed", at: "2026-11-29T15:01:31Z", actor: "human:operator", revision: 4}
+- {from: "proposed", to: "active", at: "2026-11-29T15:01:31Z", actor: "human:operator", revision: 5}
+- {from: "active", to: "implemented", at: "2026-11-29T18:05:18Z", actor: "human:operator", revision: 10, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # Region overview: region cards in derived bands, and a region-level link-count matrix
 
@@ -219,3 +264,57 @@ region field `note`. No word of a real pack is in a test. Each test runs under 5
 10. `overview_card_links_to_the_region_selector`:
     `cargo nextest run -p metaspec -E 'test(overview_links)'`, after story:focus-sections. A region
     card links to `focus/region/<id>`, a group card to its group view.
+
+## Amendments (2026-11-29, accepted; re-scoped on main 543fd63 and cloudspec main 7a52ba1)
+
+Where these lines and the text above differ, these lines hold. The consumer brief named above is
+not part of this story; cloudspec's own documents are its acceptance. story:matrix-view,
+story:block-groups, story:collapsed-regions and story:band-wrap are implemented: regions already
+show a `<m> findings inside` line and a marked border, and matrix cells already carry `count` when
+rolled up. On format /2 groups are parts of `kind: group` (17 at 7a52ba1).
+
+- D231: the counting matrix moves to its own story, story:region-matrix-counts. This story is the
+  cards view.
+- D232: a view `layout: cards` with `cards: { summary?: <part field>, entries?: [<block>] }` draws
+  one card per region (the outermost `in` holders under `collapse`) and per group, no edges and no
+  badges. A region card holds the region lines of today, the `summary` field, and the names of the
+  graph's sequences (story:journey-lanes) whose steps touch the region or its members; a group card
+  its members (first 6, `+k more`); every other shown part is a card of its own. Bands: entries,
+  regions reached from an entry, other regions, groups, the rest, wrapped by the band-wrap rule.
+- D233: a card opens the drill view of its region (`Collapsed.view`); this story does not need
+  story:focus-sections and runs beside it.
+- D234: no `outside` key (`View.blocks` selects parts). `pack check` warns for an `entries` block
+  the pack does not have and for `cards` on another layout.
+- D235: no new fixture pack; tests on hand-built graphs with invented words and on a manifest
+  derived in scratch from the harbor fixture; rows `overview:*` in
+  `scripts/acceptance.d/cloudspec-overview.sh`.
+
+### Acceptance (replaces the list above)
+
+Unit tests on invented words, each under 5 s: one card per region and group, the card lines of
+D232, the bands in order, the wrap, no edges, the warnings of D234. Rows on cloudspec main 7a52ba1
+or later with a view `overview` (`layout: cards`, `collapse: all`), wants read at run time from
+cloudspec's files and check answers (expected from a render with metaspec 0.2.0 in brackets):
+
+- `overview:cards`: cards equal the outermost `in` holders (120: 30 architecture, 90 broken).
+- `overview:inside`: parts inside equal the parts with an `in` holder (231).
+- `overview:findings`: cards with findings and findings inside equal the check's findings on
+  inside parts and internal links.
+- `overview:sequences`: the cards of the 5 documents with `journeys` name their sequences.
+- `overview:no-edges`: 0 edges and 0 badges on a cards scene.
+- `overview:fixtures`: committed fixture pages and site byte for byte; the `view:*` and `lanes:*`
+  rows unchanged.
+
+## Decisions in delivery (2026-11-29, adversary pass 1)
+
+- D248: a focus page draws in the first view that is neither lanes nor cards; one rule serves the
+  static page, the docs site and the document JSON.
+- D249: `view_group_hub` leaves out cards views as it leaves out matrix views; `hubs` on a cards
+  view is the `pack check` warning `view_hubs_cards`.
+- D250: rows `overview:findings-extra` (no card shows a finding the check does not give) and
+  `overview:every-card` (every shown part outside a region is one card) join the cards rows; the
+  rows of this story live in `scripts/acceptance.d/cloudspec-cards.sh`, beside the matrix rows of
+  story:region-matrix-counts in `cloudspec-overview.sh`.
+- D251: on format /2 the parts of `kind: group` are `in` holders, so they draw as region cards or
+  inside one; group cards are the groups of `collapse.groups`, covered by unit tests.
+- D252: the schema test loads a pack with a cards view and one with an unknown `cards` key.
