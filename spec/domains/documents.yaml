@@ -359,6 +359,13 @@ entities:
         summary: >-
           Globs of files the paths match that are no documents of the class, matched against the
           whole path in the pack; such a file is not read. Empty when the manifest names none.
+      - name: formats
+        type: List<String>
+        summary: >-
+          The values of a document's top-level format that belong to the class (D285). A file
+          the paths match whose format is another value is left out as an exclude leaves it
+          out (no page, not counted, no finding); a file without format, or whose format is no
+          text (D301), is kept. Empty when the manifest names none, and then every file is read.
       - name: shape
         type: metaspec.documents.Shape
       - name: name

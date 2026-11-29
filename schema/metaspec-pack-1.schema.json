@@ -436,6 +436,13 @@
           "type": "array",
           "items": { "$ref": "#/$defs/path" }
         },
+        "formats": {
+          "description": "The values of a document's top-level `format` that belong to the class: a file `paths` match whose `format` is another value is left out as `exclude` leaves it out; a file without `format`, or whose `format` is no text, is kept. Absent: every file is read.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
         "shape": { "enum": ["parts-links/1", "records/1"] },
         "name": {
           "description": "The key of a document that holds its name.",

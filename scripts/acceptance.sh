@@ -218,9 +218,15 @@ row cloudspec blocks "$(of cloudspec .counts.blocks)" "$own" "ess specify compil
 own=$(find "$cloud/blocks" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*-*' | wc -l | tr -d ' ')
 row cloudspec layers "$(of cloudspec .counts.layers)" "$own" "numbered directories"
 # cloud_architectures <glob>: the files among <glob> that `cloudspec check --json` reads as an
-# architecture, one per line, run in the pack's directory
+# architecture, one per line, run in the pack's directory: an entry whose `format` is an
+# architecture format (D300); an entry without the key `format` (cloudspec before it named each
+# file's format) when it has `parts`, which cloudspec sets exactly when the file is an
+# architecture. `architecture` is left out for one without a name (D258).
+cloud_formats='["cloudspec-architecture/2", "cloudspec-architecture/1"]'
 cloud_architectures() {
-  (cd "$cloud" && { target/debug/cloudspec check --json $1 || true; } | jq -r '.[] | select(has("architecture")) | .file')
+  (cd "$cloud" && { target/debug/cloudspec check --json $1 || true; } \
+    | jq -r --argjson formats "$cloud_formats" \
+      '.[] | select(if has("format") then (.format as $f | any($formats[]; . == $f)) else .parts != null end) | .file')
 }
 cloud_architectures 'architectures/*.yaml' > "$work/cloud-architectures"
 cloud_architectures 'architectures/broken/*.yaml' > "$work/cloud-broken"
