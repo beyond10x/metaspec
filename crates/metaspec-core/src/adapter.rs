@@ -2,15 +2,16 @@
 //!
 //! A pack's tool answers in the pack's own format. The manifest says where in that answer the
 //! result of a document is, how it says valid, which lists hold findings and how one entry maps
-//! to a finding (`crate::manifest::CheckAdapter`). This module applies that mapping; it knows
-//! no pack.
+//! to a finding (`crate::manifest::CheckAdapter`); for a simulation, where its KPI values are
+//! (`crate::manifest::SimulateAdapter`). This module applies that mapping; it knows no pack.
 
 use crate::graph::Graph;
 use crate::manifest::{
-    CheckAdapter, FindingList, Gate, SubjectKind, SubjectMap, SubjectRule, Test, Unknown,
+    CheckAdapter, FindingList, Gate, KpiMap, SimulateAdapter, SubjectKind, SubjectMap, SubjectRule,
+    Test, Unknown,
 };
 use crate::tool::{FINDINGS_FORMAT, Finding, Findings, findings as validate_findings};
-use serde_json::Value;
+use serde_json::{Number, Value};
 use std::collections::BTreeMap;
 
 /// What one run of the tool came to, before the adapter reads it.
@@ -38,32 +39,17 @@ pub enum Mapped {
 /// metaspec drew it; a subject rule with `unknown: document` looks its ids up in it.
 pub fn check(adapter: &CheckAdapter, exit: &Exit, graph: Option<&Graph>) -> Mapped {
     let answer: Option<Value> = serde_json::from_slice(&exit.stdout).ok();
-    let result = answer.as_ref().and_then(|a| a.pointer(&adapter.at));
-    if let (Some(result), Some(error)) = (result, &adapter.error)
-        && let Some(text) = result.pointer(error).and_then(Value::as_str)
-    {
-        return Mapped::Refused(text.to_string());
-    }
-    let code = exit
-        .code
-        .map_or(String::from("a signal"), |c| format!("exit {c}"));
-    if !exit.code.is_some_and(|c| adapter.exit_codes().contains(&c)) {
-        let tail = if exit.stderr.is_empty() {
-            String::new()
-        } else {
-            format!(": {}", exit.stderr)
-        };
-        return Mapped::Failed(format!(
-            "the tool ended with {code}, which the adapter names as no answer{tail}"
-        ));
-    }
-    let Some(result) = result else {
-        let why = if answer.is_none() {
-            String::from("no JSON on stdout")
-        } else {
-            format!("nothing at {:?}", adapter.at)
-        };
-        return Mapped::Failed(format!("the tool ended with {code} and {why}"));
+    let result = match result_of(
+        answer.as_ref(),
+        exit,
+        &adapter.at,
+        adapter.error.as_deref(),
+        &adapter.exit_codes(),
+        First::Error,
+    ) {
+        Ok(result) => result,
+        Err(NoResult::Refused(text)) => return Mapped::Refused(text),
+        Err(NoResult::Failed(why)) => return Mapped::Failed(why),
     };
     match read(adapter, result, graph) {
         Ok(findings) => {
@@ -74,6 +60,184 @@ pub fn check(adapter: &CheckAdapter, exit: &Exit, graph: Option<&Graph>) -> Mapp
         }
         Err(why) => Mapped::Failed(why),
     }
+}
+
+/// Why a run has no result to read.
+enum NoResult {
+    Refused(String),
+    Failed(String),
+}
+
+/// Which decides first about a run, the text at the adapter's `error` or the exit code.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum First {
+    /// The check adapter: a text at `error` refuses the run whatever the exit code.
+    Error,
+    /// The simulate adapter: an exit code outside `codes` fails the run, and a text at `error`
+    /// becomes its message; only with an exit in `codes` does that text refuse the run.
+    Exit,
+}
+
+/// The document's result in a run's answer, as every adapter finds it. With [`First::Error`]
+/// a text at `error` refuses the run whatever the exit code, then an exit code outside `codes`
+/// is no answer; with [`First::Exit`] the exit code decides first (see [`First`]). No JSON on
+/// stdout, or nothing at `at`, fails the run.
+fn result_of<'a>(
+    answer: Option<&'a Value>,
+    exit: &Exit,
+    at: &str,
+    error: Option<&str>,
+    codes: &[i32],
+    first: First,
+) -> Result<&'a Value, NoResult> {
+    let result = answer.and_then(|a| a.pointer(at));
+    let text = match (result, error) {
+        (Some(result), Some(error)) => result.pointer(error).and_then(Value::as_str),
+        _ => None,
+    };
+    if first == First::Error
+        && let Some(text) = text
+    {
+        return Err(NoResult::Refused(text.to_string()));
+    }
+    let code = exit
+        .code
+        .map_or(String::from("a signal"), |c| format!("exit {c}"));
+    if !exit.code.is_some_and(|c| codes.contains(&c)) {
+        let tail = match text {
+            Some(text) => format!(": {text}"),
+            None if exit.stderr.is_empty() => String::new(),
+            None => format!(": {}", exit.stderr),
+        };
+        return Err(NoResult::Failed(format!(
+            "the tool ended with {code}, which the adapter names as no answer{tail}"
+        )));
+    }
+    if let Some(text) = text {
+        return Err(NoResult::Refused(text.to_string()));
+    }
+    result.ok_or_else(|| {
+        let why = if answer.is_none() {
+            String::from("no JSON on stdout")
+        } else {
+            format!("nothing at {at:?}")
+        };
+        NoResult::Failed(format!("the tool ended with {code} and {why}"))
+    })
+}
+
+/// The KPI values a simulation answered for one document.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Values {
+    /// The values by KPI id.
+    pub kpis: BTreeMap<String, Number>,
+    /// The values per part: by part name, then by KPI id.
+    pub per_part: BTreeMap<String, BTreeMap<String, Number>>,
+}
+
+/// What the simulate adapter read from a run.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Simulated {
+    /// The KPI values of the document as simulated.
+    Values(Values),
+    /// The tool refused the document with this text (the adapter's `error`, or `valid` false).
+    Refused(String),
+    /// The answer is not what the adapter declares.
+    Failed(String),
+}
+
+/// Reads a run of the tool's simulation with the manifest's adapter: the result is found as
+/// [`check`] finds it, except that the exit code decides first: an exit outside the adapter's
+/// `exit` fails the run, a text at `error` its message; with an exit in it, that text refuses
+/// the run. `valid` false refuses the run; the mapping at `kpis` is required and the one at
+/// `per_part` optional; an entry whose value is no number fails the run.
+pub fn simulate(adapter: &SimulateAdapter, exit: &Exit) -> Simulated {
+    let answer: Option<Value> = serde_json::from_slice(&exit.stdout).ok();
+    let result = match result_of(
+        answer.as_ref(),
+        exit,
+        &adapter.at,
+        adapter.error.as_deref(),
+        &adapter.exit_codes(),
+        First::Exit,
+    ) {
+        Ok(result) => result,
+        Err(NoResult::Refused(text)) => return Simulated::Refused(text),
+        Err(NoResult::Failed(why)) => return Simulated::Failed(why),
+    };
+    match read_values(adapter, result) {
+        Ok(Some(values)) => Simulated::Values(values),
+        Ok(None) => Simulated::Refused(format!(
+            "the simulation did not take the document: the test at {:?} is false",
+            adapter.valid.as_ref().map_or("", |t| t.at.as_str())
+        )),
+        Err(why) => Simulated::Failed(why),
+    }
+}
+
+/// The values of a result; none when `valid` says the simulation did not take the document.
+fn read_values(adapter: &SimulateAdapter, result: &Value) -> Result<Option<Values>, String> {
+    if let Some(test) = &adapter.valid
+        && !truth(test, result)?
+    {
+        return Ok(None);
+    }
+    let kpis = match result.pointer(&adapter.kpis.at) {
+        Some(map @ Value::Object(_)) => numbers(map, &adapter.kpis, "")?,
+        _ => {
+            return Err(format!(
+                "the answer has no mapping of KPIs at {:?}",
+                adapter.kpis.at
+            ));
+        }
+    };
+    let mut per_part = BTreeMap::new();
+    if let Some(parts) = &adapter.per_part {
+        match result.pointer(&parts.at) {
+            None | Some(Value::Null) => {}
+            Some(Value::Object(map)) => {
+                for (part, values) in map {
+                    per_part.insert(part.clone(), numbers(values, parts, part)?);
+                }
+            }
+            Some(_) => {
+                return Err(format!(
+                    "the answer has no mapping of parts at {:?}",
+                    parts.at
+                ));
+            }
+        }
+    }
+    Ok(Some(Values { kpis, per_part }))
+}
+
+/// The numbers of a mapping from a KPI id to a value: a number entry is the number, an object
+/// entry is read at the map's `value`. `part` names the part of a mapping per part, empty for
+/// the document's.
+fn numbers(map: &Value, kpi_map: &KpiMap, part: &str) -> Result<BTreeMap<String, Number>, String> {
+    let of = if part.is_empty() {
+        String::new()
+    } else {
+        format!(" of the part {part}")
+    };
+    let Value::Object(entries) = map else {
+        return Err(format!("the KPI values{of} are no mapping"));
+    };
+    let mut out = BTreeMap::new();
+    for (kpi, entry) in entries {
+        let found = match entry {
+            Value::Object(_) => entry.pointer(&kpi_map.value),
+            other => Some(other),
+        };
+        let Some(Value::Number(n)) = found else {
+            return Err(format!(
+                "the value of the KPI {kpi}{of} at {:?} is no number",
+                kpi_map.value
+            ));
+        };
+        out.insert(kpi.clone(), n.clone());
+    }
+    Ok(out)
 }
 
 fn read(adapter: &CheckAdapter, result: &Value, graph: Option<&Graph>) -> Result<Findings, String> {

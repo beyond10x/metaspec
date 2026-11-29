@@ -94,8 +94,10 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "check": { "$ref": "#/$defs/check_adapter" }
-          }
+            "check": { "$ref": "#/$defs/check_adapter" },
+            "simulate": { "$ref": "#/$defs/simulate_adapter" }
+          },
+          "dependentRequired": { "simulate": ["check"] }
         }
       }
     },
@@ -215,6 +217,62 @@
               }
             }
           }
+        }
+      }
+    },
+    "simulate_adapter": {
+      "description": "How metaspec simulates one document with the pack's tool: it runs `<tool.run> <args> <document>` in the pack directory, stdin closed, under the deadline of a run, reads stdout as JSON and reads the KPI values of the document as simulated. The tool's simulation is deterministic for one document (a seed fixed in `args`). Validity and findings still come from `check`, so a manifest with `simulate` has `check`. Every pointer but `at` is relative to the result.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kpis"],
+      "properties": {
+        "args": {
+          "description": "The arguments after tool.run, such as a profile inside the pack and a seed; the document's path is appended.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "exit": {
+          "description": "The exit codes that come with an answer. Default: [0].",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 0, "maximum": 255 }
+        },
+        "at": {
+          "description": "Where the document's result is in the answer. Default: the whole answer.",
+          "$ref": "#/$defs/pointer"
+        },
+        "error": {
+          "description": "With an exit code in `exit`, a text here refuses the document with that text. With any other exit code the run failed, and a text here is its message.",
+          "$ref": "#/$defs/pointer"
+        },
+        "valid": {
+          "description": "Whether the simulation took the document; false refuses the run. Default: taken.",
+          "$ref": "#/$defs/test"
+        },
+        "kpis": {
+          "description": "The KPI values of the document as simulated: a mapping from a KPI id (of the pack's KPI catalogue, or any other, which is reported with no direction) to a number or to an object. Left out of the answer: the run failed.",
+          "$ref": "#/$defs/kpi_map"
+        },
+        "per_part": {
+          "description": "The KPI values per part: a mapping from a part name of the document to a mapping like the one at `kpis`. Left out of the answer: none.",
+          "$ref": "#/$defs/kpi_map"
+        }
+      }
+    },
+    "kpi_map": {
+      "description": "A mapping from a KPI id to its value in the answer. A value that is no number is a failed run.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at"],
+      "properties": {
+        "at": {
+          "description": "The mapping, relative to the result.",
+          "$ref": "#/$defs/pointer"
+        },
+        "value": {
+          "description": "The number inside an object entry of the mapping; a number entry is read as it is. Default: empty.",
+          "$ref": "#/$defs/pointer"
         }
       }
     },

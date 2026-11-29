@@ -10,6 +10,7 @@ mod matrix_adversary;
 mod search_run;
 mod search_score;
 mod search_score_adversary;
+mod search_simulate;
 
 use serde_json::Value;
 use std::ffi::{OsStr, OsString};

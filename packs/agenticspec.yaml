@@ -42,3 +42,9 @@ tool:
           gate: { at: /gate }
           message: "{/message}"
           subject: { id: "{/subject}", link_when_contains: "->", unknown: document }
+    simulate:
+      args: [sim, score, --profile, fields/coding/profiles/coding.yaml, --seed, "7", --]
+      exit: [0, 3]
+      error: /error/message
+      kpis: { at: /kpis }
+      per_part: { at: /per_part }

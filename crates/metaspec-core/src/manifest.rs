@@ -443,6 +443,9 @@ pub struct Tool {
 pub struct Verbs {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub check: Option<CheckAdapter>,
+    /// The schema holds that a manifest with `simulate` has `check`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub simulate: Option<SimulateAdapter>,
 }
 
 impl Verbs {
@@ -452,8 +455,62 @@ impl Verbs {
         if self.check.is_some() {
             names.push("check");
         }
+        if self.simulate.is_some() {
+            names.push("simulate");
+        }
         names
     }
+}
+
+/// How metaspec runs the tool to simulate one document and reads the KPI values of its answer.
+///
+/// metaspec runs `<tool.run> <args> <document>` in the pack directory and reads stdout as JSON,
+/// as for [`CheckAdapter`]; `at` and `valid` read the answer the same way. The exit code decides
+/// first: an exit outside `exit` fails the run, and only with an exit in it does a text at
+/// `error` refuse the document.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SimulateAdapter {
+    /// The arguments after `tool.run`; the document's path is appended.
+    #[serde(default)]
+    pub args: Vec<String>,
+    /// The exit codes that come with an answer. Default: 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exit: Option<Vec<i32>>,
+    /// A JSON pointer to the document's result in the answer. Default: the whole answer.
+    #[serde(default)]
+    pub at: String,
+    /// A JSON pointer to a text: with an exit in `exit` it refuses the document with that text;
+    /// with any other exit the run failed and the text is its message.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    /// Whether the simulation took the document; false refuses the run. Default: taken.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub valid: Option<Test>,
+    /// The KPI values of the document as simulated.
+    pub kpis: KpiMap,
+    /// The KPI values per part: a mapping from a part name to a mapping like `kpis`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_part: Option<KpiMap>,
+}
+
+impl SimulateAdapter {
+    /// The exit codes that come with an answer.
+    pub fn exit_codes(&self) -> Vec<i32> {
+        self.exit.clone().unwrap_or_else(|| vec![0])
+    }
+}
+
+/// A mapping from a KPI id to its value in an answer: the mapping at `at`, each entry a number,
+/// or an object with the number at `value`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct KpiMap {
+    /// A JSON pointer to the mapping, relative to the result.
+    pub at: String,
+    /// A JSON pointer to the number inside an object entry; a number entry is read as it is.
+    #[serde(default)]
+    pub value: String,
 }
 
 /// How metaspec runs the tool to check one document and reads its answer.
@@ -741,7 +798,13 @@ impl Manifest {
 
     /// The levels of adoption the manifest declares, cheapest first; the last is the highest.
     pub fn level(&self) -> &'static str {
-        if self.tool.as_ref().is_some_and(|t| t.verbs.check.is_some()) {
+        if self
+            .tool
+            .as_ref()
+            .is_some_and(|t| t.verbs.simulate.is_some())
+        {
+            "L4"
+        } else if self.tool.as_ref().is_some_and(|t| t.verbs.check.is_some()) {
             "L3"
         } else if !self.documents.is_empty() {
             "L2"
