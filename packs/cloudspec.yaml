@@ -9,7 +9,18 @@ source_file_url: https://github.com/beyond10x/cloudspec/blob/main/{path}
 blocks:
   path: blocks
   strip_prefix: cloud.
-  aliases: { group: architecture, node_pool: infrastructure, endpoints: edge }
+  field: [block, kind]
+  aliases:
+    group: architecture
+    node_pool: infrastructure
+    endpoints: edge
+    service: workloads
+    process: workloads
+    agent: workloads
+    frontend: workloads
+    snippet: workloads
+    ess_system: workloads
+    volume: resources
 
 documents:
   - class: architecture

@@ -380,7 +380,10 @@ entities:
         summary: The part's field `kind`, when it is one text.
       - name: fields
         type: Map<String, Json>
-        summary: Every field but `block`, a marked place read as its value.
+        summary: >-
+          Every field but the one `blocks.field` read the block word from when that is `block`
+          (the default; a key `block` that `blocks.field` does not list stays a field, and every
+          other listed field, such as `kind`, stays too), a marked place read as its value.
       - name: inside
         type: Optional<metaspec.documents.PartId>
         summary: The part it sits in (contain in).

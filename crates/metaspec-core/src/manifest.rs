@@ -68,10 +68,48 @@ pub struct Blocks {
     pub path: String,
     #[serde(default)]
     pub strip_prefix: Option<String>,
+    /// The part fields that carry a part's block word, in order: one name or a list in the
+    /// manifest. Empty means [`DEFAULT_BLOCK_FIELD`] alone; read it with [`Blocks::fields`].
+    #[serde(
+        default,
+        deserialize_with = "one_or_more",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub field: Vec<String>,
     /// A part's block word mapped to the block of the pack it stands for. Every target is a
     /// block of the pack and no word is one; the pack's loader refuses the manifest otherwise.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub aliases: BTreeMap<String, String>,
+}
+
+/// The part field that carries the block word when the manifest's `blocks.field` names none.
+pub const DEFAULT_BLOCK_FIELD: &str = "block";
+
+impl Blocks {
+    /// The part fields that carry a part's block word, in order: `blocks.field`, or
+    /// [`DEFAULT_BLOCK_FIELD`] alone when it names none. A part's word is that of the first
+    /// listed field it has as one non-empty text, a number or a boolean.
+    pub fn fields(&self) -> Vec<String> {
+        if self.field.is_empty() {
+            vec![String::from(DEFAULT_BLOCK_FIELD)]
+        } else {
+            self.field.clone()
+        }
+    }
+}
+
+/// One text or a list of texts, as a list.
+fn one_or_more<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum OneOrMore {
+        One(String),
+        More(Vec<String>),
+    }
+    Ok(match OneOrMore::deserialize(d)? {
+        OneOrMore::One(one) => vec![one],
+        OneOrMore::More(more) => more,
+    })
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -553,7 +591,9 @@ pub fn carries_selects(carries: &[String], name: Option<&str>) -> bool {
     })
 }
 
-/// Whether a view's `where` selects a part with the fields `fields` (every field but `block`):
+/// Whether a view's `where` selects a part with the fields `fields` (every field but the one
+/// `blocks.field` read the block word from when that is `block`; a listed field such as `kind`
+/// is read as its raw word, not as the block it resolves to):
 /// for each entry the part's field is a scalar whose text (a string as it is, a number or a
 /// boolean as its text) is one of the entry's values. A part without the field, or with a list,
 /// a mapping or null in it, is not selected. An empty `where` selects every part.
@@ -576,6 +616,7 @@ pub fn where_selects(
 static NO_BLOCKS: Blocks = Blocks {
     path: String::new(),
     strip_prefix: None,
+    field: Vec::new(),
     aliases: BTreeMap::new(),
 };
 

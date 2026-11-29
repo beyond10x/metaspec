@@ -1,0 +1,49 @@
+{
+  "format": "metaspec-graph/1",
+  "document": "harbors/inlet.yaml",
+  "class": "plan",
+  "name": "inlet",
+  "parts": [
+    {
+      "id": "lone_berth",
+      "block": "berth",
+      "fields": {},
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "barge",
+      "block": "vessel",
+      "fields": {
+        "draught": "3m"
+      },
+      "on_border": true,
+      "markers": [
+        {
+          "path": "draught",
+          "value": "3m",
+          "vary": [
+            "2m",
+            "3m",
+            "4m"
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "id": "barge->lone_berth:moors_at",
+      "from": "barge",
+      "to": "lone_berth",
+      "carries": "moors_at",
+      "fields": {},
+      "markers": []
+    }
+  ],
+  "groups": [],
+  "border": [
+    "barge"
+  ],
+  "markers": []
+}

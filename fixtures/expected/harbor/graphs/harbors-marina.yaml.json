@@ -1,0 +1,191 @@
+{
+  "format": "metaspec-graph/1",
+  "document": "harbors/marina.yaml",
+  "class": "plan",
+  "name": "marina",
+  "parts": [
+    {
+      "id": "marina_quay",
+      "block": "quay",
+      "fields": {
+        "basin": "north"
+      },
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "pontoon_a",
+      "block": "berth",
+      "fields": {
+        "basin": "north",
+        "within": "marina_quay"
+      },
+      "inside": "marina_quay",
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "pontoon_b",
+      "block": "berth",
+      "fields": {
+        "basin": "south",
+        "within": "marina_quay"
+      },
+      "inside": "marina_quay",
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "sloop",
+      "block": "vessel",
+      "fields": {
+        "basin": "north",
+        "draught": "2m"
+      },
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "yawl",
+      "block": "vessel",
+      "fields": {
+        "basin": "north",
+        "draught": "2m"
+      },
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "dinghy",
+      "block": "vessel",
+      "fields": {
+        "draught": "2m"
+      },
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "schooner",
+      "block": "vessel",
+      "fields": {
+        "basin": "south",
+        "draught": "3m"
+      },
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "trawler",
+      "block": "vessel",
+      "fields": {
+        "basin": "south",
+        "draught": "3m"
+      },
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "tug_red",
+      "block": "tug",
+      "fields": {
+        "basin": "south"
+      },
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "tug_green",
+      "block": "tug",
+      "fields": {},
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "tug_blue",
+      "block": "tug",
+      "fields": {
+        "basin": "north"
+      },
+      "on_border": false,
+      "markers": []
+    }
+  ],
+  "links": [
+    {
+      "id": "sloop->pontoon_a:moors_at",
+      "from": "sloop",
+      "to": "pontoon_a",
+      "carries": "moors_at",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "yawl->pontoon_a:moors_at",
+      "from": "yawl",
+      "to": "pontoon_a",
+      "carries": "moors_at",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "dinghy->pontoon_b:moors_at",
+      "from": "dinghy",
+      "to": "pontoon_b",
+      "carries": "moors_at",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "schooner->pontoon_b:moors_at",
+      "from": "schooner",
+      "to": "pontoon_b",
+      "carries": "moors_at",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "trawler->pontoon_b:moors_at",
+      "from": "trawler",
+      "to": "pontoon_b",
+      "carries": "moors_at",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "tug_red->schooner:guides",
+      "from": "tug_red",
+      "to": "schooner",
+      "carries": "guides",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "tug_green->trawler:guides",
+      "from": "tug_green",
+      "to": "trawler",
+      "carries": "guides",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "tug_blue->sloop:guides",
+      "from": "tug_blue",
+      "to": "sloop",
+      "carries": "guides",
+      "fields": {},
+      "markers": []
+    }
+  ],
+  "groups": [
+    {
+      "id": "marina_quay",
+      "contain": "in",
+      "members": [
+        "pontoon_a",
+        "pontoon_b"
+      ]
+    }
+  ],
+  "border": [],
+  "markers": []
+}

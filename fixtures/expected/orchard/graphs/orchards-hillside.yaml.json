@@ -1,0 +1,124 @@
+{
+  "format": "metaspec-graph/1",
+  "document": "orchards/hillside.yaml",
+  "class": "layout",
+  "name": "hillside",
+  "parts": [
+    {
+      "id": "upper",
+      "block": "grove",
+      "fields": {},
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "apple",
+      "block": "tree",
+      "fields": {
+        "grove": "upper"
+      },
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "plum",
+      "block": "tree",
+      "fields": {
+        "grove": "upper"
+      },
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "picker",
+      "block": "picker",
+      "fields": {
+        "hands": 2
+      },
+      "on_border": false,
+      "markers": [
+        {
+          "path": "hands",
+          "value": 2,
+          "vary": [
+            1,
+            2,
+            3
+          ]
+        }
+      ]
+    },
+    {
+      "id": "basket",
+      "block": "basket",
+      "fields": {
+        "each": "picker"
+      },
+      "per": "picker",
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "crop",
+      "block": "harvest",
+      "fields": {},
+      "on_border": true,
+      "markers": []
+    }
+  ],
+  "links": [
+    {
+      "id": "picker->apple:tends",
+      "from": "picker",
+      "to": "apple",
+      "carries": "tends",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "picker->basket:fills",
+      "from": "picker",
+      "to": "basket",
+      "carries": "fills",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "basket->crop:hauls_to",
+      "from": "basket",
+      "to": "crop",
+      "carries": "hauls_to",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "picker->crop:hauls_to",
+      "from": "picker",
+      "to": "crop",
+      "carries": "hauls_to",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "picker->crop:tends",
+      "from": "picker",
+      "to": "crop",
+      "carries": "tends",
+      "fields": {},
+      "markers": []
+    }
+  ],
+  "groups": [
+    {
+      "id": "picker",
+      "contain": "per",
+      "members": [
+        "basket"
+      ]
+    }
+  ],
+  "border": [
+    "crop"
+  ],
+  "markers": []
+}

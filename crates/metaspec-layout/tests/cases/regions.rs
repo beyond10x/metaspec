@@ -32,7 +32,8 @@ fn graph_of(
         .iter()
         .map(|(w, b)| (w.to_string(), b.to_string()))
         .collect();
-    graph::read_with_aliases(class, "d/x.yaml", &doc, &aliases)
+    let fields = [String::from(manifest::DEFAULT_BLOCK_FIELD)];
+    graph::read_with_aliases(class, "d/x.yaml", &doc, &fields, &aliases)
 }
 
 fn view_of<'a>(views: &'a [ViewSpec], id: &str) -> &'a ViewSpec {

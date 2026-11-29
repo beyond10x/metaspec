@@ -1,0 +1,81 @@
+{
+  "format": "metaspec-graph/1",
+  "document": "harbors/lagoon.yaml",
+  "class": "plan",
+  "name": "lagoon",
+  "parts": [
+    {
+      "id": "east_quay",
+      "block": "quay",
+      "fields": {},
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "ferry",
+      "block": "vessel",
+      "fields": {
+        "draught": "2m"
+      },
+      "on_border": true,
+      "markers": []
+    },
+    {
+      "id": "ferry_berth",
+      "block": "berth",
+      "fields": {
+        "within": "east_quay",
+        "one_per": "ferry"
+      },
+      "inside": "east_quay",
+      "per": "ferry",
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "escort",
+      "block": "tug",
+      "fields": {},
+      "on_border": false,
+      "markers": []
+    }
+  ],
+  "links": [
+    {
+      "id": "ferry->ferry_berth:moors_at",
+      "from": "ferry",
+      "to": "ferry_berth",
+      "carries": "moors_at",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "escort->ferry:guides",
+      "from": "escort",
+      "to": "ferry",
+      "carries": "guides",
+      "fields": {},
+      "markers": []
+    }
+  ],
+  "groups": [
+    {
+      "id": "east_quay",
+      "contain": "in",
+      "members": [
+        "ferry_berth"
+      ]
+    },
+    {
+      "id": "ferry",
+      "contain": "per",
+      "members": [
+        "ferry_berth"
+      ]
+    }
+  ],
+  "border": [
+    "ferry"
+  ],
+  "markers": []
+}

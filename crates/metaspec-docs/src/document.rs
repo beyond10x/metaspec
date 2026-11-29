@@ -123,8 +123,14 @@ pub fn build(
                 let Some(value) = &document.value else {
                     continue;
                 };
-                let aliases = &pack.manifest.blocks().aliases;
-                let graph = graph::read_with_aliases(class, &document.path, value, aliases);
+                let blocks = pack.manifest.blocks();
+                let graph = graph::read_with_aliases(
+                    class,
+                    &document.path,
+                    value,
+                    &blocks.fields(),
+                    &blocks.aliases,
+                );
                 let check = tool::check(pack, &document.path, Some(&graph), state, deadline);
                 let findings = check.findings().to_vec();
                 let scenes: Vec<Scene> = views_of_checked(class, &graph, &findings)
