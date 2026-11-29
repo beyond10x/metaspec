@@ -10,6 +10,7 @@
 //! states ([`validate`]); an issue names the member it refuses as a JSON pointer.
 
 use crate::report::Issue;
+use crate::search::order;
 use crate::search::score::{self, Score};
 use crate::tool::{self, CheckState};
 use serde::{Deserialize, Serialize};
@@ -54,11 +55,35 @@ pub struct SearchResult {
     /// result of an older writer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time_limit_seconds: Option<u64>,
+    /// The strategy of the search; absent means `enumerate`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strategy: Option<Strategy>,
+    /// The width of a beam search.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub beam_width: Option<u64>,
     /// The number of tool runs the search used.
     pub runs: u64,
     pub variants: Vec<Variant>,
     pub trace: Vec<Step>,
     pub stop: Stop,
+    /// The id of the best variant ([`order::rank`]); absent when there is none, or in a result of
+    /// an older writer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub best: Option<String>,
+    /// The non-dominated candidates ([`order::rank`]): variant ids, and [`order::BASELINE`] for
+    /// the baseline, in evaluation order; written by every search, absent in a result of an older
+    /// writer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub front: Option<Vec<String>>,
+}
+
+/// The strategy of a search, the member `strategy` of `metaspec-result/1`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Strategy {
+    Enumerate,
+    HillClimb,
+    Beam,
 }
 
 /// The original document.
@@ -200,7 +225,9 @@ pub fn write(result: &SearchResult) -> Result<String, Vec<Issue>> {
 /// - the verdicts of each variant whose check ran are those of [`score::verdicts`] against the
 ///   baseline: each missing, extra or different verdict is refused;
 /// - the `gate_failed` and `feasible` of each variant that records either are those of
-///   [`score::gate`] against the baseline: each different one is refused.
+///   [`score::gate`] against the baseline: each different one is refused;
+/// - the `front` and `best` of a result that records either are those of [`order::rank`] over
+///   the variants judged afresh by [`score::gate`]: each different one is refused.
 pub fn validate(value: &Value) -> Result<(), Vec<Issue>> {
     let mut issues = schema_issues(value);
     if issues.is_empty() {
@@ -215,6 +242,9 @@ pub fn validate(value: &Value) -> Result<(), Vec<Issue>> {
         }
         if issues.is_empty() {
             issues = gates(&result);
+        }
+        if issues.is_empty() {
+            issues = ranking(&result);
         }
     }
     if issues.is_empty() {
@@ -388,6 +418,49 @@ fn gates(result: &SearchResult) -> Vec<Issue> {
             );
             issues.push(Issue::new("result_invalid", at, message));
         }
+    }
+    issues
+}
+
+/// The `front` and `best` of a result that are not those of [`order::rank`] over the variants
+/// judged afresh by [`score::gate`] against the baseline, each named by its pointer: a variant
+/// that records no gate test is not taken as feasible on its word. A result that records neither
+/// `front` nor `best` was written before the order and is passed over.
+fn ranking(result: &SearchResult) -> Vec<Issue> {
+    if result.front.is_none() && result.best.is_none() {
+        return Vec::new();
+    }
+    let baseline = &result.baseline.score;
+    let judged: Vec<Variant> = result
+        .variants
+        .iter()
+        .map(|v| {
+            let mut v = v.clone();
+            score::gate(baseline, &mut v.score);
+            v
+        })
+        .collect();
+    let computed = order::rank(baseline, &judged);
+    let mut issues = Vec::new();
+    let front = |f: Option<&Vec<String>>| {
+        f.map_or_else(|| String::from("none"), |f| format!("[{}]", f.join(", ")))
+    };
+    if result.front.as_ref() != Some(&computed.front) {
+        let message = format!(
+            "at /front: the order gives {}, the result has {}",
+            front(Some(&computed.front)),
+            front(result.front.as_ref())
+        );
+        issues.push(Issue::new("result_invalid", "/front", message));
+    }
+    if result.best != computed.best {
+        let best = |b: &Option<String>| b.clone().unwrap_or_else(|| String::from("none"));
+        let message = format!(
+            "at /best: the order gives {}, the result has {}",
+            best(&computed.best),
+            best(&result.best)
+        );
+        issues.push(Issue::new("result_invalid", "/best", message));
     }
     issues
 }

@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-dominance
 kind: story
-status: active
+status: implemented
 title: 'Dominance: the better candidate, and best and front in metaspec-result/1'
 summary: 'search::order dominates and front over feasible scores; the one story that changes metaspec-result-1.schema.json after the format story: best, front, strategy, beam_width.'
 relations:
@@ -21,6 +21,8 @@ scope:
   path: crates/metaspec-core/src/search/mod.rs
 - confidence: inferred
   path: crates/metaspec-core/src/search/order.rs
+- confidence: cited
+  path: crates/metaspec-core/src/search/result.rs
 - confidence: inferred
   path: crates/metaspec-core/src/search/run.rs
 - confidence: cited
@@ -28,7 +30,11 @@ scope:
 - confidence: inferred
   path: crates/metaspec-core/tests/cases/search_order.rs
 - confidence: cited
+  path: crates/metaspec-core/tests/cases/search_order_adversary.rs
+- confidence: cited
   path: design/metaspec.md
+- confidence: cited
+  path: fixtures/expected/search/gate
 - confidence: inferred
   path: fixtures/expected/search/harbor.json
 - confidence: inferred
@@ -39,10 +45,11 @@ scope:
   path: schema/metaspec-result-1.schema.json
 - confidence: cited
   path: spec/domains/runs.yaml
-revision: 12
+revision: 15
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:12Z", actor: "human:operator", revision: 11}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:12Z", actor: "human:operator", revision: 12}
+- {from: "active", to: "implemented", at: "2026-11-29T06:16:01Z", actor: "human:operator", revision: 15, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # Dominance: the better candidate, and best and front in metaspec-result/1
 
@@ -61,8 +68,10 @@ writes it into the result; it owns every change of `schema/metaspec-result-1.sch
 - `search::order` in `crates/metaspec-core/src/search/order.rs`, on the per-KPI verdicts of
   `search::score::compare(reference, candidate)` (`story:search-score`, which gives verdicts only: the
   verdicts of the candidate against the reference). `search::order::dominates(a, b)` is true when
-  `compare(b, a)` has no verdict `worse` and at least one `better`; a KPI with direction `none` or one
-  answered by only one of the two (`not_ordered`) is left out. `search::order::better(a, b)` is the whole
+  `compare(b, a)` has no verdict `worse` and at least one `better`, and `a` answers every KPI `b` answers
+  with a direction (decision D139: a missing value cannot show that `a` is no worse, as in the gate test of
+  `story:search-gate`; this follows the answer of `decision-blocker:kpi-order`); a KPI with direction
+  `none`, one answered by `a` only, or one with two different directions is left out. `search::order::better(a, b)` is the whole
   order: a feasible score (`search::score::feasible` of `story:search-gate`) beats an infeasible one; two
   feasible scores compare by `dominates`; among infeasible scores one that did not run (state other than
   `ran`, a `simulate` that timed out included) ranks below one that ran, then fewer gated findings win,

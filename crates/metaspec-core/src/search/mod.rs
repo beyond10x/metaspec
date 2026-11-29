@@ -8,6 +8,8 @@
 //! [`result`]: the result of a search, `metaspec-result/1`, and the patch of a variant,
 //! `metaspec-patch/1`.
 //!
+//! [`order`]: the order of candidates, dominance, and the `front` and `best` of a result.
+//!
 //! [`run`]: one search run, its scoring path, its stop reasons and bounded enumeration;
 //! [`rng`]: its random stream.
 //!
@@ -17,6 +19,7 @@
 //! declares a `batch`.
 
 pub mod batch;
+pub mod order;
 pub mod result;
 pub mod rng;
 pub mod run;

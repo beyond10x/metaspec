@@ -137,5 +137,9 @@
   "stop": {
     "reason": "exhausted",
     "evaluated": 2
-  }
+  },
+  "best": "v1",
+  "front": [
+    "v1"
+  ]
 }

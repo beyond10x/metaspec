@@ -13,6 +13,7 @@ use crate::manifest::{DocumentClass, Shape};
 use crate::pack::Pack;
 use crate::paths::{relative_inside, resolved_inside, shown};
 use crate::search::batch;
+use crate::search::order;
 use crate::search::result::{self, Baseline, Patch, SearchResult, Step, Stop, Variant, Verb};
 use crate::search::rng::{Rng, Sample};
 use crate::search::score::{self, Score};
@@ -412,7 +413,8 @@ impl<'a> Run<'a> {
 
     /// The result of the run: `baseline` and each scored candidate as a variant, `v1` up in the
     /// order scored, with its verdicts against the baseline and beside them its gate test
-    /// ([`score::gate`]): `gate_failed` and `feasible`.
+    /// ([`score::gate`]): `gate_failed` and `feasible`; then, once over all of them, the `front`
+    /// and `best` of the order ([`order::rank`]).
     pub fn result(&self, baseline: Score, scored: Vec<Scored>, reason: StopReason) -> SearchResult {
         let variants: Vec<Variant> = scored
             .into_iter()
@@ -431,6 +433,7 @@ impl<'a> Run<'a> {
                 variant: v.id.clone(),
             })
             .collect();
+        let ranking = order::rank(&baseline, &variants);
         SearchResult {
             format: result::FORMAT.to_string(),
             pack: self.pack.manifest.pack.clone(),
@@ -442,6 +445,8 @@ impl<'a> Run<'a> {
             budget: self.options.budget,
             deadline_seconds: self.options.deadline_seconds,
             time_limit_seconds: Some(self.options.time_limit_seconds),
+            strategy: None,
+            beam_width: None,
             runs: self.runs,
             stop: Stop {
                 reason: reason.word(),
@@ -449,6 +454,8 @@ impl<'a> Run<'a> {
             },
             variants,
             trace,
+            best: ranking.best,
+            front: Some(ranking.front),
         }
     }
 }
@@ -510,8 +517,8 @@ pub fn score_points(run: &mut Run, points: &[u64]) -> Vec<Scored> {
 /// group per step, never more than the budget left. When the candidates fit the budget, the
 /// points from 1 up in odometer order and no draw; when there are more of them than the budget,
 /// the points of a [`Sample`] of the run's stream, one draw per point. After each step
-/// [`stop_reason`] decides whether the search goes on. Every scored candidate is a variant; no
-/// best is picked.
+/// [`stop_reason`] decides whether the search goes on. Every scored candidate is a variant; the
+/// enumeration picks none, and the result has the `front` and `best` of [`Run::result`].
 pub fn enumerate(
     pack: &Pack,
     document: &str,

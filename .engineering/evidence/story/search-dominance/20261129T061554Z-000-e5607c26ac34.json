@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-29T06:15:54Z",
+  "actor": "human:operator",
+  "artifact": "story:search-dominance",
+  "kind": "story",
+  "revision": 14,
+  "change": {
+    "change": "evidence",
+    "kind": "test_result",
+    "source": "task check and three-pack acceptance (agenticspec 7e9c076, cloudspec 84663ec) on d559158: 492 tests, 135 scenarios, 36 vitest, 187 rows equal"
+  }
+}
