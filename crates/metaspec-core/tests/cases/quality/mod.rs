@@ -12,6 +12,7 @@ mod kpis_adversary;
 mod layering;
 mod mutation;
 mod ratchet;
+mod ratchet_adversary;
 mod refusal;
 mod rules;
 mod spec;

@@ -20,6 +20,7 @@ mod matrix_counts;
 mod matrix_counts_adversary;
 mod matrix_heads;
 mod part_fields;
+mod ratchet_adversary;
 mod search_beam_adversary;
 mod search_page;
 mod search_page_adversary;
@@ -2182,18 +2183,50 @@ fn quality_spec_json_follows_the_schema_with_the_stub_ess_and_lists_each_verb_no
 }
 
 #[test]
-fn layout_quality_ratchet_reaches_its_stub_and_exits_2() {
-    let state = scratch("quality-ratchet");
-    let report = state.join("kpis.json");
-    std::fs::write(&report, "{}").unwrap();
-    let ratchet = metaspec(&[
-        OsStr::new("quality"),
-        "ratchet".as_ref(),
-        report.as_os_str(),
-    ]);
-    assert_eq!(ratchet.status.code(), Some(2));
-    let stderr = String::from_utf8_lossy(&ratchet.stderr);
-    assert!(stderr.contains("not built yet"), "{stderr}");
+fn quality_ratchet_sets_a_baseline_and_refuses_a_report_not_of_the_format() {
+    let dir = scratch("quality-ratchet");
+    let baselines = dir.join("baselines");
+    let ratchet = |report: &Path| {
+        metaspec(&[
+            OsStr::new("quality"),
+            "ratchet".as_ref(),
+            report.as_os_str(),
+            "--baselines".as_ref(),
+            baselines.as_os_str(),
+        ])
+    };
+    let bad = dir.join("bad.json");
+    std::fs::write(&bad, "{}").unwrap();
+    let refused = ratchet(&bad);
+    assert_eq!(refused.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&refused.stderr);
+    assert!(stderr.contains("metaspec-quality/1"), "{stderr}");
+    assert!(
+        !baselines.exists(),
+        "nothing is written for a refused report"
+    );
+
+    let recorded = repo().join("fixtures/ratchet/harbor-kpis.json");
+    let set = ratchet(&recorded);
+    assert_eq!(
+        set.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&set.stderr)
+    );
+    let report: Value = serde_json::from_slice(&std::fs::read(&recorded).unwrap()).unwrap();
+    let pack = report["pack"].as_str().unwrap();
+    let first = report["measurements"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["reading"]["kind"] == "value")
+        .unwrap();
+    let file = baselines
+        .join(pack)
+        .join(format!("{}.json", first["measure"].as_str().unwrap()));
+    let baseline: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    assert_eq!(baseline["value"], first["reading"]["value"]);
 }
 
 /// Adversarial pass: a KPI row whose id is the empty string. `pack check` loads the pack;
