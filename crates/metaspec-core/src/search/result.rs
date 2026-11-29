@@ -14,6 +14,7 @@ use crate::search::score::{self, Score};
 use crate::tool::{self, CheckState};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The format of a result.
@@ -161,6 +162,15 @@ pub enum Edit {
         verb: String,
         arguments: Value,
     },
+}
+
+/// The digest a result names of its document: `sha256:` and the SHA-256 of its bytes as read.
+pub fn digest(bytes: &[u8]) -> String {
+    let hex: String = Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    format!("sha256:{hex}")
 }
 
 /// Reads a result: JSON, valid against the schemas, then decoded.

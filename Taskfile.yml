@@ -91,7 +91,7 @@ tasks:
       - scripts/check-vocabulary.sh
 
   check:docs:
-    desc: Generate the one docs site of every fixture pack (fixtures/packs/<pack> with fixtures/manifests/<pack>.yaml) with metaspec docs build --check and compare it byte for byte with the committed fixtures/expected/site. The fixture tools are trusted in target/docs-state, apart from the user's trust.
+    desc: Generate the one docs site of every fixture pack (fixtures/packs/<pack> with fixtures/manifests/<pack>.yaml) with metaspec docs build --check, each pack's recorded search result fixtures/expected/search/<pack>.json given with --result, and compare it byte for byte with the committed fixtures/expected/site. The fixture tools are trusted in target/docs-state, apart from the user's trust.
     cmds:
       - cargo build --quiet --locked -p metaspec
       - |
@@ -103,6 +103,9 @@ tasks:
           pack=$(basename "$manifest" .yaml)
           XDG_STATE_HOME="$state" target/debug/metaspec trust --manifest "$manifest" --pack "fixtures/packs/$pack" > /dev/null
           set -- "$@" --pack "$manifest=fixtures/packs/$pack"
+          if [ -f "fixtures/expected/search/$pack.json" ]; then
+            set -- "$@" --result "fixtures/expected/search/$pack.json"
+          fi
         done
         XDG_STATE_HOME="$state" target/debug/metaspec docs build "$@" --out fixtures/expected/site --check
 

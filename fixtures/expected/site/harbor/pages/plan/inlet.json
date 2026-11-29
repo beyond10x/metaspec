@@ -10,10 +10,11 @@
     "kicker": "Harbor plans",
     "source": "harbors/inlet.yaml"
   },
-  "markdown": "## Check\n\nNot valid. The pack's tool reports 1 finding(s), 1 gated, 0 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 2 parts, 0 links, 1 finding mark.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Craft in rows of three\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-5\"]} presentation={site.presentation} />\n\n## Moorings of the north basin\n\nLayout `rows`: 0 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-6\"]} presentation={site.presentation} />\n\n## Callers by targets\n\nLayout `matrix`: 0 targets as columns, 0 callers as rows, 0 links in 0 cells, 1 finding mark. 2 parts and 1 link outside the matrix are listed below it.\n\n<GraphView data={page.data[\"scene-7\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`lone_berth`](./inlet/focus/lone_berth.mdx) | [berth](../blocks/1-shore/berth.mdx) | – | – |\n| [`barge`](./inlet/focus/barge.mdx) (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 3m |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `barge` | `moors at` | `lone_berth` | – |\n\n## Border\n\nThe parts on the border of the document: `barge`.\n\n## Marked places\n\nA marked place carries `vary`: the value as written and the values a search may try there.\n\n| place | as written | a search may try |\n|---|---|---|\n| `parts.barge.draught` | 3m | 2m, 3m, 4m |\n\n",
+  "markdown": "## Check\n\nNot valid. The pack's tool reports 1 finding(s), 1 gated, 0 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 2 parts, 0 links, 1 finding mark.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Craft in rows of three\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-5\"]} presentation={site.presentation} />\n\n## Moorings of the north basin\n\nLayout `rows`: 0 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-6\"]} presentation={site.presentation} />\n\n## Callers by targets\n\nLayout `matrix`: 0 targets as columns, 0 callers as rows, 0 links in 0 cells, 1 finding mark. 2 parts and 1 link outside the matrix are listed below it.\n\n<GraphView data={page.data[\"scene-7\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`lone_berth`](./inlet/focus/lone_berth.mdx) | [berth](../blocks/1-shore/berth.mdx) | – | – |\n| [`barge`](./inlet/focus/barge.mdx) (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 3m |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `barge` | `moors at` | `lone_berth` | – |\n\n## Border\n\nThe parts on the border of the document: `barge`.\n\n## Marked places\n\nA marked place carries `vary`: the value as written and the values a search may try there.\n\n| place | as written | a search may try |\n|---|---|---|\n| `parts.barge.draught` | 3m | 2m, 3m, 4m |\n\n## Run\n\n<ResultSections data={page.data[\"result\"]} presentation={site.presentation} />\n\n",
   "components": [
     "FindingsList",
-    "GraphView"
+    "GraphView",
+    "ResultSections"
   ],
   "data": {
     "scene-1": {
@@ -776,6 +777,209 @@
         {
           "id": "berths",
           "title": "Callers by targets"
+        }
+      ]
+    },
+    "result": {
+      "result": {
+        "format": "metaspec-result/1",
+        "pack": "harbor",
+        "document": "harbors/inlet.yaml",
+        "digest": "sha256:04631ed88e0e502896fc678bcf6163def8f5c4075892c277205937941733c61b",
+        "verb": "search",
+        "baseline": {
+          "score": {
+            "format": "metaspec-score/1",
+            "pack": "harbor",
+            "document": "harbors/inlet.yaml",
+            "state": "ran",
+            "valid": true,
+            "gated": 0,
+            "findings": {
+              "format": "metaspec-findings/1",
+              "valid": true,
+              "findings": [],
+              "kpis": {
+                "berth_idle_share": 0.25,
+                "tug_wait_minutes": 20,
+                "vessel_unmoored_count": 0
+              }
+            },
+            "kpis": [
+              {
+                "id": "berth_idle_share",
+                "value": 0.25,
+                "direction": "lower",
+                "gate": false
+              },
+              {
+                "id": "tug_wait_minutes",
+                "value": 20,
+                "direction": "lower",
+                "gate": false
+              },
+              {
+                "id": "vessel_unmoored_count",
+                "value": 0,
+                "direction": "lower",
+                "gate": true
+              }
+            ]
+          }
+        },
+        "seed": null,
+        "budget": 50,
+        "deadline_seconds": 30,
+        "time_limit_seconds": 300,
+        "runs": 3,
+        "variants": [
+          {
+            "id": "v1",
+            "edits": {
+              "format": "metaspec-patch/1",
+              "edits": [
+                {
+                  "op": "set_field",
+                  "subject": "part:barge",
+                  "path": "draught",
+                  "value": "2m"
+                }
+              ]
+            },
+            "score": {
+              "format": "metaspec-score/1",
+              "pack": "harbor",
+              "document": "harbors/inlet.yaml",
+              "state": "ran",
+              "valid": true,
+              "gated": 0,
+              "findings": {
+                "format": "metaspec-findings/1",
+                "valid": true,
+                "findings": [],
+                "kpis": {
+                  "berth_idle_share": 0.5,
+                  "tug_wait_minutes": 10,
+                  "vessel_unmoored_count": 0
+                }
+              },
+              "kpis": [
+                {
+                  "id": "berth_idle_share",
+                  "value": 0.5,
+                  "direction": "lower",
+                  "gate": false
+                },
+                {
+                  "id": "tug_wait_minutes",
+                  "value": 10,
+                  "direction": "lower",
+                  "gate": false
+                },
+                {
+                  "id": "vessel_unmoored_count",
+                  "value": 0,
+                  "direction": "lower",
+                  "gate": true
+                }
+              ],
+              "verdicts": {
+                "berth_idle_share": "worse",
+                "tug_wait_minutes": "better",
+                "vessel_unmoored_count": "same"
+              }
+            }
+          },
+          {
+            "id": "v2",
+            "edits": {
+              "format": "metaspec-patch/1",
+              "edits": [
+                {
+                  "op": "set_field",
+                  "subject": "part:barge",
+                  "path": "draught",
+                  "value": "4m"
+                }
+              ]
+            },
+            "score": {
+              "format": "metaspec-score/1",
+              "pack": "harbor",
+              "document": "harbors/inlet.yaml",
+              "state": "ran",
+              "valid": false,
+              "gated": 1,
+              "findings": {
+                "format": "metaspec-findings/1",
+                "valid": false,
+                "findings": [
+                  {
+                    "rule": "draught_over_depth",
+                    "gate": true,
+                    "subject": "part:barge",
+                    "message": "A draught of 4m is deeper than the berth."
+                  }
+                ],
+                "kpis": {
+                  "berth_idle_share": 0,
+                  "tug_wait_minutes": 30,
+                  "vessel_unmoored_count": 1
+                }
+              },
+              "kpis": [
+                {
+                  "id": "berth_idle_share",
+                  "value": 0,
+                  "direction": "lower",
+                  "gate": false
+                },
+                {
+                  "id": "tug_wait_minutes",
+                  "value": 30,
+                  "direction": "lower",
+                  "gate": false
+                },
+                {
+                  "id": "vessel_unmoored_count",
+                  "value": 1,
+                  "direction": "lower",
+                  "gate": true
+                }
+              ],
+              "verdicts": {
+                "berth_idle_share": "better",
+                "tug_wait_minutes": "worse",
+                "vessel_unmoored_count": "worse"
+              }
+            }
+          }
+        ],
+        "trace": [
+          {
+            "eval": 1,
+            "variant": "v1"
+          },
+          {
+            "eval": 2,
+            "variant": "v2"
+          }
+        ],
+        "stop": {
+          "reason": "exhausted",
+          "evaluated": 2
+        }
+      },
+      "units": {
+        "berth_idle_share": "share",
+        "vessel_unmoored_count": "count",
+        "tug_wait_minutes": "minutes"
+      },
+      "written": [
+        {
+          "subject": "part:barge",
+          "path": "draught",
+          "value": "3m"
         }
       ]
     }

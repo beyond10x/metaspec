@@ -633,11 +633,14 @@ for manifest in "$root"/fixtures/manifests/*.yaml; do
   dir=$root/fixtures/packs/$name
   docs_rows "$name" "$dir" "$manifest"
   set -- "$@" --pack "$manifest=$dir"
+  if [ -f "$root/fixtures/expected/search/$name.json" ]; then
+    set -- "$@" --result "$root/fixtures/expected/search/$name.json"
+  fi
 done
 if "$metaspec" docs build "$@" --out "$root/fixtures/expected/site" --check > "$work/docs-check.log"; then
-  row fixtures docs:committed-site 1 1 "metaspec docs build --check of both fixture packs"
+  row fixtures docs:committed-site 1 1 "metaspec docs build --check of both fixture packs with their recorded search results"
 else
-  row fixtures docs:committed-site 0 1 "metaspec docs build --check of both fixture packs"
+  row fixtures docs:committed-site 0 1 "metaspec docs build --check of both fixture packs with their recorded search results"
 fi
 docs_rows orgspec "$org" orgspec
 docs_rows agenticspec "$agentic" agenticspec

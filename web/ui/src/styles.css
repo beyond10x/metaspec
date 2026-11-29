@@ -235,6 +235,15 @@ svg.sa-scene { display: block; max-width: none; height: auto; font-family: var(-
 /* ---------- run result ---------- */
 
 .sa-result { margin: 0.6rem 0 1.4rem; }
+.sa-result__stop { font-weight: 600; margin-bottom: 0.3rem; }
+.sa-result__facts { color: var(--sa-muted); font-size: 0.875rem; }
+.sa-result__controls { margin-top: 0.6rem; }
+.sa-result__edit { display: block; white-space: nowrap; }
+.sa-result__message { display: block; margin-top: 0.2rem; color: var(--sa-muted); }
+.sa-result__verdict { display: inline-block; padding: 0 0.45em; border-radius: 999px; border: 1px solid currentColor; font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+.sa-result__better { color: var(--sa-link); }
+.sa-result__worse { color: var(--sa-finding); }
+.sa-result__same, .sa-result__not_ordered { color: var(--sa-muted); }
 
 /* A box that scrolls sideways takes focus: its ring is the one of the cards. */
 .sa-life__frame:focus-visible, .sa-kpis__scroll:focus-visible, .sa-map__frame:focus-visible,

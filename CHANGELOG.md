@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+- `metaspec docs build ... --result <FILE>` (repeatable, one per document) gives the build a
+  search result, `metaspec-result/1`, validated as `metaspec search` writes it. It must name a
+  pack of the site, a `parts-links/1` document of that pack, and the digest of the document as
+  read, and each of its scores (the baseline's and every variant's) must name that pack and
+  document; a result for another pack or document, an invalid result, a score of another pack or
+  document, a digest that differs or a second result of one document refuses the build with
+  exit 1, naming the file. The page of that
+  document draws the section "Run" also when the manifest declares neither `simulate` nor
+  `search`; its `ResultSections` data is `{result, units, written}`: the result as given, the
+  unit of the catalogue row of each KPI it names, and the value as written of each marked place.
+  `ResultSections` draws the baseline (state, validity, gated findings, KPI values with unit and
+  direction), the seed, the budget, the number of tool runs, why the search stopped in one
+  sentence per `stop.reason`, and one row per variant: id, its edits as lines
+  (`<subject> <path>: <as written> -> <value>`), state, validity, gated findings and KPI values
+  with the verdict the result records (better, worse, same, not ordered); it computes no
+  comparison. A variant whose check did not run shows its state and its message, no values.
+  A KPI value is an integer as is, else 4 significant digits with trailing zeros cut; the empty
+  KPI id is named `(empty id)`; a KPI id that names a member of a JavaScript object's prototype
+  (`constructor`, `__proto__`) is a plain id. Rows sort by each column, a variant without a value
+  last in both directions, and the search, the state filter and the order are kept in the
+  address; a state of the address that no variant has is dropped. `ResultData` of `web/ui` follows `metaspec-result/1`. `task check:docs` gives each
+  fixture pack's recorded result `fixtures/expected/search/<pack>.json`, and the committed site
+  holds them; the hand-written results of `fixtures/expected/search/page/` are one result with
+  a better, a worse and a failed variant and one result per stop reason.
+  `metaspec_core::search::result::digest` is the digest a result names, used by the search and
+  the docs build. The tests of the committed site and `scripts/acceptance.sh` give the build the
+  same recorded results. The two tests of the pack words with a field alias each use a scratch
+  directory of their own; they shared one, and nextest runs them at once. The two bad-usage tests
+  of `docs build` and `score` take scratch names of their own test.
+
 - `metaspec search <NAME | --manifest FILE> --pack <DIR> <DOCUMENT> [--strategy enumerate]
   [--budget N] [--time-limit SECONDS] [--deadline SECONDS] [--seed N] [--out FILE]` searches the
   marked values of one `parts-links/1` document and writes `metaspec-result/1` to `--out` or

@@ -717,12 +717,66 @@ fn document_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage) -> Page {
             .iter()
             .any(|v| *v == "simulate" || *v == "search")
     });
-    if runs {
+    let result = ctx
+        .results
+        .iter()
+        .find(|r| r["document"].as_str() == Some(d.document.as_str()));
+    if runs || result.is_some() {
         s.push_str("## Run\n\n");
-        s.push_str(&p.component("ResultSections", "result", Value::Null));
+        let data = result.map_or(Value::Null, |r| result_data(ctx, d, r));
+        s.push_str(&p.component("ResultSections", "result", data));
     }
     p.markdown = s;
     p
+}
+
+/// The data of `ResultSections` for a search result of the document `d`: the result as given,
+/// the unit of the catalogue row of each KPI it names (a row without a unit names none), and the
+/// value as written of each marked place of the document, which an edit of a variant changes.
+fn result_data(ctx: &Ctx, d: &DocumentPage, result: &Value) -> Value {
+    let mut scores = vec![&result["baseline"]["score"]];
+    scores.extend(
+        result["variants"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|v| &v["score"]),
+    );
+    let ids: BTreeSet<&str> = scores
+        .iter()
+        .flat_map(|s| s["kpis"].as_array().into_iter().flatten())
+        .filter_map(|k| k["id"].as_str())
+        .collect();
+    let units: serde_json::Map<String, Value> = ctx
+        .kpis
+        .iter()
+        .filter(|k| ids.contains(k.id.as_str()) && !k.unit.is_empty())
+        .map(|k| (k.id.clone(), Value::from(k.unit.clone())))
+        .collect();
+    let place =
+        |subject: String, m: &Marker| json!({"subject": subject, "path": m.path, "value": m.value});
+    let mut written: Vec<Value> = Vec::new();
+    for part in &d.graph.parts {
+        written.extend(
+            part.markers
+                .iter()
+                .map(|m| place(format!("part:{}", part.id), m)),
+        );
+    }
+    for link in &d.graph.links {
+        written.extend(
+            link.markers
+                .iter()
+                .map(|m| place(format!("link:{}", link.id), m)),
+        );
+    }
+    written.extend(
+        d.graph
+            .markers
+            .iter()
+            .map(|m| place(String::from("document"), m)),
+    );
+    json!({"result": result, "units": units, "written": written})
 }
 
 /// The rows of one table of a record: `at` is a list of mappings, or a mapping from a key to a

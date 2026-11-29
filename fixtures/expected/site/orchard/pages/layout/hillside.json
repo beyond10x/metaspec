@@ -10,11 +10,12 @@
     "kicker": "Orchard layouts",
     "source": "orchards/hillside.yaml"
   },
-  "markdown": ":::warning[Private pack]\n\nThis page is of a private pack. It is not for publication.\n\n:::\n\n## Check\n\nValid. The pack's tool reports 3 finding(s), 0 gated, 3 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Work\n\nLayout `rows`: 6 parts, 2 links, 3 finding marks. 3 more links go to 1 hub, drawn once; each such link is a badge on its caller. The switch draws the same view with every link an edge.\n\n<GraphSwitch data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Callers by targets\n\nLayout `matrix`: 1 target as columns, 2 callers as rows, 3 links in 2 cells, 3 finding marks. 3 parts and 2 links outside the matrix are listed below it.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`upper`](./hillside/focus/upper.mdx) | [grove](../blocks/1-soil/grove.mdx) | – | – |\n| [`apple`](./hillside/focus/apple.mdx) | [tree](../blocks/1-soil/tree.mdx) | – | `grove` upper |\n| [`plum`](./hillside/focus/plum.mdx) | [tree](../blocks/1-soil/tree.mdx) | – | `grove` upper |\n| [`picker`](./hillside/focus/picker.mdx) | [picker](../blocks/2-hands/picker.mdx) | – | `hands` 2 |\n| [`basket`](./hillside/focus/basket.mdx) | [basket](../blocks/2-hands/basket.mdx) | per `picker` | `each` picker |\n| [`crop`](./hillside/focus/crop.mdx) (on the border) | [harvest](../blocks/3-yield/harvest.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `picker` | `tends` | `apple` | – |\n| `picker` | `fills` | `basket` | – |\n| `basket` | `hauls_to` | `crop` | – |\n| `picker` | `hauls_to` | `crop` | – |\n| `picker` | `tends` | `crop` | – |\n\n## Border\n\nThe parts on the border of the document: `crop`.\n\n## Marked places\n\nA marked place carries `vary`: the value as written and the values a search may try there.\n\n| place | as written | a search may try |\n|---|---|---|\n| `parts.picker.hands` | 2 | 1, 2, 3 |\n\n",
+  "markdown": ":::warning[Private pack]\n\nThis page is of a private pack. It is not for publication.\n\n:::\n\n## Check\n\nValid. The pack's tool reports 3 finding(s), 0 gated, 3 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Work\n\nLayout `rows`: 6 parts, 2 links, 3 finding marks. 3 more links go to 1 hub, drawn once; each such link is a badge on its caller. The switch draws the same view with every link an edge.\n\n<GraphSwitch data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Callers by targets\n\nLayout `matrix`: 1 target as columns, 2 callers as rows, 3 links in 2 cells, 3 finding marks. 3 parts and 2 links outside the matrix are listed below it.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`upper`](./hillside/focus/upper.mdx) | [grove](../blocks/1-soil/grove.mdx) | – | – |\n| [`apple`](./hillside/focus/apple.mdx) | [tree](../blocks/1-soil/tree.mdx) | – | `grove` upper |\n| [`plum`](./hillside/focus/plum.mdx) | [tree](../blocks/1-soil/tree.mdx) | – | `grove` upper |\n| [`picker`](./hillside/focus/picker.mdx) | [picker](../blocks/2-hands/picker.mdx) | – | `hands` 2 |\n| [`basket`](./hillside/focus/basket.mdx) | [basket](../blocks/2-hands/basket.mdx) | per `picker` | `each` picker |\n| [`crop`](./hillside/focus/crop.mdx) (on the border) | [harvest](../blocks/3-yield/harvest.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `picker` | `tends` | `apple` | – |\n| `picker` | `fills` | `basket` | – |\n| `basket` | `hauls_to` | `crop` | – |\n| `picker` | `hauls_to` | `crop` | – |\n| `picker` | `tends` | `crop` | – |\n\n## Border\n\nThe parts on the border of the document: `crop`.\n\n## Marked places\n\nA marked place carries `vary`: the value as written and the values a search may try there.\n\n| place | as written | a search may try |\n|---|---|---|\n| `parts.picker.hands` | 2 | 1, 2, 3 |\n\n## Run\n\n<ResultSections data={page.data[\"result\"]} presentation={site.presentation} />\n\n",
   "components": [
     "FindingsList",
     "GraphSwitch",
-    "GraphView"
+    "GraphView",
+    "ResultSections"
   ],
   "data": {
     "scene-1": {
@@ -926,6 +927,132 @@
         {
           "id": "reach",
           "title": "Callers by targets"
+        }
+      ]
+    },
+    "result": {
+      "result": {
+        "format": "metaspec-result/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "digest": "sha256:186aeaa47bf78a18bdbb67c3718af2c2c4670f38d3ad375079811b6cca362aba",
+        "verb": "search",
+        "baseline": {
+          "score": {
+            "format": "metaspec-score/1",
+            "pack": "orchard",
+            "document": "orchards/hillside.yaml",
+            "state": "ran",
+            "valid": true,
+            "gated": 0,
+            "findings": {
+              "format": "metaspec-findings/1",
+              "valid": true,
+              "findings": []
+            },
+            "kpis": []
+          }
+        },
+        "seed": null,
+        "budget": 50,
+        "deadline_seconds": 30,
+        "time_limit_seconds": 300,
+        "runs": 3,
+        "variants": [
+          {
+            "id": "v1",
+            "edits": {
+              "format": "metaspec-patch/1",
+              "edits": [
+                {
+                  "op": "set_field",
+                  "subject": "part:picker",
+                  "path": "hands",
+                  "value": 1
+                }
+              ]
+            },
+            "score": {
+              "format": "metaspec-score/1",
+              "pack": "orchard",
+              "document": "orchards/hillside.yaml",
+              "state": "ran",
+              "valid": true,
+              "gated": 0,
+              "findings": {
+                "format": "metaspec-findings/1",
+                "valid": true,
+                "findings": [
+                  {
+                    "rule": "harvest_unhauled",
+                    "gate": false,
+                    "subject": "part:crop",
+                    "message": "One hand leaves part of the harvest unpicked."
+                  }
+                ]
+              },
+              "kpis": [],
+              "verdicts": {}
+            }
+          },
+          {
+            "id": "v2",
+            "edits": {
+              "format": "metaspec-patch/1",
+              "edits": [
+                {
+                  "op": "set_field",
+                  "subject": "part:picker",
+                  "path": "hands",
+                  "value": 3
+                }
+              ]
+            },
+            "score": {
+              "format": "metaspec-score/1",
+              "pack": "orchard",
+              "document": "orchards/hillside.yaml",
+              "state": "ran",
+              "valid": false,
+              "gated": 1,
+              "findings": {
+                "format": "metaspec-findings/1",
+                "valid": false,
+                "findings": [
+                  {
+                    "rule": "fill_over_capacity",
+                    "gate": true,
+                    "subject": "link:picker->basket:fills",
+                    "message": "Three hands fill one basket faster than it is hauled away."
+                  }
+                ]
+              },
+              "kpis": [],
+              "verdicts": {}
+            }
+          }
+        ],
+        "trace": [
+          {
+            "eval": 1,
+            "variant": "v1"
+          },
+          {
+            "eval": 2,
+            "variant": "v2"
+          }
+        ],
+        "stop": {
+          "reason": "exhausted",
+          "evaluated": 2
+        }
+      },
+      "units": {},
+      "written": [
+        {
+          "subject": "part:picker",
+          "path": "hands",
+          "value": 2
         }
       ]
     }

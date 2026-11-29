@@ -1,0 +1,85 @@
+{
+  "format": "metaspec-result/1",
+  "pack": "harbor",
+  "document": "harbors/inlet.yaml",
+  "digest": "sha256:04631ed88e0e502896fc678bcf6163def8f5c4075892c277205937941733c61b",
+  "verb": "search",
+  "baseline": {
+    "score": {
+      "format": "metaspec-score/1",
+      "pack": "harbor",
+      "document": "harbors/inlet.yaml",
+      "state": "ran",
+      "valid": true,
+      "gated": 0,
+      "findings": {
+        "format": "metaspec-findings/1",
+        "valid": true,
+        "findings": [],
+        "kpis": {
+          "berth_idle_share": 0.25,
+          "tug_wait_minutes": 20,
+          "vessel_unmoored_count": 0
+        }
+      },
+      "kpis": [
+        {
+          "id": "berth_idle_share",
+          "value": 0.25,
+          "direction": "lower",
+          "gate": false
+        },
+        {
+          "id": "tug_wait_minutes",
+          "value": 20,
+          "direction": "lower",
+          "gate": false
+        },
+        {
+          "id": "vessel_unmoored_count",
+          "value": 0,
+          "direction": "lower",
+          "gate": true
+        }
+      ]
+    }
+  },
+  "seed": null,
+  "budget": 50,
+  "deadline_seconds": 30,
+  "time_limit_seconds": 40,
+  "runs": 2,
+  "variants": [
+    {
+      "id": "v1",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:barge",
+            "path": "draught",
+            "value": "2m"
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "harbor",
+        "document": "harbors/inlet.yaml",
+        "state": "timed_out",
+        "message": "The tool ran longer than 30 s and was killed."
+      }
+    }
+  ],
+  "trace": [
+    {
+      "eval": 1,
+      "variant": "v1"
+    }
+  ],
+  "stop": {
+    "reason": "deadline",
+    "evaluated": 1
+  }
+}

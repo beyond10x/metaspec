@@ -46,7 +46,7 @@
       }
     },
     "data": {
-      "description": "The data of the components by key. A GraphView's data is a metaspec-scene/1; a GraphSwitch's is `{views: [scene, scene]}`, a view with hubs and its view `<id>/edges`, drawn as one view with a switch; a KpiCatalogue's holds metaspec-kpis/1 rows.",
+      "description": "The data of the components by key. A GraphView's data is a metaspec-scene/1; a GraphSwitch's is `{views: [scene, scene]}`, a view with hubs and its view `<id>/edges`, drawn as one view with a switch; a KpiCatalogue's holds metaspec-kpis/1 rows; a ResultSections' is null when no search result was given for the document, else `{result, units, written}`: the metaspec-result/1 given with `metaspec docs build --result`, the unit of the catalogue row of each KPI it names, and the value as written of each marked place of the document (`{subject, path, value}`).",
       "type": "object"
     }
   }
