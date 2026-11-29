@@ -46,7 +46,8 @@
 .sa-table table { display: table; width: 100%; margin: 0; border-collapse: collapse; font-size: 0.875rem; }
 .sa-table th, .sa-table td { vertical-align: top; padding: 0.45rem 0.65rem; text-align: left; }
 .sa-table caption { caption-side: top; text-align: left; color: var(--sa-muted); font-size: 0.82rem; padding-bottom: 0.3rem; }
-.sa-table td code, .sa-table th code { font-size: 0.875rem; white-space: nowrap; }
+.sa-table td code, .sa-table th code { font-size: 0.875rem; }
+.sa-table td code, .sa-table th:not(.sa-matrix__head) code { white-space: nowrap; }
 .sa-findings tr:target, .sa-record tr:target { outline: 2px solid var(--sa-link); outline-offset: -2px; }
 .sa-findings__none, .sa-result__none { color: var(--sa-muted); }
 
@@ -219,7 +220,8 @@ svg.sa-scene { display: block; max-width: none; height: auto; font-family: var(-
 .sa-matrix__frame { overflow: auto; max-height: 80vh; border: 1px solid var(--sa-rule); border-radius: 8px; }
 .sa-matrix__frame:focus-visible { outline: 2px solid var(--sa-link); outline-offset: 2px; }
 .sa-table .sa-matrix__table { width: auto; border-collapse: separate; border-spacing: 0; }
-.sa-matrix__table th, .sa-matrix__table td { border-bottom: 1px solid var(--sa-rule); border-right: 1px solid var(--sa-rule); white-space: nowrap; background: var(--sa-bg); }
+.sa-matrix__table th, .sa-matrix__table td { border-bottom: 1px solid var(--sa-rule); border-right: 1px solid var(--sa-rule); background: var(--sa-bg); }
+.sa-matrix__table td, .sa-matrix__table th.sa-matrix__block { white-space: nowrap; }
 .sa-matrix__table thead th, .sa-matrix__table thead td { position: sticky; z-index: 2; }
 .sa-matrix__table thead tr:first-child > * { top: 0; height: 2.2rem; }
 .sa-matrix__table thead tr + tr > * { top: 2.2rem; }

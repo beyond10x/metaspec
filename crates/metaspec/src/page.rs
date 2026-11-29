@@ -41,12 +41,14 @@ tr:target td{outline:2px solid var(--link)}
 
 /// The CSS of a matrix, in the head of a page that has one only, so a page without stays as it
 /// was. The wrapper scrolls both ways, so the column heads stick to its top and the row heads to
-/// its left.
+/// its left. The heads of the parts wrap, so a table with long part names narrows; the cells and
+/// the heads of the blocks keep one line.
 const MATRIX_CSS: &str = "\
 .matrix-wrap{overflow:auto;max-height:80vh;border:1px solid var(--line);border-radius:8px;margin:8px 0}
 table.matrix{width:auto;border-collapse:separate;border-spacing:0}
 table.matrix caption{text-align:left;color:var(--muted);font-size:13px;padding:4px 8px}
-table.matrix th,table.matrix td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;background:var(--bg)}
+table.matrix th,table.matrix td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);background:var(--bg)}
+table.matrix td,table.matrix th.block{white-space:nowrap}
 table.matrix thead th,table.matrix thead td{position:sticky;z-index:2}
 table.matrix thead tr:first-child>*{top:0;height:30px}
 table.matrix thead tr+tr>*{top:30px}

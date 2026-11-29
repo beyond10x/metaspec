@@ -760,6 +760,18 @@ fn load_inherited(
                     ),
                 ));
             }
+            if let (Some(n), crate::manifest::Layout::Nested | crate::manifest::Layout::Matrix) =
+                (view.wrap_width, view.layout)
+            {
+                warnings.push(Issue::new(
+                    "view_wrap_width_ignored",
+                    format!("view:{}/{}", class.class, view.id),
+                    format!(
+                        "wrap_width: {n} applies to layouts rows, cards and lanes; layout {} ignores it",
+                        view.layout.as_str()
+                    ),
+                ));
+            }
             if view.hubs.is_some() && matrix {
                 warnings.push(Issue::new(
                     "view_hubs_matrix",

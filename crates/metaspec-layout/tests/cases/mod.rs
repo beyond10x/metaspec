@@ -23,3 +23,5 @@ mod sides;
 mod sides_adversary;
 mod wrap;
 mod wrap_adversary;
+mod wrap_width;
+mod wrap_width_adversary;

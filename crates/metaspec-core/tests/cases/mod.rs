@@ -53,3 +53,4 @@ mod sequences_adversary;
 mod tools;
 mod trust;
 mod unread;
+mod wrap_width;
