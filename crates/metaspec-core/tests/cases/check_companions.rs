@@ -178,11 +178,11 @@ fn check_companions_a_check_names_args_only_for_a_class_the_manifest_declares() 
             && i.message.contains("/tool/verbs/check/classes/elsewhere")),
         "{refused:?}"
     );
-    let unknown_field = parse(&manifest_text(
+    let extra_member = parse(&manifest_text(
         "classes:\n  profile: { args: [check], valid: { at: /ok } }\n",
         documents,
     ));
-    assert!(unknown_field.is_err(), "a class takes its args and at only");
+    assert!(extra_member.is_err(), "a class takes its args and at only");
     let no_pointer = parse(&manifest_text(
         "classes:\n  profile: { args: [check], at: \"0\" }\n",
         documents,
