@@ -1,4 +1,5 @@
 mod answers;
+mod block_field_adversary;
 mod common;
 mod contain_edges;
 mod containment;

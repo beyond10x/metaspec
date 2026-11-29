@@ -1016,6 +1016,7 @@ fn collapse_warnings(
             class,
             &document.path,
             value,
+            &manifest.blocks().fields(),
             &manifest.blocks().aliases,
         );
         let of_blocks: BTreeMap<&str, &crate::graph::Part> = graph

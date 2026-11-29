@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- The manifest names which part field carries the block word: `blocks.field`, one field name or
+  an ordered list without repeats (`metaspec-pack/1` stays the format; without it the list is
+  `[block]`, so every pack that does not write it keeps its graphs, pages and words). A part's
+  word is that of the first listed field it has as a text, a number or a boolean; a field with a
+  mapping, a list or an empty text is passed over (also `block: ""` under the default list, which
+  read as the block `""` before), a part with none has no block, and `blocks.aliases` maps the
+  word as before. A view's `where` reads a listed field's raw word, not its block, and still
+  refuses the key `block`. The graph schema and `spec/` say which key `Part.fields` leaves out. `field: []` and a repeated name are refused (`manifest_invalid` at
+  `/blocks/field`). The key `block` stays out of a part's fields when it is listed; every other
+  listed field stays in them, `kind` also in `Part.kind`. `graph::read_with_aliases` takes the
+  field list (`Blocks::fields()`) before the alias map; `graph::read` is unchanged. `field` is
+  inherited with `blocks`. `packs/cloudspec.yaml` reads `[block, kind]` and maps each kind of
+  cloudspec's `format.json` to its block (`service`, `process`, `agent`, `frontend`, `snippet`,
+  `ess_system` to `workloads`, `volume` to `resources`); six acceptance rows (`field:*`) check
+  the declaration, the manifest, the mapping against `format.json`, and parts read through
+  `kind` on a page built from a copy without `block`. In `spec/`, `Pack` has `block_field`. New
+  baselines: `fixtures/expected/<pack>/words.txt` and `fixtures/expected/<pack>/graphs/`.
 - A view may say `layout: matrix` with `targets: { in_degree: <n>, parts: [<id>] }`
   (`metaspec-pack/1`; without `targets` it takes `in_degree: 3`): the targets are the columns,
   the shown parts that link to one of them the rows, grouped by block, and a cell holds the

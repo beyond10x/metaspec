@@ -2,11 +2,11 @@
 //! document by the generic reader.
 //!
 //! A `parts-links/1` document has `parts` (a mapping from a name to a part with a field
-//! `block`), `links` (a list of `{from, to, carries, ...}`), `border` (names of parts), and
-//! marked places written `{value, vary}`. The reader executes nothing and implements no rule:
+//! `block`, or the fields the manifest's `blocks.field` names), `links` (a list of `{from, to,
+//! carries, ...}`), `border` (names of parts), and marked places written `{value, vary}`. The reader executes nothing and implements no rule:
 //! what it cannot read it leaves out of the graph, and the pack's tool says what is wrong.
 
-use crate::manifest::DocumentClass;
+use crate::manifest::{DEFAULT_BLOCK_FIELD, DocumentClass};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -43,7 +43,8 @@ pub struct Part {
     /// The part's field `kind`, when it is one text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
-    /// Every field but `block`, a marked place read as its value.
+    /// Every field but `block` (kept when the manifest's `blocks.field` does not list it), a
+    /// marked place read as its value.
     pub fields: Map<String, Value>,
     /// The part this part sits in (`contain: { in: <field> }`); a part may also have `per`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -179,20 +180,28 @@ fn stem(path: &str) -> String {
 }
 
 /// Reads a `parts-links/1` document of `class` at `path` into a graph. A part's block is the
-/// word it writes; no alias is applied (see [`read_with_aliases`]).
+/// word it writes in `block`; no alias is applied (see [`read_with_aliases`]).
 pub fn read(class: &DocumentClass, path: &str, doc: &Value) -> Graph {
-    read_with_aliases(class, path, doc, &BTreeMap::new())
+    let fields = [String::from(DEFAULT_BLOCK_FIELD)];
+    read_with_aliases(class, path, doc, &fields, &BTreeMap::new())
 }
 
-/// Reads a `parts-links/1` document of `class` at `path` into a graph, with each part's block
-/// word that `aliases` (the manifest's `blocks.aliases`) names replaced by the block it stands
-/// for. The graph keeps the block, not the word written; a word no alias names stays.
+/// Reads a `parts-links/1` document of `class` at `path` into a graph. A part's block word is
+/// that of the first of `block_fields` (the manifest's `blocks.field`, see
+/// [`crate::manifest::Blocks::fields`]) the part has as a text, a number or a boolean; a field
+/// that holds a mapping, a list or an empty text is passed over, and a part with none of them
+/// has no block.
+/// A word that `aliases` (the manifest's `blocks.aliases`) names is replaced by the block it
+/// stands for. The graph keeps the block, not the word written; a word no alias names stays.
+/// The key `block` stays out of a part's fields when it is one of `block_fields`.
 pub fn read_with_aliases(
     class: &DocumentClass,
     path: &str,
     doc: &Value,
+    block_fields: &[String],
     aliases: &BTreeMap<String, String>,
 ) -> Graph {
+    let block_key_listed = block_fields.iter().any(|f| f == DEFAULT_BLOCK_FIELD);
     let name = name_of(doc.get(&class.name)).unwrap_or_else(|| stem(path));
     let border: Vec<String> = match doc.get("border") {
         Some(Value::Array(items)) => items.iter().filter_map(|v| name_of(Some(v))).collect(),
@@ -207,13 +216,15 @@ pub fn read_with_aliases(
             let fields = match raw {
                 Value::Object(fields) => fields
                     .iter()
-                    .filter(|(k, _)| k.as_str() != "block")
+                    .filter(|(k, _)| !(block_key_listed && k.as_str() == DEFAULT_BLOCK_FIELD))
                     .map(|(k, v)| (k.clone(), unmark(v, k, &mut markers)))
                     .collect(),
                 _ => Map::new(),
             };
-            let block =
-                name_of(raw.get("block")).map(|word| aliases.get(&word).cloned().unwrap_or(word));
+            let block = block_fields
+                .iter()
+                .find_map(|field| name_of(raw.get(field)).filter(|word| !word.is_empty()))
+                .map(|word| aliases.get(&word).cloned().unwrap_or(word));
             let kind = match fields.get("kind") {
                 Some(Value::String(s)) => Some(s.clone()),
                 _ => None,

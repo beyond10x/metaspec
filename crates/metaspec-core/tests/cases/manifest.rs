@@ -936,3 +936,69 @@ fn matrix_manifest_takes_layout_matrix_and_targets() {
         "a view without targets writes none, so a manifest's digest stays"
     );
 }
+
+/// `minimal()` with `blocks` written as `blocks`.
+fn with_blocks(blocks: &str) -> String {
+    minimal().replace("blocks: { path: b }", &format!("blocks: {blocks}"))
+}
+
+/// Whether a refusal is `manifest_invalid` at `/blocks/field`.
+fn refused_at_block_field(text: &str) -> bool {
+    match parse(text) {
+        Ok(_) => false,
+        Err(issues) => {
+            !issues.is_empty()
+                && issues
+                    .iter()
+                    .all(|i| i.code == "manifest_invalid" && i.message.contains("at /blocks/field"))
+        }
+    }
+}
+
+#[test]
+fn block_field_default_is_not_serialized() {
+    let m = parse(&minimal()).unwrap();
+    let blocks = serde_json::to_value(m.blocks()).unwrap();
+    assert!(blocks.get("field").is_none(), "{blocks}");
+    assert_eq!(m.blocks().fields(), ["block"]);
+}
+
+#[test]
+fn block_field_takes_one_name_or_a_list() {
+    let one = parse(&with_blocks("{ path: b, field: zz_field_a }")).unwrap();
+    assert_eq!(one.blocks().fields(), ["zz_field_a"]);
+    let list = parse(&with_blocks("{ path: b, field: [zz_field_a, zz_field_b] }")).unwrap();
+    assert_eq!(list.blocks().fields(), ["zz_field_a", "zz_field_b"]);
+    let again = serde_json::to_value(list.blocks()).unwrap();
+    assert_eq!(
+        again["field"],
+        serde_json::json!(["zz_field_a", "zz_field_b"])
+    );
+}
+
+#[test]
+fn block_field_empty_list_is_refused() {
+    assert!(refused_at_block_field(&with_blocks(
+        "{ path: b, field: [] }"
+    )));
+}
+
+#[test]
+fn block_field_repeated_name_is_refused() {
+    assert!(refused_at_block_field(&with_blocks(
+        "{ path: b, field: [zz_field_a, zz_field_a] }"
+    )));
+}
+
+#[test]
+fn block_field_that_is_no_key_is_refused() {
+    assert!(refused_at_block_field(&with_blocks(
+        "{ path: b, field: \"\" }"
+    )));
+    assert!(refused_at_block_field(&with_blocks(
+        "{ path: b, field: [zz.a] }"
+    )));
+    assert!(refused_at_block_field(&with_blocks(
+        "{ path: b, field: { zz_key: zz_field_a } }"
+    )));
+}

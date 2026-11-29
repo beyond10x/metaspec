@@ -262,6 +262,15 @@ entities:
           applied once when the graph of a document is read. Every value is a block of the pack
           and no key is one; else the manifest is refused (manifest_invalid). Empty without it.
           Inherited with `blocks`, and then checked against the base pack's blocks.
+      - name: block_field
+        type: List<String>
+        summary: >-
+          `blocks.field`: the part fields that carry a part's block word, in order; one name or a
+          non-empty list without repeats in the manifest, else the manifest is refused
+          (manifest_invalid at /blocks/field). A part's word is that of the first listed field it
+          has as a text, a number or a boolean; a field that holds a mapping or a list is passed
+          over, and a part with none of them has no block. `[block]` without it. Each name is a
+          word of the document, not of metaspec. Inherited with `blocks`, never merged.
       - name: declares_kpis
         type: Boolean
         summary: The manifest has a `kpis` section, or inherits the base pack's.

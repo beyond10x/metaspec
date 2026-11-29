@@ -191,6 +191,28 @@ pub fn load_with_aliases_and(
     load_with(dir, manifest, &compiled)
 }
 
+/// Loads a fixture pack with its manifest, `field` as `blocks.field` (one name or a list) and
+/// `aliases` as `blocks.aliases`. The manifest's text is changed and parsed again, so the schema
+/// and the decoder read both.
+pub fn load_with_block_field(
+    dir: &Path,
+    field: Value,
+    aliases: &[(&str, &str)],
+) -> (Report, Option<Pack>) {
+    let text = std::fs::read_to_string(manifest_of(dir)).expect("the manifest");
+    let mut value: Value = serde_yaml_ng::from_str(&text).expect("the manifest is YAML");
+    let map: serde_json::Map<String, Value> = aliases
+        .iter()
+        .map(|(word, block)| (word.to_string(), Value::from(*block)))
+        .collect();
+    value["blocks"]["aliases"] = Value::Object(map);
+    value["blocks"]["field"] = field;
+    let text = serde_yaml_ng::to_string(&value).expect("YAML");
+    let manifest = metaspec_core::manifest::parse(&text)
+        .unwrap_or_else(|e| panic!("the schema refuses blocks.field: {e:?}"));
+    load_with(dir, manifest, &compiled)
+}
+
 /// Validates a JSON document against a schema of `schema/`, and lists the violations.
 pub fn schema_errors(schema_file: &str, value: &Value) -> Vec<String> {
     let text =

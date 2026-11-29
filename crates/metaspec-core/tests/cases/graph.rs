@@ -2,7 +2,9 @@
 //! graph that follows `metaspec-graph/1`, with containment, markers and link ids as the format
 //! says.
 
-use super::common::{block_names, load_pack, load_with_aliases, packs, schema_errors};
+use super::common::{
+    block_names, load_pack, load_with_aliases, load_with_block_field, packs, repo, schema_errors,
+};
 use metaspec_core::graph::{self, Graph};
 use metaspec_core::manifest::{self, Contain, Shape};
 use serde_json::Value;
@@ -242,7 +244,13 @@ fn alias_names_the_target_block() {
             "n: x\nparts:\n  a: {{ block: {ALIAS} }}\n  b: {{ block: {target} }}\nlinks:\n  - {{ from: a, to: b, carries: c }}\n"
         ))
         .unwrap();
-        let g = graph::read_with_aliases(class, "d/x.yaml", &doc, &pack.manifest.blocks().aliases);
+        let g = graph::read_with_aliases(
+            class,
+            "d/x.yaml",
+            &doc,
+            &pack.manifest.blocks().fields(),
+            &pack.manifest.blocks().aliases,
+        );
         assert_eq!(
             schema_errors(
                 "metaspec-graph-1.schema.json",
@@ -281,12 +289,253 @@ fn alias_unknown_word_keeps_its_word() {
             "n: x\nparts:\n  a: {{ block: {NO_BLOCK} }}\n  b: {{ k: 1 }}\nlinks: []\n"
         ))
         .unwrap();
-        let g = graph::read_with_aliases(class, "d/x.yaml", &doc, &pack.manifest.blocks().aliases);
+        let g = graph::read_with_aliases(
+            class,
+            "d/x.yaml",
+            &doc,
+            &pack.manifest.blocks().fields(),
+            &pack.manifest.blocks().aliases,
+        );
         assert_eq!(
             g.part("a").unwrap().block.as_deref(),
             Some(NO_BLOCK),
             "{name}: a word with neither alias nor block keeps its word"
         );
         assert_eq!(g.part("b").unwrap().block, None, "{name}: no block, none");
+    }
+}
+
+// --- blocks.field: which part field carries the block word ---
+
+/// Invented field names and words: no fixture pack has them as a block, a field or an alias.
+const FIELD_A: &str = "zz_field_a";
+const FIELD_B: &str = "zz_field_b";
+const WORD_A: &str = "zz_word_a";
+const WORD_B: &str = "zz_word_b";
+
+/// For each fixture pack: the graph of a document with the parts `parts` (YAML flow text),
+/// read with the manifest's `blocks.field` set to `field` and, when `alias` is given, that word
+/// aliased to the pack's first block; with the name of the pack and that block.
+fn read_by_field(field: Value, alias: Option<&str>, parts: &str) -> Vec<(String, Graph, String)> {
+    let mut out = Vec::new();
+    for (name, dir) in packs() {
+        let target = block_names(&dir)[0].clone();
+        let aliases: Vec<(&str, &str)> = alias.map(|w| (w, target.as_str())).into_iter().collect();
+        let (report, pack) = load_with_block_field(&dir, field.clone(), &aliases);
+        assert!(report.valid, "{name}: {:?}", report.errors);
+        let pack = pack.expect("loads");
+        let class = graph_class(&pack);
+        let doc: Value =
+            serde_yaml_ng::from_str(&format!("n: x\nparts: {parts}\nlinks: []\n")).unwrap();
+        let blocks = pack.manifest.blocks();
+        let g =
+            graph::read_with_aliases(class, "d/x.yaml", &doc, &blocks.fields(), &blocks.aliases);
+        assert_eq!(
+            schema_errors(
+                "metaspec-graph-1.schema.json",
+                &serde_json::to_value(&g).unwrap()
+            ),
+            Vec::<String>::new(),
+            "{name}"
+        );
+        out.push((name, g, target));
+    }
+    out
+}
+
+fn two_fields() -> Value {
+    serde_json::json!([FIELD_A, FIELD_B])
+}
+
+#[test]
+fn block_field_default_graphs_equal_the_baseline() {
+    for (name, dir) in packs() {
+        let pack = load_pack(&dir).1.expect("loads");
+        let blocks = pack.manifest.blocks();
+        assert!(
+            blocks.field.is_empty(),
+            "{name}: the fixture writes no field"
+        );
+        let expected = repo().join(format!("fixtures/expected/{name}/graphs"));
+        let mut committed: Vec<String> = std::fs::read_dir(&expected)
+            .unwrap_or_else(|e| panic!("{}: {e}", expected.display()))
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        committed.sort();
+        let mut read = Vec::new();
+        for (class, documents) in pack.manifest.documents.iter().zip(&pack.documents) {
+            if class.shape != Shape::PartsLinks {
+                continue;
+            }
+            for document in documents {
+                let value = document.value.clone().expect("YAML");
+                let file = format!("{}.json", document.path.replace('/', "-"));
+                let want = std::fs::read_to_string(expected.join(&file))
+                    .unwrap_or_else(|e| panic!("{name}/graphs/{file}: {e}"));
+                let plain = graph::read(class, &document.path, &value);
+                let by_manifest = graph::read_with_aliases(
+                    class,
+                    &document.path,
+                    &value,
+                    &blocks.fields(),
+                    &blocks.aliases,
+                );
+                for g in [plain, by_manifest] {
+                    let text = format!("{}\n", serde_json::to_string_pretty(&g).unwrap());
+                    assert!(text == want, "{name}/graphs/{file}: the graph differs");
+                }
+                read.push(file);
+            }
+        }
+        read.sort();
+        assert_eq!(read, committed, "{name}: one committed graph per document");
+    }
+}
+
+#[test]
+fn block_field_one_name_reads_that_field() {
+    let parts = format!("{{ a: {{ {FIELD_A}: {WORD_A} }} }}");
+    for (name, g, target) in read_by_field(Value::from(FIELD_A), Some(WORD_A), &parts) {
+        assert_eq!(
+            g.part("a").unwrap().block.as_deref(),
+            Some(target.as_str()),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn block_field_first_listed_field_wins() {
+    let parts = format!("{{ a: {{ {FIELD_B}: {WORD_B}, {FIELD_A}: {WORD_A} }} }}");
+    for (name, g, _) in read_by_field(two_fields(), None, &parts) {
+        assert_eq!(
+            g.part("a").unwrap().block.as_deref(),
+            Some(WORD_A),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn block_field_falls_back_to_the_next() {
+    let parts = format!("{{ a: {{ {FIELD_B}: {WORD_B} }} }}");
+    for (name, g, _) in read_by_field(two_fields(), None, &parts) {
+        assert_eq!(
+            g.part("a").unwrap().block.as_deref(),
+            Some(WORD_B),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn block_field_absent_field_has_no_block() {
+    let parts = format!("{{ a: {{ block: {WORD_A}, zz_other: {WORD_B} }}, b: {{}} }}");
+    for (name, g, _) in read_by_field(two_fields(), None, &parts) {
+        assert_eq!(g.part("a").unwrap().block, None, "{name}");
+        assert_eq!(g.part("b").unwrap().block, None, "{name}");
+    }
+}
+
+#[test]
+fn block_field_mapping_value_is_passed_over() {
+    let parts = format!("{{ a: {{ {FIELD_A}: {{ zz_key: {WORD_A} }}, {FIELD_B}: {WORD_B} }} }}");
+    for (name, g, _) in read_by_field(two_fields(), None, &parts) {
+        assert_eq!(
+            g.part("a").unwrap().block.as_deref(),
+            Some(WORD_B),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn block_field_mapping_value_alone_has_no_block() {
+    let parts = format!("{{ a: {{ {FIELD_A}: {{ zz_key: {WORD_A} }} }} }}");
+    for (name, g, _) in read_by_field(two_fields(), None, &parts) {
+        assert_eq!(g.part("a").unwrap().block, None, "{name}");
+    }
+}
+
+#[test]
+fn block_field_unknown_word_keeps_its_word() {
+    let parts = format!("{{ a: {{ {FIELD_A}: {NO_BLOCK} }}, b: {{ {FIELD_A}: {WORD_A} }} }}");
+    for (name, g, target) in read_by_field(Value::from(FIELD_A), Some(WORD_A), &parts) {
+        assert_eq!(
+            g.part("a").unwrap().block.as_deref(),
+            Some(NO_BLOCK),
+            "{name}"
+        );
+        assert_eq!(
+            g.part("b").unwrap().block.as_deref(),
+            Some(target.as_str()),
+            "{name}"
+        );
+    }
+}
+
+fn block_and_field_a() -> Value {
+    serde_json::json!(["block", FIELD_A])
+}
+
+#[test]
+fn block_field_listed_block_key_stays_out_of_fields() {
+    let parts = format!("{{ a: {{ block: {WORD_A}, {FIELD_A}: {WORD_B} }} }}");
+    for (name, g, _) in read_by_field(block_and_field_a(), None, &parts) {
+        let a = g.part("a").unwrap();
+        assert!(!a.fields.contains_key("block"), "{name}: {:?}", a.fields);
+        assert_eq!(a.block.as_deref(), Some(WORD_A), "{name}");
+    }
+}
+
+#[test]
+fn block_field_other_listed_field_stays_in_fields() {
+    let parts = format!(
+        "{{ a: {{ block: {WORD_A}, {FIELD_A}: {WORD_B} }}, b: {{ {FIELD_A}: {WORD_B} }} }}"
+    );
+    for (name, g, _) in read_by_field(block_and_field_a(), None, &parts) {
+        for id in ["a", "b"] {
+            let part = g.part(id).unwrap();
+            assert_eq!(
+                part.fields.get(FIELD_A),
+                Some(&Value::from(WORD_B)),
+                "{name} {id}"
+            );
+        }
+        assert_eq!(
+            g.part("b").unwrap().block.as_deref(),
+            Some(WORD_B),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn block_field_kind_stays_in_part_kind() {
+    let parts = format!("{{ a: {{ kind: {WORD_A} }} }}");
+    for (name, g, _) in read_by_field(serde_json::json!(["block", "kind"]), None, &parts) {
+        let a = g.part("a").unwrap();
+        assert_eq!(a.kind.as_deref(), Some(WORD_A), "{name}");
+        assert_eq!(a.block.as_deref(), Some(WORD_A), "{name}");
+    }
+}
+
+#[test]
+fn block_field_kind_stays_in_fields() {
+    let parts = format!("{{ a: {{ kind: {WORD_A} }} }}");
+    for (name, g, _) in read_by_field(serde_json::json!(["block", "kind"]), None, &parts) {
+        let a = g.part("a").unwrap();
+        assert_eq!(a.fields.get("kind"), Some(&Value::from(WORD_A)), "{name}");
+    }
+}
+
+#[test]
+fn block_field_unlisted_block_key_is_a_field() {
+    let parts = format!("{{ a: {{ block: {WORD_A}, {FIELD_A}: {WORD_B} }} }}");
+    for (name, g, _) in read_by_field(Value::from(FIELD_A), None, &parts) {
+        let a = g.part("a").unwrap();
+        assert_eq!(a.fields.get("block"), Some(&Value::from(WORD_A)), "{name}");
+        assert_eq!(a.block.as_deref(), Some(WORD_B), "{name}");
     }
 }

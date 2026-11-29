@@ -1,0 +1,91 @@
+{
+  "format": "metaspec-graph/1",
+  "document": "harbors/cove.yaml",
+  "class": "plan",
+  "name": "cove",
+  "parts": [
+    {
+      "id": "north_quay",
+      "block": "quay",
+      "fields": {},
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "berth_a",
+      "block": "berth",
+      "fields": {
+        "within": "north_quay"
+      },
+      "inside": "north_quay",
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "berth_b",
+      "block": "berth",
+      "fields": {
+        "within": "north_quay"
+      },
+      "inside": "north_quay",
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "skiff",
+      "block": "vessel",
+      "fields": {
+        "draught": "1m"
+      },
+      "on_border": true,
+      "markers": []
+    },
+    {
+      "id": "tug_one",
+      "block": "tug",
+      "fields": {},
+      "on_border": false,
+      "markers": []
+    }
+  ],
+  "links": [
+    {
+      "id": "skiff->berth_a:moors_at",
+      "from": "skiff",
+      "to": "berth_a",
+      "carries": "moors_at",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "skiff->berth_b:moors_at",
+      "from": "skiff",
+      "to": "berth_b",
+      "carries": "moors_at",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "tug_one->skiff:guides",
+      "from": "tug_one",
+      "to": "skiff",
+      "carries": "guides",
+      "fields": {},
+      "markers": []
+    }
+  ],
+  "groups": [
+    {
+      "id": "north_quay",
+      "contain": "in",
+      "members": [
+        "berth_a",
+        "berth_b"
+      ]
+    }
+  ],
+  "border": [
+    "skiff"
+  ],
+  "markers": []
+}

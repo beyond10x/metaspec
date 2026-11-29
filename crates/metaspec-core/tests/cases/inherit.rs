@@ -538,3 +538,40 @@ fn inherit_base_pack_without_extends_warns_base_pack_unused() {
     assert!(pack.base.is_none());
     assert_eq!(codes(&report.warnings), vec!["base_pack_unused"]);
 }
+
+/// The base manifest with `blocks.field: [zz_field_a, zz_field_b]`, written beside the pair.
+fn base_with_field(pair: &Pair, name: &str) -> PathBuf {
+    base_variant(pair, name, |v| {
+        v["blocks"]["field"] = serde_json::json!(["zz_field_a", "zz_field_b"]);
+    })
+}
+
+#[test]
+fn block_field_inherited_with_blocks() {
+    let pair = pair();
+    let base = base_with_field(&pair, "block-field-inherited");
+    let args = BaseArgs {
+        manifest: Some(&base),
+        dir: Some(&pair.base_dir),
+    };
+    let manifest = read_manifest(&pair.manifest).unwrap();
+    assert!(manifest.blocks.is_none());
+    let (_, pack) = loads(load_with(&pair, manifest, args));
+    assert_eq!(
+        pack.manifest.blocks().fields(),
+        ["zz_field_a", "zz_field_b"]
+    );
+}
+
+#[test]
+fn block_field_written_blocks_without_field_is_default() {
+    let (pair, manifest) = pair_with_own_blocks("block-field-own-blocks");
+    assert!(manifest.blocks.as_ref().unwrap().field.is_empty());
+    let base = base_with_field(&pair, "block-field-own-blocks-base");
+    let args = BaseArgs {
+        manifest: Some(&base),
+        dir: Some(&pair.base_dir),
+    };
+    let (_, pack) = loads(load_with(&pair, manifest, args));
+    assert_eq!(pack.manifest.blocks().fields(), ["block"]);
+}

@@ -3,6 +3,7 @@
 //! milliseconds each). A fixture pack's manifest is `fixtures/manifests/<name>.yaml`, given
 //! with `--manifest`; the pack directory is given with `--pack`.
 
+mod block_field_adversary;
 mod matrix_adversary;
 
 use serde_json::Value;
@@ -3324,4 +3325,118 @@ fn matrix_collapsed_head_links_the_view_of_its_parts() {
     }
     assert!(heads >= 2, "{heads} collapsed heads");
     assert!(rolled >= 1, "a rolled-up link of two or more");
+}
+
+// --- blocks.field ---
+
+/// A copy of a fixture pack's manifest under a scratch directory, with its `blocks` changed by
+/// `change`; the path of the copy. The pack directory stays the fixture's.
+fn manifest_with_blocks(dir: &Path, name: &str, change: impl FnOnce(&mut Value)) -> PathBuf {
+    let text = std::fs::read_to_string(manifest_of(dir)).unwrap();
+    let mut value: Value = serde_yaml_ng::from_str(&text).unwrap();
+    change(&mut value["blocks"]);
+    let path = scratch(name).join("manifest.yaml");
+    std::fs::write(&path, serde_yaml_ng::to_string(&value).unwrap()).unwrap();
+    path
+}
+
+/// `metaspec pack words` of a fixture pack with the manifest `manifest`: its exit code and lines.
+fn words_with(dir: &Path, manifest: &Path) -> (Option<i32>, String) {
+    let out = metaspec(&[
+        OsStr::new("pack"),
+        "words".as_ref(),
+        "--manifest".as_ref(),
+        manifest.as_os_str(),
+        "--pack".as_ref(),
+        dir.as_os_str(),
+    ]);
+    (out.status.code(), String::from_utf8(out.stdout).unwrap())
+}
+
+/// For each fixture pack: the words with `field: zz_field_a` and the alias `zz_word_a` of the
+/// pack's first block.
+fn words_with_field_alias() -> Vec<(PathBuf, String)> {
+    packs()
+        .into_iter()
+        .map(|dir| {
+            let (_, plain) = words_with(&dir, &manifest_of(&dir));
+            let first = plain
+                .lines()
+                .find_map(|l| l.strip_prefix("block "))
+                .expect("a block word")
+                .to_string();
+            let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+            let manifest = manifest_with_blocks(&dir, &format!("block-field-words-{name}"), |b| {
+                b["field"] = Value::from("zz_field_a");
+                b["aliases"] = serde_json::json!({ "zz_word_a": first });
+            });
+            let (code, text) = words_with(&dir, &manifest);
+            assert_eq!(code, Some(0), "{name}: {text}");
+            (dir, text)
+        })
+        .collect()
+}
+
+#[test]
+fn block_field_pack_words_lists_the_alias_keys() {
+    for (dir, text) in words_with_field_alias() {
+        assert!(
+            text.lines().any(|l| l == "block zz_word_a"),
+            "{}: {text}",
+            dir.display()
+        );
+    }
+}
+
+#[test]
+fn block_field_pack_words_does_not_list_the_field_name() {
+    for (dir, text) in words_with_field_alias() {
+        assert!(
+            !text.lines().any(|l| l.contains("zz_field_a")),
+            "{}: {text}",
+            dir.display()
+        );
+    }
+}
+
+#[test]
+fn block_field_pack_words_equal_the_baseline() {
+    for dir in packs() {
+        let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+        let want =
+            std::fs::read_to_string(repo().join(format!("fixtures/expected/{name}/words.txt")))
+                .unwrap();
+        let (code, text) = words_with(&dir, &manifest_of(&dir));
+        assert_eq!(code, Some(0), "{name}");
+        assert!(
+            text == want,
+            "{name}: the words differ from words.txt:\n{text}"
+        );
+    }
+}
+
+#[test]
+fn block_field_pack_check_refuses_an_empty_list() {
+    for dir in packs() {
+        let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+        let manifest = manifest_with_blocks(&dir, &format!("block-field-empty-{name}"), |b| {
+            b["field"] = serde_json::json!([]);
+        });
+        let out = metaspec(&[
+            OsStr::new("pack"),
+            "check".as_ref(),
+            "--manifest".as_ref(),
+            manifest.as_os_str(),
+            "--pack".as_ref(),
+            dir.as_os_str(),
+        ]);
+        let said = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_eq!(out.status.code(), Some(1), "{name}: {said}");
+        assert!(said.contains("manifest_invalid"), "{name}: {said}");
+        assert!(said.contains("/blocks/field"), "{name}: {said}");
+    }
 }

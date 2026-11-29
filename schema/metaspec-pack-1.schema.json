@@ -30,8 +30,15 @@
       "properties": {
         "path": { "$ref": "#/$defs/path" },
         "strip_prefix": { "type": "string", "minLength": 1 },
+        "field": {
+          "description": "The part field that carries a part's block word, or an ordered list of them, without repeats. Default: block. A part's word is that of the first listed field it has as a text, a number or a boolean; a field that holds a mapping, a list or an empty text is passed over; a part with none of them has no block. The key block stays out of the part's fields when block is listed; every other listed field stays in them.",
+          "oneOf": [
+            { "$ref": "#/$defs/key" },
+            { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/key" } }
+          ]
+        },
         "aliases": {
-          "description": "A part's block word mapped to the block it stands for: metaspec reads a part whose `block` is a key of this map as a part of the block its value names. Every value is a block of the pack and no key is one, else the manifest is refused (manifest_invalid). A word no key names keeps its word.",
+          "description": "A part's block word mapped to the block it stands for: metaspec reads a part whose block word (see field) is a key of this map as a part of the block its value names. Every value is a block of the pack and no key is one, else the manifest is refused (manifest_invalid). A word no key names keeps its word.",
           "type": "object",
           "propertyNames": { "minLength": 1 },
           "additionalProperties": { "type": "string", "minLength": 1 }
