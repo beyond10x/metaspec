@@ -1140,7 +1140,9 @@ defaults.
 - `nested` draws both `in` and `per` inside the container. Parts flow left to right and wrap;
   an edge is a straight segment between box borders, and its label takes the first place along
   or beside it that covers no box text. Labels can still cross a line in a dense design; `rows`
-  is the layout that guarantees no overlap.
+  is the layout that guarantees no overlap. A link between a container and a part directly
+  inside it is a stub across a gap under the container's head, its label beside the stub in the
+  gap (D315).
 - Hubs (`hubs: {in_degree: N}`, `{parts: [id]}`, `{blocks: [block]}`, one key or more, no empty
   list): a hub is a shown part with at least N incoming links the view shows, or one the manifest
   names. It is drawn once: `rows` puts it in the bottom band `hubs` and never inside a `per` host;
@@ -2863,6 +2865,54 @@ source. The owner approved prebuilt binaries for Linux, macOS and Windows.
   names the target `x86_64-pc-windows-msvc`, `gate.yml` installs the targets it names, and
   `task check:rust` lints the workspace for it (`cargo clippy --locked --workspace --target
   x86_64-pc-windows-msvc -- -D warnings`, on Linux, no link).
+
+## Decided: links to a member (2026-11-29)
+
+`story:container-member-links` of `epic:cloudspec-pack`: in `nested` a link from a container to a
+part inside it was a 6 px stub, because the parts start right under the container's head, and
+its label took the first free place outside the container. On cloudspec main 7a52ba1 all 4 such
+links come from `refs` (`provides[].via`), and each label crossed the border of a box.
+
+- **D315.** A container with a shown link to a part directly inside it (either way round) keeps a
+  gap under its head, one or more rows of 28 px (`LINK_GAP`, the label height and a margin of
+  10): its parts start below the gap, and the link's stub runs from the part across the gap into
+  the head. The stub stands at the middle of the part's top edge, else 12 px from either end of
+  it. The label sits beside its stub inside the gap, right of it, else left of it, else pushed
+  back inside the container, in the first row where it covers no other label; best a place that
+  crosses no stub, its own included; else one that crosses another link's stub; only a label too
+  wide for every place beside its stub crosses its own. A label that finds no room in a row gets
+  a row of its own. The stubs and labels of a container are planned before the parts are placed,
+  in the order of the links. The gap changes no width. A container without such a link keeps
+  its size, so every scene without one is as before, byte for byte; the committed fixtures
+  change in the harbor chart `bay` and in the focus pages (layout `nested`) that hold such a
+  link. Rows `member-links:*` (`scripts/acceptance.d/cloudspec-member-links.sh`) read the wants
+  from the `provides[].via` entries of cloudspec's files.
+- **D331.** The labels of the links to a member are placed before every other label of the
+  scene, and the rows of a gap are no place for any other label: on cloudspec,
+  `gateway->pool` took the gap of `llm` in `model-gateway` and `model-gateway-host`, and
+  `llm->gateway` fell back across its own stub. A label pushed out of a gap takes the next place
+  it had before, which may be below the parts.
+- **D332.** A label of a link to a member that is wider than its container takes no row of the
+  gap (no 28 px for nothing): when no label of a container fits, the container keeps its size,
+  and such a label is placed along or beside its stub as before (pre-existing).
+- **D333.** The row `member-links:labels` also counts a label that overlaps its container's head
+  text (or a badge) or crosses the stub of any link to a member, its own included.
+- **D339.** A stub tries the middle of the part's top edge, then 12 px (`INSET`) from either end
+  of it; a label that fits its container but no place beside any of these stubs sits across its
+  own stub inside the gap, as a last resort.
+- **D370.** No label crosses a box border it did not cross before this story because of it. A
+  label of a link that is not one to a member loses its place to a gap when the first of its
+  places that box text and the other such labels leave free lies in a gap or under a label of a
+  link to a member; such a label takes the first free place, of its places and then the place
+  below the innermost box that holds both its ends, that crosses no box border, and only when
+  none exists the first free place as before. On cloudspec, `gateway->pool` of
+  `model-gateway-host` moves from across `llm`'s bottom border to below `llm`, inside
+  `workstation`; on `model-gateway` it crosses `platform` and `llm` as it did before the story.
+  The row `member-links:others` counts, on the pages with a link to a member, the labels of the
+  other links that cross a box border, against the same count rendered by metaspec at
+  33af574, and the crossings that render does not have, against 0.
+- **D316.** A link from a container to a deeper part (a part of one of its parts) is drawn as
+  before, with no gap; it is not in this story.
 
 ## Open questions
 
