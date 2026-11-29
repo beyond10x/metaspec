@@ -511,8 +511,8 @@ adapters above.
 - `metaspec search <NAME | --manifest FILE> --pack <DIR> <DOCUMENT> [--strategy enumerate]
   [--budget N] [--time-limit SECONDS] [--deadline SECONDS] [--seed N] [--simulate] [--out FILE]`
   searches the marked values of one `parts-links/1` document and writes `metaspec-result/1`, to
-  `--out` or stdout, validated first. `--strategy` takes `enumerate` only; the others come with
-  their stories. It scores the original document (the baseline), then the candidates of the
+  `--out` or stdout, validated first. `--strategy` takes `enumerate` and `hill_climb`; `beam`
+  follows its story. It scores the original document (the baseline), then the candidates of the
   document's space, each by one `check` run of the tool on the candidate (and with `--simulate` one
   `simulate` run too; without the flag a search never runs `simulate`). The original is not
   changed. Every scored candidate is a variant with its `set_field` edits and its score with
@@ -850,7 +850,7 @@ Each wave ends with its acceptance on the real packs and both fixture packs.
    (`decision-blocker:kpi-order`, `decision-blocker:gate-threshold`) and owned by their own
    stories (`story:search-gate`, `story:search-dominance`, `story:search-hill-climb`,
    `story:search-beam`, `story:search-result-best`), each writing its own paragraph; `--strategy`
-   takes `enumerate` only until then. orgspec's row of "Gaps per pack" for the search is written by
+   takes `enumerate` and `hill_climb`; `beam` follows its story. orgspec's row of "Gaps per pack" for the search is written by
    `story:search-orgspec`.
 8. **Agent.** The four tools, the agent screen, `metaspec mcp`.
 
@@ -1918,6 +1918,21 @@ dominates a feasible baseline or stands beside an infeasible one, and is absent 
 1), the last two written by the strategy stories. `search::result::validate` recomputes `front` and
 `best` of a result that records either, with the gate test of each variant computed afresh.
 
+Hill climbing (`story:search-hill-climb`, `--strategy hill_climb`, `search::climb`): a neighbour of
+a point is the point in which exactly one marked place takes the next or the previous value of its
+range and every other place stays (`search::neighbours::of`, in ascending point order; a place of one
+value has none). The original is scored first and is the current candidate. Each step scores the
+whole neighbourhood of the current candidate that is not scored yet, in ascending point order,
+through `search::run::score_points`, so `--simulate` and a declared `batch` apply as in bounded
+enumeration; a point is scored once, and every scored point is a variant in the order scored. The
+neighbours, scored in this step or before, are put in the order of `search::rng::shuffle` (a
+Fisher-Yates from the back: for k from the last item down to 1, draw r, swap items k and r mod
+(k + 1)) on the run's one stream, and the first that `search::order::better` ranks above the current
+candidate becomes the current candidate: dominance between feasible ones, and from an infeasible
+current candidate any candidate ranked above it. `search::run::stop_reason` decides after each step,
+and the move is made only when it decides none; the climb ends `no_better_neighbour`, `budget`,
+`deadline` or `exhausted`. The result writes `strategy` `hill_climb`, and `seed` when a step drew.
+
 - For a simulate run the exit code decides before the error text: an exit outside `exit` is a
   failed run, with the text at `error` as its message when the answer has one; only an exit in
   `exit` lets that text refuse the document. (`check` differs: an error text refuses whatever the
@@ -1941,8 +1956,8 @@ until an `apply` adapter exists (deferred to a later epic by the answer of
 `decision-blocker:search-edits`). The strategies other than `enumerate`, the order of valid
 candidates, the gate test of a KPI value and the best are decided
 (`decision-blocker:kpi-order`, `decision-blocker:gate-threshold`); each story writes its own
-paragraph here: the gate test's (`story:search-gate`) and the order's (`story:search-dominance`)
-are written above, and those of `story:search-hill-climb`, `story:search-beam` and
+paragraph here: the gate test's (`story:search-gate`), the order's (`story:search-dominance`) and
+hill climbing's (`story:search-hill-climb`) are written above, and those of `story:search-beam` and
 `story:search-result-best` are not written yet.
 
 ## Open questions
