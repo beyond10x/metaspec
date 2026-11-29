@@ -150,6 +150,23 @@
   (`scripts/acceptance.d/cloudspec-focus-fold.sh`) on a scratch copy of it. No committed
   fixture page, scene or site file changes.
 
+- `collapse: all` passes through a root, and a warning when one collapsed region holds almost
+  every part (`story:collapse-one-region`, D268, D270, D284). A shown part that holds every other
+  shown part of a document (at any depth through `in`) is a root: `collapse: all` does not
+  collapse it but the outermost regions inside it, again through a root inside it
+  (`metaspec_core::graph::collapse_roots`, one rule for the layout and `pack check`). The root is
+  drawn as without collapse (a container in nested, a part in a matrix, a plain card in cards);
+  a document without a root is drawn as before. On cloudspec 7a52ba1 the 10 architectures one
+  part held whole are no longer one box. `metaspec pack check` warns `view_collapse_one_region`,
+  once per view, naming the documents in which one region the view collapses (the region and
+  the parts inside it) holds more than 90 % of the shown parts of a document with two shown
+  parts or more (not on a view of layout lanes, which ignores `collapse`), and
+  `view_region_edges` also names a region `edges` inside a root.
+  `packs/cloudspec.yaml` is unchanged. The rows `overview:*` and `overview:matrix-*` read the
+  outermost holder through a root from cloudspec's files; new acceptance rows `collapse:root`,
+  `collapse:warned` and `collapse:none` (`scripts/acceptance.d/cloudspec-collapse.sh`). No
+  committed fixture page, scene or site file changes.
+
 ## 0.2.0 (2026-11-29)
 
 - Structured part fields are drawn (`story:part-structured-fields`, D200 to D202, D213 to

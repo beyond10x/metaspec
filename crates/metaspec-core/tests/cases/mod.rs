@@ -3,6 +3,8 @@ mod block_field_adversary;
 mod cards;
 mod cards_adversary;
 mod check_companions;
+mod collapse_one_region;
+mod collapse_one_region_adversary;
 // The adversary's file stays as written; its one type is over the lint's threshold.
 #[allow(clippy::type_complexity)]
 mod check_companions_adversary;

@@ -8,7 +8,9 @@
 //! or a part inside it ([`Graph::steps_of`]); a group is one card with its members' ids, the
 //! first [`MEMBERS`], then `+<k> more`; every other shown part is a card of its own. A card of a
 //! region or group opens the view `<id>/<box id>` of its parts, as the box of a collapsed region
-//! does.
+//! does. Under `collapse: all` a root (a part that holds every other shown part,
+//! [`metaspec_core::graph::collapse_roots`]) is no region: it is a plain card, and the outermost
+//! regions inside it are region cards (D284).
 //!
 //! Bands from the top: [`ENTRIES`] (the parts outside regions of the blocks `cards.entries`
 //! names, and their groups), [`REACHED`] (the regions a link from an entry part reaches: to the

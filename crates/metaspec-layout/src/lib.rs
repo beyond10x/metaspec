@@ -540,8 +540,15 @@ fn ancestors(parents: &BTreeMap<usize, usize>, i: usize) -> Vec<usize> {
 ///
 /// A part whose id is [`REGION_EDGES`] is not collapsed: its view would take the id of the view
 /// `<id>/edges` of a view with hubs. `metaspec pack check` names it (`view_region_edges`).
+///
+/// `all` passes through a root ([`metaspec_core::graph::collapse_roots`]): a part that holds
+/// every other shown part is not collapsed, and the regions in no region but the roots are.
 fn regions(graph: &Graph, shown: &[usize], collapse: &Collapse) -> Vec<Region> {
     let parents = in_parents(graph, shown);
+    let roots = match collapse {
+        Collapse::Every(_) => metaspec_core::graph::collapse_roots(&parents, shown),
+        _ => Vec::new(),
+    };
     let holders: BTreeSet<usize> = parents.values().copied().collect();
     let named: BTreeSet<usize> = holders
         .iter()
@@ -552,7 +559,9 @@ fn regions(graph: &Graph, shown: &[usize], collapse: &Collapse) -> Vec<Region> {
                 return false;
             }
             match collapse {
-                Collapse::Every(_) => ancestors(&parents, r).is_empty(),
+                Collapse::Every(_) => {
+                    !roots.contains(&r) && ancestors(&parents, r).iter().all(|a| roots.contains(a))
+                }
                 Collapse::Parts(ids) => ids.contains(&part.id),
                 Collapse::Blocks(c) => part.block.as_ref().is_some_and(|b| c.blocks.contains(b)),
             }

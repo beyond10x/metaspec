@@ -11,8 +11,10 @@
 # and from cloudspec's own answer (`check --json --batch --binding-beside` of every
 # architecture, as the adapter runs it: the `subject` of each violation and warning, a link when
 # it holds `->`). A region is a part that another part sits `in`; it is outermost when its own
-# `in` names no other part of the file. A part is inside the outermost region its chain of `in`
-# ends at (a chain that closes a cycle ends at none).
+# chain of `in` names no other part of the file but roots. A root (D284) is a part in no part
+# but the roots before it that holds every other part of the file that is no root, at any
+# depth; it is no region card but a plain card. A part is inside the outermost region its chain
+# of `in` reaches (a chain is cut where it closes a cycle; a part on a cycle is in no region).
 #
 #   overview:cards      region cards of the overview scenes (boxes with `collapsed` and no
 #                       members) whose id is an outermost region of their file, and cards of no
@@ -57,12 +59,26 @@ oc_regions='
   | ($p | keys) as $ids
   | def parent: . as $x | ($p[$x][$in] // null)
       | . as $y | select(($y | type) == "string" and $y != $x and ($p | has($y)));
-    def chain: [limit(($ids | length) + 1; recurse(parent))];
-    ([$ids[] | parent] | unique) as $holders
-    | [$holders[] | select([parent] | length == 0)] as $outer
+    # the parts a part sits in through `in`, nearest first, cut where the chain closes
+    def ancestors: . as $x
+      | def up($seen): parent as $y
+          | if $y == $x or ($seen | index([$y])) != null then empty else $y, ($y | up($seen + [$y])) end;
+        [up([])];
+    def within($r): all(.[]; . as $a | $r | index([$a]) != null);
+    # the roots, outermost first: a part in no part but the roots before it that holds every
+    # other part that is no root
+    def roots: def step($r): [$ids[] | select(. as $k | $r | index([$k]) == null)] as $rest
+        | ([$rest[] | . as $c
+            | select((ancestors | within($r)) and ($rest | length) > 1
+                and ($rest | all(.[]; . == $c or ((ancestors | index([$c])) != null))))] | first) as $n
+        | if $n == null then $r else step($r + [$n]) end;
+      step([]);
+    roots as $roots
+    | ([$ids[] | parent] | unique) as $holders
+    | [$holders[] | select(. as $h | ($roots | index([$h])) == null and (ancestors | within($roots)))] as $outer
     | def box: . as $x | if $x == null then null
                elif ($outer | index([$x])) != null then $x
-               else (chain | last) as $r | if ($outer | index([$r])) != null then $r else null end end;
+               else [ancestors[] | select(. as $a | $outer | index([$a]) != null)] | first end;
       def inside_of($r): [$ids[] | select(. != $r and (box == $r))];
       def ends: if type != "string" then [null, null]
                 else (index("->")) as $i
@@ -187,9 +203,9 @@ oc_sequences_equal=$(oc_compare sequences)
 oc_sequences_own=$(wc -l < "$oc_out/sequences-own.txt" | tr -d ' ')
 
 row cloudspec overview:cards "$oc_cards_equal $oc_cards_extra" "$oc_cards_own 0" \
-  "region cards of the scenes of $oc_view = outermost parts another part sits $oc_in (yq; $oc_arch architecture, $oc_broken broken), and cards of none"
+  "region cards of the scenes of $oc_view = outermost parts another part sits $oc_in, through a root (yq; $oc_arch architecture, $oc_broken broken), and cards of none"
 row cloudspec overview:inside "$oc_inside_equal" "$oc_cards_own" \
-  "(document, region, parts inside) of the cards = the files' (yq: parts whose chain of $oc_in ends at the region); parts inside $oc_inside_mine, files $oc_inside_own"
+  "(document, region, parts inside) of the cards = the files' (yq: parts whose chain of $oc_in reaches the region); parts inside $oc_inside_mine, files $oc_inside_own"
 row cloudspec overview:findings "$oc_findings_equal" "$oc_findings_own" \
   "(document, region, findings inside) of the cards with one or more = findings of cloudspec check --json --batch --binding-beside about a part inside or a link inside; findings inside $oc_found_mine, answer $oc_found_own"
 row cloudspec overview:sequences "$oc_sequences_equal $oc_named_docs" "$oc_sequences_own $oc_journey_docs" \
@@ -235,7 +251,7 @@ for oc_class in architecture broken-architecture; do
 done
 oc_every_equal=$(oc_compare every)
 row cloudspec overview:every-card "$oc_every_equal" "$oc_docs" \
-  "(document, cards) of the scenes of $oc_view = the files' parts less the parts inside an outermost region (yq)"
+  "(document, cards) of the scenes of $oc_view = the files' parts less the parts inside an outermost region, through a root (yq)"
 
 # --- the fixture packs keep their committed pages and site ---
 

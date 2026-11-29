@@ -19,19 +19,24 @@
 #                             that drops a cell or a listed link keeps its total.
 #   overview:matrix-cells     the pairs of heads whose off-diagonal cell counts the file's links
 #                             between them, against the pairs: per link of the file between two
-#                             parts, the outermost holder through `in` of each end (the part
-#                             itself in no region), counted per (row, column) when the two
-#                             differ; and every off-diagonal cell of the page. A matrix that
-#                             moves a link to another cell keeps its total and its diagonal.
+#                             parts, the outermost holder through `in` of each end, through a
+#                             root (the part itself in no region), counted per (row, column)
+#                             when the two differ; and every off-diagonal cell of the page. A
+#                             matrix that moves a link to another cell keeps its total and its
+#                             diagonal.
 #   overview:matrix-diagonal  the heads whose diagonal cell counts the file's links inside them,
 #                             against those heads: each region (a part that a part sits `in`,
-#                             itself in no part; a chain of `in` that closes a cycle names no
-#                             region) with the links whose both ends are the region or a part
-#                             in it at any depth, 0 without a diagonal cell; each other part
-#                             with its links to itself; and every diagonal cell of the page.
+#                             itself in no part but roots; a chain of `in` that closes a cycle
+#                             names no region) with the links whose both ends are the region or
+#                             a part in it at any depth, 0 without a diagonal cell; each other
+#                             part with its links to itself; and every diagonal cell of the page.
 #   overview:matrix-shade     the cells whose count equals their links and whose shade is
 #                             ceil(4 * count / max), max the largest count of the matrix,
 #                             against the cells.
+#
+# A root (D284) is a part in no part but the roots before it that holds every other part of
+# the file that is no root, at any depth: `collapse: all` passes through it, so it is a head of
+# its own and the outermost holders inside it are the regions.
 #
 # The heads that differ are in $work/overview/diagonal.tsv, the pairs in cells.tsv, the documents
 # in total.tsv (class/name, total, links of the file, links drawn).
@@ -65,12 +70,25 @@ for co_class in architecture broken-architecture; do
       | ($parts | to_entries | map(select(.value | type == "object")
           | {key, value: (.value.in | word)} | select(.value as $v | $v != null and $v != .key and ($parts | has($v))))
           | from_entries) as $up
-      # the part a chain of `in` ends at, null when it closes a cycle
-      | def root($p): [limit(($up | length) + 2; $p | recurse($up[.] // empty))] as $c
-          | if ($c | length) > ($up | length) + 1 then null else $c[-1] end;
-      ($parts | keys | map({key: ., value: root(.)})) as $roots
-      | ($roots | map(select(.value != null and .value != .key) | .value) | unique) as $regions
-      | ($roots | map(.value as $v | {key, value: (if $v != null and ($regions | index([$v])) != null then $v else null end)})
+      # the parts a part sits in through `in`, nearest first, cut where the chain closes
+      | def ancestors($x): def up($c; $seen): ($up[$c] // null) as $y
+            | if $y == null or $y == $x or ($seen | index([$y])) != null then empty else $y, up($y; $seen + [$y]) end;
+          [up($x; [])];
+      def within($r): all(.[]; . as $a | $r | index([$a]) != null);
+      ($parts | keys) as $ids
+      # the roots, outermost first (D284): a part in no part but the roots before it that holds
+      # every other part that is no root
+      | def roots: def step($r): [$ids[] | select(. as $k | $r | index([$k]) == null)] as $rest
+            | ([$rest[] | . as $c
+                | select((ancestors($c) | within($r)) and ($rest | length) > 1
+                    and ($rest | all(.[]; . == $c or ((ancestors(.) | index([$c])) != null))))] | first) as $n
+            | if $n == null then $r else step($r + [$n]) end;
+          step([]);
+      roots as $rootparts
+      | ([$up[]] | unique) as $holders
+      | [$holders[] | select(. as $h | ($rootparts | index([$h])) == null and (ancestors($h) | within($rootparts)))] as $regions
+      | ($ids | map(. as $k | {key: $k, value: (if ($regions | index([$k])) != null then $k
+          else [ancestors($k)[] | select(. as $a | $regions | index([$a]) != null)] | first end)})
           | from_entries) as $owner
       | ([($doc.links // []) | if type == "array" then .[] else empty end | objects | [(.from | word), (.to | word)]]
          + [$parts | to_entries[] | .key as $p | .value | objects | (.provides // []) | if type == "array" then .[] else empty end
@@ -141,7 +159,7 @@ fi
 row cloudspec overview:matrix-total "$co_total_ok" "$co_docs" "documents whose regions matrix totals the links of the file and draws as many (yq; $co_got_links of $co_want_links links, $co_inside inside regions)"
 row cloudspec overview:matrix-drawn "$co_drawn_ok" "$co_docs" "documents whose regions matrix draws, in its cells and listed below it, as many links as its total"
 if [ "$co_pairs" = 0 ]; then co_pairs="1 or more"; fi
-row cloudspec overview:matrix-cells "$co_pairs_ok" "$co_pairs" "row and column pairs whose off-diagonal cell counts the file's links between their outermost holders (yq)"
+row cloudspec overview:matrix-cells "$co_pairs_ok" "$co_pairs" "row and column pairs whose off-diagonal cell counts the file's links between their outermost holders, through a root (yq)"
 if [ "$co_heads" = 0 ]; then co_heads="1 or more"; fi
 row cloudspec overview:matrix-diagonal "$co_heads_ok" "$co_heads" "regions and diagonal heads whose diagonal cell counts the links inside them in the file (yq; $co_inside links inside regions)"
 if [ "$co_cells" = 0 ]; then co_cells="1 or more"; fi
