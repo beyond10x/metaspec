@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+- `metaspec score <NAME | --manifest FILE> --pack <DIR> <DOCUMENT> [--json] [--deadline
+  SECONDS]` scores one document, a path inside the pack (refused, exit 2, when it leaves it,
+  links followed): the check of the pack's tool, run only for a trusted pack, as `render` runs
+  it. New format `metaspec-score/1` (`schema/metaspec-score-1.schema.json`): `state` (the check
+  states `ran`, `no_tool`, `no_check`, `not_trusted`, `timed_out`, `refused`, `failed`), and for
+  `ran` `valid`, `gated` (the number of gated findings), `findings` (`metaspec-findings/1`) and
+  `kpis`, one entry per KPI value the check answered, in id order, with `id` (any key the
+  findings take, the empty one included), `value`,
+  `direction` (`higher`, `lower` or `none`) and `gate` (the catalogue row's; shown, not tested);
+  any other state has `message`. Exit 0 when scored, 1 when the pack is refused or the check did
+  not answer (its state printed), 2 on bad usage. The direction is the catalogue row's
+  `direction` word in the new optional manifest property `kpis.directions`, `{ higher: [words],
+  lower: [words] }`, of `schema/metaspec-pack-1.schema.json` (the format stays
+  `metaspec-pack/1`); without it the words are `higher_is_better` and `lower_is_better`, those of
+  metaspec's catalogue. A word in neither list, and a KPI id the catalogue has no row of, is
+  `none`; a word in both lists, and a blank word (whitespace only), refuses the manifest
+  (`manifest_invalid`).
+  `packs/agenticspec.yaml` and both fixture manifests read `directions: { higher: [higher],
+  lower: [lower] }`. `metaspec_core::search::score::compare(reference, candidate)` gives one
+  verdict per KPI id of either score: `better`, `worse` or `same` in the KPI's direction, and
+  `not_ordered` for direction `none`, a KPI in one score only or two different directions; two
+  integers are compared exactly, any other values as f64.
+  `scripts/replay-answers.sh` prints a recorded answer of `fixtures/answers/` and exits with its
+  code, so the tests score the recorded agenticspec cases (committed
+  `fixtures/answers/agenticspec/architecture/<case>.score.json`) without its tool; the
+  acceptance row file `scripts/acceptance.d/search-score.sh` scores every architecture of an
+  agenticspec checkout against `agenticspec sim check --json` and its catalogue's directions; an
+  answer that is no JSON object, or a catalogue that cannot be read, fails its rows with a message
+  and does not stop the acceptance.
+- `--deadline` of `score`, `render`, `docs build`, `quality kpis` and `quality spec`: a number of
+  seconds too large for a duration (above 18446744073709551615) is bad usage, exit 2, where
+  `render`, `docs build` and the quality commands panicked before.
 - Focus pages: per document of a `parts-links/1` class, one page per part with the part, every
   part one link away in either direction and the links among them, drawn in the layout of the
   document's first view (no selection, hubs or collapse), with the findings that drawing marks,

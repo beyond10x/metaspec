@@ -1,0 +1,113 @@
+{
+  "format": "metaspec-score/1",
+  "pack": "agenticspec",
+  "document": "architectures/valid.yaml",
+  "state": "ran",
+  "valid": true,
+  "gated": 0,
+  "findings": {
+    "format": "metaspec-findings/1",
+    "valid": true,
+    "findings": [],
+    "counts": {
+      "acts_for_without_part": 0,
+      "agent_without_model_path": 0,
+      "border_without_part": 0,
+      "egress_without_part": 0,
+      "invalid_concurrency": 0,
+      "invalid_schedule": 0,
+      "per_without_part": 0,
+      "question_without_answerer": 0,
+      "review_without_reviewer": 0,
+      "swarm_needs_agent": 0,
+      "trigger_source_not_trigger": 0,
+      "trigger_target_not_agent": 0,
+      "trigger_without_source": 0,
+      "unknown_blocks": 0,
+      "unknown_carries": 0,
+      "unknown_link_parts": 0,
+      "unreachable_parts": 0
+    },
+    "kpis": {
+      "agents_total": 1,
+      "autonomy_depth": 0,
+      "border_parts": 0,
+      "capacity_ratio": 0,
+      "egress_targets": 0,
+      "human_touchpoints": 1,
+      "model_call_paths": 1,
+      "principals_total": 1,
+      "shared_workspaces": 0,
+      "single_points": 1,
+      "ungated_model_calls": 1
+    }
+  },
+  "kpis": [
+    {
+      "id": "agents_total",
+      "value": 1,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "autonomy_depth",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "border_parts",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "capacity_ratio",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "egress_targets",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "human_touchpoints",
+      "value": 1,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "model_call_paths",
+      "value": 1,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "principals_total",
+      "value": 1,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "shared_workspaces",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "single_points",
+      "value": 1,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "ungated_model_calls",
+      "value": 1,
+      "direction": "none",
+      "gate": false
+    }
+  ]
+}

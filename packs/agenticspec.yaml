@@ -13,6 +13,7 @@ blocks:
 kpis:
   path: kpis/catalogue.yaml
   fields: { measure: kind, modes: modes }
+  directions: { higher: [higher], lower: [lower] }
 
 documents:
   - class: architecture
