@@ -1,9 +1,10 @@
 //! The score of one document, `metaspec-score/1`: the state of the check the pack's tool ran on
 //! it and, when the tool answered, its validity, the number of gated findings, the findings and
 //! each KPI value the check answered, with the direction and the gate of the KPI's row in the
-//! pack's catalogue. The direction is the row's `direction` word mapped through the manifest's
-//! `kpis.directions` ([`crate::manifest::Kpis::direction_words`]); a KPI id the catalogue does not
-//! have, or a word in neither list, has no direction.
+//! pack's catalogues. The direction is the row's `direction` word mapped through the manifest's
+//! `kpis.directions` ([`crate::manifest::Kpis::direction_words`]); a KPI id no catalogue has,
+//! or a word in neither list, has no direction. An id the manifest lists in `counts` is no KPI
+//! and is left out ([`is_count`]).
 //!
 //! [`compare`] gives the verdict per KPI of a candidate's score against a reference's. How the
 //! verdicts of whole scores combine is not decided here.
@@ -203,6 +204,7 @@ pub fn of_check(pack: &Pack, document: &str, check: Check) -> Score {
         .kpis
         .iter()
         .flatten()
+        .filter(|(id, _)| !is_count(pack, id))
         .map(|(id, value)| kpi(pack, id, value))
         .collect();
     score.valid = Some(result.valid);
@@ -210,6 +212,12 @@ pub fn of_check(pack: &Pack, document: &str, check: Check) -> Score {
     score.findings = Some(result);
     score.kpis = Some(kpis);
     score
+}
+
+/// Whether the manifest lists `id` in `counts`: an id the tools answer that is no KPI and
+/// enters no score.
+pub fn is_count(pack: &Pack, id: &str) -> bool {
+    pack.manifest.counts.iter().any(|c| c == id)
 }
 
 /// One KPI value of the pack, with the direction and the gate of its catalogue row, without a

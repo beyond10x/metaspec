@@ -14,7 +14,7 @@
 #   score:valid       its valid equals the valid of `orgspec check --json` (at /0/valid).
 #   score:gated       its gated equals the refusals and the violations with gate true of that
 #                     answer.
-#   score:directions  a KPI with a row in the catalogue of orgspec (the kpis.path of
+#   score:directions  a KPI with a row in a catalogue of orgspec (every kpis.path of
 #                     packs/orgspec.yaml, read with yq) carries the row's direction word mapped
 #                     through kpis.directions of that manifest; a KPI id with no row carries none.
 #                     The ids with no row are named on stderr.
@@ -25,10 +25,11 @@
 #                     KPI value.
 #
 # And one row of the KPI values: score:kpis, the KPI entries of all scores against the KPI
-# values of all answers of `orgspec check --json` (at /0/kpis).
+# values of all answers of `orgspec check --json` (at /0/kpis) whose ids `counts` of the manifest
+# does not list.
 #
 # Then the search, on a copy: a pack directory of this run ($work/score/orgspec/search/pack)
-# with the pack's blocks, its KPI catalogue, its types/ (the tool reads the types of its working
+# with the pack's blocks, its KPI catalogues, its types/ (the tool reads the types of its working
 # directory) and its tool (copied: a program that resolves outside the pack is not run), and of
 # the organizations only one: the first example in name order that marks no place, with the
 # first numeric field of its first part that has one marked `{ value: N, vary: [N, N + 1] }`.
@@ -98,15 +99,24 @@ so_manifest=$root/packs/orgspec.yaml
 so_out=$work/score/orgspec
 mkdir -p "$so_out"
 yq -o=json '.kpis.directions // {"higher": [], "lower": []}' "$so_manifest" > "$so_out/words.json"
-# The catalogue as JSON; one that cannot be read is no catalogue: every KPI then has no row and
-# score:directions and score:named fail, with this message.
-so_catalogue=$(yq -r '.kpis.path // ""' "$so_manifest")
-if ! yq -o=json '.' "$org/$so_catalogue" > "$so_out/catalogue.json" 2> "$so_out/catalogue.log" \
-  || ! jq -e 'type == "object"' "$so_out/catalogue.json" > /dev/null 2>&1; then
-  echo "acceptance: the KPI catalogue $so_catalogue of orgspec cannot be read; no KPI has a row:" >&2
-  head -n 5 "$so_out/catalogue.log" >&2
-  echo '{}' > "$so_out/catalogue.json"
-fi
+# The rows of every catalogue kpis.path names (one path or a list) as one JSON catalogue; one that
+# cannot be read gives no row: its KPIs then have no row and score:directions and score:named
+# fail, with this message.
+yq -r '[.kpis.path // []] | flatten | .[]' "$so_manifest" > "$so_out/catalogues.txt"
+echo '[]' > "$so_out/rows.json"
+while IFS= read -r so_catalogue; do
+  if yq -o=json '.' "$org/$so_catalogue" > "$so_out/one.json" 2> "$so_out/catalogue.log" \
+    && jq -e 'type == "object"' "$so_out/one.json" > /dev/null 2>&1; then
+    jq -s '.[0] + [.[1].kpis[]?]' "$so_out/rows.json" "$so_out/one.json" > "$so_out/rows.tmp"
+    mv "$so_out/rows.tmp" "$so_out/rows.json"
+  else
+    echo "acceptance: the KPI catalogue $so_catalogue of orgspec cannot be read; its KPIs have no row:" >&2
+    head -n 5 "$so_out/catalogue.log" >&2
+  fi
+done < "$so_out/catalogues.txt"
+jq '{kpis: .}' "$so_out/rows.json" > "$so_out/catalogue.json"
+# The ids the tools answer that are no KPI (`counts`): no score holds them.
+yq -o=json '.counts // []' "$so_manifest" > "$so_out/counts.json"
 # KPI id -> higher, lower or none: the row's direction word in the lists of the manifest
 jq --slurpfile w "$so_out/words.json" '
   [.kpis[]? | .direction as $d | {
@@ -147,7 +157,8 @@ for so_file in "$org"/organizations/*.yaml; do
   # design: the rows fail, with this message.
   if jq -e 'type == "array" and (.[0] | type) == "object"' "$so_theirs" > /dev/null 2>&1; then
     so_answered=1
-    so_own=$((so_own + $(jq '(.[0].kpis // {}) | if type == "object" then length else 0 end' "$so_theirs")))
+    so_own=$((so_own + $(jq --slurpfile c "$so_out/counts.json" \
+      '(.[0].kpis // {}) | if type == "object" then [keys[] | select(. as $id | $c[0] | index([$id]) | not)] | length else 0 end' "$so_theirs")))
   else
     so_answered=0
     echo "acceptance: orgspec check --json $so_doc printed no list of one answer; 0 KPI values:" >&2
@@ -241,7 +252,9 @@ mkdir -p "$sr_pack/organizations" || sr_fail "the directory $sr_pack cannot be m
 sr_blocks=$(yq -r '.blocks.path // ""' "$so_manifest" 2> /dev/null || true)
 sr_tool=$(yq -r '.tool.run[0] // ""' "$so_manifest" 2> /dev/null || true)
 sr_copy "the blocks" "$sr_blocks"
-sr_copy "the KPI catalogue" "$so_catalogue"
+while IFS= read -r sr_catalogue; do
+  sr_copy "the KPI catalogue" "$sr_catalogue"
+done < "$so_out/catalogues.txt"
 sr_copy "the types (the tool reads types/ of its working directory)" types
 case "$sr_tool" in
   '') sr_fail "packs/orgspec.yaml names no tool" ;;

@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-29T09:11:59Z",
+  "actor": "human:operator",
+  "artifact": "story:pack-kpi-catalogues",
+  "kind": "story",
+  "revision": 6,
+  "change": {
+    "change": "evidence",
+    "kind": "test_result",
+    "source": "task check and three-pack acceptance (agenticspec 7e9c076, cloudspec 84663ec) on 2a39f65: 543 tests, 135 scenarios, 67 vitest, 189 rows equal"
+  }
+}

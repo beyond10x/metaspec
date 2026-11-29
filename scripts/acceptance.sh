@@ -142,16 +142,18 @@ graph_layers() {
     | awk 'NF == 6 && $4 == "->" { print $2; print $5 }' | sort -u | wc -l | tr -d ' '
 }
 
-# kpis_ok <dir> <name>: the KPI count scripts/check-kpis.sh of a pack prints for the catalogue its
-# manifest packs/<name>.yaml names at kpis.path. A pack that reads several catalogues prints
-# "check-kpis: N KPIs ok in M catalogue(s): <path> <n>, ..."; one that reads one prints
-# "check-kpis: N KPIs ok".
+# kpis_ok <dir> <name>: the KPI count scripts/check-kpis.sh of a pack prints for the catalogues its
+# manifest packs/<name>.yaml names at kpis.path (one path or a list), summed. A pack that reads
+# several catalogues prints "check-kpis: N KPIs ok in M catalogue(s): <path> <n>, ..."; one that
+# reads one prints "check-kpis: N KPIs ok".
 kpis_ok() {
-  path=$(yq -r .kpis.path "$root/packs/$2.yaml")
+  paths=$(yq -r '[.kpis.path // []] | flatten | .[]' "$root/packs/$2.yaml" | tr '\n' ' ')
   line=$(cd "$1" && scripts/check-kpis.sh | sed -n '/^check-kpis: /p')
   case "$line" in
     *' catalogue(s): '*)
-      printf '%s\n' "${line#*catalogue(s): }" | tr ',' '\n' | awk -v p="$path" '$1 == p { print $2 }' ;;
+      printf '%s\n' "${line#*catalogue(s): }" | tr ',' '\n' \
+        | awk -v p="$paths" 'BEGIN { n = split(p, a, " "); for (i = 1; i <= n; i++) want[a[i]] = 1 }
+            ($1 in want) { s += $2; seen++ } END { if (seen > 0) print s }' ;;
     *) printf '%s\n' "$line" | sed -n 's/^check-kpis: \([0-9]*\) KPIs ok$/\1/p' ;;
   esac
 }
