@@ -30,7 +30,7 @@
     "deadline_seconds": { "description": "The deadline of one tool run, in seconds.", "type": "integer", "minimum": 1 },
     "time_limit_seconds": { "description": "The wall clock of the whole search, in seconds. Written by every search; optional so that a result without it stays valid.", "type": "integer", "minimum": 1 },
     "strategy": { "description": "The strategy of the search; absent means enumerate.", "enum": ["enumerate", "hill_climb", "beam"] },
-    "beam_width": { "description": "The width of a beam search.", "type": "integer", "minimum": 1 },
+    "beam_width": { "description": "The width of a beam search; goes with strategy beam only: required beside beam, refused beside any other strategy and when strategy is absent.", "type": "integer", "minimum": 1 },
     "runs": { "description": "The number of tool runs the search used: one per candidate and one for the baseline when only check runs.", "type": "integer", "minimum": 1 },
     "best": {
       "description": "The one variant of a front of exactly one variant that dominates the baseline or stands beside an infeasible baseline; absent otherwise.",
@@ -74,6 +74,9 @@
       }
     }
   },
+  "if": { "required": ["strategy"], "properties": { "strategy": { "const": "beam" } } },
+  "then": { "required": ["beam_width"] },
+  "else": { "properties": { "beam_width": false } },
   "$defs": {
     "id": { "description": "A variant's id: `v1`, `v2`, ... in evaluation order.", "type": "string", "pattern": "^v[1-9][0-9]*$" },
     "score": {

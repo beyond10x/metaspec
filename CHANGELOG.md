@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `metaspec-result/1` ties `beam_width` to `strategy` `beam` (`story:result-beam-width-strategy`):
+  `schema/metaspec-result-1.schema.json` requires `beam_width` beside `strategy` `beam` and
+  refuses it beside any other strategy or none (`if`/`then`/`else`), so
+  `search::result::validate`, `read` and `write` refuse either pairing with a `result_invalid`
+  issue at `/beam_width`; the format stays `metaspec-result/1`, and every recorded result still
+  reads. Recorded refusals `fixtures/result/refused-beam-width-{missing,climb,enumerate}.json`;
+  tests `search_result_beam_width_goes_with_strategy_beam_and_no_other` and
+  `search_result_every_recorded_result_of_a_search_is_valid` (every `metaspec-result/1` file
+  under `fixtures/expected/search/`).
 - The result page draws the front and the best variant (`story:search-result-best`):
   `ResultSections` lists the `front` of a `metaspec-result/1` as its own block above the table of
   variants, its member `baseline` as the baseline row (the document as written) and each variant

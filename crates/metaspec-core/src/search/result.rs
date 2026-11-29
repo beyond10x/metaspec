@@ -58,7 +58,8 @@ pub struct SearchResult {
     /// The strategy of the search; absent means `enumerate`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub strategy: Option<Strategy>,
-    /// The width of a beam search.
+    /// The width of a beam search: present when `strategy` is `beam` and only then; the schema
+    /// refuses any other pairing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub beam_width: Option<u64>,
     /// The number of tool runs the search used.
