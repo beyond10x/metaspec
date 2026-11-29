@@ -215,7 +215,11 @@ blocks, and `blocks.aliases: { group: architecture, node_pool: infrastructure, e
 says which block each stands for. It reads the block word from `block`, else from `kind`
 (`blocks.field: [block, kind]`), and maps each kind of cloudspec's `format.json` to its block
 (`service`, `process`, `agent`, `frontend`, `snippet` and `ess_system` to `workloads`, `volume`
-to `resources`).
+to `resources`, `human` and `remote_agent` to `actors`, and `endpoint` to `edge`, the block its
+parent `endpoints` is aliased to). A kind whose block has its own name (`scope`, `group`,
+`node_pool`, the contract blocks such as `queue`) needs no alias of its own. A document of
+cloudspec format 1 writes `block` on every part, which is read first; one of format 2
+(`cloudspec-architecture/2`) writes `kind` alone.
 
 Rules of the manifest:
 
@@ -1400,9 +1404,13 @@ field `block` only, and cloudspec moves to parts that name only `kind:` (format
 - `field` is a member of `blocks`: an extending manifest that leaves out `blocks` inherits it with
   `path`, `strip_prefix` and `aliases`; one that writes `blocks` writes all of it, without a merge.
 - metaspec reads no pack format file. cloudspec's `crates/cloudspec/format/format.json` maps a
-  part's `kind` to its block (`blocks.<block>.kinds`); `packs/cloudspec.yaml` states the same
-  mapping as `field: [block, kind]` and aliases from each kind to its block. The acceptance row
-  `field:aliases_follow_format` compares the two in shell, so they cannot drift unseen (D72).
+  part's `kind` to its block (`blocks.<block>.kinds`, and in format 2 also the map `kinds` of every
+  kind to its block); `packs/cloudspec.yaml` states the same mapping as `field: [block, kind]` and
+  aliases from each kind to its block, or to the block the pack's alias of that block names
+  (`endpoint` to `edge`, since `endpoints` is aliased to `edge`). The acceptance row
+  `field:aliases_follow_format` compares the two in shell, so they cannot drift unseen (D72). The
+  alias and field rows read a part's word through `blocks.field`, so they hold on a checkout of
+  format 1 (every part writes `block`) and of format 2 (no part writes it).
 - `fixtures/expected/<pack>/words.txt` (the output of `metaspec pack words`) and
   `fixtures/expected/<pack>/graphs/<document path with / as ->.json` (the graph of each
   `parts-links/1` document read with `graph::read`, pretty JSON) are committed baselines. They

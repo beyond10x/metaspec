@@ -15,9 +15,12 @@
   field list (`Blocks::fields()`) before the alias map; `graph::read` is unchanged. `field` is
   inherited with `blocks`. `packs/cloudspec.yaml` reads `[block, kind]` and maps each kind of
   cloudspec's `format.json` to its block (`service`, `process`, `agent`, `frontend`, `snippet`,
-  `ess_system` to `workloads`, `volume` to `resources`); six acceptance rows (`field:*`) check
-  the declaration, the manifest, the mapping against `format.json`, and parts read through
-  `kind` on a page built from a copy without `block`. In `spec/`, `Pack` has `block_field`. New
+  `ess_system` to `workloads`, `volume` to `resources`, and for cloudspec format 2 `human` and
+  `remote_agent` to `actors`, `endpoint` to `edge`, the block of its parent `endpoints`); six
+  acceptance rows (`field:*`) check the declaration, the manifest, the mapping against
+  `format.json` (its `blocks.<block>.kinds` and, in format 2, its map `kinds`), and parts read
+  through `kind` on a page built from a copy without `block`. The `aliases:*` and `field:*` rows
+  read a part's word through `blocks.field`, so they hold on cloudspec checkouts of format 1 and 2. In `spec/`, `Pack` has `block_field`. New
   baselines: `fixtures/expected/<pack>/words.txt` and `fixtures/expected/<pack>/graphs/`.
 - A view may say `layout: matrix` with `targets: { in_degree: <n>, parts: [<id>] }`
   (`metaspec-pack/1`; without `targets` it takes `in_degree: 3`): the targets are the columns,
