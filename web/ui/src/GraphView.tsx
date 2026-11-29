@@ -68,6 +68,11 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
       : groups === 1
         ? '; 1 group of parts outside a region, one box that links the view of its parts'
         : `; ${groups} groups of parts outside a region, each one box that links the view of its parts`;
+  // A cards scene draws no edge: it says how many cards and bands it has.
+  const drawn =
+    scene.view.layout === 'cards'
+      ? `${scene.boxes.length} cards in ${scene.rows.length} bands, no edges`
+      : `${scene.boxes.length} boxes and ${scene.edges.length} edges, each edge labelled by what it carries`;
   const markWidth = (subject: string, n: number) =>
     scene.marks.find((m) => m.finding === n && m.subject === subject)?.w ?? 22;
   return (
@@ -82,7 +87,7 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
           aria-labelledby={`${p}-t ${p}-d`}>
           <title id={`${p}-t`}>{`${scene.view.title} of ${scene.document}`}</title>
           <desc id={`${p}-d`}>
-            {`${scene.boxes.length} boxes and ${scene.edges.length} edges, each edge labelled by what it carries${badges.length > 0 ? `; ${badges.length} links to a hub, each a badge on its caller's box` : ''}${collapsed > 0 ? `; ${collapsed} collapsed regions, each one box that links the view of its parts` : ''}${grouped}; ${scene.marks.length} findings marked with their number. The tables below the drawing list the same parts, links and findings as text.`}
+            {`${drawn}${badges.length > 0 ? `; ${badges.length} links to a hub, each a badge on its caller's box` : ''}${collapsed > 0 ? `; ${collapsed} collapsed regions, each one box that links the view of its parts` : ''}${grouped}; ${scene.marks.length} findings marked with their number. The tables below the drawing list the same parts, links and findings as text.`}
           </desc>
           <defs>
             <marker id={`${p}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">

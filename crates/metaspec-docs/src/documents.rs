@@ -104,11 +104,11 @@ fn focus_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage, f: &Focus) -> 
     p.set("kicker", class.title.clone());
     ctx.source(&mut p, &d.document);
     let mut s = String::from(ctx.banner());
-    // The first view that is not lanes: a focus page draws in it.
+    // The first view that is neither lanes nor cards: a focus page draws in it (D248).
     let first = d
         .scenes
         .iter()
-        .find(|x| x.view.layout != Layout::Lanes.as_str())
+        .find(|x| Layout::draws_focus_named(&x.view.layout))
         .map_or("", |x| x.view.title.as_str());
     let _ = writeln!(
         s,

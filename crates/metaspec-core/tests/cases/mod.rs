@@ -1,5 +1,7 @@
 mod answers;
 mod block_field_adversary;
+mod cards;
+mod cards_adversary;
 mod check_companions;
 // The adversary's file stays as written; its one type is over the lint's threshold.
 #[allow(clippy::type_complexity)]

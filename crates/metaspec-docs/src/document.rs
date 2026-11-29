@@ -3,7 +3,7 @@
 //! writes it into its HTML pages; `metaspec docs build` into its generated pages.
 
 use metaspec_core::graph::{self, Graph};
-use metaspec_core::manifest::{Layout, Shape, Table, Visibility};
+use metaspec_core::manifest::{Shape, Table, Visibility};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::{self, Check, CheckState, Finding, Subject};
 use metaspec_layout::scene::Scene;
@@ -62,7 +62,7 @@ pub struct DocumentPage {
 
 /// The focus page of one part of a document: the part, every part one link away in either
 /// direction and the links among them, drawn in the layout of the document's first view that is
-/// not lanes.
+/// neither lanes nor cards.
 #[derive(Debug, Clone)]
 pub struct Focus {
     /// The part's id.
@@ -203,9 +203,8 @@ pub fn build(
                     tables: Vec::new(),
                     focus: Vec::new(),
                 };
-                // A focus page draws in the first view that is not lanes: lanes draw paths, not a
-                // neighbourhood.
-                let first = views.iter().find(|v| v.layout != Layout::Lanes);
+                // A focus page draws in the first view that is neither lanes nor cards (D248).
+                let first = views.iter().find(|v| v.layout.draws_focus());
                 if let (Some(min), Some(first)) = (class.focus_min_links(), first) {
                     drawn.focus = focus_pages(&drawn, first, &style, &findings, min, &class.tables);
                 }
@@ -341,9 +340,10 @@ pub fn neighbourhood(graph: &Graph, id: &str) -> Graph {
     }
 }
 
-/// The view of a focus page: the layout of the document's first view that is not lanes, `first`
-/// (its rows, wrap, matrix targets and cells), with no selection, no hubs and no collapse, so it
-/// draws every part and link of the neighbourhood.
+/// The view of a focus page: the layout of the document's first view that is neither lanes nor
+/// cards ([`metaspec_core::manifest::Layout::draws_focus`]), `first` (its rows, wrap, matrix
+/// targets and cells), with no selection, no hubs and no collapse, so it draws every part and
+/// link of the neighbourhood.
 pub fn focus_view(first: &ViewSpec, id: &str) -> ViewSpec {
     ViewSpec {
         id: String::from(FOCUS_VIEW),
@@ -364,6 +364,7 @@ pub fn focus_view(first: &ViewSpec, id: &str) -> ViewSpec {
         cells: first.cells,
         implicit: false,
         bind: None,
+        cards: None,
     }
 }
 
@@ -388,8 +389,8 @@ pub fn part_tables(tables: &[Table], part: &graph::Part) -> Vec<Value> {
 }
 
 /// The focus pages of a drawn document: one per part that is an end of `min` links or more, in
-/// the order of the parts. `first` is the document's first view that is not lanes, `findings`
-/// its check's, `tables` the class's.
+/// the order of the parts. `first` is the document's first view that is neither lanes nor
+/// cards, `findings` its check's, `tables` the class's.
 fn focus_pages(
     doc: &DocumentPage,
     first: &ViewSpec,

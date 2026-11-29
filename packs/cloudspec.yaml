@@ -64,6 +64,12 @@ documents:
         collapse: all
         targets: { in_degree: 1 }
         cells: count
+      - id: overview
+        title: Overview
+        layout: cards
+        collapse: all
+        wrap: 8
+        cards: { summary: summary, entries: [actors, edge] }
     tables:
       - { title: Provides, at: provides, columns: [contract, port, via, guarantees] }
       - { title: Routes, at: routes, columns: [model, upstream, upstream_model] }
@@ -96,6 +102,12 @@ documents:
         collapse: all
         targets: { in_degree: 1 }
         cells: count
+      - id: overview
+        title: Overview
+        layout: cards
+        collapse: all
+        wrap: 8
+        cards: { summary: summary, entries: [actors, edge] }
     tables:
       - { title: Provides, at: provides, columns: [contract, port, via, guarantees] }
       - { title: Routes, at: routes, columns: [model, upstream, upstream_model] }

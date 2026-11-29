@@ -716,11 +716,11 @@ pub fn focus(doc: &DocumentPage, f: &Focus) -> String {
         esc(&p.document)
     );
     let near = p.graph.parts.iter().filter(|x| x.id != f.part).count();
-    // The first view that is not lanes: a focus page draws in it.
+    // The first view that is neither lanes nor cards: a focus page draws in it (D248).
     let first = doc
         .scenes
         .iter()
-        .find(|s| s.view.layout != Layout::Lanes.as_str())
+        .find(|s| Layout::draws_focus_named(&s.view.layout))
         .map_or("", |s| s.view.title.as_str());
     let _ = writeln!(
         h,

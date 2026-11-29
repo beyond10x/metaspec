@@ -39,6 +39,7 @@ fn view(wrap: Option<usize>) -> ViewSpec {
         cells: None,
         implicit: false,
         bind: None,
+        cards: None,
     }
 }
 

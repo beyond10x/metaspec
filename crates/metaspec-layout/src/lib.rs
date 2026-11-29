@@ -11,6 +11,8 @@
 //! - `matrix`: no drawing but a table ([`matrix`]): the targets as columns, the parts that link
 //!   to them as rows, the link names in the cells; every other part and link listed.
 //! - `lanes`: one band per sequence of the document, its path left to right ([`lanes`]).
+//! - `cards`: one card per collapsed region, group and other part, no edge, in bands by reach
+//!   from the entries ([`cards`]).
 //!
 //! A view with `hubs` draws each hub once, apart, and each link to a hub from a part that is no
 //! hub as a badge on its caller's box ([`Elision`]); [`views_of`] follows it with the view
@@ -26,6 +28,7 @@
 //! The same input gives the same bytes: no hash order, no clock, coordinates rounded to one
 //! decimal. This crate knows no pack: names, colours and icons come from the manifest.
 
+pub mod cards;
 pub mod icons;
 pub mod lanes;
 pub mod matrix;
@@ -222,6 +225,9 @@ pub struct ViewSpec {
     /// For layout `lanes`: how a finding binds to a sequence, the class's `sequences.findings`
     /// ([`views_of`] sets it); none binds no finding.
     pub bind: Option<manifest::SequenceFindings>,
+    /// For layout `cards`: the view's `cards`, its summary field and entry blocks; none for
+    /// every other layout.
+    pub cards: Option<manifest::Cards>,
 }
 
 impl ViewSpec {
@@ -239,10 +245,12 @@ impl From<&View> for ViewSpec {
     /// A view of layout `matrix` keeps no `hubs` and no `wrap`: a matrix draws no badge and no
     /// band, and `metaspec pack check` warns of them (`view_hubs_matrix`, `view_wrap_matrix`).
     /// A view of layout `lanes` keeps no selection, `hubs`, `collapse`, `targets` or `cells`: it
-    /// draws the paths of the sequences, and nothing else.
+    /// draws the paths of the sequences, and nothing else. A view of layout `cards` keeps no
+    /// `hubs`: it draws no edge and no badge. Only a view of layout `cards` keeps `cards`.
     fn from(view: &View) -> ViewSpec {
         let matrix = view.layout == Layout::Matrix;
         let lanes = view.layout == Layout::Lanes;
+        let cards = view.layout == Layout::Cards;
         let kept = |keep: bool| !lanes && keep;
         ViewSpec {
             id: view.id.clone(),
@@ -262,7 +270,7 @@ impl From<&View> for ViewSpec {
                 .into_iter()
                 .filter(|_| !lanes)
                 .collect(),
-            hubs: view.hubs.clone().filter(|_| kept(!matrix)),
+            hubs: view.hubs.clone().filter(|_| kept(!matrix && !cards)),
             collapse: view.collapse.clone().filter(|_| kept(true)),
             region: None,
             group: None,
@@ -273,6 +281,7 @@ impl From<&View> for ViewSpec {
             cells: view.cells.filter(|_| kept(true)),
             implicit: false,
             bind: None,
+            cards: view.cards.clone().filter(|_| view.layout == Layout::Cards),
         }
     }
 }
@@ -327,7 +336,17 @@ pub fn views_of_checked(
             of: Some(spec.id.clone()),
             ..spec.clone()
         });
-        // The view of each collapsed region, then of each group.
+        // The view of each collapsed region, then of each group; a card opens its view, drawn in
+        // rows with the links among its parts.
+        let drill = if spec.layout == Layout::Cards {
+            ViewSpec {
+                layout: Layout::Rows,
+                cards: None,
+                ..spec.clone()
+            }
+        } else {
+            spec.clone()
+        };
         let regions: Vec<ViewSpec> = shown
             .collapsed
             .iter()
@@ -339,7 +358,7 @@ pub fn views_of_checked(
                     collapse: None,
                     region: Some(r.id.clone()),
                     of: Some(spec.id.clone()),
-                    ..spec.clone()
+                    ..drill.clone()
                 },
                 None => ViewSpec {
                     id: format!("{}/{}", spec.id, r.id),
@@ -353,7 +372,7 @@ pub fn views_of_checked(
                             .collect(),
                     ),
                     of: Some(spec.id.clone()),
-                    ..spec.clone()
+                    ..drill.clone()
                 },
             })
             .collect();
@@ -362,13 +381,16 @@ pub fn views_of_checked(
         views.extend(regions);
     }
     // A lanes view shows no part or link the other views must not: it draws paths, not the
-    // document.
+    // document. A cards view draws no link: the links between its cards are shown by no view of
+    // it.
     let mut parts = BTreeSet::new();
     let mut links = BTreeSet::new();
     for view in views.iter().filter(|v| v.layout != Layout::Lanes) {
         let shown = select_with(graph, view, &unknown);
         parts.extend(shown.parts.iter().copied());
-        links.extend(shown.links.iter().copied());
+        if view.layout != Layout::Cards {
+            links.extend(shown.links.iter().copied());
+        }
     }
     let drawn = views.iter().any(|v| v.layout != Layout::Lanes);
     if !drawn || parts.len() < graph.parts.len() || links.len() < graph.links.len() {
@@ -397,6 +419,7 @@ pub fn views_of_checked(
             cells: None,
             implicit: true,
             bind: None,
+            cards: None,
         });
     }
     views
@@ -744,6 +767,11 @@ pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding
         stamp(&mut scene, graph, view);
         return scene;
     }
+    if view.layout == Layout::Cards {
+        let mut scene = cards::layout(graph, view, style, findings);
+        stamp(&mut scene, graph, view);
+        return scene;
+    }
     let selection = select_with(graph, view, &unknown_subjects(graph, findings));
     if selection.collapsed.is_empty() {
         return draw(graph, view, style, findings, &selection, None);
@@ -1055,6 +1083,8 @@ fn collapsed_box(
             field: field.clone(),
             value: value.clone(),
         }),
+        summary: None,
+        sequences: Vec::new(),
     }
 }
 

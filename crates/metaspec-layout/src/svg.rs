@@ -148,13 +148,25 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
             "{badges}; {n} groups of parts outside a region, each one box that links the view of its parts"
         ),
     };
+    // A cards scene draws no edge: it says how many cards and bands it has.
+    let drawn = if scene.view.layout == "cards" {
+        format!(
+            "{} cards in {} bands, no edges",
+            scene.boxes.len(),
+            scene.rows.len()
+        )
+    } else {
+        format!(
+            "{} boxes and {} edges, each edge labelled by what it carries",
+            scene.boxes.len(),
+            scene.edges.len()
+        )
+    };
     let _ = write!(
         out,
-        "<title id=\"{p}-t\">{} of {}</title><desc id=\"{p}-d\">{} boxes and {} edges, each edge labelled by what it carries{badges}; {} findings marked with their number. The tables below the drawing list the same parts, links and findings as text.</desc>",
+        "<title id=\"{p}-t\">{} of {}</title><desc id=\"{p}-d\">{drawn}{badges}; {} findings marked with their number. The tables below the drawing list the same parts, links and findings as text.</desc>",
         esc(&scene.view.title),
         esc(&scene.document),
-        scene.boxes.len(),
-        scene.edges.len(),
         scene.marks.len(),
         p = esc(prefix)
     );

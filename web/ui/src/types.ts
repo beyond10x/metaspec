@@ -156,7 +156,17 @@ export interface SceneBox extends Rect {
    * of the parts of one block outside a region, linking `<view>/<box id>`, with its `members` and,
    * when the view splits the block by a field, `by`.
    */
-  collapsed?: {parts: number; view: string; findings: number[]; members?: string[]; by?: {field: string; value: string}};
+  collapsed?: {
+    parts: number;
+    view: string;
+    findings: number[];
+    members?: string[];
+    by?: {field: string; value: string};
+    /** For the card of a region in the layout cards: the text of the view's summary field of its part. */
+    summary?: string;
+    /** For the card of a region in the layout cards: the sequences with a step from or to the region or a part inside it. */
+    sequences?: string[];
+  };
   /** The route of the part's focus page, which its box opens; absent for a ghost, a collapsed region or a group. */
   focus?: string;
   findings: number[];

@@ -34,6 +34,7 @@ fn view(layout_: Layout, blocks: &[&str]) -> ViewSpec {
         cells: None,
         implicit: false,
         bind: None,
+        cards: None,
     }
 }
 

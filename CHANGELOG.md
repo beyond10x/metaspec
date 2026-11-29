@@ -44,6 +44,32 @@
   with the acceptance rows `overview:matrix-*` (`scripts/acceptance.d/cloudspec-overview.sh`).
   No committed fixture page, scene or site changes.
 
+- A view may draw region cards (`story:region-overview`, D231 to D235, D248 to D251). `metaspec-pack/1`, the
+  version unchanged: a view may say `layout: cards` and `cards: { summary?, entries? }`
+  (`summary` a part field, `entries` one block or more; any other key refused). A cards scene
+  (`metaspec-scene/1`, layout `cards`) has one card per region the view's `collapse` collapses
+  (the outermost `in` holders), per group and per other shown part, no edge and no badge (a
+  cards view drops `hubs`). A region's card holds the lines of a collapsed region (`<n> parts
+  inside`, `<m> findings inside`, the marked border), the text of its part's `summary` field
+  and `sequences: <names>`, the sequences with a step from or to the region or a part inside
+  it; its `collapsed` gains the optional `summary` and `sequences`. A group's card lists its
+  members, the first 6, then `+<k> more`. Bands from the top: `entries` (the parts outside
+  regions of the `entries` blocks, and their groups), `reached from an entry` (a region a link
+  from an entry part reaches), `other regions`, `groups` (by their block's layer) and `other
+  parts`, each wrapped by `wrap` (`(k/m)`). A card of a region or group opens its view
+  `<id>/<box id>`, drawn in layout rows; a cards view counts for no link the declared views
+  must show, and a focus page draws in the first view that is neither lanes nor cards (D248).
+  The drawing's description reads `<n> cards in <m> bands, no edges` (static page
+  and UI). `metaspec pack check` warns `view_cards_not_cards` (`cards` on another layout) and
+  `view_hubs_cards` (`hubs` on a cards view, which makes the groups they name; no
+  `view_group_hub`, D249), and
+  names an `entries` block the blocks do not have (`view_unknown_block`) or an alias word there
+  (`view_alias_block`). `packs/cloudspec.yaml` gains a view `overview` (`collapse: all`, `wrap:
+  8`, `cards: { summary: summary, entries: [actors, edge] }`) on both drawn classes. New
+  acceptance rows `overview:*` (`scripts/acceptance.d/cloudspec-cards.sh`, `findings-extra`
+  and `every-card` included, D250), their wants read from cloudspec's files and check answers. No
+  committed fixture page, scene or site file changes.
+
 ## 0.2.0 (2026-11-29)
 
 - Structured part fields are drawn (`story:part-structured-fields`, D200 to D202, D213 to

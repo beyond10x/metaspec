@@ -461,8 +461,8 @@
               "id": { "$ref": "#/$defs/key" },
               "title": { "type": "string", "minLength": 1 },
               "layout": {
-                "description": "`rows`: a part's row is its layer or family; `nested`: a part inside the part that contains it; `matrix`: the targets as columns, the parts that link to one of them as rows, the names of the links from a row to a column in its cell, and every other part and link listed below it; `lanes`: one band per sequence of the document (the class's `sequences`), titled `<name> · <start> · <n> links · <m> findings`, its boxes in one row in the order of the path (the start, then each step's `to`, a part as often as the path names it), a straight edge per step labelled as its link is, a `?` edge to a dashed box for a step that names no link, and a finding bound to the sequence marking the box of its part there with its reason. A lanes view is drawn only for a document with sequences, shows no part apart from them (it ignores `blocks`, `carries`, `where`, `hubs`, `collapse` and `targets`), counts for no part or link the declared views must show, and is no view of a focus page. On a class without `sequences` `metaspec pack check` warns `view_lanes_no_sequences`.",
-                "enum": ["rows", "nested", "matrix", "lanes"]
+                "description": "`rows`: a part's row is its layer or family; `nested`: a part inside the part that contains it; `matrix`: the targets as columns, the parts that link to one of them as rows, the names of the links from a row to a column in its cell, and every other part and link listed below it; `lanes`: one band per sequence of the document (the class's `sequences`), titled `<name> · <start> · <n> links · <m> findings`, its boxes in one row in the order of the path (the start, then each step's `to`, a part as often as the path names it), a straight edge per step labelled as its link is, a `?` edge to a dashed box for a step that names no link, and a finding bound to the sequence marking the box of its part there with its reason. A lanes view is drawn only for a document with sequences, shows no part apart from them (it ignores `blocks`, `carries`, `where`, `hubs`, `collapse`, `targets` and `cells`), counts for no part or link the declared views must show, and is no view of a focus page. On a class without `sequences` `metaspec pack check` warns `view_lanes_no_sequences`. `cards`: one card per region the view's `collapse` collapses (its region lines, the text of `cards.summary` and the names of the sequences with a step from or to the region or a part inside it), per group (its members, the first 6, then `+<k> more`) and per other shown part, no edge and no badge (it ignores `hubs`), in bands from the top: `entries` (the parts outside regions of the blocks `cards.entries` names), `reached from an entry` (a region a link from an entry part reaches, to the region or a part inside it), `other regions`, `groups` (in the order of their block's layer) and `other parts`, wrapped by `wrap`. A card of a region or group opens the view `<id>/<box id>`, drawn in layout rows. A cards view counts for no link the declared views must show, and is no view of a focus page.",
+                "enum": ["rows", "nested", "matrix", "lanes", "cards"]
               },
               "targets": {
                 "description": "For layout matrix: its columns, the shown parts with at least `in_degree` incoming links the view shows (a rolled-up link of a collapsed region or a group counts once) and the parts `parts` names. One of them or both; a list names one entry or more. Without `targets` a matrix takes `in_degree: 3`. On another layout `metaspec pack check` warns `view_targets_not_matrix`.",
@@ -477,6 +477,15 @@
               "cells": {
                 "description": "For layout matrix: `count` writes in every cell the number of links it stands for and shades it by that number, `ceil(4 * count / max)` with max the largest count, in four steps; a collapsed region or group with links inside it is a row and a column, and its diagonal cell counts them; the matrix says its total, the cell counts plus the links listed below it. Without `cells` a cell holds the link names alone. The views made of this view count the same. On another layout `metaspec pack check` warns `view_cells_not_matrix`.",
                 "enum": ["count"]
+              },
+              "cards": {
+                "description": "For layout cards: `summary`, the part field whose text a region's card shows (a number or boolean written out; none for a part without it), and `entries`, the blocks whose parts outside regions are the band `entries`. On another layout `metaspec pack check` warns `view_cards_not_cards`; an `entries` block the blocks do not have is `view_unknown_block`, an alias word there `view_alias_block`.",
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "summary": { "$ref": "#/$defs/key" },
+                  "entries": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/key" } }
+                }
               },
               "rows": {
                 "description": "For layout rows: a part's row is the layer of its block (`layer`, the default) or the row of its block's family (`family`).",
@@ -501,7 +510,7 @@
                 "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
               },
               "hubs": {
-                "description": "The parts the view draws apart, once, each link to them from a part that is no hub a badge on its caller and not an edge: the parts with at least `in_degree` incoming links shown in the view, the parts `parts` names and the parts of the blocks `blocks` names. One of them or more; a list names one entry or more. A view with hubs that elides a link of a document is drawn twice for it: `<id>` with the badges and `<id>/edges` with every link an edge. Layout matrix draws no badge and ignores hubs (`metaspec pack check` warns `view_hubs_matrix`).",
+                "description": "The parts the view draws apart, once, each link to them from a part that is no hub a badge on its caller and not an edge: the parts with at least `in_degree` incoming links shown in the view, the parts `parts` names and the parts of the blocks `blocks` names. One of them or more; a list names one entry or more. A view with hubs that elides a link of a document is drawn twice for it: `<id>` with the badges and `<id>/edges` with every link an edge. Layout matrix draws no badge and ignores hubs (`metaspec pack check` warns `view_hubs_matrix`), and so does layout cards (`view_hubs_cards`).",
                 "type": "object",
                 "additionalProperties": false,
                 "minProperties": 1,

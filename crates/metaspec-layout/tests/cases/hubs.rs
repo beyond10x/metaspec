@@ -328,6 +328,7 @@ fn view(layout_: Layout, hubs: Option<Hubs>) -> ViewSpec {
         cells: None,
         implicit: false,
         bind: None,
+        cards: None,
     }
 }
 
