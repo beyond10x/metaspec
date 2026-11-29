@@ -59,7 +59,8 @@
           ]
         },
         "kpis": [],
-        "verdicts": {}
+        "verdicts": {},
+        "feasible": true
       }
     },
     {
@@ -95,7 +96,8 @@
           ]
         },
         "kpis": [],
-        "verdicts": {}
+        "verdicts": {},
+        "feasible": false
       }
     }
   ],

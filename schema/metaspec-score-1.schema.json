@@ -32,8 +32,31 @@
       "description": "Only in the score of a variant of metaspec-result/1 whose check ran: the verdict per KPI id of this score against the baseline's, one per KPI id of either score, computed by metaspec (search::score::compare). better, worse or same in the KPI's direction; not_ordered for direction none, a KPI in one score only, or two different directions. The baseline's score has none.",
       "type": "object",
       "additionalProperties": { "enum": ["better", "worse", "same", "not_ordered"] }
+    },
+    "gate_failed": {
+      "description": "Only in the score of a variant of metaspec-result/1 whose check ran, and only when it fails a gate: the KPI ids it fails, in the order of the ids, computed by metaspec (search::score::gate_failed). The original document is the floor: a KPI with gate true fails when its verdict against the baseline is worse, or when the baseline answered it with a direction and this score does not. A KPI with direction none never fails. The baseline's score has none.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string" }
+    },
+    "feasible": {
+      "description": "In the score of every variant of metaspec-result/1: whether the candidate is feasible, computed by metaspec (search::score::feasible): its state is ran, it is valid and it has no gate_failed. A page reads it and computes nothing. The baseline's score has none.",
+      "type": "boolean"
     }
   },
+  "allOf": [
+    {
+      "description": "A score that is not valid is not feasible.",
+      "if": { "required": ["valid"], "properties": { "valid": { "const": false } } },
+      "then": { "properties": { "feasible": { "const": false } } }
+    },
+    {
+      "description": "A score with gate_failed is not feasible.",
+      "if": { "required": ["gate_failed"] },
+      "then": { "properties": { "feasible": { "const": false } } }
+    }
+  ],
   "if": { "properties": { "state": { "const": "ran" } } },
   "then": {
     "required": ["valid", "gated", "findings", "kpis"],
@@ -41,7 +64,7 @@
   },
   "else": {
     "required": ["message"],
-    "properties": { "kpis": false, "verdicts": false },
+    "properties": { "kpis": false, "verdicts": false, "gate_failed": false, "feasible": { "const": false } },
     "if": { "properties": { "state": { "enum": ["timed_out", "refused", "failed"] } } },
     "then": {
       "description": "A score with the simulation (metaspec score --simulate, metaspec search --simulate) whose check ran and whose simulation did not answer: the state and message are the simulation's, and the validity, gated count and findings of the check are kept, all three or none.",
@@ -67,7 +90,7 @@
           "description": "Which way the value is better: the `direction` of the catalogue row of the id, a word of the manifest's kpis.directions.higher or .lower (without kpis.directions: higher_is_better or lower_is_better). none: the catalogue has no row of the id, or its word is in neither list.",
           "enum": ["higher", "lower", "none"]
         },
-        "gate": { "description": "The `gate` of the catalogue row of the id; false without a row. Shown, not tested.", "type": "boolean" },
+        "gate": { "description": "The `gate` of the catalogue row of the id; false without a row. The gate test of a search (gate_failed) reads it.", "type": "boolean" },
         "source": {
           "description": "Only in a score with the simulation (metaspec score --simulate, metaspec search --simulate): the verb the value came from. A KPI id both the check and the simulation answered takes the simulated value.",
           "enum": ["check", "simulate"]

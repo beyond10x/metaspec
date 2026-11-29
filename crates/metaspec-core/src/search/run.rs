@@ -411,12 +411,17 @@ impl<'a> Run<'a> {
     }
 
     /// The result of the run: `baseline` and each scored candidate as a variant, `v1` up in the
-    /// order scored, with its verdicts against the baseline.
+    /// order scored, with its verdicts against the baseline and beside them its gate test
+    /// ([`score::gate`]): `gate_failed` and `feasible`.
     pub fn result(&self, baseline: Score, scored: Vec<Scored>, reason: StopReason) -> SearchResult {
         let variants: Vec<Variant> = scored
             .into_iter()
             .enumerate()
-            .map(|(n, s)| Variant::new(&format!("v{}", n + 1), s.edits, &baseline, s.score))
+            .map(|(n, s)| {
+                let mut v = Variant::new(&format!("v{}", n + 1), s.edits, &baseline, s.score);
+                score::gate(&baseline, &mut v.score);
+                v
+            })
             .collect();
         let trace = variants
             .iter()

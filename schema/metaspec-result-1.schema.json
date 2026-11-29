@@ -19,9 +19,9 @@
       "required": ["score"],
       "properties": {
         "score": {
-          "description": "The score of the original document; it has no verdicts.",
+          "description": "The score of the original document; it has no verdicts, no gate_failed and no feasible.",
           "$ref": "#/$defs/score",
-          "properties": { "verdicts": false }
+          "properties": { "verdicts": false, "gate_failed": false, "feasible": false }
         }
       }
     },
