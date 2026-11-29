@@ -2,6 +2,74 @@
 
 ## Unreleased
 
+- A search with a reference ranks by distance (`story:reference-ranking`, D282, D283, D307,
+  D308). With `--reference`, the `front`, `best` and the moves of `hill_climb` and `beam` compare
+  two feasible candidates by dominance over their `distance`: over the figures both compared
+  (the comparable entries, keyed by group, subject and id), one is nowhere farther and somewhere
+  nearer; a figure not compared takes no part, and the KPIs and figures stay in each score
+  without ranking. A candidate whose check, simulation or compare failed, or that has no
+  `distance`, is never in the front and never `best`. `metaspec-result/1`, the version unchanged,
+  gains the optional `order` (`distance`) and `reference` (`{path, digest}`, the reference's path
+  inside the pack and `sha256:` of its bytes as read), each requiring the other; reading a result
+  back recomputes `front` and `best` in its `order`, and a result without `order` is ordered by
+  the KPIs as before. Without `--reference` a search is as before, byte for byte. Dominance on
+  distance is not transitive, so `hill_climb` moves only to a neighbour not on its path and stops
+  `no_better_neighbour` when every better one is (D310); beam search never revisits a point.
+  `search::order` gains `Order`, `dominates_on_distance` and `feasible_by`, `better_by`,
+  `front_by` and `rank_by`. New stub `fixtures/search/stub-simulate-grid.sh` and acceptance rows
+  `compare:front`, `compare:front-without` and `compare:read-back`
+  (`scripts/acceptance.d/cloudspec-compare.sh`).
+- A score measures its distance from a measured reference (`story:reference-distance`, D277 to
+  D281). `metaspec-pack/1`, the version unchanged: a tool may declare the verb `compare`
+  (`$defs/compare_adapter`; a manifest with it has `simulate`): complete `args` with the
+  placeholders `{reference}` and `{simulated}` and no document appended, both replaced in one
+  pass (a placeholder inside the reference's path stays), `exit`, `groups: { <group>: { at,
+  per_subject?, verdict? } }` and the pointers `verdict`, `difference`, `measured`, `simulated`,
+  `unit?` and `reason?` inside an entry; a group's `verdict` is the word for its entries with no
+  verdict of their own (figures a tool lists apart), without it such an entry fails the run.
+  `metaspec score --simulate` and `metaspec search --simulate` take `--reference <FILE>`, a file
+  inside the pack (refused without `--simulate`, exit 2; without a compare adapter, exit 1;
+  outside the pack, exit 2 in `score` and exit 1 in `search`): after the simulation of a document
+  answered, metaspec writes the value at the simulate adapter's `at`, as JSON and the same alone
+  or in a batch, into a file of a scratch directory of its own (the candidate's directory, else
+  `<state>/compare/<pid>-<n>/`) and runs the compare. `metaspec-score/1`, the version unchanged,
+  gains the optional `distance`, one `{group, subject?, id, measured, simulated, difference,
+  distance, unit?, verdict}` per figure the compare answered, `subject` only in a group with
+  subjects, `distance` the absolute value of `difference`, lower is better; a figure the tool did
+  not compare has its `verdict` and `reason` and no numbers. The verdict and the tolerance are the
+  tool's. A compare that ends
+  outside `exit` leaves that document `failed`, the others keep their scores. Without
+  `--reference` no compare runs and the output is as before, byte for byte. `metaspec score`
+  prints one line `distance <group> [<subject>] <id> <distance | not comparable> <verdict>` per
+  figure. `spec/domains/packs.yaml` lists the verb. `packs/cloudspec.yaml` declares `compare` as
+  `cloudspec compare --measured {reference} --simulated {simulated} --tolerance
+  fixtures/measured/journeys.tolerance.yaml --json` with the groups `overall`, `journey`, `part`
+  and `route`, and the figures cloudspec lists under `/no_kpi` as `overall_no_kpi`,
+  `journey_no_kpi`, `part_no_kpi` and `route_no_kpi` with the verdict `no_kpi` (its tool section
+  changes, so trust it again). New stub
+  `fixtures/search/stub-compare-distance.sh` with its adapter `fixtures/search/compare-distance.yaml`
+  and acceptance rows `compare:*` (`scripts/acceptance.d/cloudspec-compare.sh`).
+- A score carries the figures of a simulation per subject (`story:keyed-figures`, D272 to
+  D276). `metaspec-pack/1`, the version unchanged: the simulate adapter may name
+  `subjects: { <axis>: { at, value? } }`, one pointer per axis, the axis a key word of the manifest
+  (`$defs/key`); an axis the answer does not hold (or holds null) gives nothing, one that is no mapping, a
+  subject that is no mapping or a value that is no number fails the run. `metaspec-score/1`,
+  the version unchanged, gains the optional `figures`, one `{id, axis, subject, value,
+  direction, gate, source}` per axis, subject and KPI id (direction and gate of the KPI's
+  catalogue row, source `simulate`), left out when the simulation answered none; `kpis` is
+  unchanged. The order is dominance over the KPI values and the figures, a KPI by its id and a
+  figure by its id, axis and subject, never one for the other (D286); in `verdicts` and
+  `gate_failed` a figure is written `<id> of <axis> <subject>` and a KPI by its id, each part
+  with `~` as `~0` and a space as `~s`, so no two share a name (a KPI id with neither is written
+  as before). A figure one score lacks counts as a missing KPI does, and a figure gates through
+  its row's `gate`. `metaspec score --simulate` prints one line `figure <name> <value>
+  <direction>[ gate]` per figure, and the result view of the docs site shows the baseline's
+  figures and one column per figure with its recorded verdict (D288). `spec/domains/packs.yaml`
+  lists `subjects` (D289). `packs/cloudspec.yaml`
+  reads `route` at `/per_route` and `session` at `/per_session` (its tool section changes, so
+  trust it again); its shipped `--load` answers neither, so the scores of journeys.yaml are as
+  before. New stub `fixtures/search/stub-simulate-figures.sh` and acceptance rows
+  `simulate:figures-*` (`scripts/acceptance.d/cloudspec-figures.sh`).
 - Sequences of a document are read and drawn as lanes (`story:journey-lanes`, D217 to D222,
   D243 to D245).
   `metaspec-pack/1`, the version unchanged: a `parts-links/1` class may name
@@ -99,6 +167,80 @@
   [protocol, carries], card: [kind, in, replicas] } }` on both drawn classes. New acceptance rows
   `sides:*` (`scripts/acceptance.d/cloudspec-sides.sh`), wants in cloudspec's own words. No
   committed fixture page, scene or site file changes.
+- Views wrap to a width (`story:view-wrap-width`, D265 to D267, D271, D290 to D292).
+  `metaspec-pack/1`, the version unchanged: a view may say `wrap_width: <px>` (an integer of 1
+  or more) beside `wrap`.
+  A band of `rows` or `cards`, or a lane of `lanes`, is cut into rows by the accumulated width
+  of its boxes with the layout's margins and gaps, in today's order, each row titled `(k/m)`; with
+  both keys the earlier cut wins; a box wider than the bound stands alone. In `rows` the cut also
+  counts the labels of a row's label row (the links inside the row and from the row above, D290),
+  and a row or row of labels that the sweeps spread past the bound is pulled in from the right;
+  a band title wider than the bound stays as wide. The heads' `code` of a matrix in `MatrixTable`
+  no longer keeps `white-space: nowrap` either. Without the key
+  every scene keeps its bytes. On a view of layout `nested` or `matrix` `metaspec pack check`
+  warns `view_wrap_width_ignored` (`metaspec-pack-check/1` names it). The heads of the parts of a
+  matrix table wrap on the static page and in `MatrixTable`; the cells and block heads keep one
+  line. The committed static pages of the fixture packs that hold a matrix table change in that
+  CSS only; no scene and no site file changes. New acceptance rows `width:*`
+  (`scripts/acceptance.d/cloudspec-width.sh`) on scratch copies of `packs/cloudspec.yaml` with
+  `wrap_width: 1198` on its `rows`, `cards` and `lanes` views, and 400 on its `cards` and `lanes`.
+
+- Focus pages fold their tables (`story:focus-fold`, D262 to D264, D293 to D295).
+  `metaspec-pack/1`, the version unchanged: `focus` takes `fold: [parts, links]` (one or both,
+  each once) beside `min_links` and `sides`; any other name, an empty list and a name twice
+  are refused by the schema (`manifest_invalid`). A folded table is written inside a closed
+  `<details>` whose `<summary>` is `<Parts|Links> · <n> row(s)`, below its heading, on the
+  static focus page and on the docs site's focus page; its rows are those written without
+  `fold`; a listed table without rows is written as without `fold` (D293). The class key
+  `tables` keeps its meaning. Without `fold` every page and the committed site are as before,
+  byte for byte. `packs/cloudspec.yaml` is not changed. New acceptance rows `focus:fold*`
+  (`scripts/acceptance.d/cloudspec-focus-fold.sh`) on a scratch copy of it. No committed
+  fixture page, scene or site file changes.
+
+- `collapse: all` passes through a root, and a warning when one collapsed region holds almost
+  every part (`story:collapse-one-region`, D268, D270, D284). A shown part that holds every other
+  shown part of a document (at any depth through `in`) is a root: `collapse: all` does not
+  collapse it but the outermost regions inside it, again through a root inside it
+  (`metaspec_core::graph::collapse_roots`, one rule for the layout and `pack check`). The root is
+  drawn as without collapse (a container in nested, a part in a matrix, a plain card in cards);
+  a document without a root is drawn as before. On cloudspec 7a52ba1 the 10 architectures one
+  part held whole are no longer one box. `metaspec pack check` warns `view_collapse_one_region`,
+  once per view, naming the documents in which one region the view collapses (the region and
+  the parts inside it) holds more than 90 % of the shown parts of a document with two shown
+  parts or more (not on a view of layout lanes, which ignores `collapse`), and
+  `view_region_edges` also names a region `edges` inside a root.
+  `packs/cloudspec.yaml` is unchanged. The rows `overview:*` and `overview:matrix-*` read the
+  outermost holder through a root from cloudspec's files; new acceptance rows `collapse:root`,
+  `collapse:warned` and `collapse:none` (`scripts/acceptance.d/cloudspec-collapse.sh`). No
+  committed fixture page, scene or site file changes.
+
+- A document class reads the files of its formats only (`story:cloudspec-architecture-files`,
+  D285). `metaspec-pack/1`, the version unchanged: a class may name `formats: [<value>, …]` (at
+  least one, each a non-empty text, no value twice). A file its `paths` match belongs to the class
+  when its top-level `format` is one of the values or it has no `format` (the retired form; a
+  `format` that is no text counts as none, D301); any other file is left out as `exclude` leaves
+  it out (no page, not counted, no finding). A class
+  whose `formats` leave out every file is named (`class_empty`, "the formats of the class leave
+  out every file its paths match"). The page of the class adds `, those whose `format` is one of
+  <values> or absent`. A class without `formats` reads every file, as before.
+  `packs/cloudspec.yaml` names `formats: [cloudspec-architecture/2, cloudspec-architecture/1]` on
+  `architecture` and `broken-architecture`, so the KPI bindings and measured values among the
+  broken architectures are no documents of the class. No committed fixture page, scene or site
+  file changes.
+- The cloudspec rows of the acceptance count architecture files only
+  (`story:cloudspec-architecture-files`, D258, D300). `scripts/acceptance.sh`
+  (`cloud_architectures`) keeps an entry of `cloudspec check --json` whose `format` is
+  `cloudspec-architecture/2` or `cloudspec-architecture/1`; in an answer without the key `format`
+  (cloudspec before it named each file's format), an entry whose `parts` is not null, no longer
+  one with the key `architecture`: cloudspec sets `parts` exactly when the file is an
+  architecture, and leaves `architecture` out for an architecture without a name. Such an
+  architecture now counts in the wants of `documents:architecture`,
+  `documents:broken-architecture`, `pages:architecture` and `pages:broken`; a file of another
+  format still does not. New rows (`scripts/acceptance.d/cloudspec-architecture-files.sh`):
+  `files:architecture` and `files:broken` (the page stems of each class against the files
+  cloudspec reads as architectures, file by file), `files:unnamed` and `files:format`
+  (`cloud_architectures` on a stand-in answer without and with `format`). No format, page or
+  fixture changes.
 
 ## 0.2.0 (2026-11-29)
 

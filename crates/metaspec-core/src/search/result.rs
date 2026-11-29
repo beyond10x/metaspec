@@ -10,7 +10,7 @@
 //! states ([`validate`]); an issue names the member it refuses as a JSON pointer.
 
 use crate::report::Issue;
-use crate::search::order;
+use crate::search::order::{self, Order};
 use crate::search::score::{self, Score};
 use crate::tool::{self, CheckState};
 use serde::{Deserialize, Serialize};
@@ -62,20 +62,44 @@ pub struct SearchResult {
     /// refuses any other pairing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub beam_width: Option<u64>,
+    /// What `front`, `best` and the moves compare feasible candidates by: `distance` in a search
+    /// with a reference, and only then; absent means dominance over the KPIs ([`Order::Kpis`]).
+    /// Goes with `reference`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<Order>,
+    /// The reference each simulation was compared with; present with `order` and only then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reference: Option<Reference>,
     /// The number of tool runs the search used.
     pub runs: u64,
     pub variants: Vec<Variant>,
     pub trace: Vec<Step>,
     pub stop: Stop,
-    /// The id of the best variant ([`order::rank`]); absent when there is none, or in a result of
-    /// an older writer.
+    /// The id of the best variant ([`order::rank_by`] in the result's [`SearchResult::order`]);
+    /// absent when there is none, or in a result of an older writer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub best: Option<String>,
-    /// The non-dominated candidates ([`order::rank`]): variant ids, and [`order::BASELINE`] for
+    /// The non-dominated candidates ([`order::rank_by`]): variant ids, and [`order::BASELINE`] for
     /// the baseline, in evaluation order; written by every search, absent in a result of an older
     /// writer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub front: Option<Vec<String>>,
+}
+
+impl SearchResult {
+    /// The order of the result: its `order`, or [`Order::Kpis`] without one.
+    pub fn order(&self) -> Order {
+        self.order.unwrap_or(Order::Kpis)
+    }
+}
+
+/// The reference of a search ranked by distance, the member `reference` of `metaspec-result/1`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Reference {
+    /// The path of the reference inside the pack.
+    pub path: String,
+    /// `sha256:` and the digest of the reference as read when the search started.
+    pub digest: String,
 }
 
 /// The strategy of a search, the member `strategy` of `metaspec-result/1`.
@@ -227,8 +251,9 @@ pub fn write(result: &SearchResult) -> Result<String, Vec<Issue>> {
 ///   baseline: each missing, extra or different verdict is refused;
 /// - the `gate_failed` and `feasible` of each variant that records either are those of
 ///   [`score::gate`] against the baseline: each different one is refused;
-/// - the `front` and `best` of a result that records either are those of [`order::rank`] over
-///   the variants judged afresh by [`score::gate`]: each different one is refused.
+/// - the `front` and `best` of a result that records either are those of [`order::rank_by`] in
+///   the result's order over the variants judged afresh by [`score::gate`]: each different one
+///   is refused.
 pub fn validate(value: &Value) -> Result<(), Vec<Issue>> {
     let mut issues = schema_issues(value);
     if issues.is_empty() {
@@ -423,10 +448,11 @@ fn gates(result: &SearchResult) -> Vec<Issue> {
     issues
 }
 
-/// The `front` and `best` of a result that are not those of [`order::rank`] over the variants
-/// judged afresh by [`score::gate`] against the baseline, each named by its pointer: a variant
-/// that records no gate test is not taken as feasible on its word. A result that records neither
-/// `front` nor `best` was written before the order and is passed over.
+/// The `front` and `best` of a result that are not those of [`order::rank_by`] in the result's
+/// order ([`SearchResult::order`]) over the variants judged afresh by [`score::gate`] against the
+/// baseline, each named by its pointer: a variant that records no gate test is not taken as
+/// feasible on its word. A result that records neither `front` nor `best` was written before
+/// the order and is passed over.
 fn ranking(result: &SearchResult) -> Vec<Issue> {
     if result.front.is_none() && result.best.is_none() {
         return Vec::new();
@@ -441,7 +467,7 @@ fn ranking(result: &SearchResult) -> Vec<Issue> {
             v
         })
         .collect();
-    let computed = order::rank(baseline, &judged);
+    let computed = order::rank_by(result.order(), baseline, &judged);
     let mut issues = Vec::new();
     let front = |f: Option<&Vec<String>>| {
         f.map_or_else(|| String::from("none"), |f| format!("[{}]", f.join(", ")))

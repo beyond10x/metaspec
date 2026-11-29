@@ -1113,3 +1113,81 @@ fn sides_manifest_refuses_an_empty_sides_and_keeps_its_old_refusals() {
         assert!(parse(&graph_class(bad)).is_err(), "{bad} is refused");
     }
 }
+
+/// `focus.fold` (D262, D263): the tables of a focus page the class folds, `parts`, `links` or
+/// both; the schema refuses any other name, an empty list and a name twice.
+#[test]
+fn focus_fold_manifest_takes_parts_and_links_and_the_schema_refuses_an_unknown_name() {
+    use metaspec_core::manifest::FocusTable;
+    let folds = |extra: &str| {
+        let m = parse(&graph_class(extra)).unwrap_or_else(|e| panic!("{extra}: {e:?}"));
+        let class = &m.documents[0];
+        (
+            class.focus_folds(FocusTable::Parts, 1),
+            class.focus_folds(FocusTable::Links, 1),
+        )
+    };
+    assert_eq!(folds(", focus: { fold: [links] }"), (false, true));
+    assert_eq!(folds(", focus: { fold: [parts] }"), (true, false));
+    assert_eq!(folds(", focus: { fold: [parts, links] }"), (true, true));
+    assert_eq!(
+        folds(", focus: { min_links: 2, fold: [links, parts], sides: { by: zz_kind } }"),
+        (true, true)
+    );
+    for plain in [
+        "",
+        ", focus: true",
+        ", focus: false",
+        ", focus: { min_links: 3 }",
+    ] {
+        assert_eq!(folds(plain), (false, false), "{plain}: nothing folds");
+    }
+    // A listed table without rows is written as without `fold` (D293).
+    let m = parse(&graph_class(", focus: { fold: [parts, links] }")).unwrap();
+    let class = &m.documents[0];
+    for table in [FocusTable::Parts, FocusTable::Links] {
+        assert!(
+            !class.focus_folds(table, 0),
+            "{table:?}: 0 rows, not folded"
+        );
+        assert!(class.focus_folds(table, 1), "{table:?}: 1 row, folded");
+        assert!(class.focus_folds(table, 40), "{table:?}: 40 rows, folded");
+    }
+    let m = parse(&graph_class(", focus: { min_links: 2, fold: [links] }")).unwrap();
+    assert_eq!(m.documents[0].focus_min_links(), Some(2));
+    assert_eq!(
+        serde_json::to_value(&m).unwrap()["documents"][0]["focus"],
+        serde_json::json!({ "min_links": 2, "fold": ["links"] }),
+        "a manifest writes back what it read"
+    );
+    let m = parse(&graph_class(", focus: { min_links: 2 }")).unwrap();
+    assert!(
+        !serde_json::to_string(&m).unwrap().contains("fold"),
+        "a class without fold writes none, so a manifest's digest stays"
+    );
+
+    for bad in [
+        ", focus: { fold: [tables] }",
+        ", focus: { fold: [zz_other] }",
+        ", focus: { fold: [parts, zz_other] }",
+        ", focus: { fold: [] }",
+        ", focus: { fold: [links, links] }",
+        ", focus: { fold: links }",
+        ", focus: { fold: true }",
+    ] {
+        let text = graph_class(bad);
+        let value: Value = serde_yaml_ng::from_str(&text).unwrap();
+        assert!(
+            !schema_errors("metaspec-pack-1.schema.json", &value).is_empty(),
+            "{bad}: the pack schema refuses it"
+        );
+        let issues = parse(&text).expect_err(bad);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.code == "manifest_invalid"
+                    && i.message.starts_with("at /documents/0/focus")),
+            "{bad}: refused at the place, by the schema: {issues:?}"
+        );
+    }
+}

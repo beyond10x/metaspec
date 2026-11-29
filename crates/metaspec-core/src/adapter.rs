@@ -7,10 +7,11 @@
 
 use crate::graph::Graph;
 use crate::manifest::{
-    Batch, CheckAdapter, FindingList, Gate, KpiMap, NOT_RUN_MESSAGE, NotRun, SimulateAdapter,
-    SubjectKind, SubjectMap, SubjectRule, Test, Unknown,
+    Batch, CheckAdapter, CompareAdapter, CompareGroup, FindingList, Gate, KpiMap, NOT_RUN_MESSAGE,
+    NotRun, SimulateAdapter, SubjectKind, SubjectMap, SubjectRule, Test, Unknown,
 };
 use crate::tool::{FINDINGS_FORMAT, Finding, Findings, findings as validate_findings};
+use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value};
 use std::collections::BTreeMap;
 
@@ -237,6 +238,9 @@ pub struct Values {
     pub kpis: BTreeMap<String, Number>,
     /// The values per part: by part name, then by KPI id.
     pub per_part: BTreeMap<String, BTreeMap<String, Number>>,
+    /// The values per subject of an axis the adapter's `subjects` names: by axis, then by
+    /// subject, then by KPI id. An axis the answer does not hold is not in it.
+    pub figures: BTreeMap<String, BTreeMap<String, BTreeMap<String, Number>>>,
 }
 
 /// What the simulate adapter read from a run.
@@ -253,8 +257,9 @@ pub enum Simulated {
 /// Reads a run of the tool's simulation with the manifest's adapter: the result is found as
 /// [`check`] finds it, except that the exit code decides first: an exit outside the adapter's
 /// `exit` fails the run, a text at `error` its message; with an exit in it, that text refuses
-/// the run. `valid` false refuses the run; the mapping at `kpis` is required and the one at
-/// `per_part` optional; an entry whose value is no number fails the run.
+/// the run. `valid` false refuses the run; the mapping at `kpis` is required and the ones at
+/// `per_part` and at each axis of `subjects` optional; an entry whose value is no number fails
+/// the run.
 pub fn simulate(adapter: &SimulateAdapter, exit: &Exit) -> Simulated {
     let answer: Option<Value> = serde_json::from_slice(&exit.stdout).ok();
     let result = match result_of(
@@ -292,7 +297,7 @@ fn read_values(adapter: &SimulateAdapter, result: &Value) -> Result<Option<Value
         return Ok(None);
     }
     let kpis = match result.pointer(&adapter.kpis.at) {
-        Some(map @ Value::Object(_)) => numbers(map, &adapter.kpis, "")?,
+        Some(map @ Value::Object(_)) => numbers(map, &adapter.kpis, String::new())?,
         _ => {
             return Err(format!(
                 "the answer has no mapping of KPIs at {:?}",
@@ -306,7 +311,8 @@ fn read_values(adapter: &SimulateAdapter, result: &Value) -> Result<Option<Value
             None | Some(Value::Null) => {}
             Some(Value::Object(map)) => {
                 for (part, values) in map {
-                    per_part.insert(part.clone(), numbers(values, parts, part)?);
+                    let of = format!(" of the part {part}");
+                    per_part.insert(part.clone(), numbers(values, parts, of)?);
                 }
             }
             Some(_) => {
@@ -317,18 +323,225 @@ fn read_values(adapter: &SimulateAdapter, result: &Value) -> Result<Option<Value
             }
         }
     }
-    Ok(Some(Values { kpis, per_part }))
+    let mut figures = BTreeMap::new();
+    for (axis, subjects) in &adapter.subjects {
+        match result.pointer(&subjects.at) {
+            None | Some(Value::Null) => {}
+            Some(Value::Object(map)) => {
+                let mut of_axis = BTreeMap::new();
+                for (subject, values) in map {
+                    let of = format!(" of the {axis} {subject}");
+                    of_axis.insert(subject.clone(), numbers(values, subjects, of)?);
+                }
+                figures.insert(axis.clone(), of_axis);
+            }
+            Some(_) => {
+                return Err(format!(
+                    "the answer has no mapping of the axis {axis} at {:?}",
+                    subjects.at
+                ));
+            }
+        }
+    }
+    Ok(Some(Values {
+        kpis,
+        per_part,
+        figures,
+    }))
+}
+
+/// One figure of a compare's answer: its group (a word of the adapter's `groups`), its subject
+/// (none in a group read without subjects), its KPI id and the tool's verdict. A comparable
+/// figure has the measured and the simulated number, their difference as the tool answered it
+/// and the distance, the absolute value of that difference, lower is better; one that is not
+/// comparable has none of these four, and the tool's reason when it gives one.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Distance {
+    pub group: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subject: Option<String>,
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub measured: Option<Number>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub simulated: Option<Number>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub difference: Option<Number>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub distance: Option<Number>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+    pub verdict: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+impl Distance {
+    /// Whether the tool compared the figure: it answered a difference.
+    pub fn comparable(&self) -> bool {
+        self.difference.is_some()
+    }
+}
+
+/// What the compare adapter read from a run.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Compared {
+    /// The figures of the answer, in the order of group, subject and KPI id.
+    Distances(Vec<Distance>),
+    /// The answer is not what the adapter declares, or the run ended with an exit outside it.
+    Failed(String),
+}
+
+/// Reads a run of the tool's compare with the manifest's adapter: an exit outside the adapter's
+/// `exit`, or no JSON on stdout, fails the run; then each group of the adapter, read at its `at`
+/// (left out, or null: none of it), gives one [`Distance`] per entry. An entry with a number at
+/// `difference` needs numbers at `measured` and `simulated`; any other value there, an entry that
+/// is no mapping, or no text at `verdict` in a group that names no verdict word of its own fails
+/// the run.
+pub fn compare(adapter: &CompareAdapter, exit: &Exit) -> Compared {
+    let code = exit
+        .code
+        .map_or(String::from("a signal"), |c| format!("exit {c}"));
+    if !exit.code.is_some_and(|c| adapter.exit_codes().contains(&c)) {
+        let tail = if exit.stderr.is_empty() {
+            String::new()
+        } else {
+            format!(": {}", exit.stderr)
+        };
+        return Compared::Failed(format!(
+            "the compare ended with {code}, which the adapter names as no answer{tail}"
+        ));
+    }
+    let Ok(answer) = serde_json::from_slice::<Value>(&exit.stdout) else {
+        return Compared::Failed(format!(
+            "the compare ended with {code} and no JSON on stdout"
+        ));
+    };
+    match read_distances(adapter, &answer) {
+        Ok(distances) => Compared::Distances(distances),
+        Err(why) => Compared::Failed(why),
+    }
+}
+
+fn read_distances(adapter: &CompareAdapter, answer: &Value) -> Result<Vec<Distance>, String> {
+    let mut out = Vec::new();
+    for (group, spec) in &adapter.groups {
+        let map = match answer.pointer(&spec.at) {
+            None | Some(Value::Null) => continue,
+            Some(Value::Object(map)) => map,
+            Some(_) => {
+                return Err(format!(
+                    "the answer has no mapping of the group {group} at {:?}",
+                    spec.at
+                ));
+            }
+        };
+        if spec.per_subject {
+            for (subject, ids) in map {
+                let Value::Object(ids) = ids else {
+                    return Err(format!(
+                        "the figures of the subject {subject} of the group {group} are no mapping"
+                    ));
+                };
+                for (id, entry) in ids {
+                    out.push(distance(adapter, (group, spec), Some(subject), id, entry)?);
+                }
+            }
+        } else {
+            for (id, entry) in map {
+                out.push(distance(adapter, (group, spec), None, id, entry)?);
+            }
+        }
+    }
+    out.sort_by(|a, b| (&a.group, &a.subject, &a.id).cmp(&(&b.group, &b.subject, &b.id)));
+    Ok(out)
+}
+
+/// One entry of a compare's answer as a [`Distance`].
+fn distance(
+    adapter: &CompareAdapter,
+    (group, spec): (&str, &CompareGroup),
+    subject: Option<&String>,
+    id: &str,
+    entry: &Value,
+) -> Result<Distance, String> {
+    let of = match subject {
+        Some(s) => format!("the figure {id} of {s} in the group {group}"),
+        None => format!("the figure {id} in the group {group}"),
+    };
+    if !entry.is_object() {
+        return Err(format!("{of} is no mapping"));
+    }
+    let text = |at: &Option<String>| -> Option<String> {
+        at.as_deref()
+            .and_then(|p| entry.pointer(p))
+            .and_then(Value::as_str)
+            .map(String::from)
+    };
+    let number = |at: &str| -> Result<Option<Number>, String> {
+        match entry.pointer(at) {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::Number(n)) => Ok(Some(n.clone())),
+            Some(_) => Err(format!("{of} has no number at {at:?}")),
+        }
+    };
+    let Some(verdict) = text(&Some(adapter.verdict.clone())).or_else(|| spec.verdict.clone())
+    else {
+        return Err(format!("{of} has no verdict at {:?}", adapter.verdict));
+    };
+    let difference = number(&adapter.difference)?;
+    let (measured, simulated) = (number(&adapter.measured)?, number(&adapter.simulated)?);
+    let distance = match &difference {
+        None => None,
+        Some(d) => {
+            if measured.is_none() || simulated.is_none() {
+                return Err(format!(
+                    "{of} has a difference and no number at {:?} or {:?}",
+                    adapter.measured, adapter.simulated
+                ));
+            }
+            Some(absolute(d))
+        }
+    };
+    let comparable = difference.is_some();
+    Ok(Distance {
+        group: group.to_string(),
+        subject: subject.cloned(),
+        id: id.to_string(),
+        measured: measured.filter(|_| comparable),
+        simulated: simulated.filter(|_| comparable),
+        difference,
+        distance,
+        unit: text(&adapter.unit),
+        verdict,
+        reason: if comparable {
+            None
+        } else {
+            text(&adapter.reason)
+        },
+    })
+}
+
+/// The absolute value of a number, an integer kept an integer.
+fn absolute(n: &Number) -> Number {
+    if let Some(i) = n.as_i64() {
+        return match i.checked_abs() {
+            Some(a) => Number::from(a),
+            None => Number::from(i.unsigned_abs()),
+        };
+    }
+    if n.is_u64() {
+        return n.clone();
+    }
+    n.as_f64()
+        .and_then(|f| Number::from_f64(f.abs()))
+        .unwrap_or_else(|| n.clone())
 }
 
 /// The numbers of a mapping from a KPI id to a value: a number entry is the number, an object
-/// entry is read at the map's `value`. `part` names the part of a mapping per part, empty for
-/// the document's.
-fn numbers(map: &Value, kpi_map: &KpiMap, part: &str) -> Result<BTreeMap<String, Number>, String> {
-    let of = if part.is_empty() {
-        String::new()
-    } else {
-        format!(" of the part {part}")
-    };
+/// entry is read at the map's `value`. `of` names the part or subject of the mapping in a
+/// message (" of the part p"), empty for the document's.
+fn numbers(map: &Value, kpi_map: &KpiMap, of: String) -> Result<BTreeMap<String, Number>, String> {
     let Value::Object(entries) = map else {
         return Err(format!("the KPI values{of} are no mapping"));
     };

@@ -1,0 +1,11 @@
+args: [sheet, "{reference}", --model, "{simulated}"]
+exit: [0, 1]
+groups:
+  whole: { at: /whole }
+  each: { at: /each, per_subject: true }
+verdict: /call
+difference: /gap
+measured: /seen
+simulated: /zz_model
+unit: /unit
+reason: /why

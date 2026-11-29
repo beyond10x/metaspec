@@ -13,6 +13,10 @@
 //!
 //! A view with `wrap: <n>` cuts each band of more than `n` boxes into rows of at most `n`, in the
 //! order of the boxes, before the sweeps; each row is a row of its own, titled `<band> (k/m)`.
+//! `wrap_width: <px>` cuts the same way where the boxes of a row, their gaps and the margins,
+//! or the labels of its label row (those of the links inside the row and from the row above),
+//! would pass that width; a box wider stands alone. With both, the earlier cut wins. A row (or a
+//! row of labels) the placement spreads past that width is pulled in from the right.
 //!
 //! The idea and the placement are lifted from agenticspec's renderer and made generic: rows come
 //! from the layers of the pack, not from a table of block names.
@@ -31,6 +35,10 @@ const TITLE_H: f64 = 20.0;
 const LAYER_GAP: f64 = 8.0;
 const LABEL_H: f64 = 18.0;
 const DUMMY_W: f64 = 8.0;
+/// Between two boxes of a row.
+const CARD_GAP: f64 = 32.0;
+/// Between two labels (or gaps) of a row of labels.
+const LABEL_GAP: f64 = 10.0;
 /// Height of a part drawn inside its host, without badges.
 pub const CHILD_H: f64 = 24.0;
 const CHILD_GAP: f64 = 4.0;
@@ -231,16 +239,67 @@ pub fn layout(
             keys.iter().position(|r| *r == k).unwrap_or(0)
         })
         .collect();
-    // A band of more than `wrap` boxes is cut into rows of at most `wrap`, in the order of the
-    // nodes; each row is a layer of its own. A band that wrapped titles each row `(k/m)`.
-    let per_row = view.wrap.filter(|&n| n > 0).unwrap_or(usize::MAX);
+    // A band of more than `wrap` boxes, or wider than `wrap_width`, is cut into rows in the
+    // order of the nodes; each row is a layer of its own. A band that wrapped titles each row
+    // `(k/m)`.
+    // With `wrap_width`, the links between two shown nodes and the widths of their labels: the
+    // label row above a row holds the labels of the links inside the row and of those from the
+    // row just above it, so the cut counts them too.
+    let labelled: Vec<(usize, usize, f64)> = if view.wrap_width.is_some() {
+        let empty = Vec::new();
+        sel.links
+            .iter()
+            .filter_map(|&li| {
+                let link = &graph.links[li];
+                let a = node_of(link.from.as_deref().unwrap_or("?"))?;
+                let b = node_of(link.to.as_deref().unwrap_or("?"))?;
+                let marks = marked.get(link.id.as_str()).unwrap_or(&empty);
+                Some((a, b, label_width(&elision.label(li, link, style), marks)))
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
     let mut titles: Vec<String> = Vec::new();
     let mut row_of: Vec<usize> = vec![0; nodes.len()];
     for (band, (_, title)) in keys.iter().enumerate() {
         let members: Vec<usize> = (0..nodes.len()).filter(|&k| band_of[k] == band).collect();
-        let m = members.len().div_ceil(per_row).max(1);
-        for (j, &k) in members.iter().enumerate() {
-            row_of[k] = titles.len() + j / per_row;
+        // The row above the first row of this band: the last row of the bands above.
+        let above: Vec<usize> = (0..nodes.len())
+            .filter(|&k| band_of[k] < band && row_of[k] + 1 == titles.len())
+            .collect();
+        // A row of the members `a..=b` after the row from `prev` (or `above`): the wider of its
+        // boxes with their gaps and its row of labels, each with the margins.
+        let span = |prev: Option<usize>, a: usize, b: usize| {
+            let boxes = 2.0 * MARGIN
+                + members[a..=b].iter().map(|&k| nodes[k].card.w).sum::<f64>()
+                + CARD_GAP * (b - a) as f64;
+            let row = &members[a..=b];
+            let before: &[usize] = match prev {
+                Some(p) => &members[p..a],
+                None => &above,
+            };
+            let labels: Vec<f64> = labelled
+                .iter()
+                .filter(|(x, y, _)| {
+                    (row.contains(x) && (row.contains(y) || before.contains(y)))
+                        || (row.contains(y) && before.contains(x))
+                })
+                .map(|l| l.2)
+                .collect();
+            let labels_w = if labels.is_empty() {
+                0.0
+            } else {
+                2.0 * MARGIN + labels.iter().sum::<f64>() + LABEL_GAP * (labels.len() - 1) as f64
+            };
+            boxes.max(labels_w)
+        };
+        let cut = crate::cut_rows(members.len(), view.wrap, view.wrap_width, span);
+        let m = cut.len().max(1);
+        for (r, range) in cut.into_iter().enumerate() {
+            for &k in &members[range] {
+                row_of[k] = titles.len() + r;
+            }
         }
         for k in 1..=m {
             titles.push(if m == 1 {
@@ -426,9 +485,9 @@ pub fn layout(
     let kinds: Vec<Kind> = items.iter().map(|it| it.kind).collect();
     let gap = |a: usize, b: usize| -> f64 {
         match (kinds[a], kinds[b]) {
-            (Kind::Card, Kind::Card) => 32.0,
+            (Kind::Card, Kind::Card) => CARD_GAP,
             (Kind::Card, _) | (_, Kind::Card) => 18.0,
-            _ => 10.0,
+            _ => LABEL_GAP,
         }
     };
     for layer in &layers {
@@ -487,6 +546,43 @@ pub fn layout(
     let shift = if left.is_finite() { MARGIN - left } else { 0.0 };
     for it in &mut items {
         it.x = (it.x + shift).round();
+    }
+    // With `wrap_width`, a layer that the sweeps spread past the bound is pulled in from the
+    // right, its order and gaps kept, as far as its left margin allows; a row the cut made then
+    // fits. Left edges are whole pixels there. A layer within the bound keeps its places.
+    if let Some(bound) = view.wrap_width.filter(|&w| w > 0) {
+        let right = f64::from(bound) - MARGIN;
+        for layer in &layers {
+            if !layer
+                .iter()
+                .any(|&it| items[it].x + items[it].w / 2.0 > right)
+            {
+                continue;
+            }
+            let mut left: Vec<f64> = layer
+                .iter()
+                .map(|&it| items[it].x - items[it].w / 2.0)
+                .collect();
+            let mut cap = right;
+            for k in (0..layer.len()).rev() {
+                let it = layer[k];
+                left[k] = left[k].min((cap - items[it].w).floor());
+                if k > 0 {
+                    cap = left[k] - gap(layer[k - 1], it);
+                }
+            }
+            let mut floor = MARGIN;
+            for k in 0..layer.len() {
+                let it = layer[k];
+                left[k] = left[k].max(floor.ceil());
+                if k + 1 < layer.len() {
+                    floor = left[k] + items[it].w + gap(it, layer[k + 1]);
+                }
+            }
+            for (k, &it) in layer.iter().enumerate() {
+                items[it].x = left[k] + items[it].w / 2.0;
+            }
+        }
     }
     let title_w = titles
         .iter()

@@ -1,6 +1,6 @@
 import {Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode} from 'react';
 import {useScrollRegion} from './scroll.js';
-import type {CheckStateWord, Edit, Presentation, ResultData, ResultSectionsData, ScoreData, Verdict} from './types.js';
+import type {CheckStateWord, Edit, Presentation, ResultData, ResultSectionsData, ScoreData, ScoreFigure, Verdict} from './types.js';
 
 /** A KPI value: an integer as is, any other value with 4 significant digits, trailing zeros cut. */
 function number(v: number | null | undefined): string {
@@ -17,6 +17,21 @@ function label(id: string): string {
 /** The member `key` of a record read from data, only when the record has it as its own. */
 function own<T>(record: Record<string, T> | undefined, key: string): T | undefined {
   return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
+/** A part of a written name, as metaspec writes it in `verdicts` and `gate_failed`: `~` as `~0`, a space as `~s`. */
+function escaped(part: string): string {
+  return part.replace(/~/g, '~0').replace(/ /g, '~s');
+}
+
+/** The written name of a figure: `<id> of <axis> <subject>`, each part escaped. */
+function figureName(f: ScoreFigure): string {
+  return `${escaped(f.id)} of ${escaped(f.axis)} ${escaped(f.subject)}`;
+}
+
+/** A figure as a label: its KPI id, then its axis and subject. */
+function figureLabel(f: ScoreFigure): string {
+  return `${label(f.id)} · ${f.axis} ${f.subject}`;
 }
 
 function shown(v: unknown): string {
@@ -103,6 +118,10 @@ function kpiValue(score: ScoreData, id: string): number | undefined {
   return score.state === 'ran' ? score.kpis?.find((k) => k.id === id)?.value : undefined;
 }
 
+function figureValue(score: ScoreData, name: string): number | undefined {
+  return score.state === 'ran' ? score.figures?.find((f) => figureName(f) === name)?.value : undefined;
+}
+
 /** The value a column sorts a row by; a row without one sorts last. */
 function sortValue(r: Row, key: string): number | string | undefined {
   if (key === 'variant') return Number(r.id.slice(1));
@@ -110,6 +129,7 @@ function sortValue(r: Row, key: string): number | string | undefined {
   if (key === 'valid') return r.score.valid === undefined ? undefined : Number(r.score.valid);
   if (key === 'gated') return r.score.gated;
   if (key.startsWith('kpi:')) return kpiValue(r.score, key.slice(4));
+  if (key.startsWith('fig:')) return figureValue(r.score, key.slice(4));
   return undefined;
 }
 
@@ -129,8 +149,9 @@ function compare(a: Row, b: Row, key: string, up = true): number {
  * A search result (metaspec-result/1) given to the docs build for this page's document: the
  * baseline with its KPI values, the unit and the direction of each catalogue row, the seed, the
  * budget, the number of tool runs and why the search stopped, and one row per variant with its
- * edits, state, validity, gated findings and KPI values. The change from the baseline is the
- * verdict the result records for each KPI; this component computes no comparison. A variant whose
+ * edits, state, validity, gated findings, KPI values and figures (a KPI value per subject of an
+ * axis, one column each). The change from the baseline is the verdict the result records for each
+ * KPI and figure, under its written name; this component computes no comparison. A variant whose
  * check did not run shows its state and no values. The front and the best variant are those the
  * result records (`front`, `best`): the front is listed as its own block above the table, its
  * member `baseline` as the baseline row, each variant of it with a link to its row that clears the
@@ -163,6 +184,14 @@ export function ResultSections({data}: {data: ResultSectionsData | null; present
     const out: string[] = [];
     for (const s of [result?.baseline.score, ...variants.map((v) => v.score)]) {
       for (const k of s?.kpis ?? []) if (!out.includes(k.id)) out.push(k.id);
+    }
+    return out;
+  }, [result, variants]);
+  // The figures of every score, by written name, in the order first met: one column each.
+  const figures = useMemo(() => {
+    const out = new Map<string, ScoreFigure>();
+    for (const s of [result?.baseline.score, ...variants.map((v) => v.score)]) {
+      for (const f of s?.figures ?? []) if (!out.has(figureName(f))) out.set(figureName(f), f);
     }
     return out;
   }, [result, variants]);
@@ -223,7 +252,11 @@ export function ResultSections({data}: {data: ResultSectionsData | null; present
     ['valid', 'valid'],
     ['gated', 'gated findings'],
     ...ids.map((id): [string, string] => [`kpi:${id}`, label(id)]),
+    ...[...figures].map(([name, f]): [string, string] => [`fig:${name}`, figureLabel(f)]),
   ];
+  // The unit of a KPI column, or of a figure column by its KPI id.
+  const unitOf = (key: string) =>
+    key.startsWith('kpi:') ? unit(key.slice(4)) : key.startsWith('fig:') ? unit(figures.get(key.slice(4))?.id ?? '') : undefined;
   const facts = [
     result.seed === null ? 'no seed' : `seed ${result.seed}`,
     `budget ${result.budget}`,
@@ -287,6 +320,37 @@ export function ResultSections({data}: {data: ResultSectionsData | null; present
                     <td>{number(k.value)}</td>
                     <td>{unit(k.id) ?? '–'}</td>
                     <td>{direction(k.id)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {(base.figures ?? []).length > 0 && (
+          <div className="sa-table">
+            <table className="sa-result__figures">
+              <caption>Figures of the document as written, per subject</caption>
+              <thead>
+                <tr>
+                  <th scope="col">KPI</th>
+                  <th scope="col">axis</th>
+                  <th scope="col">subject</th>
+                  <th scope="col">value</th>
+                  <th scope="col">unit</th>
+                  <th scope="col">better</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(base.figures ?? []).map((f) => (
+                  <tr key={figureName(f)} data-figure={figureName(f)}>
+                    <td>
+                      <code>{label(f.id)}</code>
+                    </td>
+                    <td>{f.axis}</td>
+                    <td>{f.subject}</td>
+                    <td>{number(f.value)}</td>
+                    <td>{unit(f.id) ?? '–'}</td>
+                    <td>{f.direction === 'none' ? 'no direction' : `${f.direction} is better`}</td>
                   </tr>
                 ))}
               </tbody>
@@ -365,7 +429,7 @@ export function ResultSections({data}: {data: ResultSectionsData | null; present
                       <th scope="col" aria-sort={view.sort === key ? (view.up ? 'ascending' : 'descending') : 'none'}>
                         <button type="button" onClick={() => setView({...view, sort: key, up: view.sort === key ? !view.up : true})}>
                           {name}
-                          {key.startsWith('kpi:') && unit(key.slice(4)) ? ` (${unit(key.slice(4))})` : ''}
+                          {unitOf(key) ? ` (${unitOf(key)})` : ''}
                           {view.sort === key ? (view.up ? ' ▲' : ' ▼') : ''}
                         </button>
                       </th>
@@ -408,9 +472,24 @@ export function ResultSections({data}: {data: ResultSectionsData | null; present
                       <td data-col="gated">{ran ? String(v.score.gated ?? 0) : ''}</td>
                       {ids.map((id) => {
                         const value = kpiValue(v.score, id);
-                        const verdict = ran ? own(v.score.verdicts, id) : undefined;
+                        const verdict = ran ? own(v.score.verdicts, escaped(id)) : undefined;
                         return (
                           <td key={id} data-kpi={id}>
+                            {ran && value !== undefined && number(value)}
+                            {verdict && (
+                              <>
+                                {' '}
+                                <span className={`sa-result__verdict sa-result__${verdict}`}>{verdictWord(verdict)}</span>
+                              </>
+                            )}
+                          </td>
+                        );
+                      })}
+                      {[...figures.keys()].map((name) => {
+                        const value = figureValue(v.score, name);
+                        const verdict = ran ? own(v.score.verdicts, name) : undefined;
+                        return (
+                          <td key={`fig:${name}`} data-figure={name}>
                             {ran && value !== undefined && number(value)}
                             {verdict && (
                               <>

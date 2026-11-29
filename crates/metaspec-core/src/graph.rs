@@ -939,3 +939,46 @@ pub(crate) fn read_found(
     };
     (graph, found)
 }
+
+/// The parts `part` sits in through `in`, nearest first, read from `parents` (each shown part
+/// that sits `in` another shown part, to that part); a chain is cut where it closes.
+pub fn in_ancestors<K: Ord + Copy>(parents: &BTreeMap<K, K>, part: K) -> Vec<K> {
+    let mut out = Vec::new();
+    let mut cur = parents.get(&part).copied();
+    while let Some(p) = cur {
+        if p == part || out.contains(&p) {
+            break;
+        }
+        out.push(p);
+        cur = parents.get(&p).copied();
+    }
+    out
+}
+
+/// The roots `collapse: all` passes through, outermost first: a shown part that sits in no
+/// shown part but the roots before it and holds every other shown part that is no root (at any
+/// depth through `in`). `collapse: all` collapses no root; it collapses the regions in no
+/// region but the roots. A document without a root has none, and collapses as before.
+pub fn collapse_roots<K: Ord + Copy>(parents: &BTreeMap<K, K>, shown: &[K]) -> Vec<K> {
+    let ancestors: BTreeMap<K, Vec<K>> = shown
+        .iter()
+        .map(|&k| (k, in_ancestors(parents, k)))
+        .collect();
+    let mut roots: Vec<K> = Vec::new();
+    loop {
+        let rest: Vec<K> = shown
+            .iter()
+            .copied()
+            .filter(|k| !roots.contains(k))
+            .collect();
+        let root = rest.iter().copied().find(|&r| {
+            ancestors[&r].iter().all(|a| roots.contains(a))
+                && rest.len() > 1
+                && rest.iter().all(|&k| k == r || ancestors[&k].contains(&r))
+        });
+        match root {
+            Some(r) => roots.push(r),
+            None => return roots,
+        }
+    }
+}

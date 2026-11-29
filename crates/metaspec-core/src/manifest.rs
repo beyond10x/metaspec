@@ -244,6 +244,12 @@ pub struct DocumentClass {
     /// is not read. Each glob is matched against the whole path relative to the pack.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exclude: Vec<String>,
+    /// The values of a document's top-level `format` that belong to the class (D285): a file
+    /// `paths` match whose `format` is another value is left out as `exclude` leaves it out; a
+    /// file without `format`, or whose `format` is no text (D301), is kept. Empty: every file is
+    /// read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub formats: Vec<String>,
     pub shape: Shape,
     pub name: String,
     #[serde(default)]
@@ -322,6 +328,16 @@ impl DocumentClass {
             _ => None,
         }
     }
+
+    /// Whether a focus page of the class writes `table`, of `rows` rows, inside a closed
+    /// `<details>` (D262): when `fold` names it and it has rows; a table without rows is written
+    /// as without `fold` (D293). One rule for the static page and the docs site.
+    pub fn focus_folds(&self, table: FocusTable, rows: usize) -> bool {
+        match &self.focus {
+            Some(Focus::Limit(limit)) => rows > 0 && limit.fold.contains(&table),
+            _ => false,
+        }
+    }
 }
 
 /// One entry of `refs`: a part field whose values name parts. `field` is `<name>` (the field
@@ -349,8 +365,8 @@ impl Ref {
     }
 }
 
-/// `focus` of a document class: `true` or `false`, or `{ min_links?: <n>, sides?: {...} }` with
-/// one key or both, n 1 or more.
+/// `focus` of a document class: `true` or `false`, or `{ min_links?: <n>, sides?: {...},
+/// fold?: [...] }` with one key or more, n 1 or more.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum Focus {
@@ -367,6 +383,19 @@ pub struct FocusLimit {
     pub min_links: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sides: Option<FocusSides>,
+    /// The tables of each focus page written inside a closed `<details>` (D262); none folds
+    /// none, and the pages are as before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fold: Vec<FocusTable>,
+}
+
+/// A table of a focus page that `focus.fold` may name (D262): the table of parts or of links.
+/// The schema refuses any other name (D263).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FocusTable {
+    Parts,
+    Links,
 }
 
 /// `focus.sides`: a focus page draws its part's callers left, the part as a card in the middle
@@ -465,6 +494,12 @@ pub struct View {
     /// more (the schema holds the bound). `nested` ignores it; `matrix` too.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wrap: Option<usize>,
+    /// For layouts `rows`, `cards` and `lanes`: a band (a lane) is cut into rows by the width of
+    /// its boxes, in their order, each row at most this many px wide; a box wider than that
+    /// stands alone in its row. With `wrap` the earlier cut wins. `nested` and `matrix` ignore
+    /// it (`view_wrap_width_ignored`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wrap_width: Option<u32>,
     /// For layout `matrix`: the parts drawn as its columns. None takes the parts with at least
     /// [`MATRIX_IN_DEGREE`] incoming links shown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -516,10 +551,11 @@ pub struct Targets {
 }
 
 /// The regions a view draws collapsed. A region is a shown part that a shown part sits `in`.
-/// `[<part id>]` names regions, `all` collapses every region that sits in no shown region, and
-/// `{ blocks: [<block>] }` every region whose block (after `blocks.aliases`) is listed. A
-/// region inside a collapsed region is inside its box. The object form may also hold `groups`
-/// (see [`CollapseBlocks`]): the parts of a block in no region, one box per group.
+/// `[<part id>]` names regions, `all` collapses every region that sits in no shown region but a
+/// root ([`crate::graph::collapse_roots`]: a part that holds every other shown part is not
+/// collapsed), and `{ blocks: [<block>] }` every region whose block (after `blocks.aliases`)
+/// is listed. A region inside a collapsed region is inside its box. The object form may also
+/// hold `groups` (see [`CollapseBlocks`]): the parts of a block in no region, one box per group.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum Collapse {
@@ -672,6 +708,9 @@ pub struct Verbs {
     /// The schema holds that a manifest with `simulate` has `check`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub simulate: Option<SimulateAdapter>,
+    /// The schema holds that a manifest with `compare` has `simulate`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub compare: Option<CompareAdapter>,
 }
 
 impl Verbs {
@@ -683,6 +722,9 @@ impl Verbs {
         }
         if self.simulate.is_some() {
             names.push("simulate");
+        }
+        if self.compare.is_some() {
+            names.push("compare");
         }
         names
     }
@@ -718,6 +760,10 @@ pub struct SimulateAdapter {
     /// The KPI values per part: a mapping from a part name to a mapping like `kpis`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_part: Option<KpiMap>,
+    /// The KPI values per subject of an axis: by an axis, a word of the manifest, a mapping from
+    /// a subject's name to a mapping like `kpis`. An answer without the mapping gives no value.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub subjects: BTreeMap<String, KpiMap>,
     /// How the tool simulates many documents in one run; a search uses it when declared.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub batch: Option<Batch>,
@@ -763,6 +809,75 @@ pub struct KpiMap {
     /// A JSON pointer to the number inside an object entry; a number entry is read as it is.
     #[serde(default)]
     pub value: String,
+}
+
+/// The placeholder of a [`CompareAdapter`]'s arguments that stands for the reference, the path
+/// `--reference` names inside the pack.
+pub const REFERENCE_PLACEHOLDER: &str = "{reference}";
+
+/// The placeholder of a [`CompareAdapter`]'s arguments that stands for a file holding the answer
+/// of the document's simulation, written by metaspec in a scratch directory of its own.
+pub const SIMULATED_PLACEHOLDER: &str = "{simulated}";
+
+/// How metaspec runs the tool to compare the simulation of one document with a reference (a
+/// measured file inside the pack) and reads the distance of each figure from its answer.
+///
+/// metaspec runs `<tool.run> <args>` in the pack directory, the arguments complete: no document
+/// is appended, and each [`REFERENCE_PLACEHOLDER`] and [`SIMULATED_PLACEHOLDER`] in an argument
+/// is replaced. It reads stdout as JSON. An exit outside `exit` fails the run. The answer holds
+/// per group a mapping from a KPI id to an entry (or, with `per_subject`, from a subject to such
+/// a mapping); every other pointer is relative to one entry. An entry with a number at
+/// `difference` is comparable and needs numbers at `measured` and `simulated`; one without is
+/// not comparable, with the text at `reason`. The verdict is the tool's text at `verdict`:
+/// metaspec has no tolerance of its own.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CompareAdapter {
+    /// The arguments after `tool.run`, complete, with the placeholders.
+    #[serde(default)]
+    pub args: Vec<String>,
+    /// The exit codes that come with an answer. Default: 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exit: Option<Vec<i32>>,
+    /// The groups of figures in the answer, by a word of the manifest.
+    pub groups: BTreeMap<String, CompareGroup>,
+    /// A JSON pointer to the tool's verdict text inside an entry.
+    pub verdict: String,
+    /// A JSON pointer to the number simulated less measured inside an entry.
+    pub difference: String,
+    /// A JSON pointer to the measured number inside an entry.
+    pub measured: String,
+    /// A JSON pointer to the simulated number inside an entry.
+    pub simulated: String,
+    /// A JSON pointer to the unit text inside an entry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+    /// A JSON pointer to the text that says why an entry is not comparable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+impl CompareAdapter {
+    /// The exit codes that come with an answer.
+    pub fn exit_codes(&self) -> Vec<i32> {
+        self.exit.clone().unwrap_or_else(|| vec![0])
+    }
+}
+
+/// One group of figures in the answer of a compare.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CompareGroup {
+    /// A JSON pointer to the group's mapping in the answer.
+    pub at: String,
+    /// Whether the mapping is by subject first, then by KPI id; else by KPI id.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub per_subject: bool,
+    /// The verdict of an entry of the group that has no text at the adapter's `verdict`: a word
+    /// of the manifest for figures the tool lists apart, without a verdict of their own. Without
+    /// it such an entry fails the run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verdict: Option<String>,
 }
 
 /// How metaspec runs the tool to check one document and reads its answer.

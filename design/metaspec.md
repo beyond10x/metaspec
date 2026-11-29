@@ -227,7 +227,9 @@ cloudspec's (`packs/cloudspec.yaml`) has `strip_prefix: cloud.`, `kpis` (`kpis/c
 rows, with directions), two document classes
 of `parts-links/1` with `contain: { in: in, per: per }`, `architecture` (`architectures/*.yaml`)
 and `broken-architecture` (`architectures/broken/*.yaml`), each with an `exclude` for the
-bindings, contracts and load profiles beside the architectures, two views (`architecture`,
+bindings, contracts and load profiles beside the architectures and `formats:
+[cloudspec-architecture/2, cloudspec-architecture/1]` for the files of other formats among them
+(KPI bindings, measured values), two views (`architecture`,
 `layout: nested`, first, so each part is drawn inside its `in` or `per` container and the default
 scene stays 1600 px wide at most, `story:cloudspec-views`; and `layers`, `layout: rows` with
 `wrap: 8`), a third class
@@ -266,6 +268,13 @@ Rules of the manifest:
   slash (a glob has no negation, and a pack may keep other files beside its documents). A
   leading `./` is no part of the match. An exclude that matches none of the files the paths
   match is named (`exclude_matches_nothing`).
+- A document class may name `formats: [<value>, …]` (D285, `story:cloudspec-architecture-files`):
+  a file its `paths` match belongs to the class when its top-level `format` is one of the values
+  or it has no `format` (the retired form; a `format` that is no text, null, a number, a list
+  or a mapping, counts as none, D301); any other file is left out as `exclude` leaves it
+  out: no page, not counted, no finding. A class whose `formats` leave out every file is named
+  (`class_empty`). The page of the class adds `, those whose format is one of <values> or
+  absent`. Without `formats` every file is read, as before.
 - `blocks.field` is optional: the part field that carries the block word, or an ordered list of
   them; `[block]` without it. A part's word is that of the first listed field it has as one
   word (see "Decided: the block word field").
@@ -290,7 +299,8 @@ Rules of the manifest:
 - A `parts-links/1` class may name `focus`: `false` writes no focus page of its documents,
   `{ min_links: <n> }` one only for a part with n links or more; without it every part has one
   (see "Decided: focus pages"); `sides` draws them with the callers left and the callees right
-  (see "Decided: focus pages in sides").
+  (see "Decided: focus pages in sides"); `fold` writes their tables of parts and links folded
+  (see "Decided: folded focus tables").
 - A `parts-links/1` class may name `ignore: [<key>]`: top-level keys of its documents left unread
   on purpose. Any other top-level key metaspec does not read is a finding `unread_key` that does
   not gate (see "Decided: what metaspec does not read").
@@ -390,7 +400,12 @@ metaspec's own formats. A pack's formats stay the pack's.
   `time_limit_seconds` (the wall clock of the whole search), `runs` (the tool runs the search
   used), `variants` (`{ id, edits, score }`, ids `v1` up in the order scored, `edits` a
   `metaspec-patch/1` from the original document), `trace` and `stop` (`{ reason, evaluated }`).
-  No `best` and no `front` yet. One producer: metaspec's search; an adapter of a pack's own `search`
+  The optional `front` (the non-dominated candidates, `baseline` for the original) and `best`
+  (the one variant of a front of one variant better than the original), both recomputed on read
+  ("Decided: shared search"); the optional `strategy` (`enumerate`, `hill_climb`, `beam`) and
+  `beam_width` (with `beam` only); and, in a search with a reference, `order` (`distance`) with
+  `reference` (`{ path, digest }`), each requiring the other; without `order` the front is by the
+  KPIs. One producer: metaspec's search; an adapter of a pack's own `search`
   verb would map to it too, which is not built. agenticspec's `agenticspec-sim-result/1` was the
   first model for it.
 - `metaspec-patch/1` (`schema/metaspec-patch-1.schema.json`): an ordered list of edits `{ format,
@@ -502,13 +517,60 @@ that text refuse the document, and `valid` false refuses it too. `kpis: { at, va
 mapping from a KPI id to a number, or to an object with the number at `value` (required in the
 answer); `per_part: { at, value }` a mapping from a part name to such a mapping. A value that is
 no number fails the run; a value per part of a KPI id the simulation gave no value for is
-dropped. The result is the KPI values of a score (`metaspec-score/1`, `source: simulate`), not a
-result of its own. What a pack tool must accept and answer for it: one document path as the last
+dropped. `subjects: { <axis>: { at, value } }` (`story:keyed-figures`, D273) reads, per axis, a
+mapping from a subject's name to such a mapping; the axis is a word of the manifest, matched to
+nothing of the catalogue (its `over:` stays unread), and an axis the answer does not hold gives
+nothing. Each value is a figure of the score (`figures`: `id`, `axis`, `subject`, `value`, the
+row's `direction` and `gate`, `source: simulate`), apart from `kpis`, whose `value` is the whole
+document's (D272). The order is dominance over the KPI values and the figures, each figure by its
+id, axis and subject, a KPI by its id, never one for the other (D286). In `verdicts` and
+`gate_failed` a figure is written `<id> of <axis> <subject>` and a KPI by its id, each part with `~`
+as `~0` and a space as `~s`: a written part holds no space, so no two keys share a name. A figure
+one score lacks counts as a missing KPI does, and a figure gates through its row's `gate`. No goal
+per figure (D274). The result is the KPI values of a score (`metaspec-score/1`, `source:
+simulate`), not a result of its own. What a pack tool must accept and answer for it: one document path as the last
 argument, fixed arguments in `args` (a profile inside the pack, a fixed seed), JSON on stdout
 by the KPI ids of the pack's catalogue (an id the catalogue does not list gets the direction
 `none` and is not refused), and the same answer for one document every time. A manifest with
 `simulate` has `check` (the schema requires it) and is L4; the digest `metaspec trust` records
 covers the verb, so a pack that adds it asks for trust again.
+
+`compare` (L4 beside `simulate`, `story:reference-distance`, D277 to D281) compares the
+simulation of a document with a reference, a measured file inside the pack. It runs only with
+`--reference` (`score --simulate`, `search --simulate`), after the simulation of a document
+answered: metaspec writes that answer into a file `simulated-<n>.json` of a scratch directory of
+its own and runs `<tool.run> <args>` with no document appended. The answer is the value at the
+simulate adapter's `at`, written as JSON, the same whether the simulation ran alone or in a batch
+(for a batch, its entry): a compare reads one document's simulation, never the whole stdout of a
+run (D303). The scratch directory is the candidate's directory in a search, else
+`<state>/compare/<pid>-<n>/` under metaspec's state directory, made new for the run and removed
+after it (D302). In each argument `{reference}` stands for the reference's path and `{simulated}`
+for that file, both replaced in one pass from left to right: a placeholder inside a value put in
+(a reference named `{simulated}.yaml`) stays as it is (D304). An exit outside `exit` fails the
+run, and the document's score is `failed` with the check's validity and findings and without KPI
+values, as a simulation that did not answer leaves it (D280); the other candidates keep their
+scores. `groups: { <group>: { at, per_subject?, verdict? } }` reads per group, a word of the
+manifest, a mapping from a KPI id to an entry, or with `per_subject` from a subject to such a
+mapping; `verdict`, `difference`, `measured`, `simulated`, `unit` and `reason` point inside an
+entry. A group's own `verdict` is the word for an entry with no text at the adapter's `verdict`:
+a tool may list figures apart, without a verdict of their own (cloudspec's figures with no KPI
+yet); without the word such an entry fails the run (D305). Each entry is one element of the
+score's `distance`: `group`, `subject` only when the group has subjects (a group without them has
+no `subject`, not a null one), `id`, `verdict`, and for an entry with a number at `difference`
+also `measured`, `simulated`, `difference` and `distance`. `distance` is `|difference|`, lower is
+better, an integer while the difference is one. An entry without a number at `difference` is not
+comparable: it keeps the tool's `verdict` and `reason` and has no numbers (D302). Every figure of
+the tool's answer is in `distance`, those listed apart included (D305). The verdict and the
+tolerance are the tool's data: metaspec has no tolerance of its own (D279), and a figure the tool
+did not compare is listed with its reason and has no distance to rank. A reference that leaves the
+pack or names no file is refused as a document is; `--reference` needs `--simulate` and a
+manifest with `compare`. The exit codes (D302): `--reference` without `--simulate` is bad usage,
+exit 2, in `score` and `search`; a manifest without `compare` refuses it, exit 1; a reference
+outside the pack is exit 2 in `score` (bad usage, as a document outside it) and exit 1 in `search`
+(its run refuses it as it refuses a pack). Without it no compare runs and a score or a search is
+as before, byte for byte (D278). A manifest with `compare` has
+`simulate` (the schema requires it); the digest covers the verb. A search with a reference ranks
+by distance ("Decided: shared search", `story:reference-ranking`).
 
 `batch` is an optional part of the `check` adapter and of the `simulate` adapter, for a tool whose
 start costs more than a document (`story:search-batch-scoring`, built): `{ args, limit, at }`. `args` follow `tool.run` for a batch run (the single-document
@@ -567,12 +629,15 @@ nothing itself: validity, findings and KPI values are the tool's answers, read t
 adapters above.
 
 - `metaspec score <NAME | --manifest FILE> --pack <DIR> <DOCUMENT> [--json] [--deadline SECONDS]
-  [--simulate]` scores one document (a path inside the pack; one that leaves it is bad usage,
+  [--simulate [--reference FILE]]` scores one document (a path inside the pack; one that leaves it is bad usage,
   exit 2): the `check` of the pack's tool, run only for a trusted pack, as `render` runs it. It
   prints `metaspec-score/1`. With `--simulate` the KPI values come from the simulation as well: it
   runs after the check answered, a KPI id both answered takes the simulated value (`source:
   simulate`), validity and findings stay the check's. A manifest without `simulate` refuses the
-  flag, exit 1. Exit 0 when scored, 1 when the pack is refused or the tool did not answer (its
+  flag, exit 1. With `--reference` the simulation is then compared with that file by the pack's
+  `compare` and the score holds `distance` (above); `--reference` without `--simulate` and a
+  reference that leaves the pack are bad usage, exit 2, and a manifest without `compare` refuses
+  the flag, exit 1. Exit 0 when scored, 1 when the pack is refused or the tool did not answer (its
   state printed), 2 on bad usage.
 - The direction of a KPI is the catalogue row's `direction` word read through the manifest's
   `kpis.directions` (without it the words are `higher_is_better` and `lower_is_better`, those of
@@ -583,13 +648,17 @@ adapters above.
   as f64.
 - `metaspec search <NAME | --manifest FILE> --pack <DIR> <DOCUMENT>
   [--strategy enumerate|hill_climb|beam] [--beam-width N] [--budget N] [--time-limit SECONDS]
-  [--deadline SECONDS] [--seed N] [--simulate] [--out FILE]` searches the marked values of one
+  [--deadline SECONDS] [--seed N] [--simulate [--reference FILE]] [--out FILE]` searches the marked values of one
   `parts-links/1` document and writes `metaspec-result/1`, to `--out` or stdout, validated first.
   `--strategy` takes `enumerate` (the default), `hill_climb` and `beam`; `--beam-width` (at least
   1, default 4) is read by `beam` only: given with another strategy, the default `enumerate`
   included, it is refused with exit 2 and one line naming the flag and the strategy. It scores the original document (the baseline), then the candidates of the
   document's space, each by one `check` run of the tool on the candidate (and with `--simulate` one
-  `simulate` run too; without the flag a search never runs `simulate`). The original is not
+  `simulate` run too; without the flag a search never runs `simulate`). With `--reference` each document whose
+  simulation answered is compared with the reference too, one `compare` run each, and its score
+  holds `distance`, and the front, `best` and the moves order by distance ("Decided: shared
+  search"); `--reference` without `--simulate` is bad usage, exit 2, and a reference
+  outside the pack, or a manifest without `compare`, is refused with exit 1. The original is not
   changed. Every scored candidate is a variant with its `set_field` edits and its score with
   verdicts against the baseline. A refused, failed or timed-out candidate is listed in its
   state and does not stop the search. Exit 0 when a result is written, 1 when the pack is refused,
@@ -859,7 +928,26 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   exit 0 answered, 1 refused at `/error`), which answers the 6 `simulated` KPIs at `/kpis` and
   per part at `/per_part` (`per_journey` is not read), with a `batch` of at most 144
   architectures (`story:cloudspec-simulate`). The profile names the journeys of
-  `architectures/journeys.yaml`; another architecture is refused by it. A violation whose
+  `architectures/journeys.yaml`; another architecture is refused by it. The adapter's
+  `subjects` read `route` at `/per_route` and `session` at `/per_session` as figures
+  (`story:keyed-figures`, cloudspec main 5e3fefd or later); the shipped profile declares no
+  requests and no sessions, so only a profile that does (`fixtures/simulate/routes.load.yaml`,
+  `sessions.load.yaml`, through a manifest of the run) answers them (D275). Its `compare`
+  (`story:reference-distance`, cloudspec main 5e3fefd or later) runs `cloudspec compare --measured
+  {reference} --simulated {simulated} --tolerance fixtures/measured/journeys.tolerance.yaml --json`
+  (`cloudspec-compare/1`, exit 0 within, 1 some outside) and reads `overall` at `/overall` and the
+  groups `journey`, `part` and `route` per subject at `/journeys`, `/parts` and `/routes`. Figures
+  measured that no KPI takes up yet (a snapshot's `no_field` with a value) cloudspec lists apart
+  under `/no_kpi`, `{overall: {<figure>: {value, unit, reason}}, journeys|parts|routes:
+  {<subject>: {<figure>: ...}}}`, without a verdict; the manifest reads them as four groups
+  `overall_no_kpi`, `journey_no_kpi`, `part_no_kpi` and `route_no_kpi` with the group verdict
+  `no_kpi`, each not comparable with cloudspec's reason (D305). Four groups, not one: a subject
+  can be a part and a route at once (`search`), and one group would give two entries one key. The
+  committed snapshot `fixtures/measured/journeys.measured/2026-11-20T1700Z.yaml` names its binding
+  and load itself; against it the baseline of `architectures/journeys.yaml` has 7 figures within,
+  0 outside, 3 not comparable and none listed apart; the row `compare:no-kpi` adds two `no_field`
+  values to a copy of it. Gap: the tolerance file is fixed in the arguments, one for every
+  reference. A violation whose
   subject names no part and no link of the document (a border, a contract, a parity scope, the
   architecture itself) is a finding on the document, its message led by the subject.
   `architectures/` also holds bindings (`*.binding.yaml`), contracts (`*.contract.yaml`) and
@@ -1581,10 +1669,10 @@ box and gives its parts a view of their own.
 - A view's `collapse` (`metaspec-pack/1`, optional) is a list of part ids, `all`, or `{ blocks:
   [<block>] }` (the coordinator's D54: a consumer holds eight regions of one block per
   environment). A region is a shown part that a shown part sits `in`; `all` takes every region
-  that sits in no shown region, `blocks` every region whose block, after `blocks.aliases`, is
-  listed. A region inside a collapsed region is inside its box. A block the pack does not have is
-  a `view_unknown_block` warning, as for `hubs.blocks`. `per` makes no region: `rows` already
-  draws a part inside its `per` host.
+  that sits in no shown region but a root (D284), `blocks` every region whose block, after
+  `blocks.aliases`, is listed. A region inside a collapsed region is inside its box. A block the
+  pack does not have is a `view_unknown_block` warning, as for `hubs.blocks`. `per` makes no
+  region: `rows` already draws a part inside its `per` host.
 - An id of `collapse: [...]` that is a region of no document of the class (no part has it, or
   parts are only `per` it) is a `view_unknown_collapse` warning naming it.
 - A part whose id is `edges` is never collapsed: its view would take the id `<id>/edges` of the
@@ -2171,6 +2259,36 @@ within a section, with a card and a selector.
   (command line); no fixture pack changes. The acceptance rows `sides:*` read their wants from
   cloudspec's files.
 
+## Decided: folded focus tables (2026-11-29)
+
+`story:focus-fold` of `epic:cloudspec-pack` (D262 to D264, D293 to D295): a consumer that extends
+the cloudspec pack reported a focus page 7421 px tall, about 5100 px of it the tables of parts
+and links. A link between two neighbours is not drawn on a page in sides and is in the table of
+links only, so a table is folded, never dropped.
+
+- D262: `focus` takes `fold: [parts, links]`, one name or both, each once, beside `min_links`
+  and `sides`. A listed table is written inside a closed `<details>` below its heading, whose
+  `<summary>` names the table and its row count, `<Parts|Links> · <n> row(s)`: on the static page
+  (`<details><summary>…</summary>` around the table's wrapper, inside its section) and on the
+  docs site's focus page (a `<details>` block around the Markdown table). The rows are those
+  written without `fold`. The document page never folds. The class key `tables`
+  keeps its meaning and is not folded. Without `fold` every page and the committed site are as
+  before, byte for byte.
+- D263: the pack schema refuses any other name in `fold`, an empty list and a name twice.
+- D293: a listed table without rows (a part without links: 276 of 562 focus pages of cloudspec
+  7a52ba1) is not folded: it is written as without `fold`, so no page holds a closed
+  `Links · 0 rows`. `DocumentClass::focus_folds(table, rows)` is the one rule of the static page
+  and the docs site.
+- D294: the row `focus:fold` counts a row as folded only when its section ends
+  `</details></section>` (the table closes inside its details), and its wants have a floor
+  from cloudspec's files: the focus pages expected are the parts of the documents, read with yq.
+- D264: no new fixture pack. Tests on manifests made in scratch from the fixture manifests
+  (`focus_fold_*`); the acceptance rows `focus:fold*` (`scripts/acceptance.d/cloudspec-focus-fold.sh`)
+  on a scratch copy of `packs/cloudspec.yaml` with `fold: [parts, links]`, rendered in a state
+  directory of its own, against the pages of `packs/cloudspec.yaml` itself. `packs/cloudspec.yaml`
+  is not changed.
+- `spec/`: `Focus` has the field `fold`, a list of `FocusTable` (`parts`, `links`).
+
 ## Decided: structured part fields (2026-11-29)
 
 `story:part-structured-fields`: a part field that names another part (a record's `via`, `at`)
@@ -2292,6 +2410,37 @@ dominates a feasible baseline or stands beside an infeasible one, and is absent 
 `best` of a result that records either, with the gate test of each variant computed afresh.
 `beam_width` goes with `strategy` `beam` only: the schema requires it beside `beam` and refuses it
 beside any other strategy or none, and `search::result::validate` names either fault at `/beam_width`.
+
+The order of a search with a reference (`story:reference-ranking`, D282, D283, D307, D308): with
+`--reference` the front, `best` and the moves of `hill_climb` and `beam` compare two feasible
+candidates by dominance over their distance, not their KPIs (`search::order::Order::Distance`,
+`search::run::Run::order`). Each comparable entry of a score's `distance` is keyed by its group,
+subject and id; one candidate dominates another when, over the keys both have, its `distance` is
+nowhere higher and somewhere lower (`search::order::dominates_on_distance`). An entry that is not
+comparable takes no part, nor does a key one of them lacks, and two candidates without a key in
+common have no order. The KPIs and figures stay in each score, with their verdicts and the gate
+test, which still decides feasibility; only the dominance between feasible candidates changes.
+A candidate whose check, simulation or compare failed is not `ran` and so never feasible, and by
+distance a score without a `distance` is not feasible either (`search::order::feasible_by`):
+neither is ever in the front or `best`. Among infeasible candidates the order is the one above.
+The result records `order: distance` and `reference: { path, digest }`, the reference's path
+inside the pack and `sha256:` of its bytes as read when the search started; the schema requires
+each beside the other and takes no other `order`. `search::result::validate` recomputes `front`
+and `best` in the result's order, and a result without `order` reads as dominance over the KPIs.
+Without `--reference` nothing of this is written and a search is as before, byte for byte. The
+digest is recorded, not checked: a reader of a result does not compare it with the reference.
+
+Dominance on distance is not transitive (D310): it compares two candidates over the keys both
+have, so candidates whose keys overlap pairwise can each dominate the next in a ring. Hill
+climbing therefore moves only to a neighbour that is not on its path so far; when every better
+neighbour is on the path the step makes no move and the climb stops `no_better_neighbour` (or
+`exhausted`), so a climb makes at most as many moves as the space has points. In the order by the
+KPIs, which is transitive, a point of the path is never better than the current candidate, and
+the rule changes nothing, byte for byte. Beam search needs no such rule: its candidates are only
+points not scored before, so it never revisits a point and ends when no point is left; a round
+whose feasible candidates dominate one another in a ring has an empty front, which makes an empty
+beam, so the next round has no candidate and the beam stops `no_better_neighbour` (`exhausted` when
+no point is left). The `front` of a result over such a ring is empty too.
 
 Hill climbing (`story:search-hill-climb`, `--strategy hill_climb`, `search::climb`): a neighbour of
 a point is the point in which exactly one marked place takes the next or the previous value of its
@@ -2508,6 +2657,42 @@ manifest's text.
   test; `overview:findings-extra` and `overview:every-card` also hold every card and no extra
   finding (D250).
 
+## Decided: one collapsed region (2026-11-29)
+
+`story:collapse-one-region`. `collapse: all` collapses the outermost `in` holders, so a document
+whose one scope part holds every other part was drawn as one box. On cloudspec main 7a52ba1 that
+was 10 of 24 architectures in the views `regions` and `overview` of `packs/cloudspec.yaml`, their
+matrices 0 by 0; the next highest share of one region was 82 %.
+
+- **D268.** `metaspec pack check` warns `view_collapse_one_region`, once per view, naming the
+  documents in which one region the view collapses (the region and the parts inside it at any
+  depth) holds more than 90 % of the shown parts of a document with two shown parts or more. The
+  region rule is the layout's (`collapse: all`: the outermost holders, through a root, D284; a
+  list of ids: the regions it names; `blocks`: the regions of those blocks; a region inside a
+  collapsed one is inside its box; `edges` is never collapsed); the shown parts are those
+  `blocks` and `where` select. A view of layout lanes, which ignores `collapse`, is not judged
+  (D298). A warning does not change the exit code.
+- **D284** (replaces D269). `collapse: all` passes through a root: a shown part in no shown part
+  but the roots before it that holds every other shown part that is no root, at any depth
+  (`metaspec_core::graph::collapse_roots`, one rule for the layout and `pack check`). A root is
+  not collapsed; the outermost regions inside it are, and the rule repeats when one part inside
+  the root again holds everything. The root is drawn as without collapse: a container in
+  nested, a part of its own in a matrix, a plain card in cards with its regions inside as region
+  cards. A document without a root is drawn byte for byte as before; a list of ids and
+  `blocks` pass through no root. After D284 `view_collapse_one_region` fires for no root, e.g.
+  when a holder holds all parts but one of a document of more than ten, and `view_region_edges`
+  names a region `edges` that sits in a root. `packs/cloudspec.yaml` keeps `collapse: all` on
+  `regions` and `overview`; the rows `overview:*` and `overview:matrix-*` read the outermost
+  holder through a root from cloudspec's files.
+- **D270.** No new fixture pack: the tests write invented documents into a scratch copy of each
+  fixture pack that contains by `in` (`collapse_one_region` in metaspec-core) and draw
+  hand-written graphs (`collapse_root` in metaspec-layout). Rows `collapse:*`
+  (`scripts/acceptance.d/cloudspec-collapse.sh`): `collapse:root` (the documents with a root draw
+  more than one card and, with a link between two heads, a matrix with a target),
+  `collapse:warned` (a scratch copy of the manifest whose views of the class architecture
+  collapse the list of the roots, a list passing through none, against the documents the files
+  give under the 90 % rule) and `collapse:none` (the manifest itself and its overview scenes).
+
 ## Decided: sequences and lanes (2026-11-29)
 
 `story:journey-lanes`. A document may list ordered paths through its parts (cloudspec main
@@ -2564,6 +2749,47 @@ pack's words are the manifest's text.
   (`journeys`, `path`, the warning members `journey` and `part`), never from the manifest under
   test, so a manifest that reads another key turns them red (D245, 2026-11-29); `unread:*` read
   `journeys` as a known key.
+
+## Decided: wrap by width (2026-11-29)
+
+`story:view-wrap-width` of `epic:cloudspec-pack`: a consumer that extends cloudspec reported
+cards and lanes scenes wider than the 1198 px frame of the docs site, and `wrap: <n>` cuts by box
+count, which trades width for height. On cloudspec main 7a52ba1, 9 of 234 `rows` scenes were
+wider than 1198 px (the widest 2646).
+
+- **D265.** A view may say `wrap_width: <px>`, an integer of 1 or more (`metaspec-pack/1`),
+  beside `wrap`. A band of `rows` or `cards`, or a lane of `lanes`, is cut into rows by the
+  accumulated width of its boxes, in the order `wrap` cuts (`rows`: the node order before the
+  sweeps; `cards`: the band's order; `lanes`: the path): a row ends before the box that would
+  make it, with the layout's margins and the gaps between its boxes (in `lanes` the room of each
+  connector and its label), wider than the bound. Each row of a band that wrapped is titled
+  `(k/m)` as `wrap` titles it. With both keys the earlier cut wins. A box wider than the bound
+  stands alone in its row. In `rows` the sweeps may spread a row or a row of labels past the
+  bound; such a row is pulled in from the right, its order and gaps kept, as far as the left
+  margin allows. The views made of a view have its `wrap_width`, as the focus view has its
+  first view's; the implicit view "All parts and links" has none. Without `wrap_width`, and with
+  one no band reaches, the scenes are as before, byte for byte.
+- **D266.** `wrap_width` on a view of layout `nested` or `matrix` is the `pack check` warning
+  `view_wrap_width_ignored`, naming the view; the layout drops it from a matrix.
+- **D271.** The heads of the parts of a matrix table wrap on the static page and in
+  `MatrixTable` (no `white-space: nowrap` on them), so a table with long part names narrows; the
+  cells and the heads of the blocks keep one line. A matrix scene does not change; the
+  committed fixture pages that hold a matrix table change in their CSS only.
+- **D290.** With `wrap_width` a scene stays within the bound unless one box, one label or one
+  title is itself wider. In `rows` the cut counts the label row above a row too: the labels of
+  the links inside the row and of those from the row just above it, with 10 px between two
+  labels and the margins; a row ends before the box that would make its boxes or that label row
+  wider than the bound. The labels of longer links (between rows further apart) and the gaps
+  their routes pass are not counted. A band's title is not cut: a title (with its `(k/m)`)
+  wider than the bound makes the scene that wide, whatever the cut; counting it in the span
+  would only stand every box alone.
+- **D267.** No new fixture pack: the tests draw hand-built graphs of invented words. Rows
+  `width:*` (`scripts/acceptance.d/cloudspec-width.sh`) render cloudspec with scratch copies of
+  `packs/cloudspec.yaml`: one gives its `rows`, `cards` and `lanes` views `wrap_width: 1198`, one
+  its `cards` and `lanes` views `wrap_width: 400`, a bound cloudspec's cards and lanes scenes
+  reach (D292). The wants come from the render without the key and the bounds. The byte check
+  of `width:default` is on the fixture packs and the committed site (D291).
+  `packs/cloudspec.yaml` does not change.
 
 ## Open questions
 

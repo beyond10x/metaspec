@@ -31,13 +31,24 @@
     "time_limit_seconds": { "description": "The wall clock of the whole search, in seconds. Written by every search; optional so that a result without it stays valid.", "type": "integer", "minimum": 1 },
     "strategy": { "description": "The strategy of the search; absent means enumerate.", "enum": ["enumerate", "hill_climb", "beam"] },
     "beam_width": { "description": "The width of a beam search; goes with strategy beam only: required beside beam, refused beside any other strategy and when strategy is absent.", "type": "integer", "minimum": 1 },
+    "order": { "description": "What front, best and the moves of a strategy compare feasible candidates by. distance: a search with a reference (--simulate --reference), dominance over the distance of each comparable entry of a score's distance, keyed by group, subject and id, lower is better, over the keys both have; a candidate without a distance is not feasible in it. Absent: dominance over the KPI values and figures. Goes with reference: each requires the other.", "enum": ["distance"] },
+    "reference": {
+      "description": "The reference each simulation of a search ranked by distance was compared with; goes with order.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "digest"],
+      "properties": {
+        "path": { "description": "The path of the reference inside the pack.", "type": "string", "minLength": 1 },
+        "digest": { "description": "`sha256:` and the digest of the reference as read when the search started.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
     "runs": { "description": "The number of tool runs the search used: one per candidate and one for the baseline when only check runs.", "type": "integer", "minimum": 1 },
     "best": {
-      "description": "The one variant of a front of exactly one variant that dominates the baseline or stands beside an infeasible baseline; absent otherwise.",
+      "description": "The one variant of a front of exactly one variant that dominates the baseline in the result's order or stands beside an infeasible baseline; absent otherwise.",
       "$ref": "#/$defs/id"
     },
     "front": {
-      "description": "The non-dominated candidates (dominance: every KPI with a direction at least as good, a KPI the other answers with a direction answered, and one better), feasible ones only, in evaluation order: each a variant id, or baseline for the baseline. Written by every search; optional so that a result without it stays valid.",
+      "description": "The non-dominated candidates in the result's order (without order, dominance: every KPI with a direction at least as good, a KPI the other answers with a direction answered, and one better; with order distance, dominance over the distance), feasible ones only, in evaluation order: each a variant id, or baseline for the baseline. Written by every search; optional so that a result without it stays valid.",
       "type": "array",
       "uniqueItems": true,
       "items": { "anyOf": [{ "$ref": "#/$defs/id" }, { "const": "baseline" }] }
@@ -77,6 +88,7 @@
   "if": { "required": ["strategy"], "properties": { "strategy": { "const": "beam" } } },
   "then": { "required": ["beam_width"] },
   "else": { "properties": { "beam_width": false } },
+  "dependentRequired": { "order": ["reference"], "reference": ["order"] },
   "$defs": {
     "id": { "description": "A variant's id: `v1`, `v2`, ... in evaluation order.", "type": "string", "pattern": "^v[1-9][0-9]*$" },
     "score": {
@@ -98,7 +110,7 @@
           "properties": { "format": { "const": "metaspec-patch/1" } }
         },
         "score": {
-          "description": "The score of the variant. When its check ran it has the verdict per KPI against the baseline; else only its state and message.",
+          "description": "The score of the variant. When its check ran it has the verdict per KPI against the baseline; else only its state and message. In a search with a reference (--simulate --reference) a score whose compare answered has its distance.",
           "$ref": "#/$defs/score",
           "if": { "required": ["state"], "properties": { "state": { "const": "ran" } } },
           "then": { "required": ["verdicts"] }

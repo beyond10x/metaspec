@@ -183,6 +183,35 @@ pub fn layer_title(number: u32, name: &str) -> String {
     format!("{number} {name}")
 }
 
+/// The rows of a band of `n` boxes, in their order: a row ends after `wrap` boxes, or before
+/// the box that would make it wider than `wrap_width`, `span(prev, first, last)` being the width
+/// of a row of the boxes `first..=last` after the row that starts at `prev` (none for the first
+/// row). A box that alone is wider stands alone; with both keys the
+/// earlier cut wins. Without either, one row of every box; none for no box.
+pub(crate) fn cut_rows(
+    n: usize,
+    wrap: Option<usize>,
+    wrap_width: Option<u32>,
+    span: impl Fn(Option<usize>, usize, usize) -> f64,
+) -> Vec<std::ops::Range<usize>> {
+    let per_row = wrap.filter(|&k| k > 0).unwrap_or(usize::MAX);
+    let bound = wrap_width.filter(|&w| w > 0).map(f64::from);
+    let mut rows = Vec::new();
+    let mut start = 0;
+    let mut prev = None;
+    for i in 1..n {
+        if i - start >= per_row || bound.is_some_and(|b| span(prev, start, i) > b) {
+            rows.push(start..i);
+            prev = Some(start);
+            start = i;
+        }
+    }
+    if n > start {
+        rows.push(start..n);
+    }
+    rows
+}
+
 /// One view of a document class as the layout reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ViewSpec {
@@ -216,6 +245,10 @@ pub struct ViewSpec {
     /// For layout `rows`: the most boxes in one row; a band of more is cut into rows in the
     /// order of its boxes. None keeps every band one row. The views made of a view share it.
     pub wrap: Option<usize>,
+    /// For layouts `rows`, `cards` and `lanes`: the widest row in px; a band (a lane) is cut
+    /// into rows by the accumulated width of its boxes, in their order; a box wider than that
+    /// stands alone. None cuts by `wrap` alone. The views made of a view share it.
+    pub wrap_width: Option<u32>,
     /// For layout `matrix`: its columns; none takes the parts with at least
     /// [`manifest::MATRIX_IN_DEGREE`] incoming links shown. The views made of a view share it.
     pub targets: Option<Targets>,
@@ -278,6 +311,7 @@ impl From<&View> for ViewSpec {
             apart: None,
             of: None,
             wrap: view.wrap.filter(|_| !matrix),
+            wrap_width: view.wrap_width.filter(|_| !matrix),
             targets: view.targets.clone().filter(|_| kept(true)),
             cells: view.cells.filter(|_| kept(true)),
             implicit: false,
@@ -416,6 +450,7 @@ pub fn views_of_checked(
             apart: None,
             of: None,
             wrap: None,
+            wrap_width: None,
             targets: None,
             cells: None,
             implicit: true,
@@ -505,8 +540,15 @@ fn ancestors(parents: &BTreeMap<usize, usize>, i: usize) -> Vec<usize> {
 ///
 /// A part whose id is [`REGION_EDGES`] is not collapsed: its view would take the id of the view
 /// `<id>/edges` of a view with hubs. `metaspec pack check` names it (`view_region_edges`).
+///
+/// `all` passes through a root ([`metaspec_core::graph::collapse_roots`]): a part that holds
+/// every other shown part is not collapsed, and the regions in no region but the roots are.
 fn regions(graph: &Graph, shown: &[usize], collapse: &Collapse) -> Vec<Region> {
     let parents = in_parents(graph, shown);
+    let roots = match collapse {
+        Collapse::Every(_) => metaspec_core::graph::collapse_roots(&parents, shown),
+        _ => Vec::new(),
+    };
     let holders: BTreeSet<usize> = parents.values().copied().collect();
     let named: BTreeSet<usize> = holders
         .iter()
@@ -517,7 +559,9 @@ fn regions(graph: &Graph, shown: &[usize], collapse: &Collapse) -> Vec<Region> {
                 return false;
             }
             match collapse {
-                Collapse::Every(_) => ancestors(&parents, r).is_empty(),
+                Collapse::Every(_) => {
+                    !roots.contains(&r) && ancestors(&parents, r).iter().all(|a| roots.contains(a))
+                }
                 Collapse::Parts(ids) => ids.contains(&part.id),
                 Collapse::Blocks(c) => part.block.as_ref().is_some_and(|b| c.blocks.contains(b)),
             }

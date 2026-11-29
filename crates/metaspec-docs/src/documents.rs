@@ -7,7 +7,7 @@ use crate::md::{cell, code, plural, text};
 use crate::site::{Ctx, Item, Page, category, rel, route_of};
 use metaspec_core::adapter::is_unread;
 use metaspec_core::graph::Marker;
-use metaspec_core::manifest::{DocumentClass, Layout, Shape, Table};
+use metaspec_core::manifest::{DocumentClass, FocusTable, Layout, Shape, Table};
 use metaspec_core::pack::Document;
 use metaspec_core::tool::CheckState;
 use serde_json::{Value, json};
@@ -160,6 +160,7 @@ fn focus_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage, f: &Focus) -> 
             json!({"findings": fp.findings, "views": views}),
         ));
     }
+    let mut parts = String::new();
     parts_section(
         ctx,
         &id,
@@ -170,9 +171,20 @@ fn focus_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage, f: &Focus) -> 
                 .find(|x| x.part == part)
                 .map(|x| rel(&id, &x.page.page))
         },
-        &mut s,
+        &mut parts,
     );
-    links_section(ctx, &fp.graph, &mut s);
+    let mut links = String::new();
+    links_section(ctx, &fp.graph, &mut links);
+    for (section, title, rows, table) in [
+        (parts, "Parts", fp.graph.parts.len(), FocusTable::Parts),
+        (links, "Links", fp.graph.links.len(), FocusTable::Links),
+    ] {
+        if class.focus_folds(table, rows) {
+            folded(&mut s, &section, title, rows);
+        } else {
+            s.push_str(&section);
+        }
+    }
     if !fp.tables.is_empty() {
         p.components.insert("RecordTable");
         for (n, t) in fp.tables.iter().enumerate() {
@@ -228,6 +240,18 @@ fn focus_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage, f: &Focus) -> 
     p
 }
 
+/// `section`, the `## <title>` section of a table, with the table inside a closed `<details>`
+/// whose summary names the table and its `rows` (D262).
+fn folded(s: &mut String, section: &str, title: &str, rows: usize) {
+    let head = format!("## {title}\n\n");
+    let body = section.strip_prefix(&head).unwrap_or(section);
+    let _ = write!(
+        s,
+        "{head}<details>\n<summary>{title} · {}</summary>\n\n{body}</details>\n\n",
+        plural(rows, "row", "rows")
+    );
+}
+
 fn title_of(p: &Page) -> String {
     p.front
         .iter()
@@ -273,9 +297,17 @@ fn class_index(
     } else {
         format!(" except {}", globs(&class.exclude))
     };
+    let formats = if class.formats.is_empty() {
+        String::new()
+    } else {
+        format!(
+            ", those whose `format` is one of {} or absent",
+            globs(&class.formats)
+        )
+    };
     let _ = writeln!(
         s,
-        "{} of the class {} ({}), read from {}{except}.\n",
+        "{} of the class {} ({}), read from {}{except}{formats}.\n",
         plural(documents.len(), "document", "documents"),
         code(&class.class),
         code(class.shape.as_str()),

@@ -8,13 +8,16 @@
 //! or a part inside it ([`Graph::steps_of`]); a group is one card with its members' ids, the
 //! first [`MEMBERS`], then `+<k> more`; every other shown part is a card of its own. A card of a
 //! region or group opens the view `<id>/<box id>` of its parts, as the box of a collapsed region
-//! does.
+//! does. Under `collapse: all` a root (a part that holds every other shown part,
+//! [`metaspec_core::graph::collapse_roots`]) is no region: it is a plain card, and the outermost
+//! regions inside it are region cards (D284).
 //!
 //! Bands from the top: [`ENTRIES`] (the parts outside regions of the blocks `cards.entries`
 //! names, and their groups), [`REACHED`] (the regions a link from an entry part reaches: to the
 //! region or a part inside it), [`REGIONS`] (the other regions, also one nothing links to),
 //! [`GROUPS`] (in the order of their block's layer) and [`REST`]. An empty band is not drawn.
-//! With `wrap: <n>` a band is cut into rows of at most `n` cards, each titled `<title> (<k>/<m>)`.
+//! With `wrap: <n>` a band is cut into rows of at most `n` cards, and with `wrap_width: <px>` into
+//! rows at most that wide (a card wider stands alone), each titled `<title> (<k>/<m>)`.
 //!
 //! The same input gives the same bytes. This module knows no pack: the words are the manifest's.
 
@@ -248,7 +251,6 @@ pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding
     bands[3] = groups.into_iter().map(|(_, b)| b).collect();
 
     let titles = [ENTRIES, REACHED, REGIONS, GROUPS, REST];
-    let per_row = view.wrap.filter(|&n| n > 0).unwrap_or(usize::MAX);
     let mut rows: Vec<Band> = Vec::new();
     let mut boxes: Vec<SceneBox> = Vec::new();
     let mut width: f64 = 2.0 * MARGIN;
@@ -257,7 +259,17 @@ pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding
         if cards.is_empty() {
             continue;
         }
-        let chunks: Vec<&[SceneBox]> = cards.chunks(per_row.min(cards.len())).collect();
+        // A row of the cards `a..=b`: its margins, the cards and the gaps between them.
+        let span = |_: Option<usize>, a: usize, b: usize| {
+            2.0 * (MARGIN + 4.0)
+                + cards[a..=b].iter().map(|c| c.w).sum::<f64>()
+                + GAP * (b - a) as f64
+        };
+        let chunks: Vec<&[SceneBox]> =
+            crate::cut_rows(cards.len(), view.wrap, view.wrap_width, span)
+                .into_iter()
+                .map(|r| &cards[r])
+                .collect();
         let m = chunks.len();
         for (k, row) in chunks.iter().enumerate() {
             let row_title = if m == 1 {

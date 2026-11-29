@@ -2,7 +2,7 @@
 //! no script, no request), both themes by `prefers-color-scheme`, readable without colour.
 
 use crate::render::{DocumentPage, Focus, Rendered, state_word};
-use metaspec_core::manifest::{Layout, Shape};
+use metaspec_core::manifest::{DocumentClass, FocusTable, Layout, Shape};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::CheckState;
 use metaspec_docs::document::check_sentence;
@@ -41,12 +41,14 @@ tr:target td{outline:2px solid var(--link)}
 
 /// The CSS of a matrix, in the head of a page that has one only, so a page without stays as it
 /// was. The wrapper scrolls both ways, so the column heads stick to its top and the row heads to
-/// its left.
+/// its left. The heads of the parts wrap, so a table with long part names narrows; the cells and
+/// the heads of the blocks keep one line.
 const MATRIX_CSS: &str = "\
 .matrix-wrap{overflow:auto;max-height:80vh;border:1px solid var(--line);border-radius:8px;margin:8px 0}
 table.matrix{width:auto;border-collapse:separate;border-spacing:0}
 table.matrix caption{text-align:left;color:var(--muted);font-size:13px;padding:4px 8px}
-table.matrix th,table.matrix td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;background:var(--bg)}
+table.matrix th,table.matrix td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);background:var(--bg)}
+table.matrix td,table.matrix th.block{white-space:nowrap}
 table.matrix thead th,table.matrix thead td{position:sticky;z-index:2}
 table.matrix thead tr:first-child>*{top:0;height:30px}
 table.matrix thead tr+tr>*{top:30px}
@@ -506,9 +508,36 @@ fn part_id(id: &str, href: Option<&str>) -> String {
     }
 }
 
-/// The table of parts; `link` gives the page a part's id links to, if any.
-fn parts(h: &mut String, p: &DocumentPage, link: &dyn Fn(&str) -> Option<String>) {
-    h.push_str("<section id=\"parts\" aria-labelledby=\"parts-h\"><h2 id=\"parts-h\">Parts</h2><div class=\"table-wrap\"><table><thead><tr><th>Part</th><th>Block</th><th>Contained</th><th>Fields</th></tr></thead><tbody>\n");
+/// The start of the section `id` with the heading `title` up to its table; folded (D262), the
+/// table follows a closed `<details>` whose summary names the table and its `rows`.
+fn table_section(h: &mut String, id: &str, title: &str, rows: usize, fold: bool) {
+    let _ = write!(
+        h,
+        "<section id=\"{id}\" aria-labelledby=\"{id}-h\"><h2 id=\"{id}-h\">{title}</h2>"
+    );
+    if fold {
+        let _ = write!(
+            h,
+            "<details><summary>{title} · {rows} {}</summary>",
+            if rows == 1 { "row" } else { "rows" }
+        );
+    }
+}
+
+/// The end of a section [`table_section`] started.
+fn table_section_end(h: &mut String, fold: bool) {
+    h.push_str("</tbody></table></div>");
+    if fold {
+        h.push_str("</details>");
+    }
+    h.push_str("</section>\n");
+}
+
+/// The table of parts; `link` gives the page a part's id links to, if any; `fold` writes it
+/// folded.
+fn parts(h: &mut String, p: &DocumentPage, link: &dyn Fn(&str) -> Option<String>, fold: bool) {
+    table_section(h, "parts", "Parts", p.graph.parts.len(), fold);
+    h.push_str("<div class=\"table-wrap\"><table><thead><tr><th>Part</th><th>Block</th><th>Contained</th><th>Fields</th></tr></thead><tbody>\n");
     for part in &p.graph.parts {
         let contained = match (&part.inside, &part.per) {
             (Some(i), Some(per)) => format!("in {i}, per {per}"),
@@ -535,12 +564,13 @@ fn parts(h: &mut String, p: &DocumentPage, link: &dyn Fn(&str) -> Option<String>
             esc(&fields.join("; "))
         );
     }
-    h.push_str("</tbody></table></div></section>\n");
+    table_section_end(h, fold);
 }
 
-/// The table of links.
-fn links(h: &mut String, p: &DocumentPage) {
-    h.push_str("<section id=\"links\" aria-labelledby=\"links-h\"><h2 id=\"links-h\">Links</h2><div class=\"table-wrap\"><table><thead><tr><th>Link</th><th>From</th><th>To</th><th>Carries</th><th>Fields</th></tr></thead><tbody>\n");
+/// The table of links; `fold` writes it folded.
+fn links(h: &mut String, p: &DocumentPage, fold: bool) {
+    table_section(h, "links", "Links", p.graph.links.len(), fold);
+    h.push_str("<div class=\"table-wrap\"><table><thead><tr><th>Link</th><th>From</th><th>To</th><th>Carries</th><th>Fields</th></tr></thead><tbody>\n");
     for link in &p.graph.links {
         let fields: Vec<String> = link
             .fields
@@ -557,7 +587,7 @@ fn links(h: &mut String, p: &DocumentPage) {
             esc(&fields.join("; "))
         );
     }
-    h.push_str("</tbody></table></div></section>\n");
+    table_section_end(h, fold);
 }
 
 /// The end of a page: its data element and the closing tags.
@@ -621,14 +651,19 @@ pub fn document(p: &DocumentPage) -> String {
 
     findings(&mut h, p);
 
-    parts(&mut h, p, &|id| {
-        p.focus
-            .iter()
-            .find(|f| f.part == id)
-            .map(|f| rel_file(&p.page, &f.page.page))
-    });
+    parts(
+        &mut h,
+        p,
+        &|id| {
+            p.focus
+                .iter()
+                .find(|f| f.part == id)
+                .map(|f| rel_file(&p.page, &f.page.page))
+        },
+        false,
+    );
 
-    links(&mut h, p);
+    links(&mut h, p, false);
 
     let mut marked: Vec<(String, String, String)> = Vec::new();
     for part in &p.graph.parts {
@@ -690,8 +725,9 @@ pub(crate) fn rel_file(from: &str, to: &str) -> String {
 
 /// The focus page `f` of a part of the document `doc`: the part, every part one link away and
 /// the links among them in one drawing, the findings about them, and their tables; each part
-/// with a focus page links it.
-pub fn focus(doc: &DocumentPage, f: &Focus) -> String {
+/// with a focus page links it. The tables of parts and links are folded as the class says (D262).
+pub fn focus(doc: &DocumentPage, f: &Focus, class: Option<&DocumentClass>) -> String {
+    let folds = |t: FocusTable, rows: usize| class.is_some_and(|c| c.focus_folds(t, rows));
     let p = &f.page;
     let mut h = head_with(
         &format!("{} · {} · {} · {}", f.part, p.name, p.class_title, p.title),
@@ -747,8 +783,13 @@ pub fn focus(doc: &DocumentPage, f: &Focus) -> String {
             .find(|x| x.part == id)
             .map(|x| rel_file(&p.page, &x.page.page))
     };
-    parts(&mut h, p, &page_of);
-    links(&mut h, p);
+    parts(
+        &mut h,
+        p,
+        &page_of,
+        folds(FocusTable::Parts, p.graph.parts.len()),
+    );
+    links(&mut h, p, folds(FocusTable::Links, p.graph.links.len()));
     tables(&mut h, p);
     if let Some(s) = &p.selector {
         selector(&mut h, s, &page_of);

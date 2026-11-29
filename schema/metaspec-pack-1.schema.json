@@ -138,9 +138,10 @@
           "additionalProperties": false,
           "properties": {
             "check": { "$ref": "#/$defs/check_adapter" },
-            "simulate": { "$ref": "#/$defs/simulate_adapter" }
+            "simulate": { "$ref": "#/$defs/simulate_adapter" },
+            "compare": { "$ref": "#/$defs/compare_adapter" }
           },
-          "dependentRequired": { "simulate": ["check"] }
+          "dependentRequired": { "simulate": ["check"], "compare": ["simulate"] }
         }
       }
     },
@@ -344,14 +345,62 @@
           "description": "The KPI values per part: a mapping from a part name of the document to a mapping like the one at `kpis`. Left out of the answer: none.",
           "$ref": "#/$defs/kpi_map"
         },
+        "subjects": {
+          "description": "The KPI values per subject of an axis, each a figure of the score: by an axis, a word of the manifest, a mapping from a subject's name to a mapping like the one at `kpis`. An axis left out of the answer gives no figure. The axis is not matched to anything of the pack's catalogue.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/key" },
+          "additionalProperties": { "$ref": "#/$defs/kpi_map" }
+        },
         "batch": {
           "description": "How metaspec simulates many documents in one run, in a search only. Left out: one run per document.",
           "$ref": "#/$defs/batch"
         }
       }
     },
+    "compare_adapter": {
+      "description": "How metaspec compares the simulation of one document with a reference, a measured file inside the pack (`metaspec score --simulate --reference`, `metaspec search --simulate --reference`): it runs `<tool.run> <args>` in the pack directory, stdin closed, under the deadline of a run, after the simulation answered, and reads stdout as JSON. The arguments are complete: no document is appended; in each argument `{reference}` is replaced by the path of the reference and `{simulated}` by the path of a file holding the answer of the document's simulation (stdout of its run, or its entry of a batch), written by metaspec in a scratch directory of its own. An exit code outside `exit` fails the run, and the score with it. The answer holds per group a mapping from a KPI id to an entry, or with `per_subject` from a subject to such a mapping; every other pointer is relative to one entry. An entry with a number at `difference` is comparable and has numbers at `measured` and `simulated`; its distance is the absolute value of the difference. An entry without one is not comparable, with the text at `reason`. The verdict is the tool's text at `verdict`; metaspec has no tolerance of its own. A manifest with `compare` has `simulate`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["groups", "verdict", "difference", "measured", "simulated"],
+      "properties": {
+        "args": {
+          "description": "The arguments after tool.run, complete, with the placeholders {reference} and {simulated}.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "exit": {
+          "description": "The exit codes that come with an answer. Default: [0].",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 0, "maximum": 255 }
+        },
+        "groups": {
+          "description": "The groups of figures in the answer, by a word of the manifest, the `group` of each distance of the score.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/key" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["at"],
+            "properties": {
+              "at": { "description": "Where the group's mapping is in the answer. Left out of the answer: no figure of the group.", "$ref": "#/$defs/pointer" },
+              "per_subject": { "description": "Whether the mapping is by subject first, then by KPI id. Default: by KPI id.", "type": "boolean" },
+              "verdict": { "description": "The verdict of an entry of the group that has no text at the adapter's `verdict`: a word of the manifest for figures the tool lists apart without a verdict of their own. Without it such an entry fails the run.", "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "verdict": { "description": "The tool's verdict text inside an entry.", "$ref": "#/$defs/pointer" },
+        "difference": { "description": "The number simulated less measured inside an entry; without it the entry is not comparable.", "$ref": "#/$defs/pointer" },
+        "measured": { "description": "The measured number inside an entry.", "$ref": "#/$defs/pointer" },
+        "simulated": { "description": "The simulated number inside an entry.", "$ref": "#/$defs/pointer" },
+        "unit": { "description": "The unit text inside an entry.", "$ref": "#/$defs/pointer" },
+        "reason": { "description": "The text inside an entry that says why it is not comparable.", "$ref": "#/$defs/pointer" }
+      }
+    },
     "batch": {
-      "description": "How metaspec runs the tool of a verb on many documents in one run, in a search only: `<tool.run> <args> <path-1> ... <path-n>` with 1 to `limit` document paths as the last arguments, stdin closed, the pack directory as working directory. The answer holds at `at` a list of exactly one entry per path, in the order of the paths, each entry in the shape the answer of one document has at the adapter's own `at`. Every other pointer of the adapter (`valid`, `findings`, `counts`, `kpis`, `per_part`, `error`) is then relative to one entry; the adapter's own `args` and `at` are not used. An entry with a text at the adapter's `error` refuses that document alone; for `simulate`, whose exit code decides first, that equals the answer of one run of the document only when the exit code with which the tool refuses one document is listed in the adapter's `exit` (for `check` a text at `error` refuses one run whatever its exit code). An exit code outside the adapter's `exit`, no list at `at` or a list of another length fails the whole run. The tool answers each document as it answers it alone, whatever the order or the number of documents.",
+      "description": "How metaspec runs the tool of a verb on many documents in one run, in a search only: `<tool.run> <args> <path-1> ... <path-n>` with 1 to `limit` document paths as the last arguments, stdin closed, the pack directory as working directory. The answer holds at `at` a list of exactly one entry per path, in the order of the paths, each entry in the shape the answer of one document has at the adapter's own `at`. Every other pointer of the adapter (`valid`, `findings`, `counts`, `kpis`, `per_part`, `subjects`, `error`) is then relative to one entry; the adapter's own `args` and `at` are not used. An entry with a text at the adapter's `error` refuses that document alone; for `simulate`, whose exit code decides first, that equals the answer of one run of the document only when the exit code with which the tool refuses one document is listed in the adapter's `exit` (for `check` a text at `error` refuses one run whatever its exit code). An exit code outside the adapter's `exit`, no list at `at` or a list of another length fails the whole run. The tool answers each document as it answers it alone, whatever the order or the number of documents.",
       "type": "object",
       "additionalProperties": false,
       "required": ["limit"],
@@ -436,6 +485,13 @@
           "type": "array",
           "items": { "$ref": "#/$defs/path" }
         },
+        "formats": {
+          "description": "The values of a document's top-level `format` that belong to the class: a file `paths` match whose `format` is another value is left out as `exclude` leaves it out; a file without `format`, or whose `format` is no text, is kept. Absent: every file is read.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
         "shape": { "enum": ["parts-links/1", "records/1"] },
         "name": {
           "description": "The key of a document that holds its name.",
@@ -496,6 +552,11 @@
                 "type": "integer",
                 "minimum": 2
               },
+              "wrap_width": {
+                "description": "For layouts rows, cards and lanes: a band (a lane of lanes) is cut into rows by the accumulated width of its boxes, in the order `wrap` keeps, so that each row is at most `wrap_width` px wide with the scene's margins and the gaps between its boxes (in layout rows also its row of labels: the labels of the links inside it and from the row above); a box wider than that stands alone in its row. Each row of a band that wrapped is titled `<title> (<k>/<m>)`, as with `wrap`. With both keys a row ends at the earlier cut. The views made of this view wrap the same. Without it the scenes are as before. Layouts nested and matrix ignore it (`metaspec pack check` warns `view_wrap_width_ignored`).",
+                "type": "integer",
+                "minimum": 1
+              },
               "blocks": { "type": "array", "items": { "$ref": "#/$defs/key" } },
               "carries": {
                 "description": "The link names the view shows; without it every link. An entry is a link name, or a prefix pattern: text that ends in `*` and holds no other `*`, which selects every link whose name starts with the text before the `*` (`store.*`). A link is shown when its name is selected and both its ends are shown or are no part at all. Selection happens before collapse, roll-up and wrap; the views made of the view select the same.",
@@ -521,7 +582,7 @@
                 }
               },
               "collapse": {
-                "description": "The regions the view draws collapsed; a region is a shown part that a shown part sits `in`. A list names regions by their part id, `all` collapses every region that sits in no shown region, and `{ blocks: [<block>] }` every region whose block, after `blocks.aliases`, is listed. A collapsed region is one box with the number of parts inside; links across its border are drawn from or to the box, rolled up by far end and name with a count; and the view `<id>/<region>` draws the region and its parts. The object form may hold `groups` beside or instead of `blocks` (one of the two is required): each entry `{ block, by }` makes the shown parts of `block` (after `blocks.aliases`) that sit in no region and that `hubs.parts` and `hubs.blocks` do not name one box per value of the part field `by`, or one box without `by`; a box of one part stays a part. The links of its parts roll up as for a region, and the view `<id>/<box id>` draws its parts. The same block twice in `groups` is refused by the parser.",
+                "description": "The regions the view draws collapsed; a region is a shown part that a shown part sits `in`. A list names regions by their part id, `all` collapses every region that sits in no shown region but a root (a shown part that holds every other shown part, at any depth, is not collapsed and passes collapse on to the regions inside it), and `{ blocks: [<block>] }` every region whose block, after `blocks.aliases`, is listed. A collapsed region is one box with the number of parts inside; links across its border are drawn from or to the box, rolled up by far end and name with a count; and the view `<id>/<region>` draws the region and its parts. The object form may hold `groups` beside or instead of `blocks` (one of the two is required): each entry `{ block, by }` makes the shown parts of `block` (after `blocks.aliases`) that sit in no region and that `hubs.parts` and `hubs.blocks` do not name one box per value of the part field `by`, or one box without `by`; a box of one part stays a part. The links of its parts roll up as for a region, and the view `<id>/<box id>` draws its parts. The same block twice in `groups` is refused by the parser.",
                 "oneOf": [
                   { "const": "all" },
                   { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
@@ -552,7 +613,7 @@
           }
         },
         "focus": {
-          "description": "For a parts-links/1 class: the focus pages, one per part of a document, each with the part, every part one link away and the links among them, drawn in the layout `sides` when `sides` is set, else in the layout of the document's first view that is neither lanes nor cards. Without `focus` (or `true`) every part has one; `false` writes none; `{ min_links: <n> }` only for a part that is an end of n links of the document or more. `sides` draws each focus page in the layout `sides`: the part's callers left, the part as a card in the middle, its callees right, each side in sections by the part field `by` (the values of `order` first, the others in the document's order, `other` for a part without a scalar in it; one section without `by`), one straight edge per link labelled by the first entry of `label` the link holds a scalar in (the entry `carries` reads the link's name), else by the link's name, spaced so the labels of one box do not overlap; a side of more than `group_over` parts (8 by default) draws the parts that share their `in` holder and their `by` value, two or more, as one box in that section that carries the marks of their findings; the card shows the part fields `card` names, the counts of callers and callees and the findings about the part; the page ends with links to the focus pages of the document's regions and of the parts of this part's region.",
+          "description": "For a parts-links/1 class: the focus pages, one per part of a document, each with the part, every part one link away and the links among them, drawn in the layout `sides` when `sides` is set, else in the layout of the document's first view that is neither lanes nor cards. Without `focus` (or `true`) every part has one; `false` writes none; `{ min_links: <n> }` only for a part that is an end of n links of the document or more. `sides` draws each focus page in the layout `sides`: the part's callers left, the part as a card in the middle, its callees right, each side in sections by the part field `by` (the values of `order` first, the others in the document's order, `other` for a part without a scalar in it; one section without `by`), one straight edge per link labelled by the first entry of `label` the link holds a scalar in (the entry `carries` reads the link's name), else by the link's name, spaced so the labels of one box do not overlap; a side of more than `group_over` parts (8 by default) draws the parts that share their `in` holder and their `by` value, two or more, as one box in that section that carries the marks of their findings; the card shows the part fields `card` names, the counts of callers and callees and the findings about the part; the page ends with links to the focus pages of the document's regions and of the parts of this part's region. `fold` names the tables of each focus page written inside a closed details element whose summary names the table and its row count, `parts`, `links` or both, on the static page and on the docs site; a listed table without rows is written as without `fold`; any other name, an empty list and a name twice refuse the manifest, and without `fold` the pages are as before.",
           "oneOf": [
             { "type": "boolean" },
             {
@@ -573,7 +634,8 @@
                     "card": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/key" } },
                     "group_over": { "type": "integer", "minimum": 1 }
                   }
-                }
+                },
+                "fold": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["parts", "links"] } }
               }
             }
           ]

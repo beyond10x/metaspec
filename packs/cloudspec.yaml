@@ -40,6 +40,7 @@ documents:
     title: Architectures
     paths: [architectures/*.yaml]
     exclude: [architectures/*.binding.yaml, architectures/*.contract.yaml, architectures/*.load.yaml]
+    formats: [cloudspec-architecture/2, cloudspec-architecture/1]
     shape: parts-links/1
     name: architecture
     contain: { in: in, per: per }
@@ -79,6 +80,7 @@ documents:
     title: Broken architectures
     paths: [architectures/broken/*.yaml]
     exclude: [architectures/broken/*.binding.yaml, architectures/broken/*.contract.yaml, architectures/broken/*.load.yaml]
+    formats: [cloudspec-architecture/2, cloudspec-architecture/1]
     shape: parts-links/1
     name: architecture
     contain: { in: in, per: per }
@@ -157,4 +159,25 @@ tool:
       error: /error
       kpis: { at: /kpis }
       per_part: { at: /per_part }
+      subjects:
+        route: { at: /per_route }
+        session: { at: /per_session }
       batch: { args: [simulate, --load, architectures/journeys.load.yaml, --seed, "1", --batch], limit: 144, at: /results }
+    compare:
+      args: [compare, --measured, "{reference}", --simulated, "{simulated}", --tolerance, fixtures/measured/journeys.tolerance.yaml, --json]
+      exit: [0, 1]
+      groups:
+        overall: { at: /overall }
+        journey: { at: /journeys, per_subject: true }
+        part: { at: /parts, per_subject: true }
+        route: { at: /routes, per_subject: true }
+        overall_no_kpi: { at: /no_kpi/overall, verdict: no_kpi }
+        journey_no_kpi: { at: /no_kpi/journeys, per_subject: true, verdict: no_kpi }
+        part_no_kpi: { at: /no_kpi/parts, per_subject: true, verdict: no_kpi }
+        route_no_kpi: { at: /no_kpi/routes, per_subject: true, verdict: no_kpi }
+      verdict: /verdict
+      difference: /difference
+      measured: /measured
+      simulated: /simulated
+      unit: /unit
+      reason: /reason

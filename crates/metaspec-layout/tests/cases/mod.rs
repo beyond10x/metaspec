@@ -1,5 +1,7 @@
 mod cards;
 mod cards_adversary;
+mod collapse_root;
+mod collapse_root_adversary;
 mod common;
 mod contain_edges;
 mod contract_blocks;
@@ -23,3 +25,5 @@ mod sides;
 mod sides_adversary;
 mod wrap;
 mod wrap_adversary;
+mod wrap_width;
+mod wrap_width_adversary;
