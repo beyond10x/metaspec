@@ -11,7 +11,7 @@
 use crate::report::Issue;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The format name a manifest carries.
 pub const FORMAT: &str = "metaspec-pack/1";
@@ -266,6 +266,40 @@ pub struct DocumentClass {
     /// finding `unread_key` names them (see [`crate::graph::Graph::unread`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ignore: Vec<String>,
+    /// For a `parts-links/1` class: where a document lists its sequences, each an ordered path
+    /// of link references (see [`crate::graph::Sequence`]). The key `at` is read, so it is no
+    /// `unread_key`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sequences: Option<Sequences>,
+}
+
+/// `sequences` of a `parts-links/1` class: the top-level key `at` of a document holds a list of
+/// entries; each entry's key `name` holds the sequence's name, `start` where it starts (a part
+/// id, optional), `steps` a list of link references in the order of the path. Each value is a
+/// key, not a pointer.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sequences {
+    pub at: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<String>,
+    pub steps: String,
+    /// How a finding binds to a sequence; none binds no finding.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub findings: Option<SequenceFindings>,
+}
+
+/// `sequences.findings`: the names of finding fields (a finding list's `fields`). A finding
+/// belongs to the sequence whose name equals its field `by`, is about the part its field `part`
+/// names there, and carries the text of its field `reason`. Each name is mapped by a finding
+/// list of the check, or the manifest is refused.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SequenceFindings {
+    pub by: String,
+    pub part: String,
+    pub reason: String,
 }
 
 impl DocumentClass {
@@ -276,7 +310,16 @@ impl DocumentClass {
         match &self.focus {
             None | Some(Focus::On(true)) => Some(0),
             Some(Focus::On(false)) => None,
-            Some(Focus::Limit(limit)) => Some(limit.min_links),
+            Some(Focus::Limit(limit)) => Some(limit.min_links.unwrap_or(0)),
+        }
+    }
+
+    /// How the focus pages of the class draw in the layout `sides`; none draws them in the
+    /// layout of the document's first view that is neither lanes nor cards (D248).
+    pub fn focus_sides(&self) -> Option<&FocusSides> {
+        match &self.focus {
+            Some(Focus::Limit(limit)) => limit.sides.as_ref(),
+            _ => None,
         }
     }
 }
@@ -306,7 +349,8 @@ impl Ref {
     }
 }
 
-/// `focus` of a document class: `true` or `false`, or `{ min_links: <n> }`, n 1 or more.
+/// `focus` of a document class: `true` or `false`, or `{ min_links?: <n>, sides?: {...} }` with
+/// one key or both, n 1 or more.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum Focus {
@@ -314,11 +358,52 @@ pub enum Focus {
     Limit(FocusLimit),
 }
 
-/// `focus: { min_links: <n> }`: a focus page for each part that is an end of n links or more.
+/// `focus: { min_links?: <n>, sides?: {...} }`: a focus page for each part that is an end of n
+/// links or more (every part without `min_links`), drawn in the layout `sides` with `sides`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct FocusLimit {
-    pub min_links: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_links: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sides: Option<FocusSides>,
+}
+
+/// `focus.sides`: a focus page draws its part's callers left, the part as a card in the middle
+/// and its callees right (D223 to D228). Each name is a field, read from the parts or links;
+/// none is a word of metaspec. The schema holds at least one key, `by` beside `order`, a
+/// non-empty `label` and `card`, and `group_over` 1 or more.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FocusSides {
+    /// The part field each side is split into sections by: one per value, `other` for a part
+    /// without a scalar in it. None draws each side as one section.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+    /// The values of `by` whose sections come first, in this order; the other values follow in
+    /// the order of the document.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub order: Vec<String>,
+    /// The link fields an edge is labelled by, the first that holds a scalar; else the link's
+    /// name.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub label: Vec<String>,
+    /// The part fields the middle card shows, `name: value`, in this order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub card: Vec<String>,
+    /// A side of more parts than this draws the parts that share their `in` holder as one box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_over: Option<usize>,
+}
+
+impl FocusSides {
+    /// `group_over` when the manifest names none.
+    pub const GROUP_OVER: usize = 8;
+
+    /// The most parts a side draws without grouping.
+    pub fn group_over(&self) -> usize {
+        self.group_over.unwrap_or(Self::GROUP_OVER)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -384,6 +469,35 @@ pub struct View {
     /// [`MATRIX_IN_DEGREE`] incoming links shown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub targets: Option<Targets>,
+    /// For layout `matrix`: what a cell holds besides the link names. `count`: the number of
+    /// links of every cell, a shade by it, the links inside each collapsed region or group in
+    /// its diagonal cell and the matrix's total. None keeps the names alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cells: Option<Cells>,
+    /// For layout `cards`: the part field a region's card shows and the blocks of the entries.
+    /// On another layout `metaspec pack check` warns `view_cards_not_cards`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cards: Option<Cards>,
+}
+
+/// `cells` of a view of layout `matrix`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Cells {
+    /// Every cell counts the links it stands for.
+    Count,
+}
+
+/// `cards` of a view of layout `cards`: `summary`, the part field whose text a region's card
+/// shows, and `entries`, the blocks whose parts outside regions are the entries, the first band;
+/// a region a link from an entry reaches is in the second.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Cards {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entries: Vec<String>,
 }
 
 /// The `in_degree` of the targets of a view of layout `matrix` without `targets`.
@@ -473,6 +587,10 @@ pub enum Layout {
     Nested,
     /// The targets as columns, the parts that link to them as rows, the link names in the cells.
     Matrix,
+    /// One band per sequence of the document, its path left to right.
+    Lanes,
+    /// One card per region, group and other part, in bands by reach from the entries; no edge.
+    Cards,
 }
 
 impl Layout {
@@ -481,7 +599,30 @@ impl Layout {
             Layout::Rows => "rows",
             Layout::Nested => "nested",
             Layout::Matrix => "matrix",
+            Layout::Lanes => "lanes",
+            Layout::Cards => "cards",
         }
+    }
+
+    /// Whether a focus page may draw in a view of this layout: not lanes (it draws paths, not a
+    /// neighbourhood) and not cards (it draws no link). A focus page draws in the document's
+    /// first view whose layout may (D248).
+    pub fn draws_focus(self) -> bool {
+        !matches!(self, Layout::Lanes | Layout::Cards)
+    }
+
+    /// [`Layout::draws_focus`] for a layout by its name, as a scene writes it; a name no layout
+    /// has draws none.
+    pub fn draws_focus_named(name: &str) -> bool {
+        [
+            Layout::Rows,
+            Layout::Nested,
+            Layout::Matrix,
+            Layout::Lanes,
+            Layout::Cards,
+        ]
+        .into_iter()
+        .any(|l| l.as_str() == name && l.draws_focus())
     }
 }
 
@@ -758,6 +899,10 @@ pub struct FindingList {
     pub gate: Gate,
     pub message: String,
     pub subject: SubjectMap,
+    /// Named texts the finding keeps: per name a JSON pointer in the entry. A pointer the entry
+    /// lacks, or one at no text, number or boolean, leaves the field out.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fields: BTreeMap<String, String>,
 }
 
 /// What a finding is about: always the document, or a rule over the entry.
@@ -920,10 +1065,78 @@ pub fn parse(text: &str) -> Result<Manifest, Vec<Issue>> {
             }
         }
     }
+    issues.extend(sequence_issues(&manifest));
     if !issues.is_empty() {
         return Err(issues);
     }
     Ok(manifest)
+}
+
+/// What refuses the `sequences` of a class: a class `ignore` that lists the key `at` (the
+/// sequences would be read and ignored at once), and a name of `findings` that no finding list
+/// of the check maps in its `fields` (no finding would ever bind, [`binding_issues`]). A
+/// manifest that inherits its tool through `extends` is checked against the tool it inherits
+/// when the inheritance is resolved ([`crate::pack::inherit`], D243).
+fn sequence_issues(manifest: &Manifest) -> Vec<Issue> {
+    let inherited = manifest.tool.is_none() && manifest.extends.is_some();
+    let mut issues = Vec::new();
+    for (c, class) in manifest.documents.iter().enumerate() {
+        let Some(sequences) = &class.sequences else {
+            continue;
+        };
+        if class.ignore.contains(&sequences.at) {
+            issues.push(Issue::new(
+                "manifest_invalid",
+                "manifest",
+                format!(
+                    "at /documents/{c}/ignore: the class reads the key {} as its sequences (sequences.at); it cannot be ignored too",
+                    sequences.at
+                ),
+            ));
+        }
+    }
+    if !inherited {
+        issues.extend(binding_issues(manifest));
+    }
+    issues
+}
+
+/// A name of a class's `sequences.findings` that no finding list of the manifest's check maps
+/// in its `fields`, against the tool the manifest has: its own, or the one it inherited.
+pub fn binding_issues(manifest: &Manifest) -> Vec<Issue> {
+    let mapped: BTreeSet<&str> = manifest
+        .tool
+        .as_ref()
+        .and_then(|t| t.verbs.check.as_ref())
+        .map(|c| {
+            c.findings
+                .iter()
+                .flat_map(|l| l.fields.keys().map(String::as_str))
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut issues = Vec::new();
+    for (c, class) in manifest.documents.iter().enumerate() {
+        let Some(bind) = class.sequences.as_ref().and_then(|s| s.findings.as_ref()) else {
+            continue;
+        };
+        for (word, field) in [
+            ("by", &bind.by),
+            ("part", &bind.part),
+            ("reason", &bind.reason),
+        ] {
+            if !mapped.contains(field.as_str()) {
+                issues.push(Issue::new(
+                    "manifest_invalid",
+                    "manifest",
+                    format!(
+                        "at /documents/{c}/sequences/findings/{word}: no finding list of the check maps the field {field} in its fields; no finding would bind to a sequence"
+                    ),
+                ));
+            }
+        }
+    }
+    issues
 }
 
 /// Whether a view's `carries` selects a link of the name `name`: `carries` is empty, or an entry

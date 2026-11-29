@@ -7,7 +7,7 @@ use crate::md::{cell, code, plural, text};
 use crate::site::{Ctx, Item, Page, category, rel, route_of};
 use metaspec_core::adapter::is_unread;
 use metaspec_core::graph::Marker;
-use metaspec_core::manifest::{DocumentClass, Shape, Table};
+use metaspec_core::manifest::{DocumentClass, Layout, Shape, Table};
 use metaspec_core::pack::Document;
 use metaspec_core::tool::CheckState;
 use serde_json::{Value, json};
@@ -104,17 +104,34 @@ fn focus_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage, f: &Focus) -> 
     p.set("kicker", class.title.clone());
     ctx.source(&mut p, &d.document);
     let mut s = String::from(ctx.banner());
-    let first = d.scenes.first().map_or("", |x| x.view.title.as_str());
-    let _ = writeln!(
-        s,
-        "The part {} of [{}]({}), {} one link away from it in either direction, and {} among them, in the layout of the document's first view, {}. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n",
-        code(&f.part),
-        text(&d.name),
-        rel(&id, &d.page),
-        plural(near, "part", "parts"),
-        plural(links, "link", "links"),
-        text(first)
-    );
+    // The first view that is neither lanes nor cards: a focus page draws in it (D248).
+    let first = d
+        .scenes
+        .iter()
+        .find(|x| Layout::draws_focus_named(&x.view.layout))
+        .map_or("", |x| x.view.title.as_str());
+    if fp.selector.is_some() {
+        let _ = writeln!(
+            s,
+            "The part {} of [{}]({}), {} one link away from it in either direction, and {} among them: its callers left, the part in the middle, its callees right; a link between two of its neighbours is in the table of links only. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n",
+            code(&f.part),
+            text(&d.name),
+            rel(&id, &d.page),
+            plural(near, "part", "parts"),
+            plural(links, "link", "links")
+        );
+    } else {
+        let _ = writeln!(
+            s,
+            "The part {} of [{}]({}), {} one link away from it in either direction, and {} among them, in the layout of the document's first view, {}. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n",
+            code(&f.part),
+            text(&d.name),
+            rel(&id, &d.page),
+            plural(near, "part", "parts"),
+            plural(links, "link", "links"),
+            text(first)
+        );
+    }
     for (n, scene) in fp.scenes.iter().enumerate() {
         let _ = writeln!(s, "## {}\n", text(&scene.view.title));
         let meta = match &scene.matrix {
@@ -170,6 +187,42 @@ fn focus_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage, f: &Focus) -> 
         }
         p.data
             .insert(String::from("tables"), Value::Array(fp.tables.clone()));
+    }
+    // The selector of the layout `sides` ends the page (D229): the regions, then the parts of
+    // this part's region, each a link to its focus page.
+    if let Some(sel) = &fp.selector {
+        let page_of = |part: &str| {
+            d.focus
+                .iter()
+                .find(|x| x.part == part)
+                .map(|x| rel(&id, &x.page.page))
+        };
+        let list = |s: &mut String, ids: &[String]| {
+            if ids.is_empty() {
+                s.push_str("None.\n\n");
+                return;
+            }
+            for part in ids {
+                match page_of(part) {
+                    Some(target) => {
+                        let _ = writeln!(s, "- [{}]({target})", code(part));
+                    }
+                    None => {
+                        let _ = writeln!(s, "- {}", code(part));
+                    }
+                }
+            }
+            s.push('\n');
+        };
+        s.push_str("## Regions\n\n");
+        list(&mut s, &sel.regions);
+        match &sel.region {
+            Some(r) => {
+                let _ = writeln!(s, "### Parts in {}\n", code(r));
+                list(&mut s, &sel.members);
+            }
+            None => s.push_str("### Parts of its region\n\nThe part is in no region.\n\n"),
+        }
     }
     p.markdown = s;
     p
@@ -423,6 +476,15 @@ pub fn matrix_collapsed_sentence(boxes: usize) -> String {
     )
 }
 
+/// What a matrix with `cells: count` says of its cells: their counts and shades, the diagonal
+/// cells and its `total`.
+pub fn matrix_count_sentence(total: usize) -> String {
+    format!(
+        "Every cell counts the links it stands for and is shaded by that count in four steps up to the fullest cell; a collapsed region or group with links inside it is a row and a column, and its diagonal cell counts them. {} in total, in the cells and listed below.",
+        plural(total, "link", "links")
+    )
+}
+
 /// What a view of layout matrix says of what it shows.
 fn matrix_sentence(m: &metaspec_layout::scene::Matrix) -> String {
     let heads = || m.targets.iter().chain(&m.callers).chain(&m.parts);
@@ -451,14 +513,29 @@ fn matrix_sentence(m: &metaspec_layout::scene::Matrix) -> String {
     if collapsed > 0 {
         let _ = write!(meta, " {}", matrix_collapsed_sentence(collapsed));
     }
+    if let Some(total) = m.total {
+        let _ = write!(meta, " {}", matrix_count_sentence(total));
+    }
     meta
 }
 
 /// What a drawn view shows, in one paragraph: its layout, parts, links and finding marks,
 /// and its dashed boxes, hubs, regions and groups.
 fn scene_meta(scene: &metaspec_layout::scene::Scene) -> String {
-    let boxes = scene.boxes.iter().filter(|b| !b.ghost).count();
-    let ghosts = scene.boxes.len() - boxes;
+    if let Some(sentence) = metaspec_layout::sides::sentence(scene) {
+        return sentence;
+    }
+    // A part a lanes scene draws twice is one part, a dashed box of one name one box.
+    let distinct = |ghost: bool| {
+        scene
+            .boxes
+            .iter()
+            .filter(|b| b.ghost == ghost)
+            .map(|b| b.id.as_str())
+            .collect::<BTreeSet<_>>()
+            .len()
+    };
+    let (boxes, ghosts) = (distinct(false), distinct(true));
     let mut meta = format!(
         "Layout {}: {}, {}, {}.",
         code(&scene.view.layout),

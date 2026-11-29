@@ -104,7 +104,7 @@ kpis:
     measure: kpi_catalogue
     unit: count
     summary: KPIs that name a block the pack does not have yet.
-    how: Rows of the pack's catalogue whose block is not one of the pack's blocks.
+    how: Rows of the pack's catalogue whose block is neither one of the pack's blocks nor one of its contract blocks.
     direction: lower_is_better
     modes: {}
     reads: []

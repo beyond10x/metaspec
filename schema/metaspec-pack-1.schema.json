@@ -257,6 +257,12 @@
                   { "const": "document" },
                   { "$ref": "#/$defs/subject_rule" }
                 ]
+              },
+              "fields": {
+                "description": "Named texts the finding keeps, each a pointer in the entry: the text there, or a number or boolean written out (the finding's `fields` in metaspec-findings/1). A pointer the entry lacks, or one at null, a list or a mapping, leaves the field out. A class's `sequences.findings` binds findings to sequences by these names.",
+                "type": "object",
+                "propertyNames": { "$ref": "#/$defs/key" },
+                "additionalProperties": { "$ref": "#/$defs/pointer" }
               }
             }
           }
@@ -455,8 +461,8 @@
               "id": { "$ref": "#/$defs/key" },
               "title": { "type": "string", "minLength": 1 },
               "layout": {
-                "description": "`rows`: a part's row is its layer or family; `nested`: a part inside the part that contains it; `matrix`: the targets as columns, the parts that link to one of them as rows, the names of the links from a row to a column in its cell, and every other part and link listed below it.",
-                "enum": ["rows", "nested", "matrix"]
+                "description": "`rows`: a part's row is its layer or family; `nested`: a part inside the part that contains it; `matrix`: the targets as columns, the parts that link to one of them as rows, the names of the links from a row to a column in its cell, and every other part and link listed below it; `lanes`: one band per sequence of the document (the class's `sequences`), titled `<name> · <start> · <n> links · <m> findings`, its boxes in one row in the order of the path (the start, then each step's `to`, a part as often as the path names it), a straight edge per step labelled as its link is, a `?` edge to a dashed box for a step that names no link, and a finding bound to the sequence marking the box of its part there with its reason. A lanes view is drawn only for a document with sequences, shows no part apart from them (it ignores `blocks`, `carries`, `where`, `hubs`, `collapse`, `targets` and `cells`), counts for no part or link the declared views must show, and is no view of a focus page. On a class without `sequences` `metaspec pack check` warns `view_lanes_no_sequences`. `cards`: one card per region the view's `collapse` collapses (its region lines, the text of `cards.summary` and the names of the sequences with a step from or to the region or a part inside it), per group (its members, the first 6, then `+<k> more`) and per other shown part, no edge and no badge (it ignores `hubs`), in bands from the top: `entries` (the parts outside regions of the blocks `cards.entries` names), `reached from an entry` (a region a link from an entry part reaches, to the region or a part inside it), `other regions`, `groups` (in the order of their block's layer) and `other parts`, wrapped by `wrap`. A card of a region or group opens the view `<id>/<box id>`, drawn in layout rows. A cards view counts for no link the declared views must show, and is no view of a focus page.",
+                "enum": ["rows", "nested", "matrix", "lanes", "cards"]
               },
               "targets": {
                 "description": "For layout matrix: its columns, the shown parts with at least `in_degree` incoming links the view shows (a rolled-up link of a collapsed region or a group counts once) and the parts `parts` names. One of them or both; a list names one entry or more. Without `targets` a matrix takes `in_degree: 3`. On another layout `metaspec pack check` warns `view_targets_not_matrix`.",
@@ -468,12 +474,25 @@
                   "parts": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
                 }
               },
+              "cells": {
+                "description": "For layout matrix: `count` writes in every cell the number of links it stands for and shades it by that number, `ceil(4 * count / max)` with max the largest count, in four steps; a collapsed region or group with links inside it is a row and a column, and its diagonal cell counts them; the matrix says its total, the cell counts plus the links listed below it. Without `cells` a cell holds the link names alone. The views made of this view count the same. On another layout `metaspec pack check` warns `view_cells_not_matrix`.",
+                "enum": ["count"]
+              },
+              "cards": {
+                "description": "For layout cards: `summary`, the part field whose text a region's card shows (a number or boolean written out; none for a part without it), and `entries`, the blocks whose parts outside regions are the band `entries`. On another layout `metaspec pack check` warns `view_cards_not_cards`; an `entries` block the blocks do not have is `view_unknown_block`, an alias word there `view_alias_block`.",
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "summary": { "$ref": "#/$defs/key" },
+                  "entries": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/key" } }
+                }
+              },
               "rows": {
                 "description": "For layout rows: a part's row is the layer of its block (`layer`, the default) or the row of its block's family (`family`).",
                 "enum": ["layer", "family"]
               },
               "wrap": {
-                "description": "For layout rows: a band of more than `wrap` boxes is drawn in rows of at most `wrap` boxes, top to bottom: the boxes in the order the links first name them, then the document's, cut into consecutive rows. Each row of a band that wrapped is titled `<title> (<k>/<m>)`. The views made of this view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) wrap the same. Layout nested ignores it (`metaspec pack check` warns `view_wrap_nested`), and so does layout matrix (`view_wrap_matrix`).",
+                "description": "For layout rows: a band of more than `wrap` boxes is drawn in rows of at most `wrap` boxes, top to bottom: the boxes in the order the links first name them, then the document's, cut into consecutive rows. Each row of a band that wrapped is titled `<title> (<k>/<m>)`. The views made of this view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) wrap the same. Layout lanes wraps each lane the same, in the order of its path. Layout nested ignores it (`metaspec pack check` warns `view_wrap_nested`), and so does layout matrix (`view_wrap_matrix`).",
                 "type": "integer",
                 "minimum": 2
               },
@@ -491,7 +510,7 @@
                 "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
               },
               "hubs": {
-                "description": "The parts the view draws apart, once, each link to them from a part that is no hub a badge on its caller and not an edge: the parts with at least `in_degree` incoming links shown in the view, the parts `parts` names and the parts of the blocks `blocks` names. One of them or more; a list names one entry or more. A view with hubs that elides a link of a document is drawn twice for it: `<id>` with the badges and `<id>/edges` with every link an edge. Layout matrix draws no badge and ignores hubs (`metaspec pack check` warns `view_hubs_matrix`).",
+                "description": "The parts the view draws apart, once, each link to them from a part that is no hub a badge on its caller and not an edge: the parts with at least `in_degree` incoming links shown in the view, the parts `parts` names and the parts of the blocks `blocks` names. One of them or more; a list names one entry or more. A view with hubs that elides a link of a document is drawn twice for it: `<id>` with the badges and `<id>/edges` with every link an edge. Layout matrix draws no badge and ignores hubs (`metaspec pack check` warns `view_hubs_matrix`), and so does layout cards (`view_hubs_cards`).",
                 "type": "object",
                 "additionalProperties": false,
                 "minProperties": 1,
@@ -533,22 +552,59 @@
           }
         },
         "focus": {
-          "description": "For a parts-links/1 class: the focus pages, one per part of a document, each with the part, every part one link away and the links among them, drawn in the layout of the document's first view. Without `focus` (or `true`) every part has one; `false` writes none; `{ min_links: <n> }` only for a part that is an end of n links of the document or more.",
+          "description": "For a parts-links/1 class: the focus pages, one per part of a document, each with the part, every part one link away and the links among them, drawn in the layout `sides` when `sides` is set, else in the layout of the document's first view that is neither lanes nor cards. Without `focus` (or `true`) every part has one; `false` writes none; `{ min_links: <n> }` only for a part that is an end of n links of the document or more. `sides` draws each focus page in the layout `sides`: the part's callers left, the part as a card in the middle, its callees right, each side in sections by the part field `by` (the values of `order` first, the others in the document's order, `other` for a part without a scalar in it; one section without `by`), one straight edge per link labelled by the first entry of `label` the link holds a scalar in (the entry `carries` reads the link's name), else by the link's name, spaced so the labels of one box do not overlap; a side of more than `group_over` parts (8 by default) draws the parts that share their `in` holder and their `by` value, two or more, as one box in that section that carries the marks of their findings; the card shows the part fields `card` names, the counts of callers and callees and the findings about the part; the page ends with links to the focus pages of the document's regions and of the parts of this part's region.",
           "oneOf": [
             { "type": "boolean" },
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["min_links"],
-              "properties": { "min_links": { "type": "integer", "minimum": 1 } }
+              "minProperties": 1,
+              "properties": {
+                "min_links": { "type": "integer", "minimum": 1 },
+                "sides": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "minProperties": 1,
+                  "dependentRequired": { "order": ["by"] },
+                  "properties": {
+                    "by": { "$ref": "#/$defs/key" },
+                    "order": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+                    "label": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/key" } },
+                    "card": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/key" } },
+                    "group_over": { "type": "integer", "minimum": 1 }
+                  }
+                }
+              }
             }
           ]
         },
         "ignore": {
-          "description": "For a parts-links/1 class: top-level keys of a document that metaspec leaves unread on purpose. Every other top-level key but format, summary, parts, links, border and the key `name` names, that holds no marked place, is a finding `unread_key` about the document that does not gate, when the tool ran.",
+          "description": "For a parts-links/1 class: top-level keys of a document that metaspec leaves unread on purpose. Every other top-level key but format, summary, parts, links, border, the key `name` names and the key `sequences.at` names, that holds no marked place, is a finding `unread_key` about the document that does not gate, when the tool ran. Listing the key `sequences.at` names refuses the manifest.",
           "type": "array",
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
+        },
+        "sequences": {
+          "description": "For a parts-links/1 class: where a document lists its sequences. The top-level key `at` holds a list; in each entry (a mapping) the key `name` holds the sequence's name, `start` the part it starts at, and `steps` a list of link references in the order of the path, each `<from>-><to>` or a link's id `<from>-><to>:<carries>`. A step is the link of that id among the links the document writes, else the one link from `<from>` to `<to>` (that carries `<carries>` when the step names one); a step that names no link or several is kept and drawn as a `?` edge to a dashed box. Each value is a key, not a pointer. `findings` binds the findings of the check: a finding whose field `by` equals a sequence's name marks the box of the part its field `part` names in that sequence's lane, with the text of its field `reason`; each of the three names is mapped by a finding list's `fields`, or the manifest is refused (for a manifest that inherits its tool through `extends`, a finding list of the inherited tool). The key `at` is read, so it is no `unread_key`. `metaspec pack check` warns `sequence_empty` (no document of the class holds `at`) and `sequence_unknown_step` (a step that names no link of its document).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "name", "steps"],
+          "properties": {
+            "at": { "$ref": "#/$defs/key" },
+            "name": { "$ref": "#/$defs/key" },
+            "start": { "$ref": "#/$defs/key" },
+            "steps": { "$ref": "#/$defs/key" },
+            "findings": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["by", "part", "reason"],
+              "properties": {
+                "by": { "$ref": "#/$defs/key" },
+                "part": { "$ref": "#/$defs/key" },
+                "reason": { "$ref": "#/$defs/key" }
+              }
+            }
+          }
         },
         "refs": {
           "description": "For a parts-links/1 class: the part fields whose values name parts. `field` is `<name>`, a field that holds a text or a list of texts, or `<name>[].<key>`, a field that holds a list of records whose key holds a text. Each text makes a link from the part that holds it to the part named by the text before the first `split` (the whole text without `split`); a name no part has is a ghost end. `carries` names the sibling key (of the record, or of the part for `<name>`) whose value is the link's name; the link's fields are the record's other keys. The link's `added_by` is `field`, so it is drawn as an added link. A marked place `{value, vary}` is read as its value.",
@@ -583,7 +639,7 @@
       "allOf": [
         {
           "if": { "properties": { "shape": { "const": "records/1" } } },
-          "then": { "not": { "anyOf": [{ "required": ["contain"] }, { "required": ["views"] }, { "required": ["focus"] }, { "required": ["ignore"] }, { "required": ["refs"] }] } }
+          "then": { "not": { "anyOf": [{ "required": ["contain"] }, { "required": ["views"] }, { "required": ["focus"] }, { "required": ["ignore"] }, { "required": ["refs"] }, { "required": ["sequences"] }] } }
         }
       ]
     }

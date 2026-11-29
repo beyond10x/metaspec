@@ -3,7 +3,7 @@
 //! writes it into its HTML pages; `metaspec docs build` into its generated pages.
 
 use metaspec_core::graph::{self, Graph};
-use metaspec_core::manifest::{Shape, Table, Visibility};
+use metaspec_core::manifest::{FocusSides, Shape, Table, Visibility};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::{self, Check, CheckState, Finding, Subject};
 use metaspec_layout::scene::Scene;
@@ -55,13 +55,18 @@ pub struct DocumentPage {
     /// written when empty, as on every document page.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub tables: Vec<Value>,
+    /// On a focus page drawn in the layout `sides`: the focus pages it ends with links to. Not
+    /// written otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub selector: Option<Selector>,
     /// The focus pages of its parts, in the order of the parts; not part of its data.
     #[serde(skip)]
     pub focus: Vec<Focus>,
 }
 
 /// The focus page of one part of a document: the part, every part one link away in either
-/// direction and the links among them, drawn in the layout of the document's first view.
+/// direction and the links among them, drawn in the layout `sides` when the class has `sides`,
+/// else in the layout of the document's first view that is neither lanes nor cards.
 #[derive(Debug, Clone)]
 pub struct Focus {
     /// The part's id.
@@ -70,6 +75,18 @@ pub struct Focus {
     /// (the view [`FOCUS_VIEW`]), and the findings that scene marks, numbered as on the
     /// document's page. Its `page` is `<document's page>/focus/<name>`.
     pub page: DocumentPage,
+}
+
+/// The links a focus page in the layout `sides` ends with (D229): the parts of the document that
+/// hold other parts by `in` (its regions), then the parts held by this part's region (the part
+/// itself when it holds parts, else the part that holds it), each in the document's order and
+/// only when it has a focus page; `region` is that region, none for a part in no region.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Selector {
+    pub regions: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub region: Option<String>,
+    pub members: Vec<String>,
 }
 
 /// The id of the one view of a focus page.
@@ -200,10 +217,20 @@ pub fn build(
                     graph,
                     scenes,
                     tables: Vec::new(),
+                    selector: None,
                     focus: Vec::new(),
                 };
-                if let (Some(min), Some(first)) = (class.focus_min_links(), views.first()) {
-                    drawn.focus = focus_pages(&drawn, first, &style, &findings, min, &class.tables);
+                // A focus page draws in the layout `sides` when the class says so (D223), else in
+                // the first view that is neither lanes nor cards (D248): lanes draw paths and
+                // cards no link, not a neighbourhood.
+                let first = views.iter().find(|v| v.layout.draws_focus());
+                let draw = match (class.focus_sides(), first) {
+                    (Some(sides), _) => Some(Draw::Sides(sides)),
+                    (None, Some(first)) => Some(Draw::View(first)),
+                    (None, None) => None,
+                };
+                if let (Some(min), Some(draw)) = (class.focus_min_links(), draw) {
+                    drawn.focus = focus_pages(&drawn, draw, &style, &findings, min, &class.tables);
                 }
                 pages.push(drawn);
             }
@@ -333,11 +360,13 @@ pub fn neighbourhood(graph: &Graph, id: &str) -> Graph {
             .collect(),
         markers: Vec::new(),
         unread: Vec::new(),
+        sequences: Vec::new(),
     }
 }
 
-/// The view of a focus page: the layout of the document's first view `first` (its rows, wrap
-/// and matrix targets), with no selection, no hubs and no collapse, so it draws every part and
+/// The view of a focus page: the layout of the document's first view that is neither lanes nor
+/// cards ([`metaspec_core::manifest::Layout::draws_focus`]), `first` (its rows, wrap, matrix
+/// targets and cells), with no selection, no hubs and no collapse, so it draws every part and
 /// link of the neighbourhood.
 pub fn focus_view(first: &ViewSpec, id: &str) -> ViewSpec {
     ViewSpec {
@@ -356,7 +385,10 @@ pub fn focus_view(first: &ViewSpec, id: &str) -> ViewSpec {
         of: None,
         wrap: first.wrap,
         targets: first.targets.clone(),
+        cells: first.cells,
         implicit: false,
+        bind: None,
+        cards: None,
     }
 }
 
@@ -380,12 +412,43 @@ pub fn part_tables(tables: &[Table], part: &graph::Part) -> Vec<Value> {
         .collect()
 }
 
+/// How the focus pages of a class draw: in the layout `sides`, or in the layout of the
+/// document's first view that is neither lanes nor cards (D248).
+#[derive(Clone, Copy)]
+enum Draw<'a> {
+    Sides(&'a FocusSides),
+    View(&'a ViewSpec),
+}
+
+/// The selector of the focus page of `id` among the parts `paged` (those with a focus page).
+pub fn selector(graph: &Graph, id: &str, paged: &BTreeSet<&str>) -> Selector {
+    let holds = |h: &str| graph.parts.iter().any(|p| p.inside.as_deref() == Some(h));
+    let region = if holds(id) {
+        Some(id.to_string())
+    } else {
+        graph.part(id).and_then(|p| p.inside.clone())
+    };
+    let listed = |keep: &dyn Fn(&graph::Part) -> bool| -> Vec<String> {
+        graph
+            .parts
+            .iter()
+            .filter(|p| keep(p) && paged.contains(p.id.as_str()))
+            .map(|p| p.id.clone())
+            .collect()
+    };
+    Selector {
+        regions: listed(&|p| holds(&p.id)),
+        members: listed(&|p| region.is_some() && p.inside == region),
+        region,
+    }
+}
+
 /// The focus pages of a drawn document: one per part that is an end of `min` links or more, in
-/// the order of the parts. `first` is the document's first view, `findings` its check's,
-/// `tables` the class's.
+/// the order of the parts, drawn as `draw` says. `findings` is the document's check's, `tables`
+/// the class's.
 fn focus_pages(
     doc: &DocumentPage,
-    first: &ViewSpec,
+    draw: Draw<'_>,
     style: &Style,
     findings: &[Finding],
     min: usize,
@@ -399,25 +462,50 @@ fn focus_pages(
         .filter(|id| links_of(&doc.graph, id) >= min)
         .collect();
     let names = focus_names(&parts);
+    let paged: BTreeSet<&str> = parts.iter().copied().collect();
     parts
-        .into_iter()
+        .iter()
         .zip(names)
-        .map(|(id, name)| {
+        .map(|(&id, name)| {
             let graph = neighbourhood(&doc.graph, id);
-            let scene = layout(&graph, &focus_view(first, id), style, findings);
+            let title = format!("Neighbourhood of {id}");
+            let scene = match draw {
+                Draw::Sides(sides) => metaspec_layout::sides::layout(
+                    &doc.graph, id, sides, style, findings, FOCUS_VIEW, &title,
+                ),
+                Draw::View(first) => layout(&graph, &focus_view(first, id), style, findings),
+            };
             let marked = scene.marked();
+            // In `sides` a link between two neighbours is not drawn (D227): the findings about
+            // every part and link of the page are listed, each drawn where the scene marks it.
+            let about = |r: &Row| match findings[r.n - 1].subject() {
+                Subject::Document => false,
+                Subject::Part(p) => graph.part(p).is_some(),
+                Subject::Link(l) => graph.link(l).is_some(),
+            };
             let rows = doc
                 .findings
                 .iter()
-                .filter(|r| {
-                    marked.contains(&r.n)
-                        && !matches!(findings[r.n - 1].subject(), Subject::Document)
+                .filter(|r| match draw {
+                    Draw::Sides(_) => about(r),
+                    Draw::View(_) => {
+                        marked.contains(&r.n)
+                            && !matches!(findings[r.n - 1].subject(), Subject::Document)
+                    }
                 })
                 .map(|r| Row {
-                    drawn_in: vec![String::from(FOCUS_VIEW)],
+                    drawn_in: if marked.contains(&r.n) {
+                        vec![String::from(FOCUS_VIEW)]
+                    } else {
+                        Vec::new()
+                    },
                     ..r.clone()
                 })
                 .collect();
+            let selector = match draw {
+                Draw::Sides(_) => Some(selector(&doc.graph, id, &paged)),
+                Draw::View(_) => None,
+            };
             let tables = doc
                 .graph
                 .part(id)
@@ -431,6 +519,7 @@ fn focus_pages(
                     graph,
                     scenes: vec![scene],
                     tables,
+                    selector,
                     focus: Vec::new(),
                     pack: doc.pack.clone(),
                     title: doc.title.clone(),

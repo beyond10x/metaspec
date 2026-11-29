@@ -128,11 +128,48 @@ types:
       summary: >-
         The focus pages a parts-links/1 class writes: without the manifest's `focus` (or with
         `true`) one per part, with `{min_links: <n>}` one per part that is an end of n links of
-        the document or more (1 or more; schema metaspec-pack-1).
+        the document or more (1 or more; schema metaspec-pack-1), with `sides` drawn in the
+        layout sides. The object form names one key or both.
     fields:
       - name: min_links
         type: Integer
         summary: The fewest links a part is an end of for its focus page; 0 for every part.
+      - name: sides
+        type: Optional<metaspec.documents.FocusSides>
+        summary: >-
+          Absent for focus pages drawn in the layout of the document's first view that is
+          neither lanes nor cards.
+
+  - name: metaspec.documents.FocusSides
+    kind: struct
+    naming:
+      summary: >-
+        How the focus pages of a class draw in the layout sides (D223 to D229): the part's
+        callers left in sections, the part as a card in the middle, its callees right in
+        sections. A side is callers or callees; a part that is both is on both sides. A section
+        is owned by its side, one per value of `by`, and holds one to many parts or groups; a
+        part is in one section of a side. A group is the parts of one section that share their
+        `in` holder, two or more, on a side of more than `group_over` parts.
+    fields:
+      - name: by
+        type: Optional<String>
+        summary: >-
+          The part field whose scalar value names a part's section; a part without one is in
+          `other`. Absent: one section per side.
+      - name: order
+        type: List<String>
+        summary: The values of `by` whose sections come first; empty without `by`.
+      - name: label
+        type: List<String>
+        summary: >-
+          The link fields an edge is labelled by, the first that holds a scalar; else the link's
+          name.
+      - name: card
+        type: List<String>
+        summary: The part fields the card shows, one line each with the value, in this order.
+      - name: group_over
+        type: Integer
+        summary: The most parts a side draws without groups, 1 or more; 8 when not given.
 
   - name: metaspec.documents.Table
     kind: struct
@@ -169,9 +206,82 @@ types:
       - name: split
         type: Optional<String>
 
+  - name: metaspec.documents.SequenceFindings
+    kind: struct
+    naming:
+      summary: >-
+        The `findings` of a class's `sequences`: the names of finding fields (a finding list's
+        `fields`). A finding whose field `by` equals a sequence's name marks the part its field
+        `part` names in that sequence's lane, with the text of its field `reason`. A name no
+        finding list maps refuses the manifest (D218).
+    fields:
+      - {name: by, type: String}
+      - {name: part, type: String}
+      - {name: reason, type: String}
+
+  - name: metaspec.documents.Sequences
+    kind: struct
+    naming:
+      summary: >-
+        The manifest's `sequences` of a parts-links/1 class: the top-level key `at` of a document
+        holds a list of entries, each with its name at the key `name`, the part it starts at at
+        `start` and its steps, link references in the order of the path, at `steps`. Each value
+        is a key, not a pointer; the key `at` is read, so it is no unread key, and a class
+        `ignore` that lists it refuses the manifest (D218).
+    fields:
+      - {name: at, type: String}
+      - {name: name, type: String}
+      - {name: start, type: Optional<String>}
+      - {name: steps, type: String}
+      - {name: findings, type: Optional<metaspec.documents.SequenceFindings>}
+
+  - name: metaspec.documents.Sequence
+    kind: struct
+    naming:
+      summary: >-
+        One sequence a document lists: an ordered path through its parts, owned by the document.
+        A step is a link reference `<from>-><to>` or a link's id; it names the link of that id
+        among the links the document writes, else the one such link from `<from>` to `<to>` (that
+        carries `<carries>` when the step names one); none or several are no link (D217, D244).
+        A part is in any number of sequences, as often as a path names it, and exists without
+        one.
+    fields:
+      - name: name
+        type: String
+        summary: The entry's name, `?` when it writes none.
+      - name: start
+        type: Optional<String>
+        summary: The part the sequence starts at, as written.
+      - name: steps
+        type: List<String>
+        summary: The steps as written; a step that names no link is kept.
+
   - name: metaspec.documents.Layout
     kind: enum
-    variants: [rows, nested, matrix]
+    naming:
+      summary: >-
+        `lanes`: one band per sequence of the document, its path left to right (D220); a view of
+        this layout is drawn only for a document with sequences. `cards`: one card per region
+        the view collapses, per group and per other shown part, no edge and no badge, in bands
+        by reach from the entries; a card of a region or group opens the view of its parts.
+    variants: [rows, nested, matrix, lanes, cards]
+
+  - name: metaspec.documents.Cards
+    kind: struct
+    naming:
+      summary: >-
+        The view's `cards`, for layout cards: the part field whose text a region's card shows,
+        and the blocks whose parts outside regions are the entries, the first band; a region a
+        link from an entry part reaches, to the region or a part inside it, is in the second.
+        A region's card also names the sequences with a step from or to the region or a part
+        inside it. On another layout metaspec pack check warns view_cards_not_cards.
+    fields:
+      - name: summary
+        type: Optional<String>
+        summary: The part field a region's card shows; absent shows none.
+      - name: entries
+        type: List<String>
+        summary: The blocks of the entries; empty puts every region in the band of other regions.
 
   - name: metaspec.documents.Targets
     kind: struct
@@ -188,6 +298,14 @@ types:
       - name: parts
         type: List<String>
         summary: The ids of parts that are targets; when given, one or more.
+
+  - name: metaspec.documents.Cells
+    kind: enum
+    naming:
+      summary: >-
+        The view's `cells`, for layout matrix: `count`, every cell says how many links it stands
+        for and is shaded by that count, `ceil(4 * count / max)`, max the largest count.
+    variants: [count]
 
   - name: metaspec.documents.RowsBy
     kind: enum
@@ -262,15 +380,21 @@ entities:
         type: Optional<metaspec.documents.Focus>
         summary: >-
           The focus pages of a parts-links/1 class, one per part of a document: the part, every
-          part one link away and the links among them, drawn in the layout of the document's
-          first view. Absent for a class that writes none (the manifest's `focus: false`) and
-          for a records/1 class.
+          part one link away and the links among them, drawn in the layout `sides` when its
+          `sides` is set, else in the layout of the document's first view that is neither lanes
+          nor cards. Absent for a class that writes none (the manifest's `focus: false`) and for
+          a records/1 class.
       - name: ignore
         type: List<String>
         summary: >-
           Top-level keys of a parts-links/1 document that metaspec leaves unread on purpose: no
           finding unread_key names them. Empty when the manifest names none, and for a records/1
           class, which takes none.
+      - name: sequences
+        type: Optional<metaspec.documents.Sequences>
+        summary: >-
+          Where a parts-links/1 document lists its sequences. Absent when the manifest names
+          none, and for a records/1 class, which takes none.
       - name: expect
         type: Optional<metaspec.documents.Expect>
         summary: >-
@@ -340,13 +464,27 @@ entities:
         summary: >-
           Absent for a view that draws every band of `rows` in one row; else 2 or more, the
           most boxes in one row, a band of more cut into rows in the order of its boxes. The
-          views made of the view have the same; layouts nested and matrix ignore it.
+          views made of the view have the same; layouts nested and matrix ignore it, and layout
+          lanes cuts each lane the same.
       - name: targets
         type: Optional<metaspec.documents.Targets>
         summary: >-
           For layout matrix only: its columns; absent takes the parts with at least 3 incoming
           links shown. A matrix ignores `hubs` and `wrap`; the views made of the view are
           matrices with the same targets.
+      - name: cells
+        type: Optional<metaspec.documents.Cells>
+        summary: >-
+          For layout matrix only: `count` counts every cell, shades it by its count, puts the
+          links inside each collapsed region or group in its diagonal cell and gives the matrix
+          a total; absent keeps the names alone. The views made of the view count the same;
+          on another layout `metaspec pack check` warns view_cells_not_matrix.
+      - name: cards
+        type: Optional<metaspec.documents.Cards>
+        summary: >-
+          For layout cards only: its summary field and entry blocks. A cards view ignores
+          `hubs`, counts for no link the declared views must show, and the views made of it are
+          drawn in rows.
       - {name: implicit, type: Boolean}
     lifecycle:
       initial: Loaded
@@ -391,9 +529,16 @@ entities:
         type: List<String>
         summary: >-
           The JSON pointer of each top-level key of a parts-links/1 document that metaspec does
-          not read: not format, summary, parts, links, border, the key the class names or a key
-          of the class's ignore, and holding no marked place. A check that ran lists each as a
-          finding unread_key that does not gate. Empty for a records/1 document.
+          not read: not format, summary, parts, links, border, the key the class names, the key
+          its sequences.at names or a key of the class's ignore, and holding no marked place. A
+          check that ran lists each as a finding unread_key that does not gate. Empty for a
+          records/1 document.
+      - name: sequences
+        type: List<metaspec.documents.Sequence>
+        summary: >-
+          The sequences the document lists at the key its class's sequences.at names, in the
+          document's order; the document owns them. Empty for a class without sequences and for
+          a records/1 document.
     relations:
       # A document exists only as a file a class's paths select, which reads as `owns` from
       # the class. Both rows are read from files and no command deletes either, so the delete

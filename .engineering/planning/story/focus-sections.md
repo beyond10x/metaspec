@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:focus-sections
 kind: story
-status: draft
+status: implemented
 title: 'Focus sections: sides, sections by kind, protocol labels, grouping by region, card and selector'
 summary: 'Draft, a consumer''s view need: what story:focus-pages lacks for the focus page of one part.'
 relations:
@@ -25,18 +25,22 @@ scope:
   path: crates/metaspec-layout/src/lib.rs
 - confidence: cited
   path: crates/metaspec-layout/src/scene.rs
-- confidence: inferred
+- confidence: cited
   path: crates/metaspec-layout/src/sides.rs
 - confidence: inferred
   path: crates/metaspec-layout/tests/cases/mod.rs
 - confidence: inferred
   path: crates/metaspec-layout/tests/cases/sides.rs
 - confidence: cited
+  path: crates/metaspec-layout/tests/cases/sides_adversary.rs
+- confidence: cited
   path: crates/metaspec/src/page.rs
 - confidence: cited
   path: crates/metaspec/src/render.rs
 - confidence: inferred
   path: crates/metaspec/tests/main.rs
+- confidence: cited
+  path: crates/metaspec/tests/sides/mod.rs
 - confidence: inferred
   path: design/metaspec.md
 - confidence: inferred
@@ -46,12 +50,26 @@ scope:
 - confidence: inferred
   path: fixtures/packs/strait
 - confidence: cited
+  path: packs/cloudspec.yaml
+- confidence: cited
+  path: schema/metaspec-document-1.schema.json
+- confidence: cited
   path: schema/metaspec-pack-1.schema.json
 - confidence: cited
   path: schema/metaspec-scene-1.schema.json
 - confidence: cited
+  path: scripts/acceptance.d/cloudspec-sides.sh
+- confidence: cited
   path: spec/domains/documents.yaml
-revision: 3
+- confidence: cited
+  path: web/ui/src/types.ts
+- confidence: cited
+  path: web/ui/test/pages.test.tsx
+revision: 10
+transitions:
+- {from: "draft", to: "proposed", at: "2026-11-29T15:01:31Z", actor: "human:operator", revision: 4}
+- {from: "proposed", to: "active", at: "2026-11-29T15:01:31Z", actor: "human:operator", revision: 5}
+- {from: "active", to: "implemented", at: "2026-11-29T18:05:18Z", actor: "human:operator", revision: 10, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # Focus sections: callers left, callees right, sections by kind, grouped by region, with a card
 
@@ -215,3 +233,64 @@ field `kind` with values `lamp`, `horn`, `buoy`; link names `flash` and `warn`, 
 9. `focus_sections_keep_old_pages`: same crate, `test(focus_sections_golden)`. A class without
    `focus.sections` writes the same focus pages as story:focus-pages; the pages of the existing
    fixture packs stay byte for byte.
+
+## Amendments (2026-11-29, accepted; re-scoped on main 543fd63 and cloudspec main 7a52ba1)
+
+Where these lines and the text above differ, these lines hold. The consumer brief named above is
+not part of this story; cloudspec's own documents are its acceptance. story:focus-pages,
+story:block-groups and view selectors are implemented. A render of cloudspec 7a52ba1 with metaspec
+0.2.0 draws 114 documents (24 architectures, 90 broken), 562 parts and 562 focus pages.
+
+- D223: `sides` is a layout of focus pages only, called from `focus_pages`; no declared view,
+  `ViewSpec`, `Layout` variant or `fold` changes. `scene.view.layout` is `sides`.
+- D224: `focus` takes `{ min_links?, sides: { by?, order?, label?: [<link field>], card?: [<part
+  field>], group_over? } }`; `min_links` becomes optional and the object needs one key; `focus: {}`
+  and `min_links: 0` stay refused; `order` needs `by`; `group_over` defaults to 8.
+- D225: three columns, callers left, the part in the middle, callees right; sections per value of
+  `by` (a part without it in `other`), ids `side:<side>:<value>`; one straight edge per link,
+  labelled by the first listed link field holding a scalar, else as `link_label` labels it.
+- D226: when a side holds more than `group_over` parts, parts sharing their nearest `in` holder (2
+  or more) become one box `group:<holder>` listing its members, with one edge carrying the sorted
+  labels and `×k`.
+- D227: callers and callees are counted as distinct parts before grouping; a part both caller and
+  callee is on both sides; links among neighbours and self links are not drawn on the scene and
+  stay in the page's links table.
+- D228: the middle box is a card: one line per `card` field, `N callers`, `M callees`, one line per
+  finding of the part (with its `fields`, story:journey-lanes D219).
+- D229: a selector of two lists of links to existing focus pages: the regions of the document, and
+  the members of this part's region (the part itself if it holds parts, else its `in` holder).
+- D230: no new fixture pack; layout tests on hand-built graphs, command tests on a manifest derived
+  in scratch from the harbor fixture; tests named `sides_*`; rows `sides:*` in
+  `scripts/acceptance.d/cloudspec-sides.sh`. `DocumentPage.graph` stays the neighbourhood graph.
+
+### Acceptance (replaces the list above)
+
+Unit tests `sides_*`, each under 5 s: section order, a part on both sides, self link, `group_over`,
+label fallback, `sides: {}` refused, `focus: {}` and `min_links: 0` still refused. Rows on cloudspec
+main 7a52ba1 or later, wants read at run time from cloudspec's files (`links`, `provides[].via`,
+`in`, `kind`), with `focus: { sides: { by: kind, label: [protocol, carries], card: [...] } }`; the
+numbers are those of the measurement above:
+
+- `sides:layout`: every focus scene is `sides` (562 of 562).
+- `sides:callers`, `sides:edges`: caller and callee boxes equal the distinct neighbours of the
+  file's links and `via` refs (179 each); edges equal the links drawn (374).
+- `sides:label`: each label is `protocol` where the file link has it, else `carries`.
+- `sides:sections`: sections equal the distinct `kind` per side.
+- `sides:group-default`, `sides:group-scratch`: 0 group boxes at the default; a scratch manifest
+  with `group_over: 2` groups as D226 says (5 group boxes on 6 pages at 7a52ba1).
+- `sides:card`, `sides:selector`: the card lines equal the declared fields and the counts; no
+  selector link dangles.
+- `focus:pages` and `fields:focus-neighbour` stay unchanged.
+
+## Decisions in delivery (2026-11-29, adversary pass 1)
+
+- D253: a group never crosses a section: parts group when they share their nearest `in` holder and
+  their `by` value; every `by` value of a side keeps its section. `sides:sections` also reads the
+  scratch render with `group_over: 2`.
+- D254: a `label` entry `carries` reads the link's `carries`; the listed order decides.
+- D255: a group box carries and marks its members' part findings.
+- D256: the edges of one box are spaced so that their labels do not overlap.
+- D257: box ids of a scene stay unique: a holder whose parts group in two or more sections gets
+  `group:<holder>:<value>` per section (`group:<holder>:<side>:<value>` when one value groups on
+  both sides), else `group:<holder>`. A part both caller and callee keeps its id on both sides.
+- With D253, `sides:group-scratch` at 7a52ba1 counts 2 group boxes on 2 pages (before: 5 on 5).

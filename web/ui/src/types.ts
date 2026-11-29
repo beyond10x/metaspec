@@ -156,9 +156,21 @@ export interface SceneBox extends Rect {
    * of the parts of one block outside a region, linking `<view>/<box id>`, with its `members` and,
    * when the view splits the block by a field, `by`.
    */
-  collapsed?: {parts: number; view: string; findings: number[]; members?: string[]; by?: {field: string; value: string}};
+  collapsed?: {
+    parts: number;
+    view: string;
+    findings: number[];
+    members?: string[];
+    by?: {field: string; value: string};
+    /** For the card of a region in the layout cards: the text of the view's summary field of its part. */
+    summary?: string;
+    /** For the card of a region in the layout cards: the sequences with a step from or to the region or a part inside it. */
+    sequences?: string[];
+  };
   /** The route of the part's focus page, which its box opens; absent for a ghost, a collapsed region or a group. */
   focus?: string;
+  /** For a group box `group:<holder>[:<side>][:<value>]` of the layout sides: the ids of the parts it stands for. */
+  members?: string[];
   findings: number[];
   title: string;
 }
@@ -236,8 +248,10 @@ export interface MatrixCell {
   names: string[];
   links: string[];
   findings: number[];
-  /** The number of links the cell stands for, when one of its links is rolled up. */
+  /** The number of links the cell stands for: in every cell of a view with `cells: count`, else when one of its links is rolled up. */
   count?: number;
+  /** With `cells: count`: 1 to 4, ceil(4 * count / max), max the largest count of the matrix. */
+  shade?: number;
 }
 
 /** A link of a matrix in no cell, listed below it. */
@@ -261,6 +275,8 @@ export interface Matrix {
   parts: MatrixHead[];
   links: MatrixLink[];
   marks: {finding: number; rule: string; gate: boolean; subject: string}[];
+  /** With `cells: count`: the cell counts plus the links listed below the matrix. */
+  total?: number;
 }
 
 /** A laid-out view of a document, metaspec-scene/1. */

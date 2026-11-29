@@ -9,6 +9,11 @@
 //! a rolled-up link counts once toward `in_degree`, and a cell that holds one says how many
 //! links it stands for (`count`). A matrix has no coordinates: its scene has no rows, boxes,
 //! edges, badges or marks, only [`Matrix`].
+//!
+//! With `cells: count` every cell says how many links it stands for and carries a shade of 1 to
+//! 4, `ceil(4 * count / max)`; a collapsed region or group with links inside it is a row and a
+//! column, its diagonal cell those links; and the matrix says its `total`, the cell counts plus
+//! the listed links (a rolled-up one by its count).
 
 use crate::scene::{Cell, Head, LegendEntry, Listed, Matrix, MatrixMark, Scene, SceneView};
 use crate::{
@@ -16,7 +21,7 @@ use crate::{
     link_title, numbers,
 };
 use metaspec_core::graph::Graph;
-use metaspec_core::manifest::{MATRIX_IN_DEGREE, Targets};
+use metaspec_core::manifest::{Cells, MATRIX_IN_DEGREE, Targets};
 use metaspec_core::tool::Finding;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -53,6 +58,14 @@ pub(crate) fn layout(
         parts: Vec::new(),
     };
     let spec = view.targets.as_ref().unwrap_or(&default);
+    let counting = view.cells == Some(Cells::Count);
+    // With `cells: count`, by the index of its head: the links inside each collapsed region or
+    // group, which make it a row and a column and fill its diagonal cell.
+    let inside: BTreeMap<usize, &[usize]> = regions
+        .iter()
+        .filter(|(r, _, _)| counting && !r.links.is_empty())
+        .filter_map(|(r, _, _)| Some((*shown.get(r.id.as_str())?, r.links.as_slice())))
+        .collect();
     let targets: Vec<usize> = sel
         .parts
         .iter()
@@ -62,6 +75,7 @@ pub(crate) fn layout(
             spec.in_degree
                 .is_some_and(|n| degree.get(id).copied().unwrap_or(0) >= n)
                 || spec.parts.iter().any(|p| p == id)
+                || inside.contains_key(&i)
         })
         .collect();
     let mut cells: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
@@ -79,6 +93,9 @@ pub(crate) fn layout(
             (Some(f), Some(t)) => cells.entry((f, t)).or_default().push(li),
             _ => rest.push(li),
         }
+    }
+    for (&i, links) in &inside {
+        cells.entry((i, i)).or_default().extend_from_slice(links);
     }
     let callers: Vec<usize> = sel
         .parts
@@ -150,7 +167,8 @@ pub(crate) fn layout(
                 names,
                 links: ids,
                 findings: ns,
-                count: any_rolled.then_some(count),
+                count: (counting || any_rolled).then_some(count),
+                shade: None,
             });
         }
     }
@@ -183,6 +201,16 @@ pub(crate) fn layout(
             }
         })
         .collect();
+    let mut total = None;
+    if counting {
+        let max = out_cells.iter().filter_map(|c| c.count).max().unwrap_or(1);
+        for c in &mut out_cells {
+            c.shade = c.count.map(|n| (4 * n).div_ceil(max));
+        }
+        let in_cells: usize = out_cells.iter().filter_map(|c| c.count).sum();
+        let listed: usize = links.iter().map(|l| l.count.unwrap_or(1)).sum();
+        total = Some(in_cells + listed);
+    }
     let matrix = Matrix {
         targets: targets.iter().map(|&i| head(i)).collect(),
         callers: callers.iter().map(|&i| head(i)).collect(),
@@ -196,6 +224,7 @@ pub(crate) fn layout(
             .collect(),
         links,
         marks: Vec::new(),
+        total,
     };
     let numbers: BTreeSet<usize> = all_heads(&matrix)
         .flat_map(|h| h.findings.iter())

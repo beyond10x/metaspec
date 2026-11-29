@@ -1,5 +1,7 @@
 mod answers;
 mod block_field_adversary;
+mod cards;
+mod cards_adversary;
 mod check_companions;
 // The adversary's file stays as written; its one type is over the lint's threshold.
 #[allow(clippy::type_complexity)]
@@ -18,6 +20,7 @@ mod inherit;
 mod inherit_adversary;
 mod manifest;
 mod matrix_adversary;
+mod matrix_counts;
 mod pack_kpi_catalogues;
 mod pack_kpi_catalogues_adversary;
 mod part_fields;
@@ -43,6 +46,8 @@ mod search_simulate;
 mod search_simulate_adversary;
 mod search_space;
 mod search_space_adversary;
+mod sequences;
+mod sequences_adversary;
 mod tools;
 mod trust;
 mod unread;

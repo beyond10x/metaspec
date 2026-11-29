@@ -289,7 +289,8 @@ Rules of the manifest:
   files elsewhere in the pack (see "Decided: contract files beside the documents").
 - A `parts-links/1` class may name `focus`: `false` writes no focus page of its documents,
   `{ min_links: <n> }` one only for a part with n links or more; without it every part has one
-  (see "Decided: focus pages").
+  (see "Decided: focus pages"); `sides` draws them with the callers left and the callees right
+  (see "Decided: focus pages in sides").
 - A `parts-links/1` class may name `ignore: [<key>]`: top-level keys of its documents left unread
   on purpose. Any other top-level key metaspec does not read is a finding `unread_key` that does
   not gate (see "Decided: what metaspec does not read").
@@ -617,8 +618,9 @@ in agenticspec.
   `metaspec pack check`. No block is ever "other".
 - A view of a document class says which blocks and which link names it shows and how it is laid
   out: `rows` (a part's row is its block's layer or its family's row), `nested` (a part is
-  drawn inside the part that contains it) or `matrix` (a table of callers by targets, see
-  "Decided: matrix view"). A view may draw hubs apart (`hubs`): each hub once,
+  drawn inside the part that contains it), `matrix` (a table of callers by targets, see
+  "Decided: matrix view") or `lanes` (one band per sequence of the document, see "Decided:
+  sequences and lanes"). A view may draw hubs apart (`hubs`): each hub once,
   each link to it a badge on its caller. A view may collapse regions (`collapse`): each
   collapsed region one box, with a view of its own parts.
 - Words: a pack may rename a block or a link name for display (`vocabulary`). The identifier
@@ -2018,9 +2020,9 @@ targets as columns, the link name in the cell.
   id, block, block in the pack's words, colour, group, findings, hover text, `collapsed` as on a
   box), `cells` (caller, target, names, the ids of the links, findings, and `count` only when a
   rolled-up link is in it), `links` (the listed links, `count` and `links` for a rolled-up one)
-  and `marks` (each finding the matrix marks with its rule and gate). A later region-level matrix
-  of link counts (story:region-overview) writes `count` in every cell; nothing else of the form
-  changes for it.
+  and `marks` (each finding the matrix marks with its rule and gate). The region-level matrix of
+  link counts (`cells: count`, "Decided: matrix counts") writes `count` in every cell and adds
+  `shade` and `total`.
 - A finding on a part is marked on its head or listed row, a finding on a link in its cell (a
   rolled-up link: the findings of the links it stands for) or on its listed row. A finding on a
   name no part has (kept by `unknown: keep`) is marked on the listed rows of the links naming it,
@@ -2036,6 +2038,46 @@ targets as columns, the link name in the cell.
   cell, and the harbor plans without a target list every part and link. The tests are named
   `matrix_<case>`. A scene, page and site without a matrix keeps its bytes.
 
+## Decided: matrix counts (2026-11-29)
+
+`story:region-matrix-counts`, split from story:region-overview (D231): a region-level picture of
+how much talks to what needs every cell counted, the diagonal included, and a total. D236 to D238.
+
+- A view of layout `matrix` may say `cells: count` (`metaspec-pack/1`, the version unchanged; the
+  only word). On another layout `metaspec pack check` warns `view_cells_not_matrix` and the layout
+  ignores it. The views made of the view (`<id>/<region>`, `<id>/<box id>`) and a focus page's
+  view of a document whose first view that is neither lanes nor cards (D248) has it count the
+  same.
+- Every cell carries `count`, the number of the document's links it stands for (a rolled-up link
+  by the links it stands for), and `shade`, `ceil(4 * count / max)` with `max` the largest count
+  of the matrix's cells: 1 to 4.
+- A collapsed region or group with links inside it (`Region.links`: between two of its parts, or
+  a part and the region) is a column and a row, whatever `targets` says, and its diagonal cell
+  holds those links: their names, ids and findings, so a finding on such a link is marked there.
+- Links with an end no part has stay listed below the matrix. `Matrix.total` is the cell counts
+  plus the listed links, a rolled-up one by its count: with no selection, every link of the
+  document.
+- `metaspec-scene/1` gains `Cell.shade` and `Matrix.total`, both written only with `cells:
+  count`. A view without `cells` draws as before, byte for byte: no diagonal cell, `count` only
+  on a rolled-up cell, the same CSS, caption and sentence.
+- The static page writes the count before the names in the cell, the shade as the cell's class
+  `shade-<n>` (its CSS is in the head of a page with a counted matrix only), says the total in
+  the view's sentence, and its caption says a cell holds the number. The docs site's sentence
+  (`matrix_sentence`) says the same; `MatrixTable` draws the count, the class
+  `sa-matrix__shade-<n>` and the total below the table. The count is written, so the shade
+  carries nothing alone.
+- `packs/cloudspec.yaml` gains the view `regions` on both drawn classes (`collapse: all`,
+  `targets: { in_degree: 1 }`, `cells: count`), after its other views, so the default scene of a
+  page stays the first. The acceptance rows `overview:matrix-total` (the total against the file
+  and against the links drawn), `overview:matrix-drawn`, `overview:matrix-cells` (each
+  off-diagonal cell against the file's links per pair of outermost holders, D247),
+  `overview:matrix-diagonal` and `overview:matrix-shade`
+  (`scripts/acceptance.d/cloudspec-overview.sh`) read their wants from cloudspec's files with yq.
+- No new fixture pack (D238): the tests run on hand-built graphs (`matrix_counts_<case>` in
+  metaspec-layout and metaspec-core) and on a manifest derived in scratch from each fixture
+  manifest (the binary's `matrix_counts` module); there a part's `in` field also makes a link to
+  its region through `refs`, because no fixture document links two parts of one region.
+
 ## Decided: focus pages (2026-11-29)
 
 `story:focus-pages` of `epic:cloudspec-pack`: the consumer asked (V4) to select a part and see
@@ -2047,7 +2089,8 @@ to a page.
   document whose two ends are among them, each in the document's order. The containment groups
   and the border keep what lies inside; the document's marked places stay on its page.
 - It is drawn in the layout of the document's first view (the implicit view when the class
-  declares none), with that view's `rows`, `wrap` and `targets` and without its `blocks`,
+  declares none; later the first that is neither lanes nor cards, D248, and the layout `sides`
+  when the class's `focus` has `sides`, D223), with that view's `rows`, `wrap` and `targets` and without its `blocks`,
   `carries`, `where`, `hubs` and `collapse`, so it draws every part and link of the
   neighbourhood. Its one view has the id `focus` and the title `Neighbourhood of <part>`.
 - Its findings are those of the document's check that its drawing marks, numbered as on the
@@ -2080,6 +2123,53 @@ to a page.
   index.html`. The acceptance counts document pages at `<class>/<stem>.html` only, and a row
   `focus:pages` per pack: one focus page per part of each drawn document.
 - `spec/`: `DocumentClass` has the field `focus`. The tests are named `focus_<case>`.
+
+## Decided: focus pages in sides (2026-11-29)
+
+`story:focus-sections` of `epic:cloudspec-pack` (D223 to D230, D253 to D256): the focus page of
+one part with its callers left and its callees right, each side in sections, grouped by holder
+within a section, with a card and a selector.
+
+- `focus` takes `{ min_links?, sides?: { by?, order?, label?, card?, group_over? } }`, one key or
+  more; `sides` takes one key or more, `order` needs `by`, `label` and `card` are non-empty
+  lists, `group_over` is 1 or more (8 by default) (D224).
+- `sides` is a layout of focus pages only (D223): no declared view names it, and neither
+  `ViewSpec`, `Layout` nor `fold` change. The focus pages of a class with `sides` draw in it;
+  the view's id is `focus`, its layout `sides`.
+- Three columns (D225): the callers (parts with a link to the part) left, the part in the middle,
+  the callees right; a part that is both is on both sides, a self link and a link between two
+  neighbours are not drawn and stay in the page's graph and table of links (D227). Each side is
+  cut into container boxes `side:<side>:<value>`, one per value of the part field `by` (a scalar;
+  `other` for a part without one), the values of `order` first, the others in the document's
+  order; without `by` one section `all`. A section without parts is not drawn. One straight edge
+  of two points per link, labelled by the first entry of `label` the link holds a scalar in, in
+  the listed order; the entry `carries` reads the link's name, not one of its fields (D254); else
+  by its name in the pack's words. A box is at least as tall as its edges need: one label height
+  and a gap per edge, so the label boxes of one box's edges do not overlap (D256).
+- A side of more than `group_over` parts (D226) draws the parts that share their `in` holder and
+  their `by` value, two or more, as one box `group:<holder>` in that value's section (D253: a
+  group never crosses a section, so every `by` value of a side keeps its section). Box ids stay
+  unique (D257): a group is `group:<holder>` when its holder has one group on the page, else
+  `group:<holder>:<value>` by its section's value, and `group:<holder>:<side>:<value>` when the
+  holder has a group of that value on both sides. A part both caller and callee is the one box
+  drawn twice under its id (D225); the drawings number their elements, so no HTML id repeats.
+  Its parts are in the
+  box's lines and in `members`; it carries its members' findings and their marks, as `fold` does
+  for a collapsed group (D255); one edge labelled by the sorted, distinct labels of its links and
+  `×<k>`, `count` k and `links` their ids.
+- The middle box is the card (D228): one line `<field>: <value>` per `card` field the part holds,
+  `<n> callers`, `<m> callees` (distinct parts, before grouping), one line per finding about the
+  part, `<rule>: <message>` and ` · <field>: <value>` per field of the finding (a line cut to 72
+  characters, the hover text whole).
+- A focus page in sides lists every finding about its parts and links, each drawn in the focus
+  view when the scene marks it. It ends with a selector (D229): links to the focus pages of the
+  document's regions (the parts other parts are `in`), then of the parts of this part's region
+  (the part when it holds parts, else its holder), each only when it has a focus page;
+  `metaspec-document/1` carries it as `selector`. The docs site writes the same lists with links
+  to the pages it writes. `DocumentPage.graph` stays the neighbourhood (D230).
+- Tests: on hand-built graphs (layout), on a manifest made in scratch from the harbor fixture
+  (command line); no fixture pack changes. The acceptance rows `sides:*` read their wants from
+  cloudspec's files.
 
 ## Decided: structured part fields (2026-11-29)
 
@@ -2367,6 +2457,113 @@ should at least surface as a finding (the operator's direction, 2026-11-29).
   their recorded cases under `fixtures/answers/` show agenticspec's answer members
   (`architecture`, `format`, `links`, `parts`, ...) and orgspec's document keys (`type`,
   `origin`). Whether their manifests ignore some of them is left to a story of its own.
+
+## Decided: region cards (2026-11-29)
+
+`story:region-overview`, a view of few edges by construction. On cloudspec main 7a52ba1 the
+24 architectures and 90 broken architectures hold 120 outermost `in` holders (30 and 90) with 231
+parts inside them. Code says card, region, group, entry and summary; the pack's words are the
+manifest's text.
+
+- **D231.** The counting matrix of regions is a story of its own (`story:region-matrix-counts`);
+  this one is the cards view.
+- **D232.** A view may say `layout: cards` with `cards: { summary?: <part field>, entries?:
+  [<block>] }`. It draws one card per region `collapse` collapses (the outermost `in` holders
+  under `collapse: all`), per group of `collapse.groups` and per other shown part, no edge and
+  no badge (it drops `hubs`). A region's card holds the lines of a collapsed region of today
+  (`<n> parts inside`, `<m> findings inside`, the marked border), the text of `summary` of the
+  region's part, folded at 40 characters, and `sequences: <names>`, the graph's sequences with
+  a step whose link (`Graph::steps_of`), or else whose written ends, start or end at the region
+  or a part inside it; `collapsed.summary` and `collapsed.sequences` carry the same for a
+  reader. A group's card lists its members, the first 6, then `+<k> more`. Bands from the top:
+  `entries` (the shown parts outside regions of the `entries` blocks, and groups of them),
+  `reached from an entry` (a region that a link the view shows leads to, from an entry part to
+  the region or a part inside it), `other regions` (also a region nothing links to), `groups`
+  (by their block's layer, a block without one last) and `other parts`; an empty band is not
+  drawn, and `wrap` cuts a band into rows titled `(k/m)`.
+- **D233.** A card of a region or group opens its view `<id>/<box id>` (`Collapsed.view`),
+  drawn in layout rows with the links among its parts; it does not wait for the focus selector
+  of `story:focus-sections`. A cards view counts for every part it stands for and for no link,
+  so a class whose only view is cards also gets the implicit view of every part and link.
+- **D234.** No `outside` key: `blocks`, `carries` and `where` select the parts as in every
+  view. `metaspec pack check` warns `view_cards_not_cards` for `cards` on another layout, and
+  names an `entries` block the blocks do not have (`view_unknown_block`) or an alias word there
+  (`view_alias_block`).
+- **D248.** A focus page draws in the document's first view that is neither lanes nor cards
+  (`Layout::draws_focus`, one rule for the generator, the docs site and the static page): a
+  cards scene draws no link, so a neighbourhood drawn in it would hide the links it counts.
+- **D249.** A cards view drops `hubs` as a matrix does: `metaspec pack check` warns
+  `view_hubs_cards`, and a block in `hubs.blocks` and `collapse.groups` makes its group there,
+  so no `view_group_hub`.
+- **D251.** A group card comes from `collapse.groups` only. On cloudspec format /2 a part of
+  `kind: group` is an `in` holder, so it is a region card or sits inside one; nothing of it is a
+  group card.
+- **D235.** No new fixture pack: the tests draw hand-built graphs of invented words and a
+  manifest derived in scratch from a fixture's; the committed fixture pages and site keep their
+  bytes. `packs/cloudspec.yaml` gains a view `overview` (`collapse: all`, `wrap: 8`, `cards: {
+  summary: summary, entries: [actors, edge] }`) on both drawn classes. Rows `overview:*`
+  (`scripts/acceptance.d/cloudspec-cards.sh`) compare the cards with the outermost holders,
+  parts inside, findings inside and journeys read from cloudspec's files and check answers in
+  cloudspec's own words (`in`, `journeys`, `path`, `subject`), never from the manifest under
+  test; `overview:findings-extra` and `overview:every-card` also hold every card and no extra
+  finding (D250).
+
+## Decided: sequences and lanes (2026-11-29)
+
+`story:journey-lanes`. A document may list ordered paths through its parts (cloudspec main
+7a52ba1: `journeys` entries `{name, from, path}`, `path` a list of link references `from->to` or
+`from->to:carries`; 5 of 24 architectures hold the key, 8 journeys and 20 steps). Until now the
+key was an `unread_key`. metaspec reads it generically: code says sequence, start and step; the
+pack's words are the manifest's text.
+
+- **D217.** A step is a link reference in metaspec's link id grammar. `Graph::steps_of` resolves
+  it, among the links the document writes (no `added_by`), to the link with that id, else to
+  the one link with that `from->to` (and that `carries` when the step names one), as
+  cloudspec's own grammar does (D244, 2026-11-29: amended from "the first link"); none or several
+  such links are no link. A step that resolves to no link is drawn as a `?` edge to a
+  dashed box named after the step's `to` (the whole step when it has no `->`); a path whose
+  steps do not chain starts a new box without a connector.
+- **D218.** A `parts-links/1` class takes `sequences: { at, name, start?, steps, findings?: { by,
+  part, reason } }`, each a key, not a pointer. `metaspec-graph/1` gains `sequences` (optional,
+  `{name, start?, steps}` per entry that is a mapping, in the document's order; a missing name is
+  `?`). The key `at` is read, so it is no `unread_key`. Refused (`manifest_invalid`): a class
+  `ignore` that lists `at`, `sequences` on a `records/1` class, and a `findings.by`, `part` or
+  `reason` that no finding list of the check maps in its `fields`. A manifest that inherits its
+  tool through `extends` is checked against the inherited tool when the inheritance is resolved
+  (D243, 2026-11-29).
+- **D219.** A finding list takes `fields: { <name>: <pointer> }`: the finding keeps the text
+  (a number or boolean written out) at each pointer of the entry; a pointer the entry lacks, or
+  one at null, a list or a mapping, leaves the field out. `metaspec-findings/1` gains the
+  optional `fields` of a finding, not written when empty, so a manifest without `fields` writes
+  the findings of before. `fields` lies in `tool`, so the trust digest covers it.
+- **D220.** A view may say `layout: lanes`: one band per sequence, titled `<name> · <start> · <n>
+  links · <m> findings` (`<name> · <n> links · <m> findings` for a sequence without a start;
+  `n` the steps that name a link, `m` the findings bound to the sequence), its boxes in one row in the order of the path (the start, then each step's `to`), a
+  part as often as the path names it, a straight edge per step labelled as `link_label` labels
+  its link. A finding whose field `by` names the sequence marks the first box of the part its
+  field `part` names in that lane only, the text of its field `reason` a line of the box and of
+  its hover text; other findings mark nothing in a lanes scene. `wrap` cuts a lane into rows of
+  at most `wrap` boxes, each row's band titled `(k/m)` after the lane's title; the edge across a
+  row break runs from the bottom of one box to the top of the next. A lanes view keeps no
+  selection, `hubs`, `collapse`, `targets` or `cells`. It is drawn only for a document with
+  sequences, counts for no part or link the declared views must show (so the implicit view of
+  every part follows a class whose only view is lanes), and a focus page draws in the first view
+  that is not lanes (nor cards, D248). The scene is an ordinary `metaspec-scene/1` scene
+  (layout `lanes`; its box ids may repeat); the static page, the docs site and the UI draw it unchanged, straight because its
+  layout is not `rows`. The sentence above a drawn view counts distinct parts and dashed boxes.
+- **D221.** `metaspec pack check` warns `sequence_empty` (no document of the class holds `at`),
+  `sequence_unknown_step` (per step that resolves to no link of its document) and
+  `view_lanes_no_sequences` (a lanes view on a class without `sequences`).
+- **D222.** No new fixture pack: tests write invented words and derive a manifest in scratch from
+  a fixture's; the committed fixture pages and site keep their bytes.
+- `packs/cloudspec.yaml` declares `sequences: { at: journeys, name: name, start: from, steps:
+  path, findings: { by: journey, part: part, reason: reason } }`, `fields: { journey, part,
+  reason }` on its `/warnings` list, and a view `lanes` (`wrap: 8`) after `layers` on both drawn
+  classes. Rows `lanes:*` (`scripts/acceptance.d/cloudspec-lanes.sh`) compare the lanes with the
+  journeys and warnings read from cloudspec's files and answers in cloudspec's own words
+  (`journeys`, `path`, the warning members `journey` and `part`), never from the manifest under
+  test, so a manifest that reads another key turns them red (D245, 2026-11-29); `unread:*` read
+  `journeys` as a known key.
 
 ## Open questions
 

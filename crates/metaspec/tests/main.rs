@@ -4,13 +4,18 @@
 //! with `--manifest`; the pack directory is given with `--pack`.
 
 mod block_field_adversary;
+mod cards;
+mod cards_adversary;
 mod check_companions;
 mod check_companions_adversary;
 mod contract_blocks;
 mod focus;
 mod focus_adversary;
 mod kpi_catalogues_adversary;
+mod lanes;
 mod matrix_adversary;
+mod matrix_counts;
+mod matrix_counts_adversary;
 mod part_fields;
 mod search_beam_adversary;
 mod search_page;
@@ -19,6 +24,7 @@ mod search_run;
 mod search_score;
 mod search_score_adversary;
 mod search_simulate;
+mod sides;
 mod unread;
 mod unread_adversary;
 

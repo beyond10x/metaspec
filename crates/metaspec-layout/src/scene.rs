@@ -71,6 +71,10 @@ pub struct Matrix {
     /// One entry per finding the matrix marks, by its number: where it is marked is in the
     /// `findings` of the heads, cells and links.
     pub marks: Vec<MatrixMark>,
+    /// For a view with `cells: count`: the links the matrix stands for, the counts of its cells
+    /// plus the links listed below it (a rolled-up one by its count). Absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total: Option<usize>,
 }
 
 /// A finding a matrix marks: its number, readable without colour, its rule, gate and subject.
@@ -122,10 +126,15 @@ pub struct Cell {
     pub links: Vec<String>,
     /// The numbers of the findings about these links.
     pub findings: Vec<usize>,
-    /// The number of the document's links the cell stands for, when one of its links is
-    /// rolled up (from or to a collapsed region or a group). Absent otherwise.
+    /// The number of the document's links the cell stands for: in every cell of a view with
+    /// `cells: count`, else when one of its links is rolled up (from or to a collapsed region
+    /// or a group). Absent otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub count: Option<usize>,
+    /// For a view with `cells: count`: 1 to 4, `ceil(4 * count / max)` with `max` the largest
+    /// count of the matrix's cells. Absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shade: Option<usize>,
 }
 
 /// A link of a matrix in no cell, listed below it.
@@ -213,6 +222,10 @@ pub struct SceneBox {
     /// collapsed region or a group, and in a scene as the layout makes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub focus: Option<String>,
+    /// For a group box of the layout `sides`, `group:<holder>`: the ids of the parts it stands
+    /// for, in the document's order. Absent for every other box.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub members: Vec<String>,
     /// The numbers of the findings about this part.
     pub findings: Vec<usize>,
     /// The text shown on hover: the identifiers and the fields.
@@ -281,6 +294,15 @@ pub struct Collapsed {
     /// empty text for the parts without a value. Absent otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub by: Option<By>,
+    /// For the card of a region in the layout `cards`: the text of the view's summary field of
+    /// the region's part. Absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    /// For the card of a region in the layout `cards`: the names of the document's sequences
+    /// with a step from or to the region or a part inside it, in the document's order. Absent
+    /// when none, and in every other layout.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sequences: Vec<String>,
 }
 
 /// The field a group is split by and the value of its parts.

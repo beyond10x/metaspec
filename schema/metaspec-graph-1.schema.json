@@ -63,9 +63,23 @@
     "border": { "description": "The names the document's border lists, as written.", "type": "array", "items": { "type": "string" } },
     "markers": { "description": "Marked places outside the parts and links.", "type": "array", "items": { "$ref": "#/$defs/marker" } },
     "unread": {
-      "description": "The JSON pointer of each top-level key of the document that metaspec does not read, in document order: every key but format, summary, parts, links, border, the key the class's `name` names and the keys of the class's `ignore`, that holds no marked place. Left out: none.",
+      "description": "The JSON pointer of each top-level key of the document that metaspec does not read, in document order: every key but format, summary, parts, links, border, the key the class's `name` names, the key its `sequences.at` names and the keys of the class's `ignore`, that holds no marked place. Left out: none.",
       "type": "array",
       "items": { "type": "string", "pattern": "^/" }
+    },
+    "sequences": {
+      "description": "The sequences the document lists at the key the class's `sequences.at` names, in the document's order: each entry that is a mapping, its name (`?` when it writes none), the part it starts at, and its steps as written (a step that names no link is kept). Left out: none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "steps"],
+        "properties": {
+          "name": { "type": "string" },
+          "start": { "type": "string" },
+          "steps": { "type": "array", "items": { "type": "string" } }
+        }
+      }
     }
   },
   "$defs": {

@@ -173,6 +173,12 @@ entities:
       - {name: gate, type: Boolean}
       - {name: subject, type: metaspec.checks.Subject}
       - {name: message, type: String}
+      - name: fields
+        type: Map<String, String>
+        summary: >-
+          The named texts the finding list's fields read from the tool's entry (D219), each a
+          text, or a number or boolean written out; empty when the list maps none. A class's
+          sequences.findings binds a finding to a sequence by them.
     invariants:
       - n >= 1
     relations:
@@ -373,6 +379,7 @@ commands:
       - {name: gate, type: Boolean}
       - {name: subject, type: metaspec.checks.Subject}
       - {name: message, type: String}
+      - {name: fields, type: "Map<String, String>"}
     outcomes:
       - name: bad-number
         when: n < 1
@@ -408,6 +415,7 @@ commands:
           gate: input.gate
           subject: input.subject
           message: input.message
+          fields: input.fields
         emits: [metaspec.checks.FindingRecorded]
         payload:
           metaspec.checks.FindingRecorded:
@@ -544,6 +552,7 @@ views:
       - {name: gate, type: Boolean}
       - {name: subject, type: metaspec.checks.Subject}
       - {name: message, type: String}
+      - {name: fields, type: "Map<String, String>"}
       - {name: state, type: metaspec.checks.Finding.State}
 
   - name: metaspec.checks.RuleCounts

@@ -2,7 +2,7 @@
 //! no script, no request), both themes by `prefers-color-scheme`, readable without colour.
 
 use crate::render::{DocumentPage, Focus, Rendered, state_word};
-use metaspec_core::manifest::Shape;
+use metaspec_core::manifest::{Layout, Shape};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::CheckState;
 use metaspec_docs::document::check_sentence;
@@ -57,6 +57,33 @@ table.matrix .head{border-left:4px solid var(--stroke)}
 table.matrix .marked{outline:2px solid var(--finding);outline-offset:-2px}
 table.matrix .inside{color:var(--muted);font-size:12px;font-weight:400}
 ";
+
+/// The CSS of the shades of a matrix with `cells: count`, after [`MATRIX_CSS`] in the head of a
+/// page that has such a matrix only, so a page of a matrix without counts stays as it was. The
+/// count is written in the cell, so the shade is not the only carrier of it.
+const SHADE_CSS: &str = "\
+table.matrix .count{font-size:15px}
+table.matrix td.shade-1{background:color-mix(in srgb,var(--link) 8%,var(--bg))}
+table.matrix td.shade-2{background:color-mix(in srgb,var(--link) 16%,var(--bg))}
+table.matrix td.shade-3{background:color-mix(in srgb,var(--link) 26%,var(--bg))}
+table.matrix td.shade-4{background:color-mix(in srgb,var(--link) 36%,var(--bg))}
+";
+
+/// The CSS a page of `scenes` adds: [`MATRIX_CSS`] when one is a matrix, then [`SHADE_CSS`]
+/// when one is a matrix with `cells: count`.
+fn matrix_css(scenes: &[Scene]) -> String {
+    let mut out = String::new();
+    if scenes.iter().any(|s| s.matrix.is_some()) {
+        out.push_str(MATRIX_CSS);
+    }
+    if scenes
+        .iter()
+        .any(|s| s.matrix.as_ref().is_some_and(|m| m.total.is_some()))
+    {
+        out.push_str(SHADE_CSS);
+    }
+    out
+}
 
 /// The head of every page: the title, the palette of both themes and the CSS, inline.
 pub(crate) fn head(title: &str) -> String {
@@ -165,6 +192,10 @@ fn matrix_meta(m: &Matrix) -> String {
             collapsed,
         ));
     }
+    if let Some(total) = m.total {
+        meta.push(' ');
+        meta.push_str(&metaspec_docs::documents::matrix_count_sentence(total));
+    }
     meta
 }
 
@@ -173,9 +204,14 @@ fn matrix(h: &mut String, title: &str, m: &Matrix) {
     if m.targets.is_empty() {
         h.push_str("<p class=\"note\">No part is a target in this view, so the matrix is empty; its parts and links are listed below.</p>\n");
     } else {
+        let cell = if m.total.is_some() {
+            "the number of the links from its row to its column, shaded by it, and their names"
+        } else {
+            "the names of the links from its row to its column"
+        };
         let _ = write!(
             h,
-            "<div class=\"matrix-wrap\" role=\"region\" aria-label=\"{}: matrix\" tabindex=\"0\"><table class=\"matrix\"><caption>Rows: the parts that link to a target; columns: the targets; a cell: the names of the links from its row to its column.</caption>\n<thead><tr><td class=\"corner\" rowspan=\"2\"></td>",
+            "<div class=\"matrix-wrap\" role=\"region\" aria-label=\"{}: matrix\" tabindex=\"0\"><table class=\"matrix\"><caption>Rows: the parts that link to a target; columns: the targets; a cell: {cell}.</caption>\n<thead><tr><td class=\"corner\" rowspan=\"2\"></td>",
             esc(title)
         );
         for (first, n) in block_runs(&m.targets) {
@@ -224,9 +260,17 @@ fn matrix(h: &mut String, title: &str, m: &Matrix) {
                     {
                         Some(cell) => {
                             let names: Vec<String> = cell.names.iter().map(|n| esc(n)).collect();
+                            // `cells: count`: the shade in the class, the count before the names.
+                            let (shade, count) = match (cell.shade, cell.count) {
+                                (Some(s), Some(n)) => (
+                                    format!(" shade-{s}"),
+                                    format!("<strong class=\"count\">{n}</strong><br>"),
+                                ),
+                                _ => (String::new(), String::new()),
+                            };
                             let _ = write!(
                                 h,
-                                "<td class=\"cell{}\" title=\"{}\">{}{}</td>",
+                                "<td class=\"cell{shade}{}\" title=\"{}\">{count}{}{}</td>",
                                 if cell.findings.is_empty() {
                                     ""
                                 } else {
@@ -346,8 +390,16 @@ fn view(h: &mut String, s: &Scene) {
         return;
     }
     let edges = s.edges.len();
-    let boxes = s.boxes.iter().filter(|b| !b.ghost).count();
-    let ghosts = s.boxes.len() - boxes;
+    // A part a lanes scene draws twice is one part, a dashed box of one name one box.
+    let distinct = |ghost: bool| {
+        s.boxes
+            .iter()
+            .filter(|b| b.ghost == ghost)
+            .map(|b| b.id.as_str())
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+    };
+    let (boxes, ghosts) = (distinct(false), distinct(true));
     let mut meta = format!(
         "Layout {}: {boxes} part(s), {edges} link(s), {} finding mark(s).",
         s.view.layout,
@@ -385,6 +437,7 @@ fn view(h: &mut String, s: &Scene) {
         meta.push(' ');
         meta.push_str(&metaspec_docs::documents::group_sentence(groups));
     }
+    let meta = metaspec_layout::sides::sentence(s).unwrap_or(meta);
     let _ = writeln!(h, "<p class=\"meta\">{}</p>", esc(&meta));
     // The SVG prefix is the view's key (`svg::view_key`: every byte outside `[A-Za-z0-9_/-]`
     // escaped as `~xx`, so no two views share it and it holds no whitespace) with `/` as `.`,
@@ -522,14 +575,9 @@ fn end(h: &mut String, p: &DocumentPage) {
 
 /// The page of one document.
 pub fn document(p: &DocumentPage) -> String {
-    let extra = if p.scenes.iter().any(|s| s.matrix.is_some()) {
-        MATRIX_CSS
-    } else {
-        ""
-    };
     let mut h = head_with(
         &format!("{} · {} · {}", p.name, p.class_title, p.title),
-        extra,
+        &matrix_css(&p.scenes),
     );
     h.push_str("<body>\n<header>\n");
     let _ = writeln!(
@@ -645,14 +693,9 @@ pub(crate) fn rel_file(from: &str, to: &str) -> String {
 /// with a focus page links it.
 pub fn focus(doc: &DocumentPage, f: &Focus) -> String {
     let p = &f.page;
-    let extra = if p.scenes.iter().any(|s| s.matrix.is_some()) {
-        MATRIX_CSS
-    } else {
-        ""
-    };
     let mut h = head_with(
         &format!("{} · {} · {} · {}", f.part, p.name, p.class_title, p.title),
-        extra,
+        &matrix_css(&p.scenes),
     );
     h.push_str("<body>\n<header>\n");
     let _ = writeln!(
@@ -674,30 +717,74 @@ pub fn focus(doc: &DocumentPage, f: &Focus) -> String {
         esc(&p.document)
     );
     let near = p.graph.parts.iter().filter(|x| x.id != f.part).count();
-    let first = doc.scenes.first().map_or("", |s| s.view.title.as_str());
-    let _ = writeln!(
-        h,
-        "<p class=\"note\">{}</p>",
-        esc(&format!(
+    // The first view that is neither lanes nor cards: a focus page draws in it (D248).
+    let first = doc
+        .scenes
+        .iter()
+        .find(|s| Layout::draws_focus_named(&s.view.layout))
+        .map_or("", |s| s.view.title.as_str());
+    let note = if p.selector.is_some() {
+        format!(
+            "The part {}, the {near} part(s) one link away from it in either direction, and the {} link(s) among them: its callers left, the part in the middle, its callees right; a link between two of its neighbours is in the table of links only. The findings are those of the document's check about these parts and links, numbered as on the document's page.",
+            f.part,
+            p.graph.links.len()
+        )
+    } else {
+        format!(
             "The part {}, the {near} part(s) one link away from it in either direction, and the {} link(s) among them, in the layout of the document's first view, {first}. The findings are those of the document's check about these parts and links, numbered as on the document's page.",
             f.part,
             p.graph.links.len()
-        ))
-    );
+        )
+    };
+    let _ = writeln!(h, "<p class=\"note\">{}</p>", esc(&note));
     for s in &p.scenes {
         view(&mut h, s);
     }
     findings(&mut h, p);
-    parts(&mut h, p, &|id| {
+    let page_of = |id: &str| {
         doc.focus
             .iter()
             .find(|x| x.part == id)
             .map(|x| rel_file(&p.page, &x.page.page))
-    });
+    };
+    parts(&mut h, p, &page_of);
     links(&mut h, p);
     tables(&mut h, p);
+    if let Some(s) = &p.selector {
+        selector(&mut h, s, &page_of);
+    }
     end(&mut h, p);
     h
+}
+
+/// The selector a focus page in the layout `sides` ends with (D229): a list of the regions of the
+/// document, then a list of the parts of this part's region, each a link to its focus page.
+fn selector(
+    h: &mut String,
+    s: &metaspec_docs::document::Selector,
+    page_of: &dyn Fn(&str) -> Option<String>,
+) {
+    h.push_str("<section id=\"selector\" aria-labelledby=\"selector-h\"><h2 id=\"selector-h\">Regions</h2>\n");
+    let list = |h: &mut String, ids: &[String]| {
+        if ids.is_empty() {
+            h.push_str("<p>None.</p>\n");
+            return;
+        }
+        h.push_str("<ul>");
+        for id in ids {
+            let _ = write!(h, "<li>{}</li>", part_id(id, page_of(id).as_deref()));
+        }
+        h.push_str("</ul>\n");
+    };
+    list(h, &s.regions);
+    match &s.region {
+        Some(r) => {
+            let _ = writeln!(h, "<h3>Parts in <code>{}</code></h3>", esc(r));
+            list(h, &s.members);
+        }
+        None => h.push_str("<h3>Parts of its region</h3>\n<p>The part is in no region.</p>\n"),
+    }
+    h.push_str("</section>\n");
 }
 
 /// The tables of a focus page, `{title, at, key, columns, rows}` each; none when it has none.

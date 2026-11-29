@@ -231,6 +231,12 @@ svg.sa-scene { display: block; max-width: none; height: auto; font-family: var(-
 .sa-matrix__inside { color: var(--sa-muted); font-size: 0.78rem; font-weight: 400; }
 .sa-matrix__empty { color: var(--sa-muted); }
 .sa-matrix .sa-badge { margin-left: 4px; }
+.sa-matrix__count { font-size: 0.95rem; }
+.sa-matrix__table td.sa-matrix__shade-1 { background: color-mix(in srgb, var(--sa-link) 8%, var(--sa-bg)); }
+.sa-matrix__table td.sa-matrix__shade-2 { background: color-mix(in srgb, var(--sa-link) 16%, var(--sa-bg)); }
+.sa-matrix__table td.sa-matrix__shade-3 { background: color-mix(in srgb, var(--sa-link) 26%, var(--sa-bg)); }
+.sa-matrix__table td.sa-matrix__shade-4 { background: color-mix(in srgb, var(--sa-link) 36%, var(--sa-bg)); }
+.sa-matrix__total { color: var(--sa-muted); }
 
 /* ---------- run result ---------- */
 

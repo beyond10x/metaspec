@@ -1,5 +1,105 @@
 # Changelog
 
+## Unreleased
+
+- Sequences of a document are read and drawn as lanes (`story:journey-lanes`, D217 to D222,
+  D243 to D245).
+  `metaspec-pack/1`, the version unchanged: a `parts-links/1` class may name
+  `sequences: { at, name, start?, steps, findings?: { by, part, reason } }`, each a key (a
+  `records/1` class takes none); a finding list may name `fields: { <name>: <pointer> }`; a view
+  may say `layout: lanes`. Refused (`manifest_invalid`): a class `ignore` that lists `at`, and a
+  `findings` name that no finding list maps in its `fields` (for a manifest that inherits its tool
+  through `extends`, the inherited one, D243). `metaspec-graph/1` gains the optional `sequences`
+  (`{name, start?, steps}`, steps as written); the key `at` is read, so it is no `unread_key`.
+  `metaspec-findings/1` gains the optional `fields` of a finding (a pointer the entry lacks
+  leaves its field out); a manifest without `fields` writes the findings of before. A step is a
+  link reference resolved by `Graph::steps_of`: the written link of that id, else the one
+  written link of that `from->to` (and `carries`, when the step names one); none or several are
+  no link (D217, D244). A lanes scene (`metaspec-scene/1`, layout `lanes`) has one band per
+  sequence titled `<name> · <start> · <n> links · <m> findings` (no start part for a sequence
+  without a start), its boxes in path order (a part as often as the path names it), a straight
+  edge per step labelled
+  as its link, a `?` edge to a dashed box for a step that names no link, and a finding bound by
+  `findings.by` marking its `part` in that lane only with its `reason`; `wrap` cuts a lane into
+  rows titled `(k/m)`. A lanes view is drawn only for a document with sequences, counts for no
+  part or link the views must show, and a focus page draws in the first view that is not lanes.
+  The sentence above a drawn view counts distinct parts and dashed boxes (the same numbers for
+  every other layout). `metaspec pack check` warns `sequence_empty`, `sequence_unknown_step` and
+  `view_lanes_no_sequences`. `packs/cloudspec.yaml` declares `sequences` over `journeys`,
+  `fields: { journey, part, reason }` on `/warnings` (its tool section changes, so trust it
+  again) and a view `lanes` (`wrap: 8`) after `layers` on both drawn classes. New acceptance rows
+  `lanes:*` (`scripts/acceptance.d/cloudspec-lanes.sh`); `unread:*` read `journeys` as known and
+  gain `unread:sequences`. Their wants are in cloudspec's own words, never read from the manifest
+  under test (D245). No committed fixture page, scene or site file changes.
+
+- A matrix view counts the links between regions and groups (`story:region-matrix-counts`, D236
+  to D238). A view of layout `matrix` in `metaspec-pack/1` (the version unchanged) may say
+  `cells: count`: every cell carries `count` and `shade` (1 to 4, `ceil(4 * count / max)`), a
+  collapsed region or group with links inside it is a row and a column whose diagonal cell counts
+  them, and the matrix carries `total`, the cell counts plus the links listed below it.
+  `metaspec-scene/1` gains the optional `Cell.shade` and `Matrix.total`. The static page, the docs
+  site's sentence and `MatrixTable` draw the count, the shade and the total; a view without
+  `cells` draws as before, byte for byte. `cells` on another layout is the `pack check` warning
+  `view_cells_not_matrix`. `packs/cloudspec.yaml` gains the view `regions` on both drawn classes,
+  with the acceptance rows `overview:matrix-*` (`scripts/acceptance.d/cloudspec-overview.sh`).
+  No committed fixture page, scene or site changes.
+
+- A view may draw region cards (`story:region-overview`, D231 to D235, D248 to D251). `metaspec-pack/1`, the
+  version unchanged: a view may say `layout: cards` and `cards: { summary?, entries? }`
+  (`summary` a part field, `entries` one block or more; any other key refused). A cards scene
+  (`metaspec-scene/1`, layout `cards`) has one card per region the view's `collapse` collapses
+  (the outermost `in` holders), per group and per other shown part, no edge and no badge (a
+  cards view drops `hubs`). A region's card holds the lines of a collapsed region (`<n> parts
+  inside`, `<m> findings inside`, the marked border), the text of its part's `summary` field
+  and `sequences: <names>`, the sequences with a step from or to the region or a part inside
+  it; its `collapsed` gains the optional `summary` and `sequences`. A group's card lists its
+  members, the first 6, then `+<k> more`. Bands from the top: `entries` (the parts outside
+  regions of the `entries` blocks, and their groups), `reached from an entry` (a region a link
+  from an entry part reaches), `other regions`, `groups` (by their block's layer) and `other
+  parts`, each wrapped by `wrap` (`(k/m)`). A card of a region or group opens its view
+  `<id>/<box id>`, drawn in layout rows; a cards view counts for no link the declared views
+  must show, and a focus page draws in the first view that is neither lanes nor cards (D248).
+  The drawing's description reads `<n> cards in <m> bands, no edges` (static page
+  and UI). `metaspec pack check` warns `view_cards_not_cards` (`cards` on another layout) and
+  `view_hubs_cards` (`hubs` on a cards view, which makes the groups they name; no
+  `view_group_hub`, D249), and
+  names an `entries` block the blocks do not have (`view_unknown_block`) or an alias word there
+  (`view_alias_block`). `packs/cloudspec.yaml` gains a view `overview` (`collapse: all`, `wrap:
+  8`, `cards: { summary: summary, entries: [actors, edge] }`) on both drawn classes. New
+  acceptance rows `overview:*` (`scripts/acceptance.d/cloudspec-cards.sh`, `findings-extra`
+  and `every-card` included, D250), their wants read from cloudspec's files and check answers. No
+  committed fixture page, scene or site file changes.
+
+- Focus pages draw in sides (`story:focus-sections`, D223 to D230, D253 to D256).
+  `metaspec-pack/1`, the version unchanged: `focus` takes `{ min_links?, sides?: { by?, order?, label?, card?,
+  group_over? } }`, one key or more (`min_links` optional; `focus: {}`, `min_links: 0`,
+  `sides: {}`, `order` without `by`, an empty `label` or `card` and `group_over: 0` are refused).
+  With `sides` each focus page of the class draws in the layout `sides` (`metaspec-scene/1`
+  gains `sides` in its layout enum, no declared view can name it): the part's callers left, the
+  part as a card in the middle, its callees right; each side in container boxes
+  `side:<callers|callees>:<value>`, one per value of the part field `by` (`order` first, then
+  the document's order, `other` for a part without a scalar in it, one section `all` without
+  `by`); one straight edge per link, labelled by the first entry of `label` the link holds a
+  scalar in (`carries` reads the link's name), else as before; the edges of one box spaced so
+  their labels do not overlap; a part both caller and callee on both sides; a self link and a
+  link between two neighbours not drawn (the page's graph and table of links keep them). A side
+  of more than `group_over` parts (8) draws the parts that share their `in` holder and their `by`
+  value, two or more, as one box in that value's section, `group:<holder>` (`group:<holder>:<value>`
+  when the holder has groups in two or more sections, with `<side>:` before the value when it
+  has one of that value on both sides, so box ids stay unique), with the new optional
+  `members` of a box, the marks of its members' findings, and one edge labelled with the sorted
+  labels and `×<k>` (`count`, `links`). The card: one line `<field>: <value>` per
+  `card` field the part holds, `<n> callers`, `<m> callees` (distinct parts, before grouping), one
+  line per finding about the part with its fields. Such a page lists every finding about its
+  parts and links (`drawn_in` empty when the scene draws no mark of it) and ends with a selector:
+  links to the focus pages of the document's regions (parts other parts are `in`), then of the
+  parts of this part's region; `metaspec-document/1` gains the optional `selector` (`regions`,
+  `region`, `members`), the docs site writes the same lists. A class without `sides` writes the
+  focus pages of before. `packs/cloudspec.yaml` declares `focus: { sides: { by: kind, label:
+  [protocol, carries], card: [kind, in, replicas] } }` on both drawn classes. New acceptance rows
+  `sides:*` (`scripts/acceptance.d/cloudspec-sides.sh`), wants in cloudspec's own words. No
+  committed fixture page, scene or site file changes.
+
 ## 0.2.0 (2026-11-29)
 
 - Structured part fields are drawn (`story:part-structured-fields`, D200 to D202, D213 to

@@ -23,6 +23,11 @@
           "not_run": {
             "description": "The tool did not run the rule on the document (the check adapter's `not_run`): no break of it, never gated. Left out: false.",
             "type": "boolean"
+          },
+          "fields": {
+            "description": "The named texts the finding list's `fields` read from the tool's entry, each by its name: a text, or a number or boolean written out. A pointer the entry lacks leaves its field out. Left out: none.",
+            "type": "object",
+            "additionalProperties": { "type": "string" }
           }
         }
       }

@@ -124,6 +124,7 @@ fn an_answer_in_another_version_or_shape_is_refused() {
             subject: String::from("part:p"),
             message: String::new(),
             not_run: false,
+            fields: Default::default(),
         }],
         counts: None,
         kpis: None,

@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:journey-lanes
 kind: story
-status: draft
+status: implemented
 title: 'Journey lanes: one lane per sequence read from the document, generically'
 summary: 'Draft, a consumer''s view need: lanes of a document''s sequences (journeys), with finding fields, sequences in the graph and a lanes layout; no cloudspec word in code.'
 relations:
@@ -23,8 +23,18 @@ scope:
   path: crates/metaspec-core/src/pack.rs
 - confidence: cited
   path: crates/metaspec-core/src/tool.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/check_companions.rs
 - confidence: inferred
   path: crates/metaspec-core/tests/cases/manifest.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/mod.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/sequences.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/sequences_adversary.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/trust.rs
 - confidence: cited
   path: crates/metaspec-docs/src/document.rs
 - confidence: cited
@@ -34,23 +44,37 @@ scope:
 - confidence: cited
   path: crates/metaspec-layout/src/lib.rs
 - confidence: cited
-  path: crates/metaspec-layout/src/scene.rs
+  path: crates/metaspec-layout/tests/cases/contain_edges.rs
+- confidence: cited
+  path: crates/metaspec-layout/tests/cases/groups.rs
+- confidence: cited
+  path: crates/metaspec-layout/tests/cases/groups_adversary.rs
+- confidence: cited
+  path: crates/metaspec-layout/tests/cases/hubs.rs
 - confidence: inferred
   path: crates/metaspec-layout/tests/cases/lanes.rs
+- confidence: cited
+  path: crates/metaspec-layout/tests/cases/matrix.rs
+- confidence: cited
+  path: crates/metaspec-layout/tests/cases/matrix_adversary.rs
 - confidence: inferred
   path: crates/metaspec-layout/tests/cases/mod.rs
 - confidence: cited
+  path: crates/metaspec-layout/tests/cases/regions.rs
+- confidence: cited
+  path: crates/metaspec-layout/tests/cases/regions_hubs.rs
+- confidence: cited
+  path: crates/metaspec-layout/tests/cases/wrap.rs
+- confidence: cited
+  path: crates/metaspec-layout/tests/cases/wrap_adversary.rs
+- confidence: cited
   path: crates/metaspec/src/page.rs
-- confidence: inferred
+- confidence: cited
+  path: crates/metaspec/tests/lanes
+- confidence: cited
   path: crates/metaspec/tests/main.rs
 - confidence: inferred
   path: design/metaspec.md
-- confidence: inferred
-  path: fixtures/expected/canal
-- confidence: inferred
-  path: fixtures/manifests/canal.yaml
-- confidence: inferred
-  path: fixtures/packs/canal
 - confidence: inferred
   path: packs/cloudspec.yaml
 - confidence: cited
@@ -60,10 +84,22 @@ scope:
 - confidence: cited
   path: schema/metaspec-pack-1.schema.json
 - confidence: cited
+  path: schema/metaspec-pack-check-1.schema.json
+- confidence: cited
   path: schema/metaspec-scene-1.schema.json
 - confidence: cited
+  path: scripts/acceptance.d/cloudspec-lanes.sh
+- confidence: cited
+  path: scripts/acceptance.d/dropped-keys-findings.sh
+- confidence: cited
+  path: spec/domains/checks.yaml
+- confidence: cited
   path: spec/domains/documents.yaml
-revision: 3
+revision: 11
+transitions:
+- {from: "draft", to: "proposed", at: "2026-11-29T15:01:27Z", actor: "human:operator", revision: 7}
+- {from: "proposed", to: "active", at: "2026-11-29T15:01:27Z", actor: "human:operator", revision: 8}
+- {from: "active", to: "implemented", at: "2026-11-29T18:05:18Z", actor: "human:operator", revision: 11, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # Journey lanes: one lane per journey, read from the document without a word of cloudspec in code
 
@@ -232,3 +268,103 @@ a test. Each test runs under 5 s, the step under 120 s, each job under the pool'
     `cargo nextest run -p metaspec -E 'test(lane_page)'`. `render` of the `canal` fixture writes a
     lanes page whose boxes link to focus pages (after story:focus-pages); the pages and the site of
     the existing fixture packs stay byte for byte.
+
+## Amendments (2026-11-29, accepted; re-scoped on main 4be6c12 and cloudspec main 7a52ba1)
+
+Where these lines and the text above differ, these lines hold. The consumer brief named in the
+Context is not part of this story; cloudspec's own journeys are its acceptance.
+
+Facts at cloudspec 7a52ba1 (format `cloudspec-architecture/2`): `journeys` entries are
+`{name, from, path}`, and `path` is a list of link references (`from->to` or `from->to:carries`),
+not part ids (`architectures/journeys.yaml:81-94`). 5 of 24 architectures hold the key, 8 journeys
+and 20 steps in total; 2 broken documents hold 1 each. `check --json` writes 7 warnings with
+`{journey, part, reason}` on those 5 documents (all `single_point_of_failure`), one per journey,
+part and reason. Since story:dropped-keys-findings the key `journeys` is an `unread_key` finding.
+
+- D217: a step is a link reference in metaspec's link id grammar. `Graph::steps_of` resolves it to
+  the link with that id, else the first link with that `from->to`, among links without `added_by`.
+  A step that resolves to no link is a `?` edge to a ghost box; a path whose steps do not chain
+  starts a new box without a connector.
+- D218: a `parts-links/1` class gains `sequences: { at, name, start?, steps, findings: { by, part,
+  reason } }`, each a key (not a pointer). `at` joins the keys the reader knows, so it is no
+  `unread_key`; a class `ignore` that lists it, `sequences` on a `records/1` class and a
+  `findings.by`, `part` or `reason` that no finding list maps are refused (`manifest_invalid`).
+  `Graph.sequences` holds them, skipped when empty.
+- D219: a finding list gains `fields: { <name>: <pointer> }`; a pointer an entry lacks leaves the
+  field out. `Finding.fields` is skipped when empty, so a manifest without `fields` writes the
+  findings of today.
+- D220: a view `layout: lanes` draws one band per sequence, titled
+  `<name> · <start> · <n> links · <m> findings`, boxes in one row in path order (start, then each
+  step's `to`), straight edges labelled as `link_label` labels them; a finding whose `by` field names
+  the lane marks the box of its `part` in that lane only, with the reason on the box and in its
+  title. `wrap` is the view's `wrap` (story:band-wrap), `(k/m)` on every row of a wrapped lane. A
+  lanes view is dropped for a graph without sequences, stays out of part coverage, and focus pages
+  draw in the first view that is not lanes. The scene is an ordinary `metaspec-scene/1` scene; the
+  static page, the docs site and the UI draw it unchanged.
+- D221: `pack check` warns `sequence_empty` (no document of the class holds `at`),
+  `sequence_unknown_step` (a step that resolves to no link) and `view_lanes_no_sequences`.
+- D222: no new fixture pack. Tests use invented words in code and a manifest derived in scratch
+  from the harbor fixture; the committed fixture pages and site stay byte for byte.
+- `packs/cloudspec.yaml` declares `sequences: { at: journeys, name: name, start: from, steps: path,
+  findings: { by: journey, part: part, reason: reason } }`, `fields` on its `/warnings` list, and a
+  lanes view after `layers` on both drawn classes.
+
+### Scope (re-scoped)
+
+`crates/metaspec-core/src/{manifest,adapter,tool,graph,pack}.rs`,
+`crates/metaspec-layout/src/lib.rs` and a new `lanes.rs`, `crates/metaspec-docs/src/document.rs`
+(`neighbourhood`, `focus_view`), the schemas `metaspec-pack-1`, `-findings-1`, `-graph-1`,
+`-scene-1`, `-pack-check-1`, `spec/domains/documents.yaml`, `spec/domains/checks.yaml`,
+`packs/cloudspec.yaml`, `scripts/acceptance.d/dropped-keys-findings.sh`, a new
+`scripts/acceptance.d/cloudspec-lanes.sh`, new tests in the three crates, `design/metaspec.md`,
+`CHANGELOG.md`. Not `documents.rs`, `page.rs`, `scene.rs` or a fixture pack `canal`.
+story:focus-sections and story:region-overview follow and reuse `Finding.fields` and
+`Graph::steps_of`.
+
+### Acceptance (replaces the list above)
+
+Unit tests with invented words (blocks `lock`, `rider`; key `trips` with entries `{label, rider,
+route}`; link names `flow`, `drain`; finding fields `trip`, `stop`, `why`), each under 5 s:
+
+1. `lane_manifest_*`: the declarations parse; the refusals of D218.
+2. `lane_adapter_*`: mapped fields kept, a missing pointer leaves the field out, no `fields` gives
+   today's findings; the findings schema accepts both.
+3. `lane_graph_*`: sequences in order; `steps_of` resolution of D217 (an `added_by` link ignored);
+   no key gives an unchanged graph; `trips` leaves `unread`, other unread keys stay.
+4. `lane_pack_check_*`: the three warnings of D221.
+5. `lane_scene_*`: one band per sequence with its title, path order, a part twice drawn twice,
+   straight labelled edges, `?` edge to a ghost box, header counts; a finding marks its box in its
+   lane only; `wrap: 4` over 9 stops gives rows of 4, 4, 1 titled `(1/3)` to `(3/3)`.
+6. `lane_page_*`: a lanes scene whose boxes link to focus pages; focus pages ignore lanes views;
+   committed fixture pages and site byte for byte.
+
+Rows on cloudspec main 7a52ba1 or later, wants read at run time from cloudspec's files and answers:
+
+- `lanes:scenes`: architecture pages with a lanes scene equal the documents with `journeys` (5),
+  none without.
+- `lanes:sequences`: graph sequences equal the journeys (8), steps 20.
+- `lanes:one-band-per-journey`: 8 of 8, titled with the journey's name.
+- `lanes:links`: each lane edge's label equals the `carries` of the link its step names (20).
+- `lanes:findings`: warnings with a `journey` (7) equal the boxes marked in the lane of that
+  journey for that part; marked boxes with no such warning 0.
+- `lanes:fields`: findings with `fields.journey` equal the warnings with `journey` (7).
+- `lanes:within-bound`: every lanes scene at most 1600 px wide and at most 8 boxes in a row.
+- `lanes:broken`: the 2 broken documents with `journeys` have a lanes scene; edges equal steps.
+- `unread:keys` and `unread:ignore` count `sequences.at` as read (9 unread keys at 7a52ba1:
+  `contracts` 4, `parity` 4, `tiers` 1); `unread:sequences`: without `sequences` `journeys` is
+  unread again, and with `ignore: [journeys]` beside `sequences` the manifest is refused.
+- The `journeys:*` rows of `scripts/acceptance.sh` and the rows of `cloudspec-views.sh` are
+  unchanged.
+
+## Decisions in delivery (2026-11-29, adversary pass 1)
+
+- D243: a binding to a field no finding list maps refuses the manifest also when the tool is
+  inherited through `extends`; the check runs on the merged manifest at load.
+- D244: a step names exactly one link: the link with its id, else the one link with its
+  `from->to` (and `carries` when the step names it); none or several give no link, a `?` edge and
+  `sequence_unknown_step`.
+- D245: the `lanes:*` and `unread:*` rows read cloudspec's own key `journeys` and its members from
+  its files, not `sequences.at` of the manifest under test; a misnamed `sequences.at` turns them
+  red.
+- A lane of a sequence without a start is titled without the start segment; the row expects the
+  same.

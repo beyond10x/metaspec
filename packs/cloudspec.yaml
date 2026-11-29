@@ -45,6 +45,8 @@ documents:
     contain: { in: in, per: per }
     refs:
       - { field: "provides[].via", carries: contract, split: "." }
+    sequences: { at: journeys, name: name, start: from, steps: path, findings: { by: journey, part: part, reason: reason } }
+    focus: { sides: { by: kind, label: [protocol, carries], card: [kind, in, replicas] } }
     views:
       - id: architecture
         title: Architecture
@@ -53,6 +55,22 @@ documents:
         title: Layers
         layout: rows
         wrap: 8
+      - id: lanes
+        title: Journeys
+        layout: lanes
+        wrap: 8
+      - id: regions
+        title: Links between regions
+        layout: matrix
+        collapse: all
+        targets: { in_degree: 1 }
+        cells: count
+      - id: overview
+        title: Overview
+        layout: cards
+        collapse: all
+        wrap: 8
+        cards: { summary: summary, entries: [actors, edge] }
     tables:
       - { title: Provides, at: provides, columns: [contract, port, via, guarantees] }
       - { title: Routes, at: routes, columns: [model, upstream, upstream_model] }
@@ -66,6 +84,8 @@ documents:
     contain: { in: in, per: per }
     refs:
       - { field: "provides[].via", carries: contract, split: "." }
+    sequences: { at: journeys, name: name, start: from, steps: path, findings: { by: journey, part: part, reason: reason } }
+    focus: { sides: { by: kind, label: [protocol, carries], card: [kind, in, replicas] } }
     views:
       - id: architecture
         title: Architecture
@@ -74,6 +94,22 @@ documents:
         title: Layers
         layout: rows
         wrap: 8
+      - id: lanes
+        title: Journeys
+        layout: lanes
+        wrap: 8
+      - id: regions
+        title: Links between regions
+        layout: matrix
+        collapse: all
+        targets: { in_degree: 1 }
+        cells: count
+      - id: overview
+        title: Overview
+        layout: cards
+        collapse: all
+        wrap: 8
+        cards: { summary: summary, entries: [actors, edge] }
     tables:
       - { title: Provides, at: provides, columns: [contract, port, via, guarantees] }
       - { title: Routes, at: routes, columns: [model, upstream, upstream_model] }
@@ -111,6 +147,7 @@ tool:
           gate: false
           message: "{/message}"
           subject: { id: "{/subject}", link_when_contains: "->", unknown: document }
+          fields: { journey: /journey, part: /part, reason: /reason }
       not_run: { at: /not_run, message: "Not run: no binding lies beside the architecture." }
       batch: { args: [check, --json, --batch, --binding-beside], limit: 256, at: /results }
       ignore: [file, architecture, contract, parts, links, binding, load]
