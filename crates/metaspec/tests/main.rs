@@ -7,6 +7,7 @@ mod block_field_adversary;
 mod focus;
 mod focus_adversary;
 mod matrix_adversary;
+mod search_beam_adversary;
 mod search_page;
 mod search_page_adversary;
 mod search_run;

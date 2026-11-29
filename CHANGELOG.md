@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Beam search (`story:search-beam`): `metaspec search ... --strategy beam [--beam-width N]`
+  (at least 1, default 4; `metaspec_core::search::beam::beam_search`). Each round scores the
+  neighbours of every member of the beam not scored yet, in ascending point order and each once,
+  through `search::run::score_points`; the next beam is `search::order::front` of the round's
+  candidates, cut to the width in the order of `search::rng::shuffle` on the run's stream, or,
+  when no candidate of the round is feasible, the candidates `search::order::better` ranks first,
+  ties in the seeded order. `search::run::stop_reason` decides after each round. The result
+  writes `strategy` `beam` and `beam_width`. Tests on the 16-point grid of both fixture packs;
+  recorded results `fixtures/expected/search/beam/<pack>-{seed2,invalid}.json`.
+- `metaspec search` refuses `--beam-width` with any strategy other than `beam`, the default
+  `enumerate` included: exit 2 and one line naming the flag and the strategy (D146).
 - Hill climbing (`story:search-hill-climb`): `metaspec search ... --strategy hill_climb`
   (`metaspec_core::search::climb::hill_climb`). A neighbour of a point is one marked place one
   value up or down its range (`search::neighbours::of`, in ascending point order). Each step scores

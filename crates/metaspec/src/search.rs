@@ -3,9 +3,9 @@
 
 use crate::{NotRead, ScoreArgs, usage};
 use clap::{Args, ValueEnum};
-use metaspec_core::search::climb;
 use metaspec_core::search::result;
 use metaspec_core::search::run::{self, Options};
+use metaspec_core::search::{beam, climb};
 use metaspec_core::tool;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -21,6 +21,12 @@ pub enum Strategy {
     /// budget, at the time limit or when every point is scored.
     #[value(name = "hill_climb")]
     HillClimb,
+    /// Beam search from the original: each round scores the neighbours of every member of the
+    /// beam not scored yet and keeps the front of them as the next beam, at most --beam-width,
+    /// cut in the order of the stream of --seed; a round with no feasible candidate keeps the
+    /// candidates ranked highest. Stops when a round has no candidate (no_better_neighbour), at
+    /// the budget, at the time limit or when every point is scored.
+    Beam,
 }
 
 /// The arguments of `metaspec search`.
@@ -31,6 +37,13 @@ pub struct SearchArgs {
     /// How the search picks its candidates.
     #[arg(long, value_enum, default_value_t = Strategy::Enumerate)]
     strategy: Strategy,
+    /// The number of candidates a beam keeps from round to round, at least 1; read by --strategy
+    /// beam only and refused with any other strategy (exit 2) [default: 4]
+    // No `default_value_t`: an absent flag must stay absent, so that it can be refused with
+    // another strategy; the default is `beam::WIDTH`, and the help names it by hand.
+    #[arg(long = "beam-width", value_name = "N",
+          value_parser = clap::value_parser!(u64).range(1..))]
+    beam_width: Option<u64>,
     /// The number of candidates the search scores, at least 1.
     #[arg(long, value_name = "N", default_value_t = run::BUDGET,
           value_parser = clap::value_parser!(u64).range(1..))]
@@ -60,6 +73,16 @@ pub struct SearchArgs {
 
 /// Runs the search and writes its result. Exit 0 when written, 1 when refused, 2 on bad usage.
 pub fn run(args: SearchArgs) -> ExitCode {
+    if args.beam_width.is_some() && args.strategy != Strategy::Beam {
+        let strategy = args
+            .strategy
+            .to_possible_value()
+            .map(|v| v.get_name().to_string())
+            .unwrap_or_default();
+        return usage(NotRead::Usage(format!(
+            "--beam-width is read by --strategy beam only, not by --strategy {strategy}"
+        )));
+    }
     let (pack, document) = match args.args.split("search") {
         Ok(split) => split,
         Err(why) => return usage(NotRead::Usage(why)),
@@ -85,6 +108,14 @@ pub fn run(args: SearchArgs) -> ExitCode {
         Strategy::HillClimb => {
             climb::hill_climb(&loaded, &document, state.as_deref(), &options).map(|c| c.result)
         }
+        Strategy::Beam => beam::beam_search(
+            &loaded,
+            &document,
+            state.as_deref(),
+            &options,
+            args.beam_width.unwrap_or(beam::WIDTH),
+        )
+        .map(|b| b.result),
     };
     let found = match searched {
         Ok(found) => found,

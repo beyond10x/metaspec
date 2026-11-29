@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-beam
 kind: story
-status: active
+status: implemented
 title: 'Beam search: a seeded search that keeps the front of each round as the next starting set'
 summary: 'metaspec search --strategy beam --beam-width: rounds over the neighbours of the beam, cut by the seeded order, ended by search::run::stop_reason.'
 relations:
@@ -28,16 +28,25 @@ scope:
   path: crates/metaspec-core/tests/cases/mod.rs
 - confidence: inferred
   path: crates/metaspec-core/tests/cases/search_beam.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/search_beam_adversary.rs
 - confidence: inferred
   path: crates/metaspec/src/search.rs
+- confidence: cited
+  path: crates/metaspec/tests/main.rs
+- confidence: cited
+  path: crates/metaspec/tests/search_beam_adversary
+- confidence: cited
+  path: crates/metaspec/tests/search_run
 - confidence: cited
   path: design/metaspec.md
 - confidence: inferred
   path: fixtures/expected/search/beam
-revision: 13
+revision: 15
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:12Z", actor: "human:operator", revision: 12}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:12Z", actor: "human:operator", revision: 13}
+- {from: "active", to: "implemented", at: "2026-11-29T06:59:59Z", actor: "human:operator", revision: 15, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # Beam search: a seeded search that keeps the non-dominated candidates of each round as the next beam
 

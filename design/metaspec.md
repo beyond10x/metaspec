@@ -508,11 +508,13 @@ adapters above.
   reference score is `better`, `worse` or `same` in its direction, and `not_ordered` for direction
   `none`, a KPI in one score only or two directions; integers are compared exactly, other numbers
   as f64.
-- `metaspec search <NAME | --manifest FILE> --pack <DIR> <DOCUMENT> [--strategy enumerate]
-  [--budget N] [--time-limit SECONDS] [--deadline SECONDS] [--seed N] [--simulate] [--out FILE]`
-  searches the marked values of one `parts-links/1` document and writes `metaspec-result/1`, to
-  `--out` or stdout, validated first. `--strategy` takes `enumerate` and `hill_climb`; `beam`
-  follows its story. It scores the original document (the baseline), then the candidates of the
+- `metaspec search <NAME | --manifest FILE> --pack <DIR> <DOCUMENT>
+  [--strategy enumerate|hill_climb|beam] [--beam-width N] [--budget N] [--time-limit SECONDS]
+  [--deadline SECONDS] [--seed N] [--simulate] [--out FILE]` searches the marked values of one
+  `parts-links/1` document and writes `metaspec-result/1`, to `--out` or stdout, validated first.
+  `--strategy` takes `enumerate` (the default), `hill_climb` and `beam`; `--beam-width` (at least
+  1, default 4) is read by `beam` only: given with another strategy, the default `enumerate`
+  included, it is refused with exit 2 and one line naming the flag and the strategy. It scores the original document (the baseline), then the candidates of the
   document's space, each by one `check` run of the tool on the candidate (and with `--simulate` one
   `simulate` run too; without the flag a search never runs `simulate`). The original is not
   changed. Every scored candidate is a variant with its `set_field` edits and its score with
@@ -850,7 +852,7 @@ Each wave ends with its acceptance on the real packs and both fixture packs.
    (`decision-blocker:kpi-order`, `decision-blocker:gate-threshold`) and owned by their own
    stories (`story:search-gate`, `story:search-dominance`, `story:search-hill-climb`,
    `story:search-beam`, `story:search-result-best`), each writing its own paragraph; `--strategy`
-   takes `enumerate` and `hill_climb`; `beam` follows its story. orgspec's row of "Gaps per pack" for the search is written by
+   takes `enumerate`, `hill_climb` and `beam`. orgspec's row of "Gaps per pack" for the search is written by
    `story:search-orgspec`.
 8. **Agent.** The four tools, the agent screen, `metaspec mcp`.
 
@@ -1933,6 +1935,22 @@ current candidate any candidate ranked above it. `search::run::stop_reason` deci
 and the move is made only when it decides none; the climb ends `no_better_neighbour`, `budget`,
 `deadline` or `exhausted`. The result writes `strategy` `hill_climb`, and `seed` when a step drew.
 
+Beam search (`story:search-beam`, `--strategy beam`, `--beam-width N`, `search::beam`): the beam is
+a set of at most `--beam-width` points (at least 1, default 4), at first the original alone. Each
+round scores the whole neighbourhood (`search::neighbours::of`) of every member of the beam that is
+not scored yet, in ascending point order and each point once, through `search::run::score_points`,
+so `--simulate` and a declared `batch` apply as in bounded enumeration; the points scored in the
+round are its candidates, and the original and the members of earlier beams are never candidates
+again. When a candidate of the round is feasible, the next beam is `search::order::front` of the
+round's candidates in the order scored; a front wider than the width is put in the order of
+`search::rng::shuffle` on the run's one stream and its first `--beam-width` members are kept. When
+no candidate of the round is feasible, the candidates are put in the order of `search::rng::shuffle`
+and then, up to the width, the first remaining candidate that no other remaining one is
+`search::order::better` than is taken, so ties stay in the seeded order. A round with no candidate
+makes no move. `search::run::stop_reason` decides after each round; the beam ends
+`no_better_neighbour`, `budget`, `deadline` or `exhausted`. The result writes `strategy` `beam`,
+`beam_width`, and `seed` when a shuffle drew.
+
 - For a simulate run the exit code decides before the error text: an exit outside `exit` is a
   failed run, with the text at `error` as its message when the answer has one; only an exit in
   `exit` lets that text refuse the document. (`check` differs: an error text refuses whatever the
@@ -1957,8 +1975,8 @@ until an `apply` adapter exists (deferred to a later epic by the answer of
 candidates, the gate test of a KPI value and the best are decided
 (`decision-blocker:kpi-order`, `decision-blocker:gate-threshold`); each story writes its own
 paragraph here: the gate test's (`story:search-gate`), the order's (`story:search-dominance`) and
-hill climbing's (`story:search-hill-climb`) are written above, and those of `story:search-beam` and
-`story:search-result-best` are not written yet.
+hill climbing's (`story:search-hill-climb`) and beam search's (`story:search-beam`) are written
+above, and that of `story:search-result-best` is not written yet.
 
 ## Open questions
 
