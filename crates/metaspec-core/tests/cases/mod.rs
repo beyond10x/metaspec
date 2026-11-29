@@ -12,6 +12,8 @@ mod inherit_adversary;
 mod manifest;
 mod matrix_adversary;
 mod quality;
+mod search_result;
+mod search_result_adversary;
 mod search_score;
 mod search_score_adversary;
 mod tools;

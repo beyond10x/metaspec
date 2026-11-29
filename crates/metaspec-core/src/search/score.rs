@@ -13,10 +13,10 @@ use crate::manifest::{KpiDirections, Shape};
 use crate::pack::Pack;
 use crate::paths::{relative_inside, resolved_inside, shown};
 use crate::tool::{self, Check, CheckState, Findings};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value};
 use std::cmp::Ordering;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Duration;
 
@@ -27,7 +27,7 @@ pub const FORMAT: &str = "metaspec-score/1";
 pub const SCHEMA: &str = include_str!("../../../../schema/metaspec-score-1.schema.json");
 
 /// Which way a KPI value is better.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Direction {
     Higher,
@@ -38,7 +38,7 @@ pub enum Direction {
 }
 
 /// One KPI value the check answered.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct KpiScore {
     pub id: String,
     pub value: Number,
@@ -48,7 +48,7 @@ pub struct KpiScore {
 }
 
 /// The score of one document.
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Score {
     pub format: String,
     pub pack: String,
@@ -68,10 +68,14 @@ pub struct Score {
     /// One entry per KPI value the check answered, in the order of the ids.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kpis: Option<Vec<KpiScore>>,
+    /// The verdict per KPI id against the baseline ([`verdicts`]); only in the score of a
+    /// variant of a search whose check ran.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub verdicts: Option<BTreeMap<String, Verdict>>,
 }
 
 /// The verdict of one KPI of a candidate against a reference.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Verdict {
     Better,
@@ -150,6 +154,7 @@ pub fn of_check(pack: &Pack, document: &str, check: Check) -> Score {
         gated: None,
         findings: None,
         kpis: None,
+        verdicts: None,
     };
     let result = match check.result {
         Some(result) if check.state == CheckState::Ran => result,
@@ -227,6 +232,14 @@ pub fn compare(reference: &Score, candidate: &Score) -> Vec<KpiVerdict> {
                 },
             }
         })
+        .collect()
+}
+
+/// The verdicts of [`compare`] as the mapping a score carries, from a KPI id to its verdict.
+pub fn verdicts(reference: &Score, candidate: &Score) -> BTreeMap<String, Verdict> {
+    compare(reference, candidate)
+        .into_iter()
+        .map(|k| (k.id, k.verdict))
         .collect()
 }
 

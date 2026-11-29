@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/beyond10x/metaspec/schema/metaspec-result-1.schema.json",
+  "title": "metaspec-result/1",
+  "description": "The result of a search over one document of a pack: the score of the document as read (the baseline), the variants the search evaluated, each a metaspec-patch/1 from the original document and its metaspec-score/1, the trace in evaluation order and why the search stopped. Every score comes from the pack's tool, read by the adapter of the manifest. Produced by metaspec only; metaspec validates each patch against metaspec-patch/1 and each score against metaspec-score/1 before it writes a result.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "pack", "document", "digest", "verb", "baseline", "seed", "budget", "deadline_seconds", "runs", "variants", "trace", "stop"],
+  "properties": {
+    "format": { "const": "metaspec-result/1" },
+    "pack": { "type": "string", "minLength": 1 },
+    "document": { "description": "The path of the document inside the pack.", "type": "string", "minLength": 1 },
+    "digest": { "description": "`sha256:` and the digest of the document as read.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "verb": { "description": "The run that wrote the result.", "enum": ["search"] },
+    "baseline": {
+      "description": "The original document; not a variant.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["score"],
+      "properties": {
+        "score": {
+          "description": "The score of the original document; it has no verdicts.",
+          "$ref": "#/$defs/score",
+          "properties": { "verdicts": false }
+        }
+      }
+    },
+    "seed": { "description": "The seed of the search's random stream; null for a search that draws none.", "type": ["integer", "null"], "minimum": 0 },
+    "budget": { "description": "The number of candidates the search may score.", "type": "integer", "minimum": 1 },
+    "deadline_seconds": { "description": "The deadline of one tool run, in seconds.", "type": "integer", "minimum": 1 },
+    "runs": { "description": "The number of tool runs the search used: one per candidate and one for the baseline when only check runs.", "type": "integer", "minimum": 1 },
+    "variants": {
+      "description": "The candidates the search evaluated, in evaluation order.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/variant" }
+    },
+    "trace": {
+      "description": "One step per evaluation, in evaluation order.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["eval", "variant"],
+        "properties": {
+          "eval": { "description": "The number of the evaluation, from 1.", "type": "integer", "minimum": 1 },
+          "variant": { "$ref": "#/$defs/id" }
+        }
+      }
+    },
+    "stop": {
+      "description": "Why the search stopped.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason", "evaluated"],
+      "properties": {
+        "reason": {
+          "description": "deadline: the time limit of the search passed. budget: the budget is used. no_better_neighbour: no candidate of a step is better. exhausted: every candidate is evaluated.",
+          "enum": ["deadline", "budget", "no_better_neighbour", "exhausted"]
+        },
+        "evaluated": { "description": "The number of candidates evaluated.", "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "description": "A variant's id: `v1`, `v2`, ... in evaluation order.", "type": "string", "pattern": "^v[1-9][0-9]*$" },
+    "score": {
+      "description": "A score, metaspec-score/1.",
+      "type": "object",
+      "required": ["format", "state"],
+      "properties": { "format": { "const": "metaspec-score/1" } }
+    },
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "edits", "score"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "edits": {
+          "description": "The edits from the original document to the variant, metaspec-patch/1.",
+          "type": "object",
+          "required": ["format", "edits"],
+          "properties": { "format": { "const": "metaspec-patch/1" } }
+        },
+        "score": {
+          "description": "The score of the variant. When its check ran it has the verdict per KPI against the baseline; else only its state and message.",
+          "$ref": "#/$defs/score",
+          "if": { "required": ["state"], "properties": { "state": { "const": "ran" } } },
+          "then": { "required": ["verdicts"] }
+        }
+      }
+    }
+  }
+}

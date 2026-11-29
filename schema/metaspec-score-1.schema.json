@@ -27,6 +27,11 @@
       "description": "One entry per KPI value the check answered, in the order of the KPI ids.",
       "type": "array",
       "items": { "$ref": "#/$defs/kpi" }
+    },
+    "verdicts": {
+      "description": "Only in the score of a variant of metaspec-result/1 whose check ran: the verdict per KPI id of this score against the baseline's, one per KPI id of either score, computed by metaspec (search::score::compare). better, worse or same in the KPI's direction; not_ordered for direction none, a KPI in one score only, or two different directions. The baseline's score has none.",
+      "type": "object",
+      "additionalProperties": { "enum": ["better", "worse", "same", "not_ordered"] }
     }
   },
   "if": { "properties": { "state": { "const": "ran" } } },
@@ -36,7 +41,7 @@
   },
   "else": {
     "required": ["message"],
-    "properties": { "valid": false, "gated": false, "findings": false, "kpis": false }
+    "properties": { "valid": false, "gated": false, "findings": false, "kpis": false, "verdicts": false }
   },
   "$defs": {
     "kpi": {

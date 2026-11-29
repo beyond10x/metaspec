@@ -4,5 +4,9 @@
 //!
 //! [`score`]: the score of one document from the `check` adapter, and the verdict per KPI of a
 //! candidate's score against a reference's.
+//!
+//! [`result`]: the result of a search, `metaspec-result/1`, and the patch of a variant,
+//! `metaspec-patch/1`.
 
+pub mod result;
 pub mod score;
