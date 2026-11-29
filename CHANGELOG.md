@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- `packs/cloudspec.yaml` declares `simulate` and its KPI catalogue (`story:cloudspec-simulate`), so
+  the manifest is L4. `tool.verbs.simulate` runs `cloudspec simulate --load
+  architectures/journeys.load.yaml --seed 1 <architecture>` (cloudspec main 74a1185 or later), exit
+  0 an answer and 1 a refusal at `/error`, KPI values at `/kpis` and per part at `/per_part`;
+  `per_journey` is not read. Its `batch` adds `--batch`, `limit` 144, entries at `/results`. The
+  `kpis` section names `kpis/catalogue.yaml` (93 rows: 6 `simulated`, 87 `checked`), `fields: {
+  measure: measures }` and `directions: { higher: [higher], lower: [lower] }`; `check` reads the
+  rule counts at `/kpis` as KPIs too (`kpis: /kpis`, as in `packs/orgspec.yaml`), each with its
+  row's direction. No `counts`: every rule id `cloudspec check --json` answers is a row of the
+  catalogue. The cloudspec level row of `scripts/acceptance.sh` reads L4, and the rows of
+  `scripts/acceptance.d/cloudspec-simulate.sh` (`simulate:level`, `simulate:kpis`,
+  `simulate:score`, `simulate:per_part`, `simulate:schema`, `simulate:directions`,
+  `simulate:checked`, `simulate:batch`) run on `architectures/journeys.yaml`, the architecture the
+  profile names, against `cloudspec simulate --load architectures/journeys.load.yaml --seed 1`
+  written in the rows, not read from the manifest; the batch's entries are read at `batch.at`.
+  `simulate:refused` scores `architectures/minimal.yaml` (state refused, `load_unknown_journey`),
+  and `simulate:usage-failed` a copy of the manifest without `--seed` (state failed). No code
+  changed.
 - `metaspec-result/1` ties `beam_width` to `strategy` `beam` (`story:result-beam-width-strategy`):
   `schema/metaspec-result-1.schema.json` requires `beam_width` beside `strategy` `beam` and
   refuses it beside any other strategy or none (`if`/`then`/`else`), so
