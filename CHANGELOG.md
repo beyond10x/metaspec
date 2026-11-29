@@ -122,6 +122,26 @@
   `key_value_store=memcached, valkey`. The id escapes `\` and `,` in each item of two or more,
   so two lists whose joined text is equal (`["valkey, memcached"]`, `[valkey, memcached]`) are
   two boxes. A scalar's id, title and value keep their bytes. The row `group-path:scalar` checks membership both ways.
+
+- `metaspec quality ratchet <report.json>... [--baselines <dir>]` (`story:quality-ratchet`):
+  one baseline per pack and measure, format `metaspec-quality-baseline/1`
+  (`schema/metaspec-quality-baseline-1.schema.json`). The first value sets it with the direction
+  of the measure's row in `kpis/catalogue.yaml`, a better or equal value is taken into it, a
+  worse one exits 1 naming the measure, the value and the baseline and leaves the file as it
+  is, and a gap reading keeps it. The baselines of a public or fixture pack are committed under
+  `quality/baselines/<pack>/` (harbor, orchard, orgspec, agenticspec); those of a private pack
+  are kept in `$XDG_STATE_HOME/metaspec/quality/baselines/<pack>/`, never in the checkout.
+  Recorded reports `fixtures/ratchet/harbor-{kpis,spec}.json`; acceptance rows
+  `quality:ratchet*` (`scripts/acceptance.d/zz-quality-ratchet.sh`).
+- `metaspec-quality/1` reports carry `visibility` (`public` or `private`, of the manifest), an
+  additive field; the ratchet places baselines by it, not by the pack's name: a private report,
+  or one without the field, in the state directory, a public one in the checkout, and a fixture
+  pack in the checkout only when its pack and source digest are those of the fixture metaspec
+  carries (D390). A public report outside a checkout exits 2 (D391). Two integers are compared
+  exactly (D393); an equal value leaves the baseline file untouched (D394); `quality:ratchet-files`
+  lets a measure read as a gap keep an older file (D395). Recorded reports
+  `fixtures/quality-reports/{harbor,orchard}/kpis.json` and `fixtures/ratchet/harbor-*.json` and
+  the goldens `fixtures/expected/{harbor,orchard}/pages/quality.html` regenerated.
 - A search with a reference ranks by distance (`story:reference-ranking`, D282, D283, D307,
   D308). With `--reference`, the `front`, `best` and the moves of `hill_climb` and `beam` compare
   two feasible candidates by dominance over their `distance`: over the figures both compared

@@ -1,8 +1,9 @@
 {
   "format": "metaspec-quality/1",
   "pack": "orchard",
+  "visibility": "private",
   "question": "kpi_catalogue",
-  "source_digest": "sha256:70d7c4c045ba13468e1b4a3b571d18ac1e9a69e077d3688072b3c0754714152a",
+  "source_digest": "sha256:f90f1925c8a3534021e8b3eb059e1121941e70f59aa59501c028ef6443d8a8ef",
   "measurements": [
     {
       "measure": "coverage.blocks",

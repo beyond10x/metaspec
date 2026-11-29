@@ -216,6 +216,7 @@ pub fn run_with(
     Ok(QualityReport {
         format: FORMAT.to_string(),
         pack: input.pack.manifest.pack.clone(),
+        visibility: Some(input.pack.manifest.visibility),
         question,
         source_digest: source_digest(input.pack),
         measurements,

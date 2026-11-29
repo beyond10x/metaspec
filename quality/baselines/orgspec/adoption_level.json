@@ -1,0 +1,8 @@
+{
+  "format": "metaspec-quality-baseline/1",
+  "pack": "orgspec",
+  "measure": "adoption_level",
+  "value": 3,
+  "direction": "higher_is_better",
+  "source_digest": "sha256:86a5b4cd4627e1bb20e28be33fc1c36c64ad38d36676ec201ba0c9c882965e25"
+}

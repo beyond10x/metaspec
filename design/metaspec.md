@@ -418,9 +418,10 @@ metaspec's own formats. A pack's formats stay the pack's.
 - `metaspec-trust/1`: the trust file in the user's state directory. One producer: metaspec.
 - `metaspec-quality/1`: the report of one quality question over one pack, what
   `metaspec quality kpis --json` (question `kpi_catalogue`) and `metaspec quality spec --json`
-  (question `specification`) print. `pack`, `question`, `source_digest` (`sha256:` over the
-  manifest, the compiled blocks, the KPI rows, the documents and, when the pack has any, the
-  contract blocks (name and layer) the measures read; no path of
+  (question `specification`) print. `pack`, `visibility` (`public` or `private`, of the
+  manifest the pack was measured with; additive, optional for a reader, D390), `question`,
+  `source_digest` (`sha256:` over the manifest, the compiled blocks, the KPI rows, the documents
+  and, when the pack has any, the contract blocks (name and layer) the measures read; no path of
   the checkout), `measurements[{measure, unit, direction, reading, behind}]`, one per measure of
   the question in metaspec's catalogue, in its order, unit and direction copied from that
   catalogue; a reading is `{kind: value, value}` or `{kind: gap, gap}`; `behind` is
@@ -430,6 +431,10 @@ metaspec's own formats. A pack's formats stay the pack's.
   `measure` with the measure id as its feature; `needs` is the level of adoption whose input the
   pack lacks, or null for metaspec's own gap, a measure not built yet. One producer: metaspec;
   the command validates the report against the schema before it prints it.
+- `metaspec-quality-baseline/1`: the baseline of one measure for one pack, the file
+  `<pack>/<measure>.json` that `metaspec quality ratchet` writes: `format`, `pack`, `measure`,
+  `value`, `direction` (the one it was taken with) and `source_digest` (of the report the value
+  was taken from). One producer: metaspec.
 
 Every format has a JSON Schema in `schema/` and a version in its name. A manifest in a version
 metaspec does not know is refused with both versions named. A pack's tool answers in the pack's
@@ -1623,6 +1628,51 @@ metaspec", "or navigation". One site holds every pack; this replaces the site pe
   value of `schema/metaspec-*.schema.json` (read with jq) before it searches, and its last line
   says how many it left out (`37 word(s) of 2 pack(s), 0 of them metaspec's own, none in the
   code`); `scripts/check-vocabulary.test.sh` holds both sides.
+- The ratchet (`story:quality-ratchet`): `metaspec quality ratchet <report.json>...
+  [--baselines <dir>]` holds every value of the reports against one baseline per pack and
+  measure, `<dir>/<pack>/<measure>.json`, format `metaspec-quality-baseline/1`
+  (`schema/metaspec-quality-baseline-1.schema.json`: `format`, `pack`, `measure`, `value`,
+  `direction`, `source_digest`). The first value sets it with the direction of the measure's
+  row in `kpis/catalogue.yaml`; a better value is written into it; an equal value is taken and
+  the file is not touched, its `source_digest` included (D394); a worse one exits 1 naming the
+  measure, the value and the baseline, and the file stays; a gap reading keeps the baseline and
+  is printed. A baseline whose direction is not the row's is refused (exit 1). Every report is
+  checked against `metaspec-quality/1` before anything is written. Without `--baselines` the
+  place follows the report's `visibility`, that of the manifest it was measured with
+  (`decision-blocker:private-pack-baseline`, A; D390): a public report, and a report of a
+  fixture pack measured with the manifest metaspec carries, in `quality/baselines/<pack>/` of
+  the metaspec checkout that holds the current directory (the nearest one with
+  `kpis/catalogue.yaml` and the baseline schema; none: exit 2, D391); every other report in
+  `$XDG_STATE_HOME/metaspec/quality/baselines/<pack>/` (default `~/.local/state/metaspec`),
+  never in the checkout. Two runs of the ratchet on one directory of baselines at once are not
+  supported: each reads, decides and renames with no lock, so one can write over the other's
+  value. The acceptance row `scripts/acceptance.d/zz-quality-ratchet.sh` runs last, over the
+  reports of `target/acceptance/quality/<pack>/` whose pack is `<pack>`; the baselines of its
+  first run are committed, and a later measure story commits those of its own measures.
+  Decided after the adversary's pass (2026-11-29):
+  - D390: where a baseline goes is decided by the visibility of the manifest that produced the
+    report, not by the pack's name. `metaspec-quality/1` reports carry `visibility` (`public` or
+    `private`, from the manifest); the field is additive and the format keeps its version. A
+    report that is `private`, or has no `visibility` (written before the field), goes to the
+    state directory; a `public` one to the checkout. A fixture pack goes to the checkout
+    explicitly, and only when the checkout carries it (`fixtures/manifests/<pack>.yaml` and
+    `fixtures/packs/<pack>/`) and the report's pack and `source_digest` are those of that pack
+    loaded with that manifest: the ratchet loads it once per run with `ess specify compile` and
+    compares the digests. So the private fixture orchard keeps its baselines in the checkout and
+    its manifest stays private, while a private copy of a fixture or public manifest that keeps
+    the name (another manifest or other sources, so another digest) goes to the state directory.
+    A fixture pack that does not load is held as a private pack's, with one line saying why.
+  - D391: with no checkout found, a report that would go to the checkout exits 2.
+  - D392: the cases hold both sides of the place by the pack: a fixture pack and a public pack
+    of `packs/` land in the checkout and nothing in the state directory.
+  - D393: when the baseline and the new value are both JSON integers they are compared exactly
+    (as 128-bit integers); any other pair as `f64`, so `1.0` equals `1`.
+  - D394: an equal value leaves the baseline file untouched; only a first or a better value
+    writes it, so the committed baselines stay as they are when a consumer's sources change
+    without a change of value.
+  - D395: the row `quality:ratchet-files` checks that every measure read as a value has its
+    file; a measure read as a gap may keep an older file and is not counted against the row. A
+    file of a measure no report of the pack names is.
 
 ## Decided: containment by `in` and `per` at once (2026-11-28)
 

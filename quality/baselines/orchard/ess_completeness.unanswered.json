@@ -1,0 +1,8 @@
+{
+  "format": "metaspec-quality-baseline/1",
+  "pack": "orchard",
+  "measure": "ess_completeness.unanswered",
+  "value": 0,
+  "direction": "lower_is_better",
+  "source_digest": "sha256:f90f1925c8a3534021e8b3eb059e1121941e70f59aa59501c028ef6443d8a8ef"
+}
