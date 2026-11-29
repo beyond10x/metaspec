@@ -1526,6 +1526,7 @@ pub fn scene_box(
         ghost,
         hub: false,
         collapsed: None,
+        focus: None,
         findings: Vec::new(),
         title: card.title.clone(),
     }

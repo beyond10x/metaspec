@@ -60,6 +60,7 @@
           "on_border": { "type": "boolean" },
           "ghost": { "type": "boolean" },
           "hub": { "description": "A hub of the view: drawn once, apart, and each link to it from a part that is no hub is a badge on its caller. Absent when false.", "type": "boolean" },
+          "focus": { "description": "The address of the part's focus page as the page that draws the scene links it: on a page of metaspec render a path relative to that page, on the docs site the route of the focus page. A page writer sets it; absent for a part without a focus page, a ghost, a collapsed region or a group, and in a scene as the layout makes it.", "type": "string", "minLength": 1 },
           "collapsed": {
             "description": "A collapsed region: one box for the region and the parts inside it; or a group: one box for the parts of one block that sit in no region, of one value of a field when the view splits by one. Absent for any other box.",
             "type": "object",

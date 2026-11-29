@@ -1,0 +1,65 @@
+{
+  "format": "metaspec-page/1",
+  "id": "plan/marina/focus/marina_quay",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on marina_quay",
+    "description": "marina_quay of marina: 0 parts one link away and 0 links among them.",
+    "kicker": "Harbor plans",
+    "source": "harbors/marina.yaml"
+  },
+  "markdown": "The part `marina_quay` of [marina](../../marina.mdx), 0 parts one link away from it in either direction, and 0 links among them, in the layout of the document's first view, Layout. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of marina\\_quay\n\nLayout `nested`: 1 part, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`marina_quay`](./marina_quay.mdx) | [quay](../../../blocks/1-shore/quay.mdx) | – | `basin` north |\n\n## Links\n\nNone.\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/marina.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of marina_quay",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 161.0,
+      "height": 81.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "marina_quay",
+          "block": "quay",
+          "label": "marina_quay",
+          "lines": [
+            "quay"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 129.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/marina/focus/marina_quay",
+          "findings": [],
+          "title": "marina_quay (block quay), shore\nbasin: north"
+        }
+      ],
+      "edges": [],
+      "marks": [],
+      "legend": [
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "quay"
+          ]
+        }
+      ]
+    }
+  }
+}

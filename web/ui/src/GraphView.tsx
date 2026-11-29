@@ -1,5 +1,6 @@
 import {useId, useRef, type ReactNode} from 'react';
 import {viewKey} from './anchor.js';
+import {route} from './config.js';
 import {Icon} from './Icon.js';
 import {MatrixTable} from './MatrixTable.js';
 import {useScrollRegion} from './scroll.js';
@@ -151,6 +152,11 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
               // A collapsed region's box links the view of the region and its parts, a group's box the view of its parts.
               return b.collapsed ? (
                 <a key={`${b.id}-${i}`} href={`#view-${viewKey(b.collapsed.view)}`}>
+                  {box}
+                </a>
+              ) : b.focus ? (
+                // A part's box opens the part's focus page.
+                <a key={`${b.id}-${i}`} href={route(b.focus)}>
                   {box}
                 </a>
               ) : (

@@ -17,7 +17,7 @@
         "kpis": 4,
         "planned_blocks": 1,
         "documents": 6,
-        "pages": 18
+        "pages": 43
       },
       "check": {
         "status": "refused",
@@ -41,7 +41,7 @@
         "kpis": 3,
         "planned_blocks": 0,
         "documents": 2,
-        "pages": 15
+        "pages": 21
       },
       "check": {
         "status": "valid",

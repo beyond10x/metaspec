@@ -231,7 +231,8 @@ page_data() {
 }
 
 # pages <name> <dir> <out> <name|manifest-file>: trust the pack's tool when it names one,
-# render it, print the number of pages (index.html not counted)
+# render it, print the number of document pages (`<class>/<stem>.html`; index.html and the focus
+# pages below `<class>/<stem>/focus/` not counted)
 pages() {
   case "$4" in
     */*) set -- "$1" "$2" "$3" --manifest "$4" ;;
@@ -241,7 +242,17 @@ pages() {
   shift 3
   "$metaspec" trust "$@" --pack "$dir" > /dev/null 2>&1 || true
   "$metaspec" render "$@" --pack "$dir" --out "$out" > "$out.log" || { echo "acceptance: render $name failed" >&2; exit 1; }
-  find "$out" -name '*.html' ! -name index.html | wc -l | tr -d ' '
+  find "$out" -mindepth 2 -maxdepth 2 -name '*.html' | wc -l | tr -d ' '
+}
+
+# focus_row <name> <out>: the focus pages of a render, `<class>/<stem>/focus/<part>.html`, one per
+# part of each drawn document (no manifest here limits them with `focus`)
+focus_row() {
+  n=$(find "$2" -mindepth 4 -maxdepth 4 -path '*/focus/*.html' | wc -l | tr -d ' ')
+  own=$(find "$2" -mindepth 2 -maxdepth 2 -name '*.html' | while IFS= read -r page; do
+    page_data "$page" | jq '.graph.parts | length'
+  done | awk '{ s += $1 } END { print s + 0 }')
+  row "$1" focus:pages "$n" "$own" "parts of the drawn documents"
 }
 
 for manifest in "$root"/fixtures/manifests/*.yaml; do
@@ -249,6 +260,7 @@ for manifest in "$root"/fixtures/manifests/*.yaml; do
   n=$(pages "$name" "$root/fixtures/packs/$name" "$work/pages-$name" "$manifest")
   own=$(jq '[.documents[] | select(.shape == "parts-links/1") | .documents] | add' "$work/$name.json")
   row "$name" pages "$n" "$own" "drawn documents of metaspec pack check"
+  focus_row "$name" "$work/pages-$name"
 done
 
 n=$(pages orgspec "$org" "$work/pages-orgspec" orgspec)
@@ -258,10 +270,13 @@ n=$(pages agenticspec "$agentic" "$work/pages-agenticspec" agenticspec)
 own=$(find "$agentic/architectures" -maxdepth 1 -name '*.yaml' | wc -l | tr -d ' ')
 row agenticspec pages:architecture "$n" "$own" "architectures/*.yaml"
 pages cloudspec "$cloud" "$work/pages-cloudspec" cloudspec > /dev/null
-n=$(find "$work/pages-cloudspec/architecture" -name '*.html' | wc -l | tr -d ' ')
+n=$(find "$work/pages-cloudspec/architecture" -maxdepth 1 -name '*.html' | wc -l | tr -d ' ')
 row cloudspec pages:architecture "$n" "$(wc -l < "$work/cloud-architectures" | tr -d ' ')" "cloudspec check --json architectures/*.yaml"
-n=$(find "$work/pages-cloudspec/broken-architecture" -name '*.html' | wc -l | tr -d ' ')
+n=$(find "$work/pages-cloudspec/broken-architecture" -maxdepth 1 -name '*.html' | wc -l | tr -d ' ')
 row cloudspec pages:broken "$n" "$(wc -l < "$work/cloud-broken" | tr -d ' ')" "cloudspec check --json architectures/broken/*.yaml"
+focus_row orgspec "$work/pages-orgspec"
+focus_row agenticspec "$work/pages-agenticspec"
+focus_row cloudspec "$work/pages-cloudspec"
 
 # The rule ids a pack's own check reports for one document, run in the pack's directory.
 theirs_orgspec() {

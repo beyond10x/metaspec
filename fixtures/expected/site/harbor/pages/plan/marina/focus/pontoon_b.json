@@ -1,0 +1,212 @@
+{
+  "format": "metaspec-page/1",
+  "id": "plan/marina/focus/pontoon_b",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on pontoon_b",
+    "description": "pontoon_b of marina: 3 parts one link away and 3 links among them.",
+    "kicker": "Harbor plans",
+    "source": "harbors/marina.yaml"
+  },
+  "markdown": "The part `pontoon_b` of [marina](../../marina.mdx), 3 parts one link away from it in either direction, and 3 links among them, in the layout of the document's first view, Layout. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of pontoon\\_b\n\nLayout `nested`: 4 parts, 3 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`pontoon_b`](./pontoon_b.mdx) | [berth](../../../blocks/1-shore/berth.mdx) | in `marina_quay` | `basin` south; `within` marina\\_quay |\n| [`dinghy`](./dinghy.mdx) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| [`schooner`](./schooner.mdx) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `basin` south; `draught` 3m |\n| [`trawler`](./trawler.mdx) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `basin` south; `draught` 3m |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `dinghy` | `moors at` | `pontoon_b` | – |\n| `schooner` | `moors at` | `pontoon_b` | – |\n| `trawler` | `moors at` | `pontoon_b` | – |\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/marina.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of pontoon_b",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 624.0,
+      "height": 102.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "pontoon_b",
+          "block": "berth",
+          "label": "pontoon_b",
+          "lines": [
+            "berth"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/marina/focus/pontoon_b",
+          "findings": [],
+          "title": "pontoon_b (block berth), shore\nbasin: south\nwithin: marina_quay"
+        },
+        {
+          "id": "dinghy",
+          "block": "vessel",
+          "label": "dinghy",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 176.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/marina/focus/dinghy",
+          "findings": [],
+          "title": "dinghy (block vessel), craft\ndraught: 2m"
+        },
+        {
+          "id": "schooner",
+          "block": "vessel",
+          "label": "schooner",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 336.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/marina/focus/schooner",
+          "findings": [],
+          "title": "schooner (block vessel), craft\nbasin: south\ndraught: 3m"
+        },
+        {
+          "id": "trawler",
+          "block": "vessel",
+          "label": "trawler",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 496.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/marina/focus/trawler",
+          "findings": [],
+          "title": "trawler (block vessel), craft\nbasin: south\ndraught: 3m"
+        }
+      ],
+      "edges": [
+        {
+          "id": "dinghy->pontoon_b:moors_at",
+          "from": "dinghy",
+          "to": "pontoon_b",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              176.0,
+              40.5
+            ],
+            [
+              128.0,
+              40.5
+            ]
+          ],
+          "label_at": {
+            "x": 121.4,
+            "y": 68.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "dinghy->pontoon_b:moors_at"
+        },
+        {
+          "id": "schooner->pontoon_b:moors_at",
+          "from": "schooner",
+          "to": "pontoon_b",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              336.0,
+              40.5
+            ],
+            [
+              128.0,
+              40.5
+            ]
+          ],
+          "label_at": {
+            "x": 201.4,
+            "y": 68.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "schooner->pontoon_b:moors_at"
+        },
+        {
+          "id": "trawler->pontoon_b:moors_at",
+          "from": "trawler",
+          "to": "pontoon_b",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              496.0,
+              40.5
+            ],
+            [
+              128.0,
+              40.5
+            ]
+          ],
+          "label_at": {
+            "x": 281.4,
+            "y": 68.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "trawler->pontoon_b:moors_at"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "berth"
+          ]
+        },
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel"
+          ]
+        }
+      ]
+    }
+  }
+}

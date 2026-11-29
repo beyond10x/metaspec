@@ -165,6 +165,38 @@ pub struct DocumentClass {
     pub views: Vec<View>,
     #[serde(default)]
     pub tables: Vec<Table>,
+    /// The focus pages of a `parts-links/1` class: none writes one per part (see
+    /// [`DocumentClass::focus_min_links`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<Focus>,
+}
+
+impl DocumentClass {
+    /// The fewest links of the document a part is an end of for its focus page; none when the
+    /// class writes no focus page (`focus: false`). Without `focus`, and with `focus: true`,
+    /// every part has one (0).
+    pub fn focus_min_links(&self) -> Option<usize> {
+        match &self.focus {
+            None | Some(Focus::On(true)) => Some(0),
+            Some(Focus::On(false)) => None,
+            Some(Focus::Limit(limit)) => Some(limit.min_links),
+        }
+    }
+}
+
+/// `focus` of a document class: `true` or `false`, or `{ min_links: <n> }`, n 1 or more.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum Focus {
+    On(bool),
+    Limit(FocusLimit),
+}
+
+/// `focus: { min_links: <n> }`: a focus page for each part that is an end of n links or more.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FocusLimit {
+    pub min_links: usize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]

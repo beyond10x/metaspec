@@ -1,0 +1,315 @@
+{
+  "format": "metaspec-page/1",
+  "id": "layout/hillside/focus/crop",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on crop",
+    "description": "crop of hillside: 2 parts one link away and 4 links among them.",
+    "kicker": "Orchard layouts",
+    "source": "orchards/hillside.yaml"
+  },
+  "markdown": ":::warning[Private pack]\n\nThis page is of a private pack. It is not for publication.\n\n:::\n\nThe part `crop` of [hillside](../../hillside.mdx), 2 parts one link away from it in either direction, and 4 links among them, in the layout of the document's first view, Work. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of crop\n\nLayout `rows`: 3 parts, 4 links, 3 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`picker`](./picker.mdx) | [picker](../../../blocks/2-hands/picker.mdx) | – | `hands` 2 |\n| [`basket`](./basket.mdx) | [basket](../../../blocks/2-hands/basket.mdx) | per `picker` | `each` picker |\n| [`crop`](./crop.mdx) (on the border) | [harvest](../../../blocks/3-yield/harvest.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `picker` | `fills` | `basket` | – |\n| `basket` | `hauls_to` | `crop` | – |\n| `picker` | `hauls_to` | `crop` | – |\n| `picker` | `tends` | `crop` | – |\n\n",
+  "components": [
+    "FindingsList",
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "orchards/hillside.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of crop",
+        "layout": "rows",
+        "implicit": false
+      },
+      "width": 305.0,
+      "height": 272.0,
+      "rows": [
+        {
+          "title": "3 yield",
+          "y": 12.0,
+          "h": 92.0
+        },
+        {
+          "title": "2 hands",
+          "y": 130.0,
+          "h": 122.0
+        }
+      ],
+      "boxes": [
+        {
+          "id": "picker",
+          "block": "picker",
+          "label": "picker",
+          "lines": [
+            "picker",
+            "varies: hands"
+          ],
+          "colour": "green",
+          "group": "2 hands",
+          "x": 76.0,
+          "y": 154.0,
+          "w": 122.0,
+          "h": 94.0,
+          "container": true,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/orchard/layout/hillside/focus/picker",
+          "findings": [],
+          "title": "picker (block picker), 2 hands\nhands: 2\nvaries hands: 2 over [1, 2, 3]"
+        },
+        {
+          "id": "basket",
+          "block": "basket",
+          "label": "basket · basket",
+          "lines": [],
+          "colour": "green",
+          "group": "2 hands",
+          "x": 86.0,
+          "y": 216.0,
+          "w": 102.0,
+          "h": 24.0,
+          "parent": "picker",
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/orchard/layout/hillside/focus/basket",
+          "findings": [],
+          "title": "basket (block basket), 2 hands\neach: picker"
+        },
+        {
+          "id": "crop",
+          "block": "harvest",
+          "label": "crop",
+          "lines": [
+            "harvest",
+            "on the border"
+          ],
+          "colour": "teal",
+          "group": "3 yield",
+          "x": 143.0,
+          "y": 36.0,
+          "w": 112.0,
+          "h": 64.0,
+          "container": false,
+          "on_border": true,
+          "ghost": false,
+          "focus": "/orchard/layout/hillside/focus/crop",
+          "findings": [
+            1
+          ],
+          "title": "crop (block harvest), 3 yield"
+        }
+      ],
+      "edges": [
+        {
+          "id": "picker->basket:fills",
+          "from": "picker",
+          "to": "basket",
+          "carries": "fills",
+          "label": "fills",
+          "points": [
+            [
+              101.0,
+              154.0
+            ],
+            [
+              45.0,
+              117.0
+            ],
+            [
+              119.0,
+              154.0
+            ]
+          ],
+          "label_at": {
+            "x": 16.3,
+            "y": 108.0,
+            "w": 57.3,
+            "h": 18.0
+          },
+          "findings": [
+            2
+          ],
+          "title": "picker->basket:fills"
+        },
+        {
+          "id": "basket->crop:hauls_to",
+          "from": "basket",
+          "to": "crop",
+          "carries": "hauls_to",
+          "label": "hauls_to",
+          "points": [
+            [
+              137.0,
+              154.0
+            ],
+            [
+              124.0,
+              117.0
+            ],
+            [
+              181.0,
+              100.0
+            ]
+          ],
+          "label_at": {
+            "x": 82.9,
+            "y": 108.0,
+            "w": 82.3,
+            "h": 18.0
+          },
+          "findings": [
+            3
+          ],
+          "title": "basket->crop:hauls_to"
+        },
+        {
+          "id": "picker->crop:hauls_to",
+          "from": "picker",
+          "to": "crop",
+          "carries": "hauls_to",
+          "label": "hauls_to",
+          "points": [
+            [
+              155.0,
+              154.0
+            ],
+            [
+              205.0,
+              117.0
+            ],
+            [
+              199.0,
+              100.0
+            ]
+          ],
+          "label_at": {
+            "x": 175.2,
+            "y": 108.0,
+            "w": 59.6,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "picker->crop:hauls_to"
+        },
+        {
+          "id": "picker->crop:tends",
+          "from": "picker",
+          "to": "crop",
+          "carries": "tends",
+          "label": "tends",
+          "points": [
+            [
+              173.0,
+              154.0
+            ],
+            [
+              267.0,
+              117.0
+            ],
+            [
+              217.0,
+              100.0
+            ]
+          ],
+          "label_at": {
+            "x": 245.0,
+            "y": 108.0,
+            "w": 43.9,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "picker->crop:tends"
+        }
+      ],
+      "marks": [
+        {
+          "finding": 1,
+          "rule": "harvest_unhauled",
+          "gate": false,
+          "subject": "part:crop",
+          "x": 239.2,
+          "y": 36.0,
+          "w": 19.6
+        },
+        {
+          "finding": 2,
+          "rule": "fill_over_capacity",
+          "gate": false,
+          "subject": "link:picker->basket:fills",
+          "x": 29.1,
+          "y": 117.0,
+          "w": 19.6
+        },
+        {
+          "finding": 3,
+          "rule": "harvest_unhauled",
+          "gate": false,
+          "subject": "link:basket->crop:hauls_to",
+          "x": 95.7,
+          "y": 117.0,
+          "w": 19.6
+        }
+      ],
+      "legend": [
+        {
+          "label": "2 hands",
+          "colour": "green",
+          "blocks": [
+            "picker",
+            "basket"
+          ]
+        },
+        {
+          "label": "3 yield",
+          "colour": "teal",
+          "blocks": [
+            "harvest"
+          ]
+        }
+      ]
+    },
+    "findings": {
+      "findings": [
+        {
+          "n": 1,
+          "rule": "harvest_unhauled",
+          "gate": false,
+          "subject": "part:crop",
+          "message": "Only one of two trees is tended, so half of the harvest is never hauled.",
+          "drawn_in": [
+            "focus"
+          ]
+        },
+        {
+          "n": 2,
+          "rule": "fill_over_capacity",
+          "gate": false,
+          "subject": "link:picker->basket:fills",
+          "message": "Two hands fill one basket faster than it is hauled away.",
+          "drawn_in": [
+            "focus"
+          ]
+        },
+        {
+          "n": 3,
+          "rule": "harvest_unhauled",
+          "gate": false,
+          "subject": "link:basket->crop:hauls_to",
+          "message": "The basket reaches the crop only when its picker has filled it.",
+          "drawn_in": [
+            "focus"
+          ]
+        }
+      ],
+      "views": [
+        {
+          "id": "focus",
+          "title": "Neighbourhood of crop"
+        }
+      ]
+    }
+  }
+}

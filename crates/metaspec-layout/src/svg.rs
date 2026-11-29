@@ -212,6 +212,9 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
         }
         if let Some(c) = &b.collapsed {
             let _ = write!(out, "<a href=\"#view-{}\">", esc(&view_key(&c.view)));
+        } else if let Some(focus) = &b.focus {
+            // A part's box opens the part's focus page.
+            let _ = write!(out, "<a href=\"{}\">", esc(focus));
         }
         let _ = write!(
             out,
@@ -296,7 +299,7 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
             }
         }
         out.push_str("</g>");
-        if b.collapsed.is_some() {
+        if b.collapsed.is_some() || b.focus.is_some() {
             out.push_str("</a>");
         }
     }

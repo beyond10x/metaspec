@@ -1,0 +1,132 @@
+{
+  "format": "metaspec-page/1",
+  "id": "layout/hillside/focus/apple",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on apple",
+    "description": "apple of hillside: 1 part one link away and 1 link among them.",
+    "kicker": "Orchard layouts",
+    "source": "orchards/hillside.yaml"
+  },
+  "markdown": ":::warning[Private pack]\n\nThis page is of a private pack. It is not for publication.\n\n:::\n\nThe part `apple` of [hillside](../../hillside.mdx), 1 part one link away from it in either direction, and 1 link among them, in the layout of the document's first view, Work. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of apple\n\nLayout `rows`: 2 parts, 1 link, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`apple`](./apple.mdx) | [tree](../../../blocks/1-soil/tree.mdx) | – | `grove` upper |\n| [`picker`](./picker.mdx) | [picker](../../../blocks/2-hands/picker.mdx) | – | `hands` 2 |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `picker` | `tends` | `apple` | – |\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "orchards/hillside.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of apple",
+        "layout": "rows",
+        "implicit": false
+      },
+      "width": 144.0,
+      "height": 227.0,
+      "rows": [
+        {
+          "title": "2 hands",
+          "y": 12.0,
+          "h": 92.0
+        },
+        {
+          "title": "1 soil",
+          "y": 130.0,
+          "h": 77.0
+        }
+      ],
+      "boxes": [
+        {
+          "id": "picker",
+          "block": "picker",
+          "label": "picker",
+          "lines": [
+            "picker",
+            "varies: hands"
+          ],
+          "colour": "green",
+          "group": "2 hands",
+          "x": 16.0,
+          "y": 36.0,
+          "w": 112.0,
+          "h": 64.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/orchard/layout/hillside/focus/picker",
+          "findings": [],
+          "title": "picker (block picker), 2 hands\nhands: 2\nvaries hands: 2 over [1, 2, 3]"
+        },
+        {
+          "id": "apple",
+          "block": "tree",
+          "label": "apple",
+          "lines": [
+            "tree"
+          ],
+          "colour": "violet",
+          "group": "1 soil",
+          "x": 16.0,
+          "y": 154.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/orchard/layout/hillside/focus/apple",
+          "findings": [],
+          "title": "apple (block tree), 1 soil\ngrove: upper"
+        }
+      ],
+      "edges": [
+        {
+          "id": "picker->apple:tends",
+          "from": "picker",
+          "to": "apple",
+          "carries": "tends",
+          "label": "tends",
+          "points": [
+            [
+              72.0,
+              100.0
+            ],
+            [
+              72.0,
+              117.0
+            ],
+            [
+              72.0,
+              154.0
+            ]
+          ],
+          "label_at": {
+            "x": 50.0,
+            "y": 108.0,
+            "w": 43.9,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "picker->apple:tends"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "2 hands",
+          "colour": "green",
+          "blocks": [
+            "picker"
+          ]
+        },
+        {
+          "label": "1 soil",
+          "colour": "violet",
+          "blocks": [
+            "tree"
+          ]
+        }
+      ]
+    }
+  }
+}

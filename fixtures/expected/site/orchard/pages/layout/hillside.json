@@ -10,7 +10,7 @@
     "kicker": "Orchard layouts",
     "source": "orchards/hillside.yaml"
   },
-  "markdown": ":::warning[Private pack]\n\nThis page is of a private pack. It is not for publication.\n\n:::\n\n## Check\n\nValid. The pack's tool reports 3 finding(s), 0 gated, 3 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Work\n\nLayout `rows`: 6 parts, 2 links, 3 finding marks. 3 more links go to 1 hub, drawn once; each such link is a badge on its caller. The switch draws the same view with every link an edge.\n\n<GraphSwitch data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Callers by targets\n\nLayout `matrix`: 1 target as columns, 2 callers as rows, 3 links in 2 cells, 3 finding marks. 3 parts and 2 links outside the matrix are listed below it.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| `upper` | [grove](../blocks/1-soil/grove.mdx) | – | – |\n| `apple` | [tree](../blocks/1-soil/tree.mdx) | – | `grove` upper |\n| `plum` | [tree](../blocks/1-soil/tree.mdx) | – | `grove` upper |\n| `picker` | [picker](../blocks/2-hands/picker.mdx) | – | `hands` 2 |\n| `basket` | [basket](../blocks/2-hands/basket.mdx) | per `picker` | `each` picker |\n| `crop` (on the border) | [harvest](../blocks/3-yield/harvest.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `picker` | `tends` | `apple` | – |\n| `picker` | `fills` | `basket` | – |\n| `basket` | `hauls_to` | `crop` | – |\n| `picker` | `hauls_to` | `crop` | – |\n| `picker` | `tends` | `crop` | – |\n\n## Border\n\nThe parts on the border of the document: `crop`.\n\n## Marked places\n\nA marked place carries `vary`: the value as written and the values a search may try there.\n\n| place | as written | a search may try |\n|---|---|---|\n| `parts.picker.hands` | 2 | 1, 2, 3 |\n\n",
+  "markdown": ":::warning[Private pack]\n\nThis page is of a private pack. It is not for publication.\n\n:::\n\n## Check\n\nValid. The pack's tool reports 3 finding(s), 0 gated, 3 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Work\n\nLayout `rows`: 6 parts, 2 links, 3 finding marks. 3 more links go to 1 hub, drawn once; each such link is a badge on its caller. The switch draws the same view with every link an edge.\n\n<GraphSwitch data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Callers by targets\n\nLayout `matrix`: 1 target as columns, 2 callers as rows, 3 links in 2 cells, 3 finding marks. 3 parts and 2 links outside the matrix are listed below it.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`upper`](./hillside/focus/upper.mdx) | [grove](../blocks/1-soil/grove.mdx) | – | – |\n| [`apple`](./hillside/focus/apple.mdx) | [tree](../blocks/1-soil/tree.mdx) | – | `grove` upper |\n| [`plum`](./hillside/focus/plum.mdx) | [tree](../blocks/1-soil/tree.mdx) | – | `grove` upper |\n| [`picker`](./hillside/focus/picker.mdx) | [picker](../blocks/2-hands/picker.mdx) | – | `hands` 2 |\n| [`basket`](./hillside/focus/basket.mdx) | [basket](../blocks/2-hands/basket.mdx) | per `picker` | `each` picker |\n| [`crop`](./hillside/focus/crop.mdx) (on the border) | [harvest](../blocks/3-yield/harvest.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `picker` | `tends` | `apple` | – |\n| `picker` | `fills` | `basket` | – |\n| `basket` | `hauls_to` | `crop` | – |\n| `picker` | `hauls_to` | `crop` | – |\n| `picker` | `tends` | `crop` | – |\n\n## Border\n\nThe parts on the border of the document: `crop`.\n\n## Marked places\n\nA marked place carries `vary`: the value as written and the values a search may try there.\n\n| place | as written | a search may try |\n|---|---|---|\n| `parts.picker.hands` | 2 | 1, 2, 3 |\n\n",
   "components": [
     "FindingsList",
     "GraphSwitch",
@@ -65,6 +65,7 @@
               "container": true,
               "on_border": false,
               "ghost": false,
+              "focus": "/orchard/layout/hillside/focus/picker",
               "findings": [],
               "title": "picker (block picker), 2 hands\nhands: 2\nvaries hands: 2 over [1, 2, 3]"
             },
@@ -83,6 +84,7 @@
               "container": false,
               "on_border": false,
               "ghost": false,
+              "focus": "/orchard/layout/hillside/focus/basket",
               "findings": [],
               "title": "basket (block basket), 2 hands\neach: picker"
             },
@@ -102,6 +104,7 @@
               "container": false,
               "on_border": false,
               "ghost": false,
+              "focus": "/orchard/layout/hillside/focus/apple",
               "findings": [],
               "title": "apple (block tree), 1 soil\ngrove: upper"
             },
@@ -121,6 +124,7 @@
               "container": false,
               "on_border": false,
               "ghost": false,
+              "focus": "/orchard/layout/hillside/focus/upper",
               "findings": [],
               "title": "upper (block grove), 1 soil"
             },
@@ -140,6 +144,7 @@
               "container": false,
               "on_border": false,
               "ghost": false,
+              "focus": "/orchard/layout/hillside/focus/plum",
               "findings": [],
               "title": "plum (block tree), 1 soil\ngrove: upper"
             },
@@ -161,6 +166,7 @@
               "on_border": true,
               "ghost": false,
               "hub": true,
+              "focus": "/orchard/layout/hillside/focus/crop",
               "findings": [
                 1
               ],
@@ -379,6 +385,7 @@
               "container": true,
               "on_border": false,
               "ghost": false,
+              "focus": "/orchard/layout/hillside/focus/picker",
               "findings": [],
               "title": "picker (block picker), 2 hands\nhands: 2\nvaries hands: 2 over [1, 2, 3]"
             },
@@ -397,6 +404,7 @@
               "container": false,
               "on_border": false,
               "ghost": false,
+              "focus": "/orchard/layout/hillside/focus/basket",
               "findings": [],
               "title": "basket (block basket), 2 hands\neach: picker"
             },
@@ -416,6 +424,7 @@
               "container": false,
               "on_border": false,
               "ghost": false,
+              "focus": "/orchard/layout/hillside/focus/apple",
               "findings": [],
               "title": "apple (block tree), 1 soil\ngrove: upper"
             },
@@ -436,6 +445,7 @@
               "container": false,
               "on_border": true,
               "ghost": false,
+              "focus": "/orchard/layout/hillside/focus/crop",
               "findings": [
                 1
               ],
@@ -457,6 +467,7 @@
               "container": false,
               "on_border": false,
               "ghost": false,
+              "focus": "/orchard/layout/hillside/focus/upper",
               "findings": [],
               "title": "upper (block grove), 1 soil"
             },
@@ -476,6 +487,7 @@
               "container": false,
               "on_border": false,
               "ghost": false,
+              "focus": "/orchard/layout/hillside/focus/plum",
               "findings": [],
               "title": "plum (block tree), 1 soil\ngrove: upper"
             }

@@ -207,10 +207,28 @@ pub struct SceneBox {
     /// A collapsed region: one box for the region and the parts inside it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub collapsed: Option<Collapsed>,
+    /// The address of the part's focus page as the page that draws the scene links it: on a page
+    /// of `metaspec render` a path relative to that page, on the docs site the route of the
+    /// focus page. A page writer sets it; absent for a part without a focus page, a ghost, a
+    /// collapsed region or a group, and in a scene as the layout makes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<String>,
     /// The numbers of the findings about this part.
     pub findings: Vec<usize>,
     /// The text shown on hover: the identifiers and the fields.
     pub title: String,
+}
+
+impl Scene {
+    /// Sets each box's [`SceneBox::focus`] to `address(<box id>)`: the boxes of parts only, not
+    /// a ghost, a collapsed region or a group.
+    pub fn link_focus(&mut self, address: &dyn Fn(&str) -> Option<String>) {
+        for b in &mut self.boxes {
+            if !b.ghost && b.collapsed.is_none() {
+                b.focus = address(&b.id);
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

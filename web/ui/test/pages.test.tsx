@@ -52,10 +52,13 @@ afterEach(cleanup);
 let regionsDrawn = 0;
 let groupsDrawn = 0;
 let matricesDrawn = 0;
+let focusLinked = 0;
 
 afterAll(() => {
   // The fixture site holds a matrix view in each pack, so the test of the tables checks something.
   expect(matricesDrawn).toBeGreaterThan(1);
+  // The fixture site has focus pages, so the test of the boxes that open them checks something.
+  expect(focusLinked).toBeGreaterThan(10);
   // The fixture site holds collapsed regions, so the test of their links checks something.
   expect(regionsDrawn).toBeGreaterThan(1);
   // The fixture site holds groups (the harbor view fleets), so the test of their boxes checks something.
@@ -155,6 +158,17 @@ describe.each(packs)('pack %s', (pack) => {
         expect(container.querySelectorAll('g.sa-scene__box--hub').length, where).toBe(scene.boxes.filter((b) => b.hub).length);
         expect(container.querySelector(`[id="view-${ui.viewKey(scene.view.id)}"]`), where).not.toBeNull();
         expect(container.querySelectorAll('g.sa-scene__box').length, where).toBe(scene.boxes.length);
+        // A part's box opens its focus page; a collapsed region's or a group's box its view, a ghost nothing.
+        scene.boxes.forEach((b, k) => {
+          const link = container.querySelectorAll('g.sa-scene__box')[k].closest('a');
+          if (b.collapsed) return;
+          if (b.focus) {
+            expect(link?.getAttribute('href'), `${where} ${b.id}`).toBe(b.focus);
+            focusLinked += 1;
+          } else {
+            expect(link, `${where} ${b.id}`).toBeNull();
+          }
+        });
         expect(container.querySelectorAll('g.sa-scene__edge').length, where).toBe(scene.edges.length);
         const marks = container.querySelectorAll('a[href^="#finding-"]');
         expect(marks.length, where).toBe(scene.marks.length);

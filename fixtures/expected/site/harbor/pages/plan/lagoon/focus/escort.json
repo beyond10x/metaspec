@@ -1,0 +1,114 @@
+{
+  "format": "metaspec-page/1",
+  "id": "plan/lagoon/focus/escort",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on escort",
+    "description": "escort of lagoon: 1 part one link away and 1 link among them.",
+    "kicker": "Harbor plans",
+    "source": "harbors/lagoon.yaml"
+  },
+  "markdown": "The part `escort` of [lagoon](../../lagoon.mdx), 1 part one link away from it in either direction, and 1 link among them, in the layout of the document's first view, Layout. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of escort\n\nLayout `nested`: 2 parts, 1 link, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`ferry`](./ferry.mdx) (on the border) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| [`escort`](./escort.mdx) | [tug](../../../blocks/2-craft/tug.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `escort` | `guides` | `ferry` | – |\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/lagoon.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of escort",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 304.0,
+      "height": 117.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "ferry",
+          "block": "vessel",
+          "label": "ferry",
+          "lines": [
+            "vessel",
+            "on the border"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 64.0,
+          "container": false,
+          "on_border": true,
+          "ghost": false,
+          "focus": "/harbor/plan/lagoon/focus/ferry",
+          "findings": [],
+          "title": "ferry (block vessel), craft\ndraught: 2m"
+        },
+        {
+          "id": "escort",
+          "block": "tug",
+          "label": "escort",
+          "lines": [
+            "tug"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 176.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/lagoon/focus/escort",
+          "findings": [],
+          "title": "escort (block tug), craft"
+        }
+      ],
+      "edges": [
+        {
+          "id": "escort->ferry:guides",
+          "from": "escort",
+          "to": "ferry",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              176.0,
+              43.1
+            ],
+            [
+              128.0,
+              45.4
+            ]
+          ],
+          "label_at": {
+            "x": 127.4,
+            "y": 83.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "escort->ferry:guides"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel",
+            "tug"
+          ]
+        }
+      ]
+    }
+  }
+}

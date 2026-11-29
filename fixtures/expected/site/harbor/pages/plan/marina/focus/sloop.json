@@ -1,0 +1,167 @@
+{
+  "format": "metaspec-page/1",
+  "id": "plan/marina/focus/sloop",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on sloop",
+    "description": "sloop of marina: 2 parts one link away and 2 links among them.",
+    "kicker": "Harbor plans",
+    "source": "harbors/marina.yaml"
+  },
+  "markdown": "The part `sloop` of [marina](../../marina.mdx), 2 parts one link away from it in either direction, and 2 links among them, in the layout of the document's first view, Layout. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of sloop\n\nLayout `nested`: 3 parts, 2 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`pontoon_a`](./pontoon_a.mdx) | [berth](../../../blocks/1-shore/berth.mdx) | in `marina_quay` | `basin` north; `within` marina\\_quay |\n| [`sloop`](./sloop.mdx) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `basin` north; `draught` 2m |\n| [`tug_blue`](./tug_blue.mdx) | [tug](../../../blocks/2-craft/tug.mdx) | – | `basin` north |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `sloop` | `moors at` | `pontoon_a` | – |\n| `tug_blue` | `guides` | `sloop` | – |\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/marina.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of sloop",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 464.0,
+      "height": 102.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "pontoon_a",
+          "block": "berth",
+          "label": "pontoon_a",
+          "lines": [
+            "berth"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/marina/focus/pontoon_a",
+          "findings": [],
+          "title": "pontoon_a (block berth), shore\nbasin: north\nwithin: marina_quay"
+        },
+        {
+          "id": "sloop",
+          "block": "vessel",
+          "label": "sloop",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 176.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/marina/focus/sloop",
+          "findings": [],
+          "title": "sloop (block vessel), craft\nbasin: north\ndraught: 2m"
+        },
+        {
+          "id": "tug_blue",
+          "block": "tug",
+          "label": "tug_blue",
+          "lines": [
+            "tug"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 336.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/marina/focus/tug_blue",
+          "findings": [],
+          "title": "tug_blue (block tug), craft\nbasin: north"
+        }
+      ],
+      "edges": [
+        {
+          "id": "sloop->pontoon_a:moors_at",
+          "from": "sloop",
+          "to": "pontoon_a",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              176.0,
+              40.5
+            ],
+            [
+              128.0,
+              40.5
+            ]
+          ],
+          "label_at": {
+            "x": 121.4,
+            "y": 68.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "sloop->pontoon_a:moors_at"
+        },
+        {
+          "id": "tug_blue->sloop:guides",
+          "from": "tug_blue",
+          "to": "sloop",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              336.0,
+              40.5
+            ],
+            [
+              288.0,
+              40.5
+            ]
+          ],
+          "label_at": {
+            "x": 287.4,
+            "y": 68.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "tug_blue->sloop:guides"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "berth"
+          ]
+        },
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel",
+            "tug"
+          ]
+        }
+      ]
+    }
+  }
+}
