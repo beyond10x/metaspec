@@ -497,17 +497,24 @@ fi
 row cloudspec field:aliases_follow_format "$mine" 1 "kinds of crates/cloudspec/format/format.json aliased to their block in packs/cloudspec.yaml"
 
 # A copy of architectures/groups.yaml in which every part with a `kind` has no `block`, in a pack
-# directory of this run ($work/noblock) beside a copy of the checkout's blocks: a manifest that
-# writes its own blocks reads them in its own pack directory. It is drawn twice through a manifest
-# of this run that extends cloudspec (tool inherited, --base-pack the checkout) and copies
-# `blocks` whole from packs/cloudspec.yaml: once as it is ($work/noblock-field.yaml) and once
-# without blocks.field ($work/noblock-default.yaml, the default [block]).
+# directory of this run ($work/noblock) beside a copy of the checkout's blocks and of its
+# contracts (blocks.contracts.path, when the manifest names one): a manifest that writes its own
+# blocks reads both in its own pack directory. It is drawn twice through a manifest of this run
+# that extends cloudspec (tool inherited, --base-pack the checkout) and copies `blocks` whole
+# from packs/cloudspec.yaml: once as it is ($work/noblock-field.yaml) and once without
+# blocks.field ($work/noblock-default.yaml, the default [block]). The contracts are copied, not
+# dropped, so the copy draws with the blocks of packs/cloudspec.yaml.
 nb=$work/noblock
 mkdir -p "$nb/architectures"
 yq '(.parts[] | select(tag == "!!map" and has("kind"))) |= del(.block)' \
   "$cloud/architectures/groups.yaml" > "$nb/architectures/groups.yaml"
 bp=$(yq -r '.blocks.path' "$root/packs/cloudspec.yaml")
 cp -R "$cloud/$bp" "$nb/$bp"
+cp_contracts=$(yq -r '.blocks.contracts.path // ""' "$root/packs/cloudspec.yaml")
+if [ -n "$cp_contracts" ]; then
+  mkdir -p "$nb/$(dirname -- "$cp_contracts")"
+  cp -R "$cloud/$cp_contracts" "$nb/$cp_contracts"
+fi
 yq '{"format": .format, "pack": "acceptance-noblock", "title": "Parts read through their kind", "visibility": "private", "extends": .pack, "blocks": .blocks, "documents": [.documents[] | select(.class == "architecture") | del(.exclude)]}' \
   "$root/packs/cloudspec.yaml" > "$work/noblock-field.yaml"
 yq 'del(.blocks.field)' "$work/noblock-field.yaml" > "$work/noblock-default.yaml"
