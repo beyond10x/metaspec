@@ -7,7 +7,10 @@ two fixture packs, `metaspec pack check`, the `parts-links/1` reader, the layout
 at the end; "Decided in wave 1" to "Decided in wave 3" list what the builds decided that this
 design had left open. On 2026-11-28 the owner reversed the dependency between metaspec and the
 packs: metaspec knows the packs, a pack knows nothing of metaspec ("Decided: reversed the
-dependency"). Where an older section below says otherwise, that section wins.
+dependency"). Where an older section below says otherwise, that section wins. The search is
+metaspec's, not a verb of a pack's tool: `metaspec score`, `metaspec search` (bounded
+enumeration), the `simulate` adapter, the batch adapter and `docs build --result` are built
+("Score and search", "Decided: shared search").
 
 ## What it is
 
@@ -94,7 +97,8 @@ Different, and therefore declared by the pack:
   per instance of another part (`per`).
 - What a good picture shows. orgspec needs two views of one design. agenticspec needs one.
 - Extra document classes: types in orgspec; profiles and experiments in agenticspec.
-- What the tool can do beyond the check: simulate, search, lower to ESS commands.
+- What the tool can do beyond the check: simulate, lower to ESS commands. The search is not in
+  this list: metaspec runs it for every pack that has a check ("Score and search").
 
 metaspec's own KPI catalogue is `kpis/catalogue.yaml`, format `metaspec-kpis/1`, embedded in the
 binary. One row per quality measure: `id`, `block` (`quality`, the domain `metaspec.quality` of
@@ -270,20 +274,26 @@ A pack is useful from the first level and may stop at any.
   document is drawn. Nothing of the pack is executed.
 - **L3 check.** The manifest's adapter for `check`: the pack's tool runs on a document, and its
   findings are drawn on the graph and listed, per document and as a table over all documents.
-- **L4 runs.** The tool's `simulate` and `search`: results, KPIs per part, variants.
+- **L4 runs.** The tool `simulate` gives KPI values of a document from a run; the search of metaspec needs only L3.
 - **L5 edit.** The tool's `apply`, or metaspec's generic edits: drafts, revisions, comparison,
   the agent channel.
 
 orgspec today reaches L3: its manifest in metaspec reads `orgspec check --json` through an
-adapter. agenticspec reaches L3 too: its manifest reads `agenticspec sim check --json` (see
-"Gaps per pack").
+adapter. agenticspec reaches L4: its manifest reads `agenticspec sim check --json` and declares
+`simulate` as `agenticspec sim score` (see "Gaps per pack"). A manifest with `simulate` is L4
+(it has `check`, which the schema requires); `metaspec search` runs at L3.
 
 ## Neutral formats
 
 metaspec's own formats. A pack's formats stay the pack's.
 
 - `metaspec-pack/1`: the manifest, with the adapters of the pack's tool. One producer: metaspec's
-  maintainers (`packs/`), or the owner of a private pack (a file outside this repository).
+  maintainers (`packs/`), or the owner of a private pack (a file outside this repository). Schema
+  `schema/metaspec-pack-1.schema.json`. The search stories added to it, the version unchanged:
+  `kpis.directions` (`{ higher: [words], lower: [words] }`, the pack's words for a direction),
+  `tool.verbs.simulate` (`$defs/simulate_adapter`, with `$defs/kpi_map`) and `batch` inside the
+  adapter of `check` and of `simulate` (`story:search-batch-scoring`; `manifest::parse` enforces
+  `limit` of 2 to 1000 as the schema does).
 - `metaspec-pack-check/1`: what `metaspec pack check --json` prints. `valid`, `errors` and
   `warnings` (`{code, subject, message}`); for a pack that loads also its name, visibility,
   `extends`, the level it declares, `counts` (blocks, layers, KPIs, planned blocks, document
@@ -303,7 +313,9 @@ metaspec's own formats. A pack's formats stay the pack's.
   on_border, markers}]`, `links[{id, from, to, carries, fields, added_by}]`, `groups` from
   containment. `added_by` names a default of the pack that added a link the document did not
   write. Produced by metaspec's reader for `parts-links/1`, or by an adapter of the tool's
-  `graph`.
+  `graph`. Revision of the search: the marker `vary` of a place (`$defs/marker.vary` of
+  `schema/metaspec-graph-1.schema.json`) is a non-empty list of values or a mapping `{ min, max,
+  step }`; the version unchanged.
 - `metaspec-findings/1`: a check result. `valid`, and `findings[{rule, gate, subject, message}]`
   where `subject` is `part:<id>`, `link:<id>` or `document`. Counts per rule, and `kpis`, the
   KPI values of the document by KPI id, when the adapter declares them. Produced by
@@ -314,10 +326,30 @@ metaspec's own formats. A pack's formats stay the pack's.
   drawn on its caller's box) and a box's `hub` are written only when the view has them. A
   collapsed region's box (`collapsed`: `parts`, `view`, `findings`) and a rolled-up edge's
   `count` and `links` are written only when the view collapses a region.
-- `metaspec-result/1`: a run. Baseline and best, KPI values per document and per part, the
-  marked places, variants, a trace. agenticspec's `agenticspec-sim-result/1` is the model for
-  it; an adapter of the manifest maps the tool's own result to it.
-- `metaspec-patch/1`: an ordered list of edits. See "Operations".
+- `metaspec-score/1` (`schema/metaspec-score-1.schema.json`): the score of one document, what
+  `metaspec score --json` prints and each baseline and variant of a result holds. `state` (`ran`,
+  `no_tool`, `no_check`, `not_trusted`, `timed_out`, `refused`, `failed`); for `ran` also `valid`,
+  `gated` (the number of gated findings), `findings` (`metaspec-findings/1`) and `kpis`, one entry
+  per KPI value in id order: `id`, `value`, `direction` (`higher`, `lower`, `none`), `gate` (the
+  catalogue row's; shown, not tested), `source` (`check` or `simulate`) and `per_part` (part name
+  to number) when a simulation gave them; any other state has `message` and no KPI values, and a
+  state `timed_out`, `refused` or `failed` of a simulation that did not answer carries the check's
+  validity, gated count and findings too, all three or none. `verdicts`, a KPI id to `better`, `worse`, `same` or `not_ordered`
+  against the baseline, only on a score whose state is `ran` in a result. One producer: metaspec,
+  from the tool's own answers.
+- `metaspec-result/1` (`schema/metaspec-result-1.schema.json`): the result of a search. `pack`,
+  `document`, `digest` of the document as read, `verb` (`search`), `baseline` (`{ score }`), `seed`
+  (an integer, or null when nothing was drawn), `budget`, `deadline_seconds`, the optional
+  `time_limit_seconds` (the wall clock of the whole search), `runs` (the tool runs the search
+  used), `variants` (`{ id, edits, score }`, ids `v1` up in the order scored, `edits` a
+  `metaspec-patch/1` from the original document), `trace` and `stop` (`{ reason, evaluated }`).
+  No `best` and no `front` yet. One producer: metaspec's search; an adapter of a pack's own `search`
+  verb would map to it too, which is not built. agenticspec's `agenticspec-sim-result/1` was the
+  first model for it.
+- `metaspec-patch/1` (`schema/metaspec-patch-1.schema.json`): an ordered list of edits `{ format,
+  edits }`, each tagged by `op` (`add_part`, `remove_part`, `set_field`, `add_link`, `remove_link`,
+  `move`, `mark`, `unmark`, `set_border`, `pack_verb`), a subject `part:<name>`, `link:<id>` or
+  `document`. A search writes `set_field` only. See "Operations".
 - `metaspec-page/1`: one generated page: front matter, Markdown, and the data of its components.
 - `metaspec-document/1`: the data of one page `metaspec render` writes (wave 2): the graph, the
   check, the findings with the views they are drawn in, the scenes. One producer: metaspec.
@@ -365,7 +397,7 @@ directory with stdin closed and reads stdout as JSON:
   answer without it: no values; a value that is no number: a failed check). The document's page
   has a section "KPIs" with one row per value, in the order of the pack's KPI catalogue and
   with its unit and summary, then the ids the catalogue does not hold. These are values the
-  tool reads from the document as written, before any run; a simulation's values wait for
+  tool reads from the document as written, before any run; a simulation's values come from
   `simulate`.
 - `findings`: lists of findings, each `{at, rule, gate, message, subject}`, in the order the
   findings are shown. `rule` and `message` are templates: `{<pointer>}` stands for the text at
@@ -388,10 +420,62 @@ invented documents, the tool's stdout and exit code for each (`scripts/record-an
 of `packs/<pack>.yaml` reads from them. The tests compare that result byte for byte and run no
 pack's tool; the acceptance runs the tool itself on the same documents.
 
-The verbs to come take the same form when they are built: `graph` (an adapter to
-`metaspec-graph/1`, where the generic reader is not enough, such as a pack whose defaults add
-links), `simulate` and `search` (to `metaspec-result/1`; metaspec passes the budget and a
-deadline, a run over the deadline is killed and shown as such), and `apply` (a
+`simulate` (L4, `story:search-simulate-adapter`) takes the same form and is built. metaspec runs
+`<tool.run> <args> <document>` in the pack directory, stdin closed, under the deadline of a run,
+and reads stdout as JSON. `args`, `exit`, `at`, `error` and `valid` read as in `check`, except
+that the exit code decides before the error text: an exit outside `exit` is a failed run, with
+the text at `error` as its message when the answer has one; only with an exit in `exit` does
+that text refuse the document, and `valid` false refuses it too. `kpis: { at, value }` is a
+mapping from a KPI id to a number, or to an object with the number at `value` (required in the
+answer); `per_part: { at, value }` a mapping from a part name to such a mapping. A value that is
+no number fails the run; a value per part of a KPI id the simulation gave no value for is
+dropped. The result is the KPI values of a score (`metaspec-score/1`, `source: simulate`), not a
+result of its own. What a pack tool must accept and answer for it: one document path as the last
+argument, fixed arguments in `args` (a profile inside the pack, a fixed seed), JSON on stdout
+by the KPI ids of the pack's catalogue (an id the catalogue does not list gets the direction
+`none` and is not refused), and the same answer for one document every time. A manifest with
+`simulate` has `check` (the schema requires it) and is L4; the digest `metaspec trust` records
+covers the verb, so a pack that adds it asks for trust again.
+
+`batch` is an optional part of the `check` adapter and of the `simulate` adapter, for a tool whose
+start costs more than a document (`story:search-batch-scoring`, built): `{ args, limit, at }`. `args` follow `tool.run` for a batch run (the single-document
+`args` are not used); `limit` is the most documents of one run, an integer from 2 to 1000 (the schema and
+`manifest::parse` both refuse any other), so a batch holds at most 1000 candidates; `at` is a JSON pointer to the list of results, and every
+other pointer of the adapter (`valid`, `findings`, `counts`, `kpis`, `per_part`, `error`) is
+relative to one entry of that list, as `at` of the single adapter is relative to the answer. A
+pack tool for it:
+
+1. accepts `<tool.run> <batch.args> <path-1> ... <path-n>`, 1 to `limit` document paths last,
+   stdin closed, the pack directory as working directory, no network;
+2. prints one JSON answer whose list at `at` has exactly one entry per path, in the order of the
+   arguments, each entry shaped like the single-document answer at its own `at`;
+3. answers a document it refuses as an entry that carries the text `error` points at, the other
+   entries still answered; an exit code listed in `exit` comes with an answer, any other exit, a
+   missing list or an entry count other than n fails the whole run;
+4. gives the same answer for one set of documents whatever the order and the batch size, so a
+   candidate has one score.
+
+An entry's error text is a refusal of that candidate (unlike the single `simulate` adapter, where
+the exit code decides first: a batch has one exit for all its entries); an exit outside `exit`
+fails the whole batch. metaspec uses a batch only in a search, and only where the manifest
+declares it for the verb: the group of next candidates is the largest `limit` in use, never more
+than the budget left, and each verb splits a group by its own `limit`; the tool runs once per
+part, and each entry is mapped as a single answer. The baseline is one single run. `--deadline` is
+the deadline of one run, a batch included: a batch over it is killed with everything it started
+and each of its candidates is `timed_out`; a failed batch marks its candidates `failed` and the
+search goes on with the next batch. A search gives the same result with a batch and with one run
+per candidate on the same document and seed, apart from `runs`. For `check` the two always agree,
+since an error text refuses a document whatever the exit. For `simulate` they agree when the
+tool's refusal exit is listed in `exit`: the single run then reads the refusal from an exit that
+comes with an answer, as a batch entry does. `runs` counts the batch runs plus the baseline, per
+verb.
+
+`search` is not a verb of the manifest: metaspec runs the search, generates candidates from the
+marked places and asks the tool to score each through `check` and `simulate` ("Score and
+search"). A pack may still declare a verb `search` of its own; that is not built (the schema of
+`metaspec-pack/1` refuses it today), and metaspec would then show both results. `graph` and
+`apply` stay to come, in the same form: `graph` (an adapter to `metaspec-graph/1`, where the
+generic reader is not enough, such as a pack whose defaults add links) and `apply` (a
 `metaspec-patch/1` translated to the tool's own edit, or metaspec's generic edits).
 
 Running a pack's tool is running code from a repository. So:
@@ -402,6 +486,51 @@ Running a pack's tool is running code from a repository. So:
   A changed `tool` section asks again. `metaspec trust --remove <name> --pack <dir>` withdraws
   the trust of that directory.
 - The tool gets the pack directory as its working directory and no network by default.
+
+## Score and search
+
+metaspec scores and searches for every pack whose manifest has a `check` adapter. It scores
+nothing itself: validity, findings and KPI values are the tool's answers, read through the
+adapters above.
+
+- `metaspec score <NAME | --manifest FILE> --pack <DIR> <DOCUMENT> [--json] [--deadline SECONDS]
+  [--simulate]` scores one document (a path inside the pack; one that leaves it is bad usage,
+  exit 2): the `check` of the pack's tool, run only for a trusted pack, as `render` runs it. It
+  prints `metaspec-score/1`. With `--simulate` the KPI values come from the simulation as well: it
+  runs after the check answered, a KPI id both answered takes the simulated value (`source:
+  simulate`), validity and findings stay the check's. A manifest without `simulate` refuses the
+  flag, exit 1. Exit 0 when scored, 1 when the pack is refused or the tool did not answer (its
+  state printed), 2 on bad usage.
+- The direction of a KPI is the catalogue row's `direction` word read through the manifest's
+  `kpis.directions` (without it the words are `higher_is_better` and `lower_is_better`, those of
+  metaspec's catalogue). A word in neither list, and a KPI id with no catalogue row, is `none`;
+  a word in both lists, or a blank one, refuses the manifest. A verdict of a KPI against a
+  reference score is `better`, `worse` or `same` in its direction, and `not_ordered` for direction
+  `none`, a KPI in one score only or two directions; integers are compared exactly, other numbers
+  as f64.
+- `metaspec search <NAME | --manifest FILE> --pack <DIR> <DOCUMENT> [--strategy enumerate]
+  [--budget N] [--time-limit SECONDS] [--deadline SECONDS] [--seed N] [--simulate] [--out FILE]`
+  searches the marked values of one `parts-links/1` document and writes `metaspec-result/1`, to
+  `--out` or stdout, validated first. `--strategy` takes `enumerate` only; the others come with
+  their stories. It scores the original document (the baseline), then the candidates of the
+  document's space, each by one `check` run of the tool on the candidate (and with `--simulate` one
+  `simulate` run too; without the flag a search never runs `simulate`). The original is not
+  changed. Every scored candidate is a variant with its `set_field` edits and its score with
+  verdicts against the baseline. A refused, failed or timed-out candidate is listed in its
+  state and does not stop the search. Exit 0 when a result is written, 1 when the pack is refused,
+  its tool is not trusted, its manifest has no `check`, the document is no `parts-links/1`
+  document of the pack or has no marked place, or its space is too large to number, 2 on bad usage.
+- The space is the document's marked places, `{ value, vary }`, in document order (parts, links,
+  the document), and a candidate changes only those, each by `set_field` ("Operations"). The
+  points of the space are numbered: 0 the original, 1 upward the other combinations, the last
+  place fastest.
+- Bounded enumeration scores the points from 1 up when they fit `--budget` (default 50), and
+  draws nothing; when there are more it draws `--budget` of them without repeat ("Decided: shared
+  search"), so a space too wide to list is searched in its budget. The deadline of a run is the
+  smaller of `--deadline` (default 30 s) and the time left of `--time-limit` (default 300 s, the
+  whole search); a run over it is killed with everything it started and its candidate is
+  `timed_out`.
+- A pack's tool runs only for a trusted pack, a search included: `metaspec trust`.
 
 ## Presentation
 
@@ -438,7 +567,8 @@ Pages, all generated:
 - Planned blocks: blocks the KPI catalogue or the pack's design names before `blocks/` has them.
 - The KPI catalogue: search, filter by block, measure, status and gate.
 - Per document class an index, and one page per document: its views as graphs, its check result,
-  its parts and links as tables, its marked places, and, at L4, the result of its run.
+  its parts and links as tables, its marked places, and the result of a search when the build is
+  given one (`--result`).
 - Per `records/1` class one page per document with the tables the manifest names.
 - A rules page: every rule id the tool reports across all documents, with the documents that
   break it. For a pack with broken examples (one per rule) this is the proof that each rule can
@@ -448,8 +578,16 @@ Hand-written pages stay in the pack (`docs/`), as today.
 
 Delivery: a Docusaurus preset, `@beyond10x/metaspec-docusaurus`, on `@beyond10x/docs-system`. A
 pack's `website/` holds its identity and its hand-written pages; the preset adds the generated
-pages, the sidebar and the components. The docs build does not run a simulation: a page shows a
-result that is committed beside the document, or none.
+pages, the sidebar and the components. The docs build runs no search and no simulation: a
+page shows the result it is given, or says it has none. A result is given to the build with
+`--result <FILE>` (`story:search-result-page`), repeatable, one per document: a
+`metaspec-result/1` that `metaspec search` wrote, which must name a pack of the site, a
+`parts-links/1` document of that pack and the digest of the document as read, each of its scores
+naming that pack and document. A result for another pack or document, an invalid one, a digest that
+differs or a second result of one document refuses the build, exit 1, naming the file. The page
+draws the section "Run" (`ResultSections`): the baseline, the seed, the budget, the number of tool
+runs, why the search stopped, and one row per variant with its edits, state, validity, gated
+findings and KPI values with the verdict the result records; it computes no comparison.
 
 The components are a package, `@beyond10x/metaspec-ui`: `LayerMap`, `BlockHeader`, `Lifecycle`,
 `KpiCatalogue`, `GraphView` (draws a `metaspec-scene/1` as SVG in the page, no frame),
@@ -477,14 +615,17 @@ know no pack.
 
 ### Operations
 
-One operation set for the user, the agent and the tool's search, as agenticspec's draft epic
-states it: select, then transform.
+One operation set for the user, the agent and the search of metaspec, as agenticspec's draft epic
+states it: select, then transform. A search emits only `set_field` edits, on marked places
+(`decision-blocker:search-edits`, answer A; so the code is today); a pack's own edit verbs are not
+part of a search.
 
 - Generic edits, valid for every `parts-links/1` document: `add_part`, `remove_part`,
   `set_field`, `add_link`, `remove_link`, `move` (containment), `mark` and `unmark` (a place a
   search may vary), `set_border`.
 - A pack's own edit verbs are declared in its manifest with an adapter: agenticspec's `wrap` and
-  `replicate` are such verbs.
+  `replicate` are such verbs. Not built: the adapter is `apply`, deferred to a later epic by the
+  answer of `decision-blocker:search-edits`.
 - A `metaspec-patch/1` is an ordered list of edits. It is applied as a whole or refused as a
   whole, and it is one revision.
 - The agent has four tools: `query`, `apply` (with `dry_run`), `check`, `simulate`. They are the
@@ -577,7 +718,7 @@ tool, its own documents) or in a neutral format, never by code for one pack.
 - **orgspec** (L3). Its defaults add links the generic reader cannot see: a finding on such a
   link is a row, not a mark, until an adapter for `graph` reads the links its checker adds (no
   broken design or example needs it today). No `presentation` yet.
-- **agenticspec** (L3). Its manifest reads `agenticspec sim check --json <architecture>`
+- **agenticspec** (L4). Its manifest reads `agenticspec sim check --json <architecture>`
   (`agenticspec-check/1`). A file the tool cannot read is answered on stderr with no JSON, so
   it is shown as a failed check, not a refusal: the adapter's `error` has nothing to point at.
   The pack has no broken architectures, so its rules page lists no rule; the acceptance proves
@@ -591,14 +732,19 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   in one sortable table that agenticspec's catalog index has (the class index of metaspec lists
   checks, not values). Sections of its own pages at its main with no counterpart yet (parity):
   "Policies", "Contract" (the contract `agenticspec sim contract` derives), "Nested
-  architectures" and "Packs and fields". Its simulator's result
-  waits for `simulate`
-  (wave 7). The gaps of its architectures listed in "Decided in wave 2" stand: two blocks the
+  architectures" and "Packs and fields". Its manifest declares `simulate` as `agenticspec sim
+  score` (agenticspec main d34ea91 or later; it takes one architecture document, answers JSON
+  on stdout, exit 0 answered, 3 refused, 1 and 2 failed), so its KPI values come from a run; `sim
+  run` takes an experiment and writes files, and no adapter reads it. No batch verb: a search
+  scores one candidate per run. Its own search stays: its tool's search is not a verb metaspec
+  declares, and metaspec's search runs on its `check` and `simulate`. The gaps of its architectures listed in "Decided in wave 2" stand: two blocks the
   documents use are no block of `blocks/`, a link `over` a part has no neutral field, part
   fields that name other parts are fields only, and `architectures/ladder/` is outside the
   manifest's glob. metaspec reads one KPI catalogue, `kpis/catalogue.yaml` (the manifest's
   `kpis.path`); the KPI catalogues of its packs and fields (`packs/*/kpis.yaml`,
-  `fields/*/kpis.yaml`, 33 KPIs at its main) are not read.
+  `fields/*/kpis.yaml`, 33 KPIs at its main) are not read: a manifest names one KPI catalogue, so
+  the directed KPIs of the second get direction `none`, and the count ids the simulation answers
+  enter a simulated score as KPIs (draft `story:pack-kpi-catalogues`).
 - **cloudspec** (L3). Its manifest reads `cloudspec check --json <architecture>`, a list with
   one entry per file. No KPI catalogue yet, so no `kpis:`: the answer's `kpis` is a count per
   rule and is read as `counts`. A violation whose subject names no part and no link of the
@@ -611,8 +757,9 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   yet, so its pages are as before. A large architecture with a few
   targets of many links reads with `hubs` (story:hub-badges); `packs/cloudspec.yaml` declares no
   view with hubs, so its pages are as before. Not compared: its own page,
-  `cloudspec render html` (no parity script as for agenticspec). Its runs wait for `simulate`
-  (wave 7) and for a verb of cloudspec that reads an architecture and answers in JSON.
+  `cloudspec render html` (no parity script as for agenticspec). Its own search stays: metaspec's
+  search runs on its `check`. Its runs are `story:cloudspec-runs`: a `simulate` adapter needs a
+  verb of cloudspec that reads an architecture and answers in JSON.
 
 ## What moves and what stays
 
@@ -634,6 +781,7 @@ tool, its own documents) or in a neutral format, never by code for one pack.
 ## What metaspec does not do
 
 - It does not check a document, simulate anything or know a rule. The pack's tool does.
+- It scores nothing and simulates nothing: its search generates candidates and the tool of the pack scores each.
 - It does not author ESS. The blocks are written in the pack with the ESS tools.
 - It does not publish. A pack's own workflow publishes its site.
 - It is not the session application of agenticspec; a pack may link its own applications from
@@ -678,8 +826,20 @@ Each wave ends with its acceptance on the real packs and both fixture packs.
 4. **Model of the studio.** The ESS system `metaspec` and its `ess-ui/1` model, validated.
 5. **Studio, read-only.** `serve`: pack, reference and document screens, live on file change.
 6. **Drafts.** Generic edits, patches, revisions, comparison, save.
-7. **Runs.** `simulate` and `search`, results, variants. agenticspec first; orgspec when it has
-   a simulator.
+7. **Runs.** The search of metaspec ("Score and search", "Decided: shared search"): `metaspec
+   score`, `metaspec search` with bounded enumeration, the `simulate` adapter, the result page
+   (`docs build --result`) and the formats `metaspec-score/1`, `metaspec-result/1` and
+   `metaspec-patch/1` are built; agenticspec first, which declares `simulate`. The batch adapter
+   (`story:search-batch-scoring`) is built too: `batch` in the `check` and `simulate` adapters,
+   used by a search where declared. Open: the studio page of a run
+   (`dependency-blocker:metaspec-studio`), and a pack's own edit verbs, an `apply` adapter of a
+   later epic (`decision-blocker:search-edits`). The strategies other than `enumerate`, the order
+   of valid candidates, the gate test of a KPI value and the best are decided
+   (`decision-blocker:kpi-order`, `decision-blocker:gate-threshold`) and owned by their own
+   stories (`story:search-gate`, `story:search-dominance`, `story:search-hill-climb`,
+   `story:search-beam`, `story:search-result-best`), each writing its own paragraph; `--strategy`
+   takes `enumerate` only until then. orgspec's row of "Gaps per pack" for the search is written by
+   `story:search-orgspec`.
 8. **Agent.** The four tools, the agent screen, `metaspec mcp`.
 
 ## Decided in wave 1
@@ -704,7 +864,8 @@ Q8 below kept their defaults.
   program can be started: a first element with a slash is a path inside the pack to an
   executable file, any other is looked up on PATH. `describe` is a verb every tool answers;
   `tool.verbs` lists the others (`graph`, `check`, `simulate`, `search`, `apply`). Since
-  2026-11-28 there is no `describe`, and `tool.verbs` maps each verb to its adapter.
+  2026-11-28 there is no `describe`, and `tool.verbs` maps each verb to its adapter; `search` is no
+  verb of it ("The tool adapter").
 - The level a pack is at is the highest one its manifest declares (`level` in the report).
 - The palette has twelve names: blue, violet, green, teal, amber, orange, red, pink, cyan, lime,
   brown, slate.
@@ -885,7 +1046,9 @@ every other command.
   when the manifest declares the verb `simulate` or `search` (`metaspec-pack/1` declares only
   `check` so far, so no page draws it yet). With no result committed beside the document it
   says so; the docs build runs no simulation. A `records/1` document is one `RecordTable` per
-  table of its class.
+  table of its class. Since `story:search-result-page` `ResultSections` has a result: a build
+  given `--result` draws the section "Run" of that document whether or not the manifest declares
+  `simulate` or `search` (see "Docs").
 - New field of `metaspec-pack/1`, `source_file_url` (optional, `https://...{path}`): the front
   matter's `source_url` of each page, so the docs-system header links the file a page was
   written from. It joins `/2` before any release of `/2`, so the version stays.
@@ -921,7 +1084,8 @@ every other command.
   layer map, planned blocks, every architecture page, the KPI catalogue with all rows and every
   component have a counterpart. Missing: the `Policies` section of an architecture page (the
   marked places outside parts and links are in the graph, `markers`, but not drawn as a section
-  of their own). Expected missing: the catalog and every section of a run result.
+  of their own). Expected missing: the catalog and every section of agenticspec's own run result
+  (metaspec's section "Run" draws a result of `metaspec search` only).
 
 ## Decided for the meta model (wave 4, 2026-11-28)
 
@@ -1661,6 +1825,81 @@ to a page.
   index.html`. The acceptance counts document pages at `<class>/<stem>.html` only, and a row
   `focus:pages` per pack: one focus page per part of each drawn document.
 - `spec/`: `DocumentClass` has the field `focus`. The tests are named `focus_<case>`.
+
+## Decided: shared search
+
+`epic:shared-search`, `architecture-decision-record:shared-search` (the owner, 2026-11-28, option
+B of three; this section, 2026-11-29): metaspec runs the search once for every pack; a pack's tool scores a candidate. It
+replaces the earlier text that made `search` a verb of the tool, to which metaspec passed a budget
+and a deadline. Every score comes from the tool through `check` and `simulate`; metaspec
+generates the candidates and orders nothing it did not get from the tool. What is built is
+described in "Score and search", "The tool adapter" and "Docs"; this section records what the
+stories decided.
+
+- Two forms of `vary` (`story:search-candidate-space`): a non-empty list of values of any JSON
+  type, or a mapping `{ min, max, step }`, each a number or each a text of a number with one
+  unit suffix (`2`, `0.5`, `3s`). The range is `min`, `min + step`, ... up to `max`, counted
+  exactly in decimal; without `step` it is 1 in the unit of `min` (decision D96, since the story
+  said `{min, max, step}` and real documents write `{ min: 2, max: 8 }`). The original `value` is
+  always in the range. A mapping gives at most 100000 values; a `{ value, vary }` whose `vary` is
+  in neither form, or over the bound, is no marker and stays the field it is. A place the search
+  passed over (a malformed `vary`, a marker in a link's `from`, `to` or `carries`, a second place
+  with a path already taken) is listed as ignored, with its reason.
+- A marked `block`: a marked place in a field `blocks.field` lists is a marker with that field as
+  its path, and its value is that field's word in listed order; a marked first field wins over a
+  plain second, and a marker whose value is an empty text, like a malformed one, is passed over to
+  the next listed field.
+- Candidates are written to a scratch directory: the candidate document as YAML, under the file
+  name of the original, in a new directory under `<state>/search/` (`$XDG_STATE_HOME/metaspec/
+  search/`), removed when the candidate is dropped. The original is never changed and comments of
+  the original are not kept in a candidate.
+- Seeded drawing when the space exceeds the budget: the draw is a partial forward Fisher-Yates
+  over the point numbers (`metaspec_core::search::rng::Sample`): for k from 0, draw r, j = k + r
+  mod (n - k), swap items k and j of the virtual list whose item i is point i + 1, score item k.
+  It holds only the swaps in memory, so a space too wide to list is searched within its budget.
+  The stream is SplitMix64 with its state set to `--seed` (default 0), one stream for a whole run,
+  so one seed on one document gives one result byte for byte. `seed` in the result is null when
+  nothing is drawn (the space fits the budget). A space of more points than a 64-bit number holds
+  is refused.
+- The result has the optional `time_limit_seconds` (an integer of at least 1), the wall clock of
+  the whole search; a result without it stays valid, and the format stays `metaspec-result/1`. A
+  candidate cut by the time limit is `timed_out` with the same message each time, so a search
+  stopped by its time limit writes the same bytes each time.
+
+Stop reasons by precedence: `deadline`, `budget`, `no_better_neighbour`, `exhausted`.
+
+They are written once, here, and come from `search::run::stop_reason` (`story:search-enumerate`):
+the first that holds is the reason. `deadline`: a run hit the deadline or the time limit.
+`budget`: the candidates scored reach `--budget`. `no_better_neighbour`: a step made no move
+and points are left. `exhausted`: no point is left. Bounded enumeration never writes
+`no_better_neighbour`. The paragraphs of the strategy stories name the reason by which their
+strategy ends and restate none.
+
+- For a simulate run the exit code decides before the error text: an exit outside `exit` is a
+  failed run, with the text at `error` as its message when the answer has one; only an exit in
+  `exit` lets that text refuse the document. (`check` differs: an error text refuses whatever the
+  exit.) In a batch an entry's error text is a refusal.
+- The batch contract is in "The tool adapter": `batch: { args, limit, at }` in the `check` and
+  `simulate` adapters, `limit` 2 to 1000, a refusal an entry with the error text, an exit outside
+  `exit` failing the whole batch, the same result as one run per candidate apart from `runs` (for
+  `simulate`, when the tool's refusal exit is listed in `exit`). A pack without a batch is scored one candidate per run (an inferred cost, not
+  measured).
+- The words of a direction per pack: the manifest's `kpis.directions`, `{ higher: [words], lower:
+  [words] }`. agenticspec and both fixture packs write `higher` and `lower`; a pack that writes
+  none reads `higher_is_better` and `lower_is_better`, the words of metaspec's catalogue. A word in
+  neither list is direction `none`, and `none` is never ordered. A manifest names one KPI
+  catalogue (draft `story:pack-kpi-catalogues` for more than one, and for counts that are no KPI).
+- A search runs a pack's tool, so it runs only for a trusted pack, as every run does. The trust
+  digest covers `simulate` and `batch`.
+
+What stays open, each with its blocker: the studio page of a run
+(`dependency-blocker:metaspec-studio`), and a pack's own edit verbs, which a search cannot use
+until an `apply` adapter exists (deferred to a later epic by the answer of
+`decision-blocker:search-edits`). The strategies other than `enumerate`, the order of valid
+candidates, the gate test of a KPI value and the best are decided
+(`decision-blocker:kpi-order`, `decision-blocker:gate-threshold`) and drafted as
+`story:search-gate`, `story:search-dominance`, `story:search-hill-climb`, `story:search-beam` and
+`story:search-result-best`; each writes its own paragraph here, so none is written yet.
 
 ## Open questions
 

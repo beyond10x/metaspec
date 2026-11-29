@@ -37,7 +37,32 @@
   `--starts <file>`, which counts their starts; the batches
   `fixtures/search/batch-<verb>-<pack>.yaml`; `fixtures/search/simulate-<pack>.yaml` lists the
   exit code with which its stub refuses a document in `exit`.
-
+- `design/metaspec.md` says the decision of `architecture-decision-record:shared-search`: metaspec
+  runs the search and a pack's tool scores a candidate. `search` is no verb of the manifest (the
+  sentence that made it one, with a budget and a deadline passed to the tool, is gone); `simulate`
+  is described as the adapter built (fields, what the tool must accept and answer, the exit code
+  deciding before the error text) and `batch` as the built optional part of the `check` and
+  `simulate` adapters (`story:search-batch-scoring`: `{ args, limit, at }`, `limit` 2 to 1000 as
+  the schema and `manifest::parse` both hold; the group is the largest `limit` in use, never more
+  than the budget left, split by each verb's own `limit`; an exit outside `exit` fails the whole
+  batch; an entry's error text is a refusal; the same result as one run per candidate apart from
+  `runs`, for `simulate` when the tool's refusal exit is listed in `exit`, for `check` always). L4 is
+  "The tool `simulate` gives KPI values of a document from a run; the search of metaspec needs
+  only L3", and agenticspec is L4. New: the section "Score and search" (`metaspec score`,
+  `metaspec search` with bounded enumeration, `--strategy` as `enumerate` only), entries of
+  "Neutral formats" for `metaspec-score/1`, `metaspec-result/1` (with `seed` null when nothing is
+  drawn and the optional `time_limit_seconds`) and `metaspec-patch/1`, the revisions of
+  `metaspec-pack/1` (`kpis.directions`, `tool.verbs.simulate`, `batch`) and `metaspec-graph/1`
+  (`vary`), `--result` under "Docs", the rule that a search emits `set_field` on marked places
+  only, the bullet "It scores nothing and simulates nothing" under "What metaspec does not do",
+  the gaps of agenticspec (no batch verb, its own search stays, one KPI catalogue named per
+  manifest: draft `story:pack-kpi-catalogues`) and of cloudspec (its own search stays, its runs
+  are `story:cloudspec-runs`), build-order wave 7 and the statements of wave 3 about
+  `ResultSections` brought to what was built, and the section "Decided: shared search": the two
+  forms of `vary`, a marked `block`, candidates in a scratch directory, the seeded draw (a partial
+  forward Fisher-Yates), the stop reasons by precedence, the batch contract and the words of a
+  direction per pack. The row of orgspec and the paragraphs of the strategy stories are written by
+  their own stories. Prose only: no code, schema, manifest or script changed.
 - The simulate adapter: `schema/metaspec-pack-1.schema.json` gains the optional verb
   `tool.verbs.simulate` (`$defs/simulate_adapter`, with `$defs/kpi_map`); the format stays
   `metaspec-pack/1`, and a manifest with `simulate` has `check`. metaspec runs `<tool.run> <args>
