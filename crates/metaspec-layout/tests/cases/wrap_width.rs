@@ -71,6 +71,7 @@ fn draw(view: &str, doc: &Value, wrap: Option<usize>, wrap_width: Option<u32>) -
     let v = ViewSpec {
         wrap,
         wrap_width,
+        order: Vec::new(),
         ..v.clone()
     };
     let s = layout(&g, &v, &Style::default(), &[]);

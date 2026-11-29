@@ -509,6 +509,12 @@ pub struct View {
     /// it (`view_wrap_width_ignored`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wrap_width: Option<u32>,
+    /// For layout `rows`: the words of the bands drawn first, in this order, one or more, each
+    /// once (the schema holds both); the other bands follow in the order of their layers. A
+    /// band's word is its title without the number: a layer or family name, or a fixed word
+    /// ([`BAND_WORDS`]). The other layouts ignore it (`view_order_ignored`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub order: Vec<String>,
     /// For layout `matrix`: the parts drawn as its columns. None takes the parts with at least
     /// [`MATRIX_IN_DEGREE`] incoming links shown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -523,6 +529,17 @@ pub struct View {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cards: Option<Cards>,
 }
+
+/// The words of the bands of layout `rows` that are no layer or family name: the hubs, the
+/// names no part has, the parts of a block in no layer, of no block and of a block the pack
+/// does not have. A view's `order` may name them beside its pack's layer and family names.
+pub const BAND_WORDS: [&str; 5] = [
+    "hubs",
+    "names no part has",
+    "no layer",
+    "no block",
+    "block the pack does not have",
+];
 
 /// `cells` of a view of layout `matrix`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]

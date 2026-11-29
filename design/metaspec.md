@@ -2966,6 +2966,48 @@ only, and a document class had no link key.
   segment of `{path}`. `v1.2.yaml` gives `v1-2`. The link of a record page takes the id of its
   page the same way.
 
+## Decided: band order (2026-11-29)
+
+`story:rows-band-order` of `epic:cloudspec-pack`: a consumer wants its own band order for a
+layered overview. The bands of `rows` follow the layers, highest first (`rows: family`: by family
+rank); cloudspec's `layers` view of `architectures/groups.yaml` draws `13 actors | 9 composition |
+5 workloads (1/4)..(4/4) | 3 scope | block the pack does not have`. Only the sort of the band keys
+reads a layer number, so a reordered list changes no later step but the cut of `wrap_width`, which
+reads the band drawn above (D344). `focus.sides.order` is the precedent: listed values first, the
+others after them in default order.
+
+- **D340.** A view may say `order: [<word>, ...]`, one word or more, each once
+  (`metaspec-pack/1`). A band's word is its title without the number: a layer name, a family name
+  (`rows: family`, or a family's block without a layer), or one of `hubs`, `names no part has`,
+  `no layer`, `no block` and `block the pack does not have`. The bands the list names come first,
+  in its order; the others follow in the order they have without it. Bands of one word (two
+  layers of one name) keep their order among themselves. A band that wrapped stays together, its
+  `(k/m)` rows one after another. `order` moves whole bands and changes nothing else: the same
+  boxes of the same widths, the same edges; the routes follow the new rows. Under `wrap_width`
+  each band is cut against the band drawn above it, so a band's split into `(k/m)` rows may
+  differ from the split without `order` (D344).
+- **D341.** `metaspec pack check` warns `view_unknown_band`, naming the view and the word, for a
+  word of a `rows` view that is no layer name of the blocks or contract blocks, no family name and
+  no fixed word; one warning per word. On a view of layout `nested`, `matrix`, `lanes` or `cards`
+  it warns `view_order_ignored` instead, and checks no word: the layout drops the key, and a cards
+  view's drill-down views (drawn in rows) do not take it.
+- **D342.** The views made of a view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) share
+  `order`; a word that names no band of one of them is skipped there. The focus view does not take
+  it, and the implicit view "All parts and links" has none. Without `order` the scenes, pages and
+  the committed site are as before, byte for byte.
+- **D343.** The layer words come from the manifest and the blocks at run time; the code names
+  none. The fixed words are metaspec's own (`manifest::BAND_WORDS`), and a test draws each fixed
+  band and finds its title there. Rows `band-order:*`
+  (`scripts/acceptance.d/cloudspec-band-order.sh`) render cloudspec with a scratch copy of
+  `packs/cloudspec.yaml` whose `rows` views say `order: [scope, actors]`; the wants are the band
+  titles of the render without the key, moved by the list. `packs/cloudspec.yaml` does not change.
+- **D344.** Under `wrap_width` a band's cut counts the labels of the row drawn just above it
+  (D290), so with `order` each band is cut against the band drawn above it, not the one above it
+  without `order`. This stays: the cut fits the drawing as drawn. A band's split into `(k/m)` rows
+  may therefore differ from its split without `order`; the bands, the parts of each band, the
+  boxes of the same widths and the edges do not. Without `wrap_width` the titles with `order` are
+  those without it, moved by the list.
+
 ## Open questions
 
 Each with the default this design takes.

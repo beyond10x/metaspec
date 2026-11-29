@@ -249,6 +249,10 @@ pub struct ViewSpec {
     /// into rows by the accumulated width of its boxes, in their order; a box wider than that
     /// stands alone. None cuts by `wrap` alone. The views made of a view share it.
     pub wrap_width: Option<u32>,
+    /// For layout `rows`: the words of the bands drawn first, in this order; the others follow
+    /// in the order of their layers. Empty keeps that order. The views made of a view share
+    /// it; the focus view takes none.
+    pub order: Vec<String>,
     /// For layout `matrix`: its columns; none takes the parts with at least
     /// [`manifest::MATRIX_IN_DEGREE`] incoming links shown. The views made of a view share it.
     pub targets: Option<Targets>,
@@ -280,7 +284,8 @@ impl From<&View> for ViewSpec {
     /// band, and `metaspec pack check` warns of them (`view_hubs_matrix`, `view_wrap_matrix`).
     /// A view of layout `lanes` keeps no selection, `hubs`, `collapse`, `targets` or `cells`: it
     /// draws the paths of the sequences, and nothing else. A view of layout `cards` keeps no
-    /// `hubs`: it draws no edge and no badge. Only a view of layout `cards` keeps `cards`.
+    /// `hubs`: it draws no edge and no badge. Only a view of layout `cards` keeps `cards`, and
+    /// only a view of layout `rows` keeps `order` (`view_order_ignored`).
     fn from(view: &View) -> ViewSpec {
         let matrix = view.layout == Layout::Matrix;
         let lanes = view.layout == Layout::Lanes;
@@ -312,6 +317,12 @@ impl From<&View> for ViewSpec {
             of: None,
             wrap: view.wrap.filter(|_| !matrix),
             wrap_width: view.wrap_width.filter(|_| !matrix),
+            order: view
+                .order
+                .clone()
+                .into_iter()
+                .filter(|_| view.layout == Layout::Rows)
+                .collect(),
             targets: view.targets.clone().filter(|_| kept(true)),
             cells: view.cells.filter(|_| kept(true)),
             implicit: false,
@@ -451,6 +462,7 @@ pub fn views_of_checked(
             of: None,
             wrap: None,
             wrap_width: None,
+            order: Vec::new(),
             targets: None,
             cells: None,
             implicit: true,
