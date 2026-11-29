@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Hill climbing (`story:search-hill-climb`): `metaspec search ... --strategy hill_climb`
+  (`metaspec_core::search::climb::hill_climb`). A neighbour of a point is one marked place one
+  value up or down its range (`search::neighbours::of`, in ascending point order). Each step scores
+  the neighbours of the current candidate not scored yet through `search::run::score_points`,
+  orders the neighbours by `search::rng::shuffle` (a Fisher-Yates from the back) on the run's
+  stream, and moves to the first that `search::order::better` ranks above the current candidate;
+  `search::run::stop_reason` decides after each step. The result writes `strategy` `hill_climb`.
+  Tests on a 16-point grid of both fixture packs with the stubs
+  `fixtures/search/stub-check-grid.sh` and `stub-check-grid-invalid.sh`; recorded results
+  `fixtures/expected/search/climb/<pack>-{seed1,seed2,invalid}.json`.
 - The order of candidates (`story:search-dominance`, option A of `decision-blocker:kpi-order`):
   dominance. `metaspec_core::search::order::{dominates, better, front, rank}`: a candidate
   dominates another when every KPI with a direction is at least as good and one is better:

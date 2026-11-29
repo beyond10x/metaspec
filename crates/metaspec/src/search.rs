@@ -3,6 +3,7 @@
 
 use crate::{NotRead, ScoreArgs, usage};
 use clap::{Args, ValueEnum};
+use metaspec_core::search::climb;
 use metaspec_core::search::result;
 use metaspec_core::search::run::{self, Options};
 use metaspec_core::tool;
@@ -14,6 +15,12 @@ use std::process::ExitCode;
 pub enum Strategy {
     /// Bounded enumeration of the points of the space.
     Enumerate,
+    /// Hill climbing from the original: each step scores the neighbours of the current candidate
+    /// (one marked place one value up or down) and moves to the first, in the order of the stream
+    /// of --seed, that is better than it; stops when none is (no_better_neighbour), at the
+    /// budget, at the time limit or when every point is scored.
+    #[value(name = "hill_climb")]
+    HillClimb,
 }
 
 /// The arguments of `metaspec search`.
@@ -53,7 +60,6 @@ pub struct SearchArgs {
 
 /// Runs the search and writes its result. Exit 0 when written, 1 when refused, 2 on bad usage.
 pub fn run(args: SearchArgs) -> ExitCode {
-    let Strategy::Enumerate = args.strategy;
     let (pack, document) = match args.args.split("search") {
         Ok(split) => split,
         Err(why) => return usage(NotRead::Usage(why)),
@@ -74,7 +80,13 @@ pub fn run(args: SearchArgs) -> ExitCode {
         simulate: args.simulate,
     };
     let state = tool::state_dir();
-    let found = match run::enumerate(&loaded, &document, state.as_deref(), &options) {
+    let searched = match args.strategy {
+        Strategy::Enumerate => run::enumerate(&loaded, &document, state.as_deref(), &options),
+        Strategy::HillClimb => {
+            climb::hill_climb(&loaded, &document, state.as_deref(), &options).map(|c| c.result)
+        }
+    };
+    let found = match searched {
         Ok(found) => found,
         Err(why) => {
             eprintln!("metaspec: {why}");

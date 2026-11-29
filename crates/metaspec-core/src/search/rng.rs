@@ -3,6 +3,7 @@
 //!
 //! [`Sample`] draws points without repeat from `1..=n` by a partial Fisher-Yates from the front,
 //! in the memory and the draws of the points it gives, so a space too wide to list is sampled.
+//! [`shuffle`] orders a short list, the neighbours of a hill climb's step.
 
 use std::collections::HashMap;
 
@@ -65,6 +66,16 @@ impl Sample {
         }
         self.k += 1;
         Some(item_j + 1)
+    }
+}
+
+/// Shuffles `items` by a Fisher-Yates from the back: for `k` from the last item down to item 1,
+/// draws `r` and swaps the items `k` and `r mod (k + 1)`. A list of fewer than two items draws
+/// nothing.
+pub fn shuffle<T>(rng: &mut Rng, items: &mut [T]) {
+    for k in (1..items.len()).rev() {
+        let j = rng.next_u64() % (k as u64 + 1);
+        items.swap(k, usize::try_from(j).expect("j is at most k"));
     }
 }
 

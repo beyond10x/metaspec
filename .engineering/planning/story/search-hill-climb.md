@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-hill-climb
 kind: story
-status: active
+status: implemented
 title: 'Hill climbing: a seeded search that moves to the first neighbour search::order::better ranks above the current candidate'
 summary: 'metaspec search --strategy hill_climb: neighbours of marked places, first better neighbour in the seeded order, stop through search::run::stop_reason, byte-equal on one seed.'
 relations:
@@ -25,14 +25,22 @@ scope:
   path: crates/metaspec-core/src/search/mod.rs
 - confidence: inferred
   path: crates/metaspec-core/src/search/neighbours.rs
+- confidence: cited
+  path: crates/metaspec-core/src/search/rng.rs
 - confidence: inferred
   path: crates/metaspec-core/src/search/run.rs
+- confidence: cited
+  path: crates/metaspec-core/src/search/space.rs
 - confidence: cited
   path: crates/metaspec-core/tests/cases/mod.rs
 - confidence: inferred
   path: crates/metaspec-core/tests/cases/search_climb.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/search_climb_adversary.rs
 - confidence: inferred
   path: crates/metaspec/src/search.rs
+- confidence: cited
+  path: crates/metaspec/tests/search_run
 - confidence: cited
   path: design/metaspec.md
 - confidence: inferred
@@ -41,10 +49,11 @@ scope:
   path: fixtures/search/stub-check-grid-invalid.sh
 - confidence: inferred
   path: fixtures/search/stub-check-grid.sh
-revision: 16
+revision: 18
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:12Z", actor: "human:operator", revision: 15}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:12Z", actor: "human:operator", revision: 16}
+- {from: "active", to: "implemented", at: "2026-11-29T06:38:52Z", actor: "human:operator", revision: 18, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # Hill climbing: a seeded search that moves to the first neighbour `search::order::better` ranks above the current candidate
 
