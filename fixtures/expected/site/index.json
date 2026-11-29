@@ -16,12 +16,12 @@
         "layers": 3,
         "kpis": 4,
         "planned_blocks": 1,
-        "documents": 6,
-        "pages": 43
+        "documents": 7,
+        "pages": 50
       },
       "check": {
         "status": "refused",
-        "valid": 3,
+        "valid": 4,
         "refused": 2,
         "not_checked": 0
       }

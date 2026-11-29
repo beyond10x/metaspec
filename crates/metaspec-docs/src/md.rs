@@ -309,12 +309,22 @@ pub fn condition(c: &Value, subject: Option<&str>) -> String {
 /// A JSON value as short text for a table cell: a string as it is, a list joined, a mapping as
 /// `key value` pairs.
 pub fn cell(v: &Value) -> String {
+    cell_with(v, &text)
+}
+
+/// [`cell`] with `words` writing each text: [`text`] for Markdown, the text as it is for the data
+/// of a table that a component draws.
+pub fn cell_with(v: &Value, words: &dyn Fn(&str) -> String) -> String {
     match v {
-        Value::String(s) => text(s),
-        Value::Array(xs) => xs.iter().map(cell).collect::<Vec<_>>().join(", "),
+        Value::String(s) => words(s),
+        Value::Array(xs) => xs
+            .iter()
+            .map(|x| cell_with(x, words))
+            .collect::<Vec<_>>()
+            .join(", "),
         Value::Object(o) => o
             .iter()
-            .map(|(k, v)| format!("{} {}", text(k), cell(v)))
+            .map(|(k, v)| format!("{} {}", words(k), cell_with(v, words)))
             .collect::<Vec<_>>()
             .join(", "),
         Value::Null => "–".into(),

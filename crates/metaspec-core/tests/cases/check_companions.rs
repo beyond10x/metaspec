@@ -253,6 +253,7 @@ fn stub_pack(tag: &str, classes: bool) -> (Pack, String) {
             contain: None,
             views: Vec::new(),
             tables: Vec::new(),
+            refs: Vec::new(),
             focus: None,
             ignore: Vec::new(),
         });

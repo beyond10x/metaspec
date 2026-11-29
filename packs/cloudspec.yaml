@@ -39,6 +39,8 @@ documents:
     shape: parts-links/1
     name: architecture
     contain: { in: in, per: per }
+    refs:
+      - { field: "provides[].via", carries: contract, split: "." }
     views:
       - id: architecture
         title: Architecture
@@ -47,6 +49,10 @@ documents:
         title: Layers
         layout: rows
         wrap: 8
+    tables:
+      - { title: Provides, at: provides, columns: [contract, port, via, guarantees] }
+      - { title: Routes, at: routes, columns: [model, upstream, upstream_model] }
+      - { title: Devices, at: devices, columns: [kind, count, memory, optional] }
   - class: broken-architecture
     title: Broken architectures
     paths: [architectures/broken/*.yaml]
@@ -54,6 +60,8 @@ documents:
     shape: parts-links/1
     name: architecture
     contain: { in: in, per: per }
+    refs:
+      - { field: "provides[].via", carries: contract, split: "." }
     views:
       - id: architecture
         title: Architecture
@@ -62,6 +70,10 @@ documents:
         title: Layers
         layout: rows
         wrap: 8
+    tables:
+      - { title: Provides, at: provides, columns: [contract, port, via, guarantees] }
+      - { title: Routes, at: routes, columns: [model, upstream, upstream_model] }
+      - { title: Devices, at: devices, columns: [kind, count, memory, optional] }
   - class: broken-load-profile
     title: Broken load profiles
     paths: [architectures/broken/*.load.yaml]

@@ -243,8 +243,14 @@ pub struct DocumentClass {
     pub contain: Option<Contain>,
     #[serde(default)]
     pub views: Vec<View>,
+    /// For `records/1` the tables of a document's page; for `parts-links/1` the tables of a
+    /// part's focus page, `at` naming a part field that holds a list of records.
     #[serde(default)]
     pub tables: Vec<Table>,
+    /// For a `parts-links/1` class: the part fields that name parts, each value a link the reader
+    /// adds (see [`Ref`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refs: Vec<Ref>,
     /// The focus pages of a `parts-links/1` class: none writes one per part (see
     /// [`DocumentClass::focus_min_links`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -264,6 +270,31 @@ impl DocumentClass {
             None | Some(Focus::On(true)) => Some(0),
             Some(Focus::On(false)) => None,
             Some(Focus::Limit(limit)) => Some(limit.min_links),
+        }
+    }
+}
+
+/// One entry of `refs`: a part field whose values name parts. `field` is `<name>` (the field
+/// holds a text, or a list of texts) or `<name>[].<key>` (the field holds a list of records, and
+/// the key of each record a text); the schema refuses any other form. Each text makes a link from
+/// the part that holds it to the part it names, the text before the first `split` (the whole
+/// text without); `carries` names the sibling key whose value is the link's name.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ref {
+    pub field: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carries: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub split: Option<String>,
+}
+
+impl Ref {
+    /// The part field and, for `<name>[].<key>`, the key of each record.
+    pub fn path(&self) -> (&str, Option<&str>) {
+        match self.field.split_once("[].") {
+            Some((name, key)) => (name, Some(key)),
+            None => (self.field.as_str(), None),
         }
     }
 }

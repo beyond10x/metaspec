@@ -44,7 +44,11 @@ fn every_document_reads_into_a_graph_that_follows_the_schema() {
             g.document
         );
         assert_eq!(g.parts.len(), doc["parts"].as_object().unwrap().len());
-        assert_eq!(g.links.len(), doc["links"].as_array().unwrap().len());
+        // The links a class's refs add carry `added_by` (cases::part_fields counts them).
+        assert_eq!(
+            g.links.iter().filter(|l| l.added_by.is_none()).count(),
+            doc["links"].as_array().unwrap().len()
+        );
         let ids: BTreeSet<&str> = g.links.iter().map(|l| l.id.as_str()).collect();
         assert_eq!(ids.len(), g.links.len(), "link ids are unique");
         for part in &g.parts {

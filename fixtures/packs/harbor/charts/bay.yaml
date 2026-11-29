@@ -1,0 +1,26 @@
+format: harbor-chart/1
+harbor: bay
+summary: An invented bay whose parts name, in fields of their own, the berths they call at and the tug that tows them; the quay names a berth inside it, and one call names a wreck the chart does not hold.
+
+parts:
+  east_quay:
+    block: quay
+    calls:
+      - { at: berth_d.inner, as: moors_at }
+  berth_c:   { block: berth, within: east_quay }
+  berth_d:   { block: berth, within: east_quay }
+  barge:
+    block: vessel
+    draught: 2m
+    towed_by: tug_two
+    calls:
+      - { at: berth_c.inner, as: moors_at, hours: 4, window: { from: dawn, to: dusk } }
+      - { at: berth_d.outer, as: moors_at }
+      - { at: wreck.north, as: moors_at }
+  tug_two:
+    block: tug
+    calls:
+      - { at: east_quay, as: guides }
+
+links:
+  - { from: tug_two, to: barge, carries: guides }

@@ -806,6 +806,13 @@ fn fold(graph: &Graph, sel: &Selection) -> Folded {
         rolled.insert(k, vec![li]);
         selection.links.push(k);
     }
+    // A rolled-up link keeps the `added_by` its links share, none when they differ (D213).
+    for (&k, members) in &rolled {
+        let first = &graph.links[members[0]].added_by;
+        if members.iter().all(|&li| &graph.links[li].added_by == first) {
+            out.links[k].added_by = first.clone();
+        }
+    }
     Folded {
         graph: out,
         selection,

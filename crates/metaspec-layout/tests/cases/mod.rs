@@ -8,6 +8,7 @@ mod hubs;
 mod matrix;
 mod matrix_adversary;
 mod palette;
+mod part_fields_adversary;
 mod regions;
 mod regions_hubs;
 mod scenes;

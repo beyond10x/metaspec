@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+- Structured part fields are drawn (`story:part-structured-fields`, D200 to D202, D213 to
+  D216). A `parts-links/1` class of `metaspec-pack/1` (the version unchanged) may name
+  `refs: [{ field, carries?, split? }]`, `field` `<name>` or `<name>[].<key>` (any other form
+  refuses the manifest; a `records/1` class takes none): each text of that part field is one more link of
+  the graph, from the part that holds it to the part named by the text before the first `split`
+  (a ghost end when no part has the name), its name the record's `carries` key, its fields the
+  record's other keys, and its `added_by` the `field`, so every scene draws it as an added link
+  and it brings its far end onto the holder's focus page. Such a class may also name `tables`,
+  `at` a part field: the focus page of a part whose field holds a non-empty list of records
+  holds one table of them (`metaspec-document/1` gains the optional `tables`; the static page a
+  section per table, the docs site a `RecordTable`; a mapping in a cell is written `key value,
+  ...`); no other page changes. A link rolled up for a collapsed region or group keeps the
+  `added_by` all its links share. The links column of a drawn class's index on the docs site
+  counts the links the document writes. `packs/cloudspec.yaml` declares
+  `refs: [{ field: "provides[].via", carries: contract, split: "." }]` and the tables Provides,
+  Routes and Devices on both drawn classes: on cloudspec main 7cc0c24 the group `llm`
+  of `architectures/model-gateway.yaml` links `gateway` and its focus page holds 3 parts and 2
+  links (2 and 1 before); 4 links added over the two classes, and 15 table rows on the focus
+  pages of the examples. The acceptance rows `examples:parts-links` and `broken:parts-links`
+  count only the links without `added_by` (D202); new rows `fields:*`
+  (`scripts/acceptance.d/cloudspec-part-fields.sh`). The fixture pack harbor gains the class
+  `chart` with one document (new committed pages, scenes, graph and site files; its index,
+  block, rules and site pages list it); no page of a class without `refs` or `tables` changes.
 - What metaspec does not read surfaces as a finding that does not gate
   (`story:dropped-keys-findings`, D203 to D206). `metaspec-graph/1` gains the optional `unread`:
   the JSON pointer of each top-level key of a `parts-links/1` document that is not `format`,

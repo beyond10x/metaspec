@@ -538,7 +538,22 @@
           "uniqueItems": true,
           "items": { "type": "string", "minLength": 1 }
         },
+        "refs": {
+          "description": "For a parts-links/1 class: the part fields whose values name parts. `field` is `<name>`, a field that holds a text or a list of texts, or `<name>[].<key>`, a field that holds a list of records whose key holds a text. Each text makes a link from the part that holds it to the part named by the text before the first `split` (the whole text without `split`); a name no part has is a ghost end. `carries` names the sibling key (of the record, or of the part for `<name>`) whose value is the link's name; the link's fields are the record's other keys. The link's `added_by` is `field`, so it is drawn as an added link. A marked place `{value, vary}` is read as its value.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["field"],
+            "properties": {
+              "field": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_-]*(\\[\\]\\.[A-Za-z_][A-Za-z0-9_-]*)?$" },
+              "carries": { "$ref": "#/$defs/key" },
+              "split": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
         "tables": {
+          "description": "For a records/1 class: the tables of a document's page, `at` a key of the document. For a parts-links/1 class: the tables of a part's focus page, `at` a part field; a part whose field holds a non-empty list of records gets one table of their rows, any other part none.",
           "type": "array",
           "items": {
             "type": "object",
@@ -556,11 +571,7 @@
       "allOf": [
         {
           "if": { "properties": { "shape": { "const": "records/1" } } },
-          "then": { "not": { "anyOf": [{ "required": ["contain"] }, { "required": ["views"] }, { "required": ["focus"] }, { "required": ["ignore"] }] } }
-        },
-        {
-          "if": { "properties": { "shape": { "const": "parts-links/1" } } },
-          "then": { "not": { "required": ["tables"] } }
+          "then": { "not": { "anyOf": [{ "required": ["contain"] }, { "required": ["views"] }, { "required": ["focus"] }, { "required": ["ignore"] }, { "required": ["refs"] }] } }
         }
       ]
     }

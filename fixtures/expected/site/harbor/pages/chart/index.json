@@ -1,0 +1,14 @@
+{
+  "format": "metaspec-page/1",
+  "id": "chart/index",
+  "kind": "class",
+  "front_matter": {
+    "title": "Harbor charts",
+    "sidebar_label": "Overview",
+    "description": "Harbor charts of Harbor: 1 document.",
+    "source": "charts/*.yaml"
+  },
+  "markdown": "1 document of the class `chart` (`parts-links/1`), read from `charts/*.yaml`.\n\nEach page draws the document in the views of its class, with the findings of the pack's tool on the parts and links they name.\n\n| document | parts | links | check | findings |\n|---|---|---|---|---|\n| [bay](./bay.mdx) | 5 | 1 | valid | 0 |\n",
+  "components": [],
+  "data": {}
+}

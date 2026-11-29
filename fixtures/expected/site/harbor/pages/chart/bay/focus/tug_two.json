@@ -1,0 +1,215 @@
+{
+  "format": "metaspec-page/1",
+  "id": "chart/bay/focus/tug_two",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on tug_two",
+    "description": "tug_two of bay: 2 parts one link away and 3 links among them.",
+    "kicker": "Harbor charts",
+    "source": "charts/bay.yaml"
+  },
+  "markdown": "The part `tug_two` of [bay](../../bay.mdx), 2 parts one link away from it in either direction, and 3 links among them, in the layout of the document's first view, Chart. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of tug\\_two\n\nLayout `nested`: 3 parts, 3 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`east_quay`](./east_quay.mdx) | [quay](../../../blocks/1-shore/quay.mdx) | – | `calls` at berth\\_d.inner, as moors\\_at |\n| [`barge`](./barge.mdx) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `draught` 2m; `towed_by` tug\\_two; `calls` at berth\\_c.inner, as moors\\_at, hours 4, window from dawn, to dusk, at berth\\_d.outer, as moors\\_at, at wreck.north, as moors\\_at |\n| [`tug_two`](./tug_two.mdx) | [tug](../../../blocks/2-craft/tug.mdx) | – | `calls` at east\\_quay, as guides |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `tug_two` | `guides` | `barge` | – |\n| `barge` | ? | `tug_two` | – |\n| `tug_two` | `guides` | `east_quay` | `at` east\\_quay |\n\n## Calls\n\n1 row at `calls`.\n\n<RecordTable data={page.data.tables[0]} presentation={site.presentation} />\n\n",
+  "components": [
+    "GraphView",
+    "RecordTable"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "charts/bay.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of tug_two",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 464.0,
+      "height": 102.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "east_quay",
+          "block": "quay",
+          "label": "east_quay",
+          "lines": [
+            "quay"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/chart/bay/focus/east_quay",
+          "findings": [],
+          "title": "east_quay (block quay), shore\ncalls: [{\"at\":\"berth_d.inner\",\"as\":\"moors_at\"}]"
+        },
+        {
+          "id": "barge",
+          "block": "vessel",
+          "label": "barge",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 176.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/chart/bay/focus/barge",
+          "findings": [],
+          "title": "barge (block vessel), craft\ndraught: 2m\ntowed_by: tug_two\ncalls: [{\"at\":\"berth_c.inner\",\"as\":\"moors_at\",\"hours\":4,\"window\":{\"from\":\"dawn\",\"to\":\"dusk\"}}, {\"at\":\"berth_d.outer\",\"as\":\"moors_at\"}, {\"at\":\"wreck.north\",\"as\":\"moors_at\"}]"
+        },
+        {
+          "id": "tug_two",
+          "block": "tug",
+          "label": "tug_two",
+          "lines": [
+            "tug"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 336.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/chart/bay/focus/tug_two",
+          "findings": [],
+          "title": "tug_two (block tug), craft\ncalls: [{\"at\":\"east_quay\",\"as\":\"guides\"}]"
+        }
+      ],
+      "edges": [
+        {
+          "id": "tug_two->barge:guides",
+          "from": "tug_two",
+          "to": "barge",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              336.0,
+              40.5
+            ],
+            [
+              288.0,
+              40.5
+            ]
+          ],
+          "label_at": {
+            "x": 287.4,
+            "y": 68.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "tug_two->barge:guides"
+        },
+        {
+          "id": "barge->tug_two:?",
+          "from": "barge",
+          "to": "tug_two",
+          "label": "?",
+          "points": [
+            [
+              288.0,
+              40.5
+            ],
+            [
+              336.0,
+              40.5
+            ]
+          ],
+          "label_at": {
+            "x": 301.8,
+            "y": 31.5,
+            "w": 20.4,
+            "h": 18.0
+          },
+          "added_by": "towed_by",
+          "findings": [],
+          "title": "barge->tug_two:?\nadded by towed_by"
+        },
+        {
+          "id": "tug_two->east_quay:guides",
+          "from": "tug_two",
+          "to": "east_quay",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              336.0,
+              40.5
+            ],
+            [
+              128.0,
+              40.5
+            ]
+          ],
+          "label_at": {
+            "x": 207.4,
+            "y": 68.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "added_by": "calls[].at",
+          "findings": [],
+          "title": "tug_two->east_quay:guides\nadded by calls[].at\nat: east_quay"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "quay"
+          ]
+        },
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel",
+            "tug"
+          ]
+        }
+      ]
+    },
+    "tables": [
+      {
+        "title": "Calls",
+        "at": "calls",
+        "key": "at",
+        "columns": [
+          "at",
+          "as",
+          "hours",
+          "window"
+        ],
+        "rows": [
+          [
+            "east_quay",
+            "guides",
+            "",
+            ""
+          ]
+        ]
+      }
+    ]
+  }
+}

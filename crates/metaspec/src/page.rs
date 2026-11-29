@@ -9,6 +9,7 @@ use metaspec_docs::document::check_sentence;
 use metaspec_layout::scene::{Head, LegendEntry, Matrix, Scene};
 use metaspec_layout::text::{esc, value};
 use metaspec_layout::{icons, palette, svg};
+use serde_json::Value;
 use std::fmt::Write as _;
 
 const CSS: &str = "\
@@ -694,8 +695,41 @@ pub fn focus(doc: &DocumentPage, f: &Focus) -> String {
             .map(|x| rel_file(&p.page, &x.page.page))
     });
     links(&mut h, p);
+    tables(&mut h, p);
     end(&mut h, p);
     h
+}
+
+/// The tables of a focus page, `{title, at, key, columns, rows}` each; none when it has none.
+fn tables(h: &mut String, p: &DocumentPage) {
+    for (n, t) in p.tables.iter().enumerate() {
+        let cells = |v: &Value| -> Vec<String> {
+            v.as_array()
+                .map(|a| {
+                    a.iter()
+                        .map(|c| c.as_str().unwrap_or("").to_string())
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let _ = write!(
+            h,
+            "<section id=\"table-{n}\" aria-labelledby=\"table-{n}-h\"><h2 id=\"table-{n}-h\">{}</h2><div class=\"table-wrap\"><table><thead><tr>",
+            esc(t["title"].as_str().unwrap_or(""))
+        );
+        for c in cells(&t["columns"]) {
+            let _ = write!(h, "<th>{}</th>", esc(&c));
+        }
+        h.push_str("</tr></thead><tbody>\n");
+        for row in t["rows"].as_array().into_iter().flatten() {
+            h.push_str("<tr>");
+            for c in cells(row) {
+                let _ = write!(h, "<td>{}</td>", esc(&c));
+            }
+            h.push_str("</tr>\n");
+        }
+        h.push_str("</tbody></table></div></section>\n");
+    }
 }
 
 /// The index page: every class, and for a drawn class every document with its check. With

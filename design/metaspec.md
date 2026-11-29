@@ -292,6 +292,9 @@ Rules of the manifest:
 - A `parts-links/1` class may name `ignore: [<key>]`: top-level keys of its documents left unread
   on purpose. Any other top-level key metaspec does not read is a finding `unread_key` that does
   not gate (see "Decided: what metaspec does not read").
+- A `parts-links/1` class may name `refs: [{ field, carries?, split? }]`, part fields whose
+  values are links, and `tables` of its focus pages, `at` a part field (see "Decided: structured
+  part fields").
 - `presentation` is optional. Without it a block's row is the layer of its domain and its colour
   is the colour of its layer, from a palette of metaspec. This is the one place a pack states a
   colour or an icon; a pack that needs none writes none.
@@ -352,8 +355,8 @@ metaspec's own formats. A pack's formats stay the pack's.
   and `route`). Schema `schema/metaspec-kpis-1.schema.json` takes both.
 - `metaspec-graph/1`: one composed document. `parts[{id, block, kind, fields, inside, per,
   on_border, markers}]`, `links[{id, from, to, carries, fields, added_by}]`, `groups` from
-  containment. `added_by` names a default of the pack that added a link the document did not
-  write. Produced by metaspec's reader for `parts-links/1`, or by an adapter of the tool's
+  containment. `added_by` names what added a link the document did not write: the `field` of the
+  class's `refs` entry (see "Decided: structured part fields"). Produced by metaspec's reader for `parts-links/1`, or by an adapter of the tool's
   `graph`. Revision of the search: the marker `vary` of a place (`$defs/marker.vary` of
   `schema/metaspec-graph-1.schema.json`) is a non-empty list of values or a mapping `{ min, max,
   step }`; the version unchanged. `unread` (optional, left out when empty, the version
@@ -2036,6 +2039,46 @@ to a page.
   index.html`. The acceptance counts document pages at `<class>/<stem>.html` only, and a row
   `focus:pages` per pack: one focus page per part of each drawn document.
 - `spec/`: `DocumentClass` has the field `focus`. The tests are named `focus_<case>`.
+
+## Decided: structured part fields (2026-11-29)
+
+`story:part-structured-fields`: a part field that names another part (a record's `via`, `at`)
+was shown only as JSON text in the Fields column, and a part field that holds a list of records
+only there and in the hover title.
+
+- D200: a `parts-links/1` class may name `refs: [{ field, carries?, split? }]`. `field` is
+  `<name>` (the part field holds a text or a list of texts) or `<name>[].<key>` (a list of
+  records whose `key` holds a text); any other form refuses the manifest. Each text makes a link
+  from the part that holds it to the part named by the text before the first `split` (the whole
+  text without `split`); a name no part has is a ghost end. A text (a number or a boolean as its
+  text) that names nothing, empty or empty before the `split`, and a value that is a list or a
+  mapping in place of a text, make none. `carries` names
+  the sibling key (of the record; of the part for `<name>`) whose value is the link's name; the
+  link's fields are the record's other keys (none for `<name>`). A marked place `{value, vary}`
+  is read as its value and stays a marker of its part. The links follow those of `links`, per
+  part in document order and per entry of `refs` in declared order, with ids as `links` makes
+  them (`#<n>` on a repeat). Their `added_by` is the entry's `field`, so each scene draws them as
+  added links (`sa-scene__edge--added`). A `records/1` class takes no `refs`.
+- D201: `tables` are allowed on a `parts-links/1` class, `at` naming a part field: a part whose
+  field holds a non-empty list of records (mappings) gets one table of those rows on its focus
+  page (`metaspec-document/1` gains the optional `tables`, `{title, at, key, columns, rows}` as a
+  record page writes them; the static page a section per table after the links, the docs site a
+  `RecordTable` each); any other part none. The document page, the Fields column and the hover
+  title stay as they are: a pack without `refs` or `tables` draws byte for byte as before.
+- D202: the acceptance rows that compare a page's links with the pack's own count
+  (`examples:parts-links`, `broken:parts-links`) count only links without `added_by`.
+- `metaspec pack words` reads the links a document writes; a link a ref adds brings no word.
+- D213: a link rolled up for a collapsed region or group keeps the `added_by` that every link
+  rolled into it has, so it is drawn as added when all of them are; none when they differ.
+- D214: the acceptance row `fields:tables-rows` names the fields it counts (`provides`, `routes`,
+  `devices`) itself and compares each, so a table the manifest drops turns it red; the wants of
+  the `fields:*` rows read a name as D200 does (a marked place as its value, a number or a
+  boolean as its text).
+- D215: the links column of a drawn class's index on the docs site counts the links the document
+  writes, without those its refs add, as the acceptance does (D202).
+- D216: a cell of a focus-page table that is no text is written as the Fields column of the docs
+  site writes a value (`key value, ...` for a mapping, a list joined), not as JSON; the cells of
+  a `records/1` page stay as they were.
 
 ## Decided: shared search
 
