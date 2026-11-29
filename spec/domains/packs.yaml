@@ -216,6 +216,38 @@ types:
       - name: findings
         type: List<metaspec.packs.FindingList>
         summary: The lists of findings, in the order they are shown.
+      - name: batch
+        type: Optional<metaspec.packs.Batch>
+        summary: How the tool checks many documents in one run; absent, one run per document.
+
+  # The batch of an adapter: zero or one per adapter, owned by it, never without it
+  # (architecture-decision-record:shared-search: a tool that scores many variants declares a
+  # batch adapter for check and simulate; a pack without it is scored one candidate per run).
+  # UNMAPPED: the fields args, limit and at, the bounds 2 and 1000 of limit and the reading of an
+  # entry come from story:search-batch-scoring and its adversary pass; the record does not state
+  # them.
+  - name: metaspec.packs.Batch
+    kind: struct
+    naming:
+      summary: >-
+        How metaspec runs the tool of a verb on many documents in one run, in a search only:
+        `<tool.run> <args> <path-1> ... <path-n>` with 1 to `limit` paths, and the answer holds
+        at `at` one entry per path in their order. Every other pointer of the adapter is then
+        relative to one entry. An exit code outside the adapter's `exit`, no list at `at` or a
+        list of another length fails the whole run; an entry with a text at the adapter's
+        `error` refuses that document alone. For simulate, whose exit code decides first, that
+        equals one run of the document only when the exit code with which the tool refuses one
+        document is listed in the adapter's `exit`.
+    fields:
+      - name: args
+        type: List<String>
+        summary: The arguments after `tool.run`; the documents' paths are appended.
+      - name: limit
+        type: Integer
+        summary: The most documents of one run, from 2 to 1000; past the length of a command line a whole batch fails.
+      - name: at
+        type: metaspec.packs.Pointer
+        summary: Where the list of results is in the answer; empty, the whole answer.
 
   - name: metaspec.packs.KpiMap
     kind: struct
@@ -261,6 +293,9 @@ types:
       - name: per_part
         type: Optional<metaspec.packs.KpiMap>
         summary: A mapping from a part name to the KPI values of that part.
+      - name: batch
+        type: Optional<metaspec.packs.Batch>
+        summary: How the tool simulates many documents in one run; absent, one run per document.
 
 entities:
   - name: metaspec.packs.Pack

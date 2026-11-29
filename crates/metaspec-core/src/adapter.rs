@@ -7,8 +7,8 @@
 
 use crate::graph::Graph;
 use crate::manifest::{
-    CheckAdapter, FindingList, Gate, KpiMap, SimulateAdapter, SubjectKind, SubjectMap, SubjectRule,
-    Test, Unknown,
+    Batch, CheckAdapter, FindingList, Gate, KpiMap, SimulateAdapter, SubjectKind, SubjectMap,
+    SubjectRule, Test, Unknown,
 };
 use crate::tool::{FINDINGS_FORMAT, Finding, Findings, findings as validate_findings};
 use serde_json::{Number, Value};
@@ -51,6 +51,11 @@ pub fn check(adapter: &CheckAdapter, exit: &Exit, graph: Option<&Graph>) -> Mapp
         Err(NoResult::Refused(text)) => return Mapped::Refused(text),
         Err(NoResult::Failed(why)) => return Mapped::Failed(why),
     };
+    mapped(adapter, result, graph)
+}
+
+/// The findings of one result, validated as `metaspec-findings/1`.
+fn mapped(adapter: &CheckAdapter, result: &Value, graph: Option<&Graph>) -> Mapped {
     match read(adapter, result, graph) {
         Ok(findings) => {
             match validate_findings(&serde_json::to_value(&findings).unwrap_or_default()) {
@@ -60,6 +65,103 @@ pub fn check(adapter: &CheckAdapter, exit: &Exit, graph: Option<&Graph>) -> Mapp
         }
         Err(why) => Mapped::Failed(why),
     }
+}
+
+/// Reads a batch run of the tool's check ([`Batch`]): one mapping per document, `graphs` the
+/// documents as metaspec drew them, in the order of the run's paths. An entry with a text at the
+/// adapter's `error` refuses its document; any other entry is read as [`check`] reads a result.
+/// The whole run fails, with the reason, on an exit code outside the adapter's `exit`, no list
+/// at the batch's `at`, or a list of another length than `graphs`.
+pub fn check_batch(
+    adapter: &CheckAdapter,
+    batch: &Batch,
+    exit: &Exit,
+    graphs: &[Option<&Graph>],
+) -> Result<Vec<Mapped>, String> {
+    let answer: Option<Value> = serde_json::from_slice(&exit.stdout).ok();
+    let list = entries(
+        answer.as_ref(),
+        exit,
+        &batch.at,
+        &adapter.exit_codes(),
+        graphs.len(),
+    )?;
+    Ok(list
+        .iter()
+        .zip(graphs)
+        .map(
+            |(entry, graph)| match refusal(entry, adapter.error.as_deref()) {
+                Some(text) => Mapped::Refused(text),
+                None => mapped(adapter, entry, *graph),
+            },
+        )
+        .collect())
+}
+
+/// Reads a batch run of the tool's simulation ([`Batch`]) of `n` documents: one reading per
+/// document, in the order of the run's paths. An entry with a text at the adapter's `error`
+/// refuses its document; any other entry is read as [`simulate`] reads a result. The whole run
+/// fails as in [`check_batch`].
+pub fn simulate_batch(
+    adapter: &SimulateAdapter,
+    batch: &Batch,
+    exit: &Exit,
+    n: usize,
+) -> Result<Vec<Simulated>, String> {
+    let answer: Option<Value> = serde_json::from_slice(&exit.stdout).ok();
+    let list = entries(answer.as_ref(), exit, &batch.at, &adapter.exit_codes(), n)?;
+    Ok(list
+        .iter()
+        .map(|entry| match refusal(entry, adapter.error.as_deref()) {
+            Some(text) => Simulated::Refused(text),
+            None => simulated(adapter, entry),
+        })
+        .collect())
+}
+
+/// The text at `error` in one entry, which refuses its document.
+fn refusal(entry: &Value, error: Option<&str>) -> Option<String> {
+    error
+        .and_then(|e| entry.pointer(e))
+        .and_then(Value::as_str)
+        .map(String::from)
+}
+
+/// The list of `n` entries of a batch run at `at`, or why the whole run failed: an exit code
+/// outside `codes`, no JSON on stdout, no list at `at`, or a list of another length.
+fn entries<'a>(
+    answer: Option<&'a Value>,
+    exit: &Exit,
+    at: &str,
+    codes: &[i32],
+    n: usize,
+) -> Result<&'a [Value], String> {
+    let code = exit
+        .code
+        .map_or(String::from("a signal"), |c| format!("exit {c}"));
+    if !exit.code.is_some_and(|c| codes.contains(&c)) {
+        let tail = if exit.stderr.is_empty() {
+            String::new()
+        } else {
+            format!(": {}", exit.stderr)
+        };
+        return Err(format!(
+            "the batch ended with {code}, which the adapter names as no answer{tail}"
+        ));
+    }
+    let Some(answer) = answer else {
+        return Err(format!("the batch ended with {code} and no JSON on stdout"));
+    };
+    let Some(Value::Array(list)) = answer.pointer(at) else {
+        return Err(format!("the batch ended with {code} and no list at {at:?}"));
+    };
+    if list.len() != n {
+        return Err(format!(
+            "the batch answered {} entries for {n} documents",
+            list.len()
+        ));
+    }
+    Ok(list)
 }
 
 /// Why a run has no result to read.
@@ -165,6 +267,11 @@ pub fn simulate(adapter: &SimulateAdapter, exit: &Exit) -> Simulated {
         Err(NoResult::Refused(text)) => return Simulated::Refused(text),
         Err(NoResult::Failed(why)) => return Simulated::Failed(why),
     };
+    simulated(adapter, result)
+}
+
+/// The values of one result, refused when `valid` is false.
+fn simulated(adapter: &SimulateAdapter, result: &Value) -> Simulated {
     match read_values(adapter, result) {
         Ok(Some(values)) => Simulated::Values(values),
         Ok(None) => Simulated::Refused(format!(

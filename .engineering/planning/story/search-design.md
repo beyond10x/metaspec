@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-design
 kind: story
-status: active
+status: implemented
 title: 'design/metaspec.md says the decision: metaspec runs the search, a pack tool scores a candidate'
 summary: 'The one story that edits the design: verbs, levels, operations, formats, gaps per pack, what metaspec does not do; checked by a grep of old and new sentences.'
 relations:
@@ -21,10 +21,11 @@ scope:
   path: CHANGELOG.md
 - confidence: cited
   path: design/metaspec.md
-revision: 15
+revision: 16
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:11Z", actor: "human:operator", revision: 14}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:11Z", actor: "human:operator", revision: 15}
+- {from: "active", to: "implemented", at: "2026-11-29T05:28:54Z", actor: "human:operator", revision: 16, decided_on: {"recorded":{"test_result":1}}}
 ---
 # design/metaspec.md says the decision: metaspec runs the search, a pack tool scores a candidate
 

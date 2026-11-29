@@ -368,7 +368,7 @@ pub fn check(
     let Some(spec) = &tool.verbs.check else {
         return Check::without(CheckState::NoCheck, "the manifest declares no verb check");
     };
-    let answer = match launch(pack, tool, &spec.args, document, state, deadline) {
+    let answer = match launch(pack, tool, &spec.args, &[document], state, deadline) {
         Ok(answer) => answer,
         Err((state, why)) => return Check::without(state, why),
     };
@@ -427,7 +427,7 @@ pub fn simulate(
     let Some(spec) = &tool.verbs.simulate else {
         return Simulation::without(CheckState::Failed, "the manifest declares no verb simulate");
     };
-    let answer = match launch(pack, tool, &spec.args, document, state, deadline) {
+    let answer = match launch(pack, tool, &spec.args, &[document], state, deadline) {
         Ok(answer) => answer,
         Err((state, why)) => return Simulation::without(state, why),
     };
@@ -452,14 +452,146 @@ pub fn simulate(
     }
 }
 
-/// Runs the pack's tool for one verb with its arguments `verb_args` and the document, or the
+/// Checks many documents of a loaded pack in one run of the pack's tool, when the manifest
+/// declares the verb `check` with its `batch` and the user trusts the tool: runs `<tool.run>
+/// <batch.args> <document> ...` and maps each entry of the answer with the manifest's adapter
+/// ([`adapter::check_batch`]). `documents` are the documents with each one's graph, as
+/// metaspec drew it. One check per document, in their order: a run that timed out, failed or
+/// whose answer is not what the batch declares gives every document that state and message.
+pub fn check_batch(
+    pack: &Pack,
+    documents: &[(&str, Option<&Graph>)],
+    state: Option<&Path>,
+    deadline: Duration,
+) -> Vec<Check> {
+    let every = |state: CheckState, why: String| {
+        documents
+            .iter()
+            .map(|_| Check::without(state, why.clone()))
+            .collect()
+    };
+    let Some(tool) = &pack.manifest.tool else {
+        return every(
+            CheckState::NoTool,
+            String::from("the manifest names no tool"),
+        );
+    };
+    let Some(spec) = &tool.verbs.check else {
+        return every(
+            CheckState::NoCheck,
+            String::from("the manifest declares no verb check"),
+        );
+    };
+    let Some(batch) = &spec.batch else {
+        return every(
+            CheckState::Failed,
+            String::from("the check adapter declares no batch"),
+        );
+    };
+    let paths: Vec<&str> = documents.iter().map(|(d, _)| *d).collect();
+    let graphs: Vec<Option<&Graph>> = documents.iter().map(|(_, g)| *g).collect();
+    match launch(pack, tool, &batch.args, &paths, state, deadline) {
+        Err((state, why)) => every(state, why),
+        Ok(Answer::Exited(exit)) => match adapter::check_batch(spec, batch, &exit, &graphs) {
+            Ok(mapped) => mapped
+                .into_iter()
+                .map(|m| match m {
+                    Mapped::Findings(result) => Check {
+                        state: CheckState::Ran,
+                        message: None,
+                        result: Some(result),
+                    },
+                    Mapped::Refused(error) => Check::without(CheckState::Refused, error),
+                    Mapped::Failed(why) => Check::without(CheckState::Failed, why),
+                })
+                .collect(),
+            Err(why) => every(CheckState::Failed, why),
+        },
+        Ok(Answer::TimedOut(after)) => every(
+            CheckState::TimedOut,
+            format!(
+                "the check ran over its deadline of {} s and was killed",
+                after.as_secs_f64()
+            ),
+        ),
+        Ok(Answer::Failed(why)) => every(CheckState::Failed, why),
+    }
+}
+
+/// Simulates many documents of a loaded pack in one run of the pack's tool, when the manifest
+/// declares the verb `simulate` with its `batch` and the user trusts the tool, as
+/// [`check_batch`] runs it: one simulation per document, in their order
+/// ([`adapter::simulate_batch`]).
+pub fn simulate_batch(
+    pack: &Pack,
+    documents: &[&str],
+    state: Option<&Path>,
+    deadline: Duration,
+) -> Vec<Simulation> {
+    let every = |state: CheckState, why: String| {
+        documents
+            .iter()
+            .map(|_| Simulation::without(state, why.clone()))
+            .collect()
+    };
+    let Some(tool) = &pack.manifest.tool else {
+        return every(
+            CheckState::NoTool,
+            String::from("the manifest names no tool"),
+        );
+    };
+    let Some(spec) = &tool.verbs.simulate else {
+        return every(
+            CheckState::Failed,
+            String::from("the manifest declares no verb simulate"),
+        );
+    };
+    let Some(batch) = &spec.batch else {
+        return every(
+            CheckState::Failed,
+            String::from("the simulate adapter declares no batch"),
+        );
+    };
+    match launch(pack, tool, &batch.args, documents, state, deadline) {
+        Err((state, why)) => every(state, why),
+        Ok(Answer::Exited(exit)) => {
+            match adapter::simulate_batch(spec, batch, &exit, documents.len()) {
+                Ok(read) => read
+                    .into_iter()
+                    .map(|s| match s {
+                        Simulated::Values(values) => Simulation {
+                            state: CheckState::Ran,
+                            message: None,
+                            values: Some(values),
+                        },
+                        Simulated::Refused(error) => {
+                            Simulation::without(CheckState::Refused, error)
+                        }
+                        Simulated::Failed(why) => Simulation::without(CheckState::Failed, why),
+                    })
+                    .collect(),
+                Err(why) => every(CheckState::Failed, why),
+            }
+        }
+        Ok(Answer::TimedOut(after)) => every(
+            CheckState::TimedOut,
+            format!(
+                "the simulation ran over its deadline of {} s and was killed",
+                after.as_secs_f64()
+            ),
+        ),
+        Ok(Answer::Failed(why)) => every(CheckState::Failed, why),
+    }
+}
+
+/// Runs the pack's tool for one verb with its arguments `verb_args` and the documents, or the
 /// state and message of what stops it first: a tool that is not trusted, or a program that
 /// resolves outside its tool root.
 fn launch(
     pack: &Pack,
     tool: &Tool,
     verb_args: &[String],
-    document: &str,
+    documents: &[&str],
     state: Option<&Path>,
     deadline: Duration,
 ) -> Result<Answer, (CheckState, String)> {
@@ -486,11 +618,19 @@ fn launch(
             format!("{program} resolves to a place outside {which}; it is not run"),
         ));
     }
+    // An inherited tool runs in the base pack's directory; a document is the extending pack's,
+    // so it is named by its whole path.
+    let named: Vec<String> = documents
+        .iter()
+        .map(|d| {
+            if root != pack.root {
+                pack.root.join(d).to_string_lossy().into_owned()
+            } else {
+                d.to_string()
+            }
+        })
+        .collect();
     let mut args: Vec<&str> = verb_args.iter().map(String::as_str).collect();
-    // An inherited tool runs in the base pack's directory; the document is the extending
-    // pack's, so it is named by its whole path.
-    let whole =
-        (root != pack.root).then(|| pack.root.join(document).to_string_lossy().into_owned());
-    args.push(whole.as_deref().unwrap_or(document));
+    args.extend(named.iter().map(String::as_str));
     Ok(run(root, &tool.run, &args, deadline))
 }

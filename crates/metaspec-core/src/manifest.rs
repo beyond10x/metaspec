@@ -492,6 +492,32 @@ pub struct SimulateAdapter {
     /// The KPI values per part: a mapping from a part name to a mapping like `kpis`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_part: Option<KpiMap>,
+    /// How the tool simulates many documents in one run; a search uses it when declared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch: Option<Batch>,
+}
+
+/// The largest `limit` of a [`Batch`]: past the length of a command line a whole batch fails.
+pub const BATCH_LIMIT_MAX: u64 = 1000;
+
+/// How metaspec runs the tool of a verb on many documents in one run (a search only): it runs
+/// `<tool.run> <args> <path-1> ... <path-n>` with 1 to `limit` document paths, and the answer
+/// holds at `at` a list of exactly one entry per path, in their order. Every other pointer of
+/// the verb's adapter is then relative to one entry, as it is relative to the result at the
+/// adapter's own `at` for one document; that `at` and `args` are not used. An exit code outside
+/// the adapter's `exit`, no list at `at` or a list of another length fails the whole run; an
+/// entry with a text at the adapter's `error` refuses that document alone.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Batch {
+    /// The arguments after `tool.run`; the documents' paths are appended.
+    #[serde(default)]
+    pub args: Vec<String>,
+    /// The most documents of one run, at least 2 and at most [`BATCH_LIMIT_MAX`].
+    pub limit: u64,
+    /// A JSON pointer to the list of results in the answer. Default: the whole answer.
+    #[serde(default)]
+    pub at: String,
 }
 
 impl SimulateAdapter {
@@ -544,6 +570,9 @@ pub struct CheckAdapter {
     /// The lists of findings in the result, in the order the findings are shown.
     #[serde(default)]
     pub findings: Vec<FindingList>,
+    /// How the tool checks many documents in one run; a search uses it when declared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub batch: Option<Batch>,
 }
 
 impl CheckAdapter {
@@ -676,6 +705,29 @@ pub fn parse(text: &str) -> Result<Manifest, Vec<Issue>> {
         )]);
     }
     let mut issues = Vec::new();
+    if let Some(verbs) = manifest.tool.as_ref().map(|t| &t.verbs) {
+        let batches = [
+            ("check", verbs.check.as_ref().and_then(|c| c.batch.as_ref())),
+            (
+                "simulate",
+                verbs.simulate.as_ref().and_then(|s| s.batch.as_ref()),
+            ),
+        ];
+        for (verb, batch) in batches {
+            if let Some(batch) = batch
+                && !(2..=BATCH_LIMIT_MAX).contains(&batch.limit)
+            {
+                issues.push(Issue::new(
+                    "manifest_invalid",
+                    "manifest",
+                    format!(
+                        "at /tool/verbs/{verb}/batch/limit: {} is outside 2 to {BATCH_LIMIT_MAX}; past the length of a command line a whole batch fails",
+                        batch.limit
+                    ),
+                ));
+            }
+        }
+    }
     if let Some(directions) = manifest.kpis.as_ref().and_then(|k| k.directions.as_ref()) {
         for word in directions
             .higher

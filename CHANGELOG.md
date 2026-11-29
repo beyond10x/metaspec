@@ -2,6 +2,67 @@
 
 ## Unreleased
 
+- The batch adapter: `schema/metaspec-pack-1.schema.json` gains the optional `batch` in
+  `$defs/check_adapter` and `$defs/simulate_adapter` (`$defs/batch`: `args`, `limit`, an integer
+  from 2 to 1000 and required, also bounded by `manifest::parse`, since past the length of a
+  command line a whole batch fails, `at`); the format stays `metaspec-pack/1`. The digest `metaspec
+  trust` records covers it, so a pack that adds it asks for trust again; a tool without it keeps
+  its digest. A pack tool for a batch accepts `<tool.run> <batch.args> <path-1> ... <path-n>`
+  with 1 to `limit` document paths as the last arguments, stdin closed, the pack directory as
+  working directory, no network, and prints one JSON answer whose list at `at` (default: the
+  whole answer) has exactly one entry per path, in the order of the paths, each in the shape the
+  answer of one document has at the adapter's own `at`. Every other pointer of the adapter
+  (`valid`, `findings`, `counts`, `kpis`, `per_part`, `error`) is then relative to one entry; the
+  adapter's own `args` and `at` are not used. An entry with a text at `error` refuses that
+  document alone. For `simulate`, whose exit code decides first, that equals one run of the
+  document only when the exit code with which the tool refuses one document is listed in `exit`
+  (for `check` a text at `error` refuses one run whatever its exit code). An exit code outside
+  the adapter's `exit`, no list at `at` or a list of another length fails the whole run. The tool
+  answers each document as it answers it alone, whatever the order or the number of documents. Only `metaspec search` uses a batch, and only when the
+  manifest declares it: the baseline is one single run; the candidates are grouped up to the
+  largest `limit` of the batches the search uses, never beyond the budget left, and each verb
+  with a batch scores a group in one run per `limit` of it (with `--simulate`, the candidates
+  whose check answered); a verb without one runs once per candidate. `--deadline` is the deadline
+  of one run, a batch included: a batch over it is killed with everything it started and every
+  candidate of it is listed `timed_out`, with the message `the check was killed at the time limit
+  of <N> s` (or `the simulation ...`) when the time limit cut it, and no candidate after it is
+  listed, nor one whose check or simulation the time limit left no run for; a failed batch lists
+  every candidate of it `failed`, and the search goes on. `runs` counts each batch run once, per verb
+  its batch runs, its single runs and its baseline run. The result is the same, byte for byte,
+  with a batch and without one on the same document and seed, apart from `runs`.
+  `metaspec_core::manifest::Batch`, `metaspec_core::adapter::{check_batch, simulate_batch}`,
+  `metaspec_core::tool::{check_batch, simulate_batch}`, `metaspec_core::search::batch`. The ESS
+  model `spec/domains/packs.yaml` gains `metaspec.packs.Batch`, zero or one per adapter. Stubs:
+  `fixtures/search/stub-check-<pack>.sh` and `stub-simulate-<pack>.sh` gain a batch mode and
+  `--starts <file>`, which counts their starts; the batches
+  `fixtures/search/batch-<verb>-<pack>.yaml`; `fixtures/search/simulate-<pack>.yaml` lists the
+  exit code with which its stub refuses a document in `exit`.
+- `design/metaspec.md` says the decision of `architecture-decision-record:shared-search`: metaspec
+  runs the search and a pack's tool scores a candidate. `search` is no verb of the manifest (the
+  sentence that made it one, with a budget and a deadline passed to the tool, is gone); `simulate`
+  is described as the adapter built (fields, what the tool must accept and answer, the exit code
+  deciding before the error text) and `batch` as the built optional part of the `check` and
+  `simulate` adapters (`story:search-batch-scoring`: `{ args, limit, at }`, `limit` 2 to 1000 as
+  the schema and `manifest::parse` both hold; the group is the largest `limit` in use, never more
+  than the budget left, split by each verb's own `limit`; an exit outside `exit` fails the whole
+  batch; an entry's error text is a refusal; the same result as one run per candidate apart from
+  `runs`, for `simulate` when the tool's refusal exit is listed in `exit`, for `check` always). L4 is
+  "The tool `simulate` gives KPI values of a document from a run; the search of metaspec needs
+  only L3", and agenticspec is L4. New: the section "Score and search" (`metaspec score`,
+  `metaspec search` with bounded enumeration, `--strategy` as `enumerate` only), entries of
+  "Neutral formats" for `metaspec-score/1`, `metaspec-result/1` (with `seed` null when nothing is
+  drawn and the optional `time_limit_seconds`) and `metaspec-patch/1`, the revisions of
+  `metaspec-pack/1` (`kpis.directions`, `tool.verbs.simulate`, `batch`) and `metaspec-graph/1`
+  (`vary`), `--result` under "Docs", the rule that a search emits `set_field` on marked places
+  only, the bullet "It scores nothing and simulates nothing" under "What metaspec does not do",
+  the gaps of agenticspec (no batch verb, its own search stays, one KPI catalogue named per
+  manifest: draft `story:pack-kpi-catalogues`) and of cloudspec (its own search stays, its runs
+  are `story:cloudspec-runs`), build-order wave 7 and the statements of wave 3 about
+  `ResultSections` brought to what was built, and the section "Decided: shared search": the two
+  forms of `vary`, a marked `block`, candidates in a scratch directory, the seeded draw (a partial
+  forward Fisher-Yates), the stop reasons by precedence, the batch contract and the words of a
+  direction per pack. The row of orgspec and the paragraphs of the strategy stories are written by
+  their own stories. Prose only: no code, schema, manifest or script changed.
 - The simulate adapter: `schema/metaspec-pack-1.schema.json` gains the optional verb
   `tool.verbs.simulate` (`$defs/simulate_adapter`, with `$defs/kpi_map`); the format stays
   `metaspec-pack/1`, and a manifest with `simulate` has `check`. metaspec runs `<tool.run> <args>

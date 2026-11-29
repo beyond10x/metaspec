@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-batch-scoring
 kind: story
-status: active
+status: implemented
 title: 'The batch adapter: a tool that scores many candidates in one run'
 summary: batch in the check and simulate adapters; names what a pack tool must accept and answer; the search uses it when declared; same result as one run per candidate.
 relations:
@@ -27,6 +27,20 @@ scope:
   path: crates/metaspec-core/tests/cases/mod.rs
 - confidence: inferred
   path: crates/metaspec-core/tests/cases/search_batch.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/search_batch_adversary.rs
+- confidence: cited
+  path: fixtures/search/batch-check-harbor.yaml
+- confidence: cited
+  path: fixtures/search/batch-check-orchard.yaml
+- confidence: cited
+  path: fixtures/search/batch-simulate-harbor.yaml
+- confidence: cited
+  path: fixtures/search/batch-simulate-orchard.yaml
+- confidence: cited
+  path: fixtures/search/simulate-harbor.yaml
+- confidence: cited
+  path: fixtures/search/simulate-orchard.yaml
 - confidence: inferred
   path: fixtures/search/stub-check-harbor.sh
 - confidence: inferred
@@ -39,10 +53,11 @@ scope:
   path: schema/metaspec-pack-1.schema.json
 - confidence: cited
   path: spec/domains/packs.yaml
-revision: 22
+revision: 24
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:11Z", actor: "human:operator", revision: 21}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:11Z", actor: "human:operator", revision: 22}
+- {from: "active", to: "implemented", at: "2026-11-29T05:28:54Z", actor: "human:operator", revision: 24, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # The batch adapter: a tool that scores many candidates in one run
 
