@@ -1,0 +1,796 @@
+{
+  "format": "metaspec-result/1",
+  "pack": "orchard",
+  "document": "orchards/hillside.yaml",
+  "digest": "sha256:a715cf0e67a0d0fd84ca52aac012d24c1f6014d18026c48a21b4c00fbbad3449",
+  "verb": "search",
+  "baseline": {
+    "score": {
+      "format": "metaspec-score/1",
+      "pack": "orchard",
+      "document": "orchards/hillside.yaml",
+      "state": "ran",
+      "valid": true,
+      "gated": 0,
+      "findings": {
+        "format": "metaspec-findings/1",
+        "valid": true,
+        "findings": [],
+        "kpis": {
+          "tree_yield_kilograms": 0
+        }
+      },
+      "kpis": [
+        {
+          "id": "tree_yield_kilograms",
+          "value": 0,
+          "direction": "higher",
+          "gate": false
+        }
+      ]
+    }
+  },
+  "seed": 2,
+  "budget": 50,
+  "deadline_seconds": 30,
+  "time_limit_seconds": 300,
+  "strategy": "beam",
+  "beam_width": 2,
+  "runs": 16,
+  "variants": [
+    {
+      "id": "v1",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 1
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 3
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 3,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v2",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:apple",
+            "path": "age",
+            "value": 1
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 3
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 3,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v3",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 2
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 3
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 3,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v4",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:apple",
+            "path": "age",
+            "value": 1
+          },
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 1
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 3
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 3,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v5",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:apple",
+            "path": "age",
+            "value": 2
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 3
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 3,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v6",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 3
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 0
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 0,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "same"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v7",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:apple",
+            "path": "age",
+            "value": 1
+          },
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 2
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 2
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 2,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v8",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:apple",
+            "path": "age",
+            "value": 2
+          },
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 1
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 1
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 1,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v9",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:apple",
+            "path": "age",
+            "value": 3
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 0
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 0,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "same"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v10",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:apple",
+            "path": "age",
+            "value": 1
+          },
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 3
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 1
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 1,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v11",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:apple",
+            "path": "age",
+            "value": 2
+          },
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 2
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 4
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 4,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v12",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:apple",
+            "path": "age",
+            "value": 2
+          },
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 3
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 5
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 5,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v13",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:apple",
+            "path": "age",
+            "value": 3
+          },
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 2
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 6
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 6,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v14",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:apple",
+            "path": "age",
+            "value": 3
+          },
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 1
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 2
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 2,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v15",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:apple",
+            "path": "age",
+            "value": 3
+          },
+          {
+            "op": "set_field",
+            "subject": "part:picker",
+            "path": "hands",
+            "value": 3
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "orchard",
+        "document": "orchards/hillside.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "tree_yield_kilograms": 9
+          }
+        },
+        "kpis": [
+          {
+            "id": "tree_yield_kilograms",
+            "value": 9,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "tree_yield_kilograms": "better"
+        },
+        "feasible": true
+      }
+    }
+  ],
+  "trace": [
+    {
+      "eval": 1,
+      "variant": "v1"
+    },
+    {
+      "eval": 2,
+      "variant": "v2"
+    },
+    {
+      "eval": 3,
+      "variant": "v3"
+    },
+    {
+      "eval": 4,
+      "variant": "v4"
+    },
+    {
+      "eval": 5,
+      "variant": "v5"
+    },
+    {
+      "eval": 6,
+      "variant": "v6"
+    },
+    {
+      "eval": 7,
+      "variant": "v7"
+    },
+    {
+      "eval": 8,
+      "variant": "v8"
+    },
+    {
+      "eval": 9,
+      "variant": "v9"
+    },
+    {
+      "eval": 10,
+      "variant": "v10"
+    },
+    {
+      "eval": 11,
+      "variant": "v11"
+    },
+    {
+      "eval": 12,
+      "variant": "v12"
+    },
+    {
+      "eval": 13,
+      "variant": "v13"
+    },
+    {
+      "eval": 14,
+      "variant": "v14"
+    },
+    {
+      "eval": 15,
+      "variant": "v15"
+    }
+  ],
+  "stop": {
+    "reason": "exhausted",
+    "evaluated": 15
+  },
+  "best": "v15",
+  "front": [
+    "v15"
+  ]
+}

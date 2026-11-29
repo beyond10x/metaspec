@@ -14,6 +14,8 @@ mod matrix_adversary;
 mod quality;
 mod search_batch;
 mod search_batch_adversary;
+mod search_beam;
+mod search_beam_adversary;
 mod search_climb;
 mod search_climb_adversary;
 mod search_gate;

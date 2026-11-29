@@ -15,12 +15,15 @@
 //!
 //! [`climb`]: hill climbing over the [`neighbours`] of a point, moving by the order.
 //!
+//! [`beam`]: beam search, the front of each round's neighbours as the next beam.
+//!
 //! [`simulate`]: the score of one document with the KPI values of the pack's simulation.
 //!
 //! [`batch`]: the candidates of a search scored in groups, one run per verb, when the manifest
 //! declares a `batch`.
 
 pub mod batch;
+pub mod beam;
 pub mod climb;
 pub mod neighbours;
 pub mod order;
