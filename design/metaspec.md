@@ -502,8 +502,18 @@ that text refuse the document, and `valid` false refuses it too. `kpis: { at, va
 mapping from a KPI id to a number, or to an object with the number at `value` (required in the
 answer); `per_part: { at, value }` a mapping from a part name to such a mapping. A value that is
 no number fails the run; a value per part of a KPI id the simulation gave no value for is
-dropped. The result is the KPI values of a score (`metaspec-score/1`, `source: simulate`), not a
-result of its own. What a pack tool must accept and answer for it: one document path as the last
+dropped. `subjects: { <axis>: { at, value } }` (`story:keyed-figures`, D273) reads, per axis, a
+mapping from a subject's name to such a mapping; the axis is a word of the manifest, matched to
+nothing of the catalogue (its `over:` stays unread), and an axis the answer does not hold gives
+nothing. Each value is a figure of the score (`figures`: `id`, `axis`, `subject`, `value`, the
+row's `direction` and `gate`, `source: simulate`), apart from `kpis`, whose `value` is the whole
+document's (D272). The order is dominance over the KPI values and the figures, each figure by its
+id, axis and subject, a KPI by its id, never one for the other (D286). In `verdicts` and
+`gate_failed` a figure is written `<id> of <axis> <subject>` and a KPI by its id, each part with `~`
+as `~0` and a space as `~s`: a written part holds no space, so no two keys share a name. A figure
+one score lacks counts as a missing KPI does, and a figure gates through its row's `gate`. No goal
+per figure (D274). The result is the KPI values of a score (`metaspec-score/1`, `source:
+simulate`), not a result of its own. What a pack tool must accept and answer for it: one document path as the last
 argument, fixed arguments in `args` (a profile inside the pack, a fixed seed), JSON on stdout
 by the KPI ids of the pack's catalogue (an id the catalogue does not list gets the direction
 `none` and is not refused), and the same answer for one document every time. A manifest with
@@ -859,7 +869,11 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   exit 0 answered, 1 refused at `/error`), which answers the 6 `simulated` KPIs at `/kpis` and
   per part at `/per_part` (`per_journey` is not read), with a `batch` of at most 144
   architectures (`story:cloudspec-simulate`). The profile names the journeys of
-  `architectures/journeys.yaml`; another architecture is refused by it. A violation whose
+  `architectures/journeys.yaml`; another architecture is refused by it. The adapter's
+  `subjects` read `route` at `/per_route` and `session` at `/per_session` as figures
+  (`story:keyed-figures`, cloudspec main 5e3fefd or later); the shipped profile declares no
+  requests and no sessions, so only a profile that does (`fixtures/simulate/routes.load.yaml`,
+  `sessions.load.yaml`, through a manifest of the run) answers them (D275). A violation whose
   subject names no part and no link of the document (a border, a contract, a parity scope, the
   architecture itself) is a finding on the document, its message led by the subject.
   `architectures/` also holds bindings (`*.binding.yaml`), contracts (`*.contract.yaml`) and

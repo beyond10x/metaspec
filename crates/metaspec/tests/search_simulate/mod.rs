@@ -269,3 +269,76 @@ fn search_simulate_cli_refuses_the_flag_for_a_manifest_without_simulate_with_1()
         }
     }
 }
+
+/// The first KPI id of the fixture pack's catalogue (`kpis.path` of its manifest).
+fn first_kpi(dir: &Path) -> String {
+    let text = std::fs::read_to_string(manifest_of(dir)).unwrap();
+    let manifest: Value = serde_yaml_ng::from_str(&text).unwrap();
+    let path = dir.join(manifest["kpis"]["path"].as_str().unwrap());
+    let catalogue: Value =
+        serde_yaml_ng::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    catalogue["kpis"][0]["id"].as_str().unwrap().to_string()
+}
+
+#[test]
+fn search_simulate_cli_score_text_prints_one_line_per_figure() {
+    for dir in packs() {
+        let name = name_of(&dir);
+        let at = scratch(&format!("search-simulate-figures-{name}"));
+        let state = at.join("state");
+        let manifest = stub_manifest(&dir, &at);
+        let text = std::fs::read_to_string(&manifest).unwrap();
+        let mut m: Value = serde_yaml_ng::from_str(&text).unwrap();
+        let adapter = repo().join("fixtures/search/simulate-figures.yaml");
+        let mut simulate: Value =
+            serde_yaml_ng::from_str(&std::fs::read_to_string(adapter).unwrap()).unwrap();
+        simulate["args"] = json!([stub("stub-simulate-figures.sh"), first_kpi(&dir)]);
+        m["tool"]["verbs"]["simulate"] = simulate;
+        std::fs::write(&manifest, serde_yaml_ng::to_string(&m).unwrap()).unwrap();
+        assert_eq!(trust_with(&state, &dir, &manifest).status.code(), Some(0));
+        let document = marked(&dir);
+
+        let json = run(
+            &state,
+            "score",
+            &manifest,
+            &dir,
+            &document,
+            &["--simulate", "--json"],
+        );
+        assert_eq!(json.status.code(), Some(0), "{name}");
+        let score = json_of(&json);
+        let figures = score["figures"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{name}: {score}"));
+        assert!(!figures.is_empty(), "{name}");
+        let want: Vec<String> = figures
+            .iter()
+            .map(|f| {
+                let s = |k: &str| f[k].as_str().unwrap().to_string();
+                let mut line = format!(
+                    "figure {} of {} {} {} {}",
+                    s("id"),
+                    s("axis"),
+                    s("subject"),
+                    f["value"],
+                    s("direction")
+                );
+                if f["gate"] == json!(true) {
+                    line.push_str(" gate");
+                }
+                line
+            })
+            .collect();
+
+        let out = run(&state, "score", &manifest, &dir, &document, &["--simulate"]);
+        assert_eq!(out.status.code(), Some(0), "{name}");
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let got: Vec<String> = stdout
+            .lines()
+            .filter(|l| l.starts_with("figure "))
+            .map(String::from)
+            .collect();
+        assert_eq!(got, want, "{name}: {stdout}");
+    }
+}

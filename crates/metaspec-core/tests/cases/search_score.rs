@@ -543,6 +543,7 @@ fn ran(kpis: Vec<KpiScore>) -> Score {
             kpis: None,
         }),
         kpis: Some(kpis),
+        figures: None,
         verdicts: None,
         gate_failed: None,
         feasible: None,

@@ -268,6 +268,7 @@ fn pack_kpi_catalogues_adversary_a_gated_row_listed_in_counts_fails_no_gate_and_
                         String::from("a_part"),
                         BTreeMap::from([(id.clone(), Number::from(bad))]),
                     )]),
+                    figures: BTreeMap::new(),
                 }),
             },
         );

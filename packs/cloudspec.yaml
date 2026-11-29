@@ -157,4 +157,7 @@ tool:
       error: /error
       kpis: { at: /kpis }
       per_part: { at: /per_part }
+      subjects:
+        route: { at: /per_route }
+        session: { at: /per_session }
       batch: { args: [simulate, --load, architectures/journeys.load.yaml, --seed, "1", --batch], limit: 144, at: /results }

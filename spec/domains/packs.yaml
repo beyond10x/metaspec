@@ -336,6 +336,9 @@ types:
       - name: per_part
         type: Optional<metaspec.packs.KpiMap>
         summary: A mapping from a part name to the KPI values of that part.
+      - name: subjects
+        type: Map<String, metaspec.packs.KpiMap>
+        summary: By an axis, a word of the manifest, a mapping from a subject's name to the KPI values of that subject, the figures of the score; empty, none.
       - name: batch
         type: Optional<metaspec.packs.Batch>
         summary: How the tool simulates many documents in one run; absent, one run per document.

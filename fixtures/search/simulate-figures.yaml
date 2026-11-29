@@ -1,0 +1,5 @@
+args: []
+kpis: { at: /whole }
+subjects:
+  lane: { at: /by_lane, value: /mean }
+  dock: { at: /by_dock }

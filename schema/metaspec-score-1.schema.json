@@ -28,13 +28,19 @@
       "type": "array",
       "items": { "$ref": "#/$defs/kpi" }
     },
+    "figures": {
+      "description": "Only in a score with the simulation whose simulation answered values per subject of an axis the simulate adapter names in `subjects`: one entry per axis, subject and KPI id, in that order. Left out when it answered none. In verdicts and gate_failed a figure is named `<id> of <axis> <subject>` and a KPI by its id, each part with `~` written `~0` and a space `~s`: a written part holds no space, so a figure's name has three spaces, a KPI's none, and no two keys share a name.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/figure" }
+    },
     "verdicts": {
-      "description": "Only in the score of a variant of metaspec-result/1 whose check ran: the verdict per KPI id of this score against the baseline's, one per KPI id of either score, computed by metaspec (search::score::compare). better, worse or same in the KPI's direction; not_ordered for direction none, a KPI in one score only, or two different directions. The baseline's score has none.",
+      "description": "Only in the score of a variant of metaspec-result/1 whose check ran: the verdict per KPI and per figure, by its written name (see figures; a KPI id without a space or ~ as it is), of this score against the baseline's, one per KPI id and figure of either score, computed by metaspec (search::score::compare). better, worse or same in the KPI's direction; not_ordered for direction none, a KPI in one score only, or two different directions. The baseline's score has none.",
       "type": "object",
       "additionalProperties": { "enum": ["better", "worse", "same", "not_ordered"] }
     },
     "gate_failed": {
-      "description": "Only in the score of a variant of metaspec-result/1 whose check ran, and only when it fails a gate: the KPI ids it fails, in the order of the ids, computed by metaspec (search::score::gate_failed). The original document is the floor: a KPI with gate true fails when its verdict against the baseline is worse, or when the baseline answered it with a direction and this score does not. A KPI with direction none never fails. The baseline's score has none.",
+      "description": "Only in the score of a variant of metaspec-result/1 whose check ran, and only when it fails a gate: the written names (see figures) of the KPIs and figures it fails, KPIs first, each in the order of its parts, computed by metaspec (search::score::gate_failed). The original document is the floor: a KPI with gate true fails when its verdict against the baseline is worse, or when the baseline answered it with a direction and this score does not. A KPI with direction none never fails. The baseline's score has none.",
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
@@ -64,7 +70,7 @@
   },
   "else": {
     "required": ["message"],
-    "properties": { "kpis": false, "verdicts": false, "gate_failed": false, "feasible": { "const": false } },
+    "properties": { "kpis": false, "figures": false, "verdicts": false, "gate_failed": false, "feasible": { "const": false } },
     "if": { "properties": { "state": { "enum": ["timed_out", "refused", "failed"] } } },
     "then": {
       "description": "A score with the simulation (metaspec score --simulate, metaspec search --simulate) whose check ran and whose simulation did not answer: the state and message are the simulation's, and the validity, gated count and findings of the check are kept, all three or none.",
@@ -79,6 +85,24 @@
     }
   },
   "$defs": {
+    "figure": {
+      "description": "One KPI value the simulation answered for a subject of an axis.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "axis", "subject", "value", "direction", "gate", "source"],
+      "properties": {
+        "id": { "description": "The KPI id as the tool answered it.", "type": "string" },
+        "axis": { "description": "The axis, a word of the simulate adapter's `subjects` in the manifest.", "type": "string", "minLength": 1 },
+        "subject": { "description": "The subject's name as the tool answered it.", "type": "string" },
+        "value": { "type": "number" },
+        "direction": {
+          "description": "As for a KPI value: the `direction` of the catalogue row of the id mapped through the manifest's kpis.directions; none without a row or a word in neither list.",
+          "enum": ["higher", "lower", "none"]
+        },
+        "gate": { "description": "The `gate` of the catalogue row of the id; false without a row. The gate test of a search (gate_failed) reads it.", "type": "boolean" },
+        "source": { "description": "The verb the value came from.", "const": "simulate" }
+      }
+    },
     "kpi": {
       "type": "object",
       "additionalProperties": false,

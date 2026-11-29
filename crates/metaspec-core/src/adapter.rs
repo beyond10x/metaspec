@@ -237,6 +237,9 @@ pub struct Values {
     pub kpis: BTreeMap<String, Number>,
     /// The values per part: by part name, then by KPI id.
     pub per_part: BTreeMap<String, BTreeMap<String, Number>>,
+    /// The values per subject of an axis the adapter's `subjects` names: by axis, then by
+    /// subject, then by KPI id. An axis the answer does not hold is not in it.
+    pub figures: BTreeMap<String, BTreeMap<String, BTreeMap<String, Number>>>,
 }
 
 /// What the simulate adapter read from a run.
@@ -253,8 +256,9 @@ pub enum Simulated {
 /// Reads a run of the tool's simulation with the manifest's adapter: the result is found as
 /// [`check`] finds it, except that the exit code decides first: an exit outside the adapter's
 /// `exit` fails the run, a text at `error` its message; with an exit in it, that text refuses
-/// the run. `valid` false refuses the run; the mapping at `kpis` is required and the one at
-/// `per_part` optional; an entry whose value is no number fails the run.
+/// the run. `valid` false refuses the run; the mapping at `kpis` is required and the ones at
+/// `per_part` and at each axis of `subjects` optional; an entry whose value is no number fails
+/// the run.
 pub fn simulate(adapter: &SimulateAdapter, exit: &Exit) -> Simulated {
     let answer: Option<Value> = serde_json::from_slice(&exit.stdout).ok();
     let result = match result_of(
@@ -292,7 +296,7 @@ fn read_values(adapter: &SimulateAdapter, result: &Value) -> Result<Option<Value
         return Ok(None);
     }
     let kpis = match result.pointer(&adapter.kpis.at) {
-        Some(map @ Value::Object(_)) => numbers(map, &adapter.kpis, "")?,
+        Some(map @ Value::Object(_)) => numbers(map, &adapter.kpis, String::new())?,
         _ => {
             return Err(format!(
                 "the answer has no mapping of KPIs at {:?}",
@@ -306,7 +310,8 @@ fn read_values(adapter: &SimulateAdapter, result: &Value) -> Result<Option<Value
             None | Some(Value::Null) => {}
             Some(Value::Object(map)) => {
                 for (part, values) in map {
-                    per_part.insert(part.clone(), numbers(values, parts, part)?);
+                    let of = format!(" of the part {part}");
+                    per_part.insert(part.clone(), numbers(values, parts, of)?);
                 }
             }
             Some(_) => {
@@ -317,18 +322,37 @@ fn read_values(adapter: &SimulateAdapter, result: &Value) -> Result<Option<Value
             }
         }
     }
-    Ok(Some(Values { kpis, per_part }))
+    let mut figures = BTreeMap::new();
+    for (axis, subjects) in &adapter.subjects {
+        match result.pointer(&subjects.at) {
+            None | Some(Value::Null) => {}
+            Some(Value::Object(map)) => {
+                let mut of_axis = BTreeMap::new();
+                for (subject, values) in map {
+                    let of = format!(" of the {axis} {subject}");
+                    of_axis.insert(subject.clone(), numbers(values, subjects, of)?);
+                }
+                figures.insert(axis.clone(), of_axis);
+            }
+            Some(_) => {
+                return Err(format!(
+                    "the answer has no mapping of the axis {axis} at {:?}",
+                    subjects.at
+                ));
+            }
+        }
+    }
+    Ok(Some(Values {
+        kpis,
+        per_part,
+        figures,
+    }))
 }
 
 /// The numbers of a mapping from a KPI id to a value: a number entry is the number, an object
-/// entry is read at the map's `value`. `part` names the part of a mapping per part, empty for
-/// the document's.
-fn numbers(map: &Value, kpi_map: &KpiMap, part: &str) -> Result<BTreeMap<String, Number>, String> {
-    let of = if part.is_empty() {
-        String::new()
-    } else {
-        format!(" of the part {part}")
-    };
+/// entry is read at the map's `value`. `of` names the part or subject of the mapping in a
+/// message (" of the part p"), empty for the document's.
+fn numbers(map: &Value, kpi_map: &KpiMap, of: String) -> Result<BTreeMap<String, Number>, String> {
     let Value::Object(entries) = map else {
         return Err(format!("the KPI values{of} are no mapping"));
     };

@@ -339,6 +339,17 @@ export interface ScoreKpi {
   gate: boolean;
 }
 
+/** One figure of a score: a KPI value the simulation answered for a subject of an axis. */
+export interface ScoreFigure {
+  id: string;
+  axis: string;
+  subject: string;
+  value: number;
+  direction: 'higher' | 'lower' | 'none';
+  gate: boolean;
+  source: 'simulate';
+}
+
 /** The score of one document, metaspec-score/1. */
 export interface ScoreData {
   format: string;
@@ -350,8 +361,10 @@ export interface ScoreData {
   gated?: number;
   findings?: {format: string; valid: boolean; findings: {rule: string; gate: boolean; subject: string; message: string}[]};
   kpis?: ScoreKpi[];
+  figures?: ScoreFigure[];
+  /** By the written name of each KPI and figure (a KPI id without a space or `~` as it is). */
   verdicts?: Record<string, Verdict>;
-  /** Only in a variant's score whose check ran and that fails a gate: the KPI ids it fails. */
+  /** Only in a variant's score whose check ran and that fails a gate: the written names it fails. */
   gate_failed?: string[];
   /** In every variant's score: whether the candidate is feasible, as metaspec computed it. */
   feasible?: boolean;

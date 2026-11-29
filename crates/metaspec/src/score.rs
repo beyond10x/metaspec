@@ -72,7 +72,9 @@ pub fn run(pack: &Pack, document: &str, json: bool, deadline: Duration, flags: &
 /// The score as text: one line with the state of the check and, when it ran, the validity and
 /// the gated findings; with a simulation that did not answer, one line with its state; then one
 /// line per KPI value, `kpi <id> <value> <direction>`, with ` gate` for a KPI whose row gates
-/// and ` simulate` for a simulated value.
+/// and ` simulate` for a simulated value; then one line per figure, `figure <id> of <axis>
+/// <subject> <value> <direction>` (its written name, [`score::Key::name`]), with ` gate` for a
+/// figure whose row gates.
 pub fn text(s: &Score) -> String {
     let check = if s.findings.is_some() {
         CheckState::Ran
@@ -101,18 +103,31 @@ pub fn text(s: &Score) -> String {
             s.message.as_deref().unwrap_or("")
         ));
     }
+    let word = |d: Direction| match d {
+        Direction::Higher => "higher",
+        Direction::Lower => "lower",
+        Direction::Unordered => "none",
+    };
     for k in s.kpis.iter().flatten() {
-        let direction = match k.direction {
-            Direction::Higher => "higher",
-            Direction::Lower => "lower",
-            Direction::Unordered => "none",
-        };
+        let direction = word(k.direction);
         out.push_str(&format!("kpi {} {} {direction}", k.id, k.value));
         if k.gate {
             out.push_str(" gate");
         }
         if k.source == Some(Source::Simulate) {
             out.push_str(" simulate");
+        }
+        out.push('\n');
+    }
+    for f in s.figures.iter().flatten() {
+        out.push_str(&format!(
+            "figure {} {} {}",
+            f.name(),
+            f.value,
+            word(f.direction)
+        ));
+        if f.gate {
+            out.push_str(" gate");
         }
         out.push('\n');
     }
