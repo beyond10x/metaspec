@@ -138,6 +138,18 @@
   (`scripts/acceptance.d/cloudspec-width.sh`) on scratch copies of `packs/cloudspec.yaml` with
   `wrap_width: 1198` on its `rows`, `cards` and `lanes` views, and 400 on its `cards` and `lanes`.
 
+- Focus pages fold their tables (`story:focus-fold`, D262 to D264, D293 to D295).
+  `metaspec-pack/1`, the version unchanged: `focus` takes `fold: [parts, links]` (one or both,
+  each once) beside `min_links` and `sides`; any other name, an empty list and a name twice
+  are refused by the schema (`manifest_invalid`). A folded table is written inside a closed
+  `<details>` whose `<summary>` is `<Parts|Links> · <n> row(s)`, below its heading, on the
+  static focus page and on the docs site's focus page; its rows are those written without
+  `fold`; a listed table without rows is written as without `fold` (D293). The class key
+  `tables` keeps its meaning. Without `fold` every page and the committed site are as before,
+  byte for byte. `packs/cloudspec.yaml` is not changed. New acceptance rows `focus:fold*`
+  (`scripts/acceptance.d/cloudspec-focus-fold.sh`) on a scratch copy of it. No committed
+  fixture page, scene or site file changes.
+
 ## 0.2.0 (2026-11-29)
 
 - Structured part fields are drawn (`story:part-structured-fields`, D200 to D202, D213 to

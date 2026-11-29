@@ -129,7 +129,7 @@ types:
         The focus pages a parts-links/1 class writes: without the manifest's `focus` (or with
         `true`) one per part, with `{min_links: <n>}` one per part that is an end of n links of
         the document or more (1 or more; schema metaspec-pack-1), with `sides` drawn in the
-        layout sides. The object form names one key or both.
+        layout sides, with `fold` its tables folded. The object form names one key or more.
     fields:
       - name: min_links
         type: Integer
@@ -139,6 +139,23 @@ types:
         summary: >-
           Absent for focus pages drawn in the layout of the document's first view that is
           neither lanes nor cards.
+      - name: fold
+        type: List<metaspec.documents.FocusTable>
+        summary: >-
+          The tables of each focus page written inside a closed details element whose summary
+          names the table and its row count, on the static page and on the docs site (D262); a
+          listed table without rows is written as without fold (D293). One name or both, each
+          once: an empty list is refused by the schema metaspec-pack-1 (D263). Without `fold`
+          the pages are as before, byte for byte.
+
+  - name: metaspec.documents.FocusTable
+    kind: enum
+    naming:
+      summary: >-
+        A table of a focus page that `focus.fold` may name (D262): `parts`, the table of the
+        page's parts; `links`, the table of its links, the only place of a link between two
+        neighbours on a page in sides. The schema metaspec-pack-1 refuses any other name (D263).
+    variants: [parts, links]
 
   - name: metaspec.documents.FocusSides
     kind: struct

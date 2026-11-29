@@ -322,6 +322,16 @@ impl DocumentClass {
             _ => None,
         }
     }
+
+    /// Whether a focus page of the class writes `table`, of `rows` rows, inside a closed
+    /// `<details>` (D262): when `fold` names it and it has rows; a table without rows is written
+    /// as without `fold` (D293). One rule for the static page and the docs site.
+    pub fn focus_folds(&self, table: FocusTable, rows: usize) -> bool {
+        match &self.focus {
+            Some(Focus::Limit(limit)) => rows > 0 && limit.fold.contains(&table),
+            _ => false,
+        }
+    }
 }
 
 /// One entry of `refs`: a part field whose values name parts. `field` is `<name>` (the field
@@ -349,8 +359,8 @@ impl Ref {
     }
 }
 
-/// `focus` of a document class: `true` or `false`, or `{ min_links?: <n>, sides?: {...} }` with
-/// one key or both, n 1 or more.
+/// `focus` of a document class: `true` or `false`, or `{ min_links?: <n>, sides?: {...},
+/// fold?: [...] }` with one key or more, n 1 or more.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum Focus {
@@ -367,6 +377,19 @@ pub struct FocusLimit {
     pub min_links: Option<usize>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sides: Option<FocusSides>,
+    /// The tables of each focus page written inside a closed `<details>` (D262); none folds
+    /// none, and the pages are as before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fold: Vec<FocusTable>,
+}
+
+/// A table of a focus page that `focus.fold` may name (D262): the table of parts or of links.
+/// The schema refuses any other name (D263).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FocusTable {
+    Parts,
+    Links,
 }
 
 /// `focus.sides`: a focus page draws its part's callers left, the part as a card in the middle

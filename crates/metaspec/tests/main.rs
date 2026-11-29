@@ -11,6 +11,8 @@ mod check_companions_adversary;
 mod contract_blocks;
 mod focus;
 mod focus_adversary;
+mod focus_fold;
+mod focus_fold_adversary;
 mod kpi_catalogues_adversary;
 mod lanes;
 mod matrix_adversary;

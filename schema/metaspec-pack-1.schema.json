@@ -563,7 +563,7 @@
           }
         },
         "focus": {
-          "description": "For a parts-links/1 class: the focus pages, one per part of a document, each with the part, every part one link away and the links among them, drawn in the layout `sides` when `sides` is set, else in the layout of the document's first view that is neither lanes nor cards. Without `focus` (or `true`) every part has one; `false` writes none; `{ min_links: <n> }` only for a part that is an end of n links of the document or more. `sides` draws each focus page in the layout `sides`: the part's callers left, the part as a card in the middle, its callees right, each side in sections by the part field `by` (the values of `order` first, the others in the document's order, `other` for a part without a scalar in it; one section without `by`), one straight edge per link labelled by the first entry of `label` the link holds a scalar in (the entry `carries` reads the link's name), else by the link's name, spaced so the labels of one box do not overlap; a side of more than `group_over` parts (8 by default) draws the parts that share their `in` holder and their `by` value, two or more, as one box in that section that carries the marks of their findings; the card shows the part fields `card` names, the counts of callers and callees and the findings about the part; the page ends with links to the focus pages of the document's regions and of the parts of this part's region.",
+          "description": "For a parts-links/1 class: the focus pages, one per part of a document, each with the part, every part one link away and the links among them, drawn in the layout `sides` when `sides` is set, else in the layout of the document's first view that is neither lanes nor cards. Without `focus` (or `true`) every part has one; `false` writes none; `{ min_links: <n> }` only for a part that is an end of n links of the document or more. `sides` draws each focus page in the layout `sides`: the part's callers left, the part as a card in the middle, its callees right, each side in sections by the part field `by` (the values of `order` first, the others in the document's order, `other` for a part without a scalar in it; one section without `by`), one straight edge per link labelled by the first entry of `label` the link holds a scalar in (the entry `carries` reads the link's name), else by the link's name, spaced so the labels of one box do not overlap; a side of more than `group_over` parts (8 by default) draws the parts that share their `in` holder and their `by` value, two or more, as one box in that section that carries the marks of their findings; the card shows the part fields `card` names, the counts of callers and callees and the findings about the part; the page ends with links to the focus pages of the document's regions and of the parts of this part's region. `fold` names the tables of each focus page written inside a closed details element whose summary names the table and its row count, `parts`, `links` or both, on the static page and on the docs site; a listed table without rows is written as without `fold`; any other name, an empty list and a name twice refuse the manifest, and without `fold` the pages are as before.",
           "oneOf": [
             { "type": "boolean" },
             {
@@ -584,7 +584,8 @@
                     "card": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/key" } },
                     "group_over": { "type": "integer", "minimum": 1 }
                   }
-                }
+                },
+                "fold": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["parts", "links"] } }
               }
             }
           ]
