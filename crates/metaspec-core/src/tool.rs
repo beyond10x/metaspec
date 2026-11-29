@@ -246,6 +246,10 @@ pub struct Finding {
     /// `part:<id>`, `link:<id>` or `document`.
     pub subject: String,
     pub message: String,
+    /// The tool did not run the rule on the document (the adapter's `not_run`): no break of it,
+    /// never gated. Not written when false.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub not_run: bool,
 }
 
 /// What a subject names.
@@ -354,9 +358,32 @@ impl Check {
 /// Checks one document of a loaded pack with the pack's tool, when the manifest declares the
 /// verb `check` and the user trusts the tool (`state` is the state directory; none trusts
 /// nothing): runs `<tool.run> <args> <document>` and maps the answer with the manifest's
-/// adapter. `graph` is the document as metaspec drew it.
+/// adapter. `graph` is the document as metaspec drew it. The arguments are those of the class
+/// that holds the document and the place of its result ([`Pack::class_of`],
+/// [`crate::manifest::CheckAdapter::for_class`]).
 pub fn check(
     pack: &Pack,
+    document: &str,
+    graph: Option<&Graph>,
+    state: Option<&Path>,
+    deadline: Duration,
+) -> Check {
+    check_as(
+        pack,
+        pack.class_of(document),
+        document,
+        graph,
+        state,
+        deadline,
+    )
+}
+
+/// Checks one file as a document of the class `class` (none: of no class, with the adapter's
+/// `args`), as [`check`] does; a search checks its candidates, which no class holds, as
+/// documents of the class of the document it varies.
+pub fn check_as(
+    pack: &Pack,
+    class: Option<&str>,
     document: &str,
     graph: Option<&Graph>,
     state: Option<&Path>,
@@ -368,12 +395,16 @@ pub fn check(
     let Some(spec) = &tool.verbs.check else {
         return Check::without(CheckState::NoCheck, "the manifest declares no verb check");
     };
+    let spec = match class {
+        Some(class) => spec.for_class(class),
+        None => spec.clone(),
+    };
     let answer = match launch(pack, tool, &spec.args, &[document], state, deadline) {
         Ok(answer) => answer,
         Err((state, why)) => return Check::without(state, why),
     };
     match answer {
-        Answer::Exited(exit) => match adapter::check(spec, &exit, graph) {
+        Answer::Exited(exit) => match adapter::check(&spec, &exit, graph) {
             Mapped::Findings(result) => Check {
                 state: CheckState::Ran,
                 message: None,

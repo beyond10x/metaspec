@@ -245,6 +245,28 @@ impl Candidate {
     /// metaspec's state directory, [`crate::tool::state_dir`]), under the file name of
     /// `original`, the path of the original document. Comments of the original are not kept.
     pub fn write(&self, state: &Path, original: &str) -> std::io::Result<Written> {
+        self.write_beside(state, original, None)
+    }
+
+    /// Writes the document as [`Candidate::write`] does and, with `root` (the pack directory
+    /// `original` is relative to), copies beside it the companions of the original: every
+    /// regular file in the original's directory whose name is the original's stem followed by a
+    /// dot (`journeys.binding.yaml` beside `journeys.yaml`), the original itself excepted. A
+    /// tool that reads a file beside a document then reads it beside the candidate too.
+    pub fn write_beside(
+        &self,
+        state: &Path,
+        original: &str,
+        root: Option<&Path>,
+    ) -> std::io::Result<Written> {
+        let written = self.write_alone(state, original)?;
+        if let Some(root) = root {
+            copy_companions(&root.join(original), &written.dir)?;
+        }
+        Ok(written)
+    }
+
+    fn write_alone(&self, state: &Path, original: &str) -> std::io::Result<Written> {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let name = Path::new(original)
             .file_name()
@@ -268,4 +290,29 @@ impl Candidate {
         std::fs::write(&written.path, text)?;
         Ok(written)
     }
+}
+
+/// Copies into `dir` every regular file beside `source` whose name is the stem of `source`
+/// followed by a dot, `source` itself excepted; a link is not followed. No directory beside
+/// `source`, or no stem, copies nothing.
+fn copy_companions(source: &Path, dir: &Path) -> std::io::Result<()> {
+    let (Some(parent), Some(stem), Some(own)) =
+        (source.parent(), source.file_stem(), source.file_name())
+    else {
+        return Ok(());
+    };
+    let prefix = format!("{}.", stem.to_string_lossy());
+    let Ok(entries) = std::fs::read_dir(parent) else {
+        return Ok(());
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if name == own || !name.to_string_lossy().starts_with(&prefix) {
+            continue;
+        }
+        if entry.file_type().is_ok_and(|t| t.is_file()) {
+            std::fs::copy(entry.path(), dir.join(&name))?;
+        }
+    }
+    Ok(())
 }

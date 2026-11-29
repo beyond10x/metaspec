@@ -1,5 +1,9 @@
 mod answers;
 mod block_field_adversary;
+mod check_companions;
+// The adversary's file stays as written; its one type is over the lint's threshold.
+#[allow(clippy::type_complexity)]
+mod check_companions_adversary;
 mod common;
 mod contain_edges;
 mod containment;

@@ -106,12 +106,21 @@ other.
   by name), with the counts compared to what each pack's own tooling prints; `metaspec render`
   of every pack (pages = documents) with the tools trusted in a state directory of the run, and
   for every broken design and example of orgspec and every architecture and broken architecture
-  of cloudspec the rule ids of the page equal to the pack's own check (`orgspec check --json`,
-  `cloudspec check --json`) and every finding about a part or link marked; then the vocabulary
+  of cloudspec the rule ids of the page equal to the pack's own check (`orgspec check --json`;
+  `cloudspec check --json --batch --binding-beside`, as `packs/cloudspec.yaml` runs it, each
+  architecture with the binding beside it, the rules it did not run, `not_run`, counted among
+  the rule ids) and every finding about a part or link marked; then the vocabulary
   check with all five packs; `metaspec docs build` of all five packs (block pages, KPI rows and
   document pages equal the counts of `pack check`; each fixture site equal to the committed
   one), the site of the three real packs through `web/site`, and the agenticspec parity summary
-  (`scripts/parity.sh <agenticspec-dir> [<manifest>]`). It is not part of `task check` and not
+  (`scripts/parity.sh <agenticspec-dir> [<manifest>]`). Then the row files
+  `scripts/acceptance.d/*.sh`; for cloudspec's companions
+  (`scripts/acceptance.d/cloudspec-check-companions.sh`): the broken architectures valid on
+  their page equal, by name, those cloudspec answers valid with their bindings; each broken
+  architecture with a binding beside it is not valid; each broken load profile
+  (`architectures/broken/*.load.yaml`) is refused by `metaspec score`, against the architecture
+  its summary names, with cloudspec's rules; and the score of every valid architecture lists
+  each rule not run as a finding that does not gate. It is not part of `task check` and not
   run in CI.
 - Tests read `fixtures/expected/<pack>.json` for what a fixture pack must count, so no test
   names a word of a pack. The compiled model of a fixture's blocks is made once per digest of

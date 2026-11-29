@@ -226,10 +226,17 @@ nor `counts` inherits both from the base.
 cloudspec's (`packs/cloudspec.yaml`) has `strip_prefix: cloud.`, no `kpis`, two document classes
 of `parts-links/1` with `contain: { in: in, per: per }`, `architecture` (`architectures/*.yaml`)
 and `broken-architecture` (`architectures/broken/*.yaml`), each with an `exclude` for the
-bindings and contracts beside the architectures, and a `tool` whose `check` runs
-`target/debug/cloudspec check --json <architecture>` and reads the answer as orgspec's (`at: /0`,
-`error`, `valid`, `violations`) with `counts: /kpis`, and a second finding list, `warnings`, with
-the same mapping and `gate: false`. Its parts name three words that are no domain of its
+bindings, contracts and load profiles beside the architectures, a third class
+`broken-load-profile` of `records/1` (`architectures/broken/*.load.yaml`, a table of its
+journeys and one of its parts), and a `tool` whose `check` runs
+`target/debug/cloudspec check --json --batch --binding-beside <architecture>` (each architecture
+with the binding beside it, `<name>.binding.yaml`, when there is one) and reads the answer's one
+entry (`at: /results/0`) as orgspec's (`error`, `valid`, `violations`) with `counts: /kpis`, a
+second finding list, `warnings`, with the same mapping and `gate: false`, and `not_run` at
+`/not_run`, the binding rules not run without a binding. `classes` checks a broken load profile
+as `check --json architectures/journeys.yaml --load <profile>` with `at: /0`, against the
+architecture every broken profile names in its summary (see "Decided: the documents beside a
+check"). Its parts name three words that are no domain of its
 blocks, and `blocks.aliases: { group: architecture, node_pool: infrastructure, endpoints: edge }`
 says which block each stands for. It reads the block word from `block`, else from `kind`
 (`blocks.field: [block, kind]`), and maps each kind of cloudspec's `format.json` to its block
@@ -424,6 +431,23 @@ directory with stdin closed and reads stdout as JSON:
   template's value names `part`, `link` or `document`). `unknown: document` makes an id that the
   drawn graph does not have a finding about the document, with the id put before the message
   unless it is the document's name.
+- `not_run`: `{ at: <pointer>, message: <text> }`, the rules the tool did not run on the
+  document, a list of rule ids (left out of the answer, or null: none). Each is a finding that
+  does not gate, about the document, with `message` (without it, metaspec's own), after the
+  findings of `findings`. An entry that is no non-empty text is an answer the adapter cannot
+  read. Such a finding carries `not_run: true` in `metaspec-findings/1` (an optional member;
+  left out, false). A rule not run never makes a document invalid, and the page and the score
+  list it, so a document is not drawn as checked by a rule that did not run. The rules page
+  counts it in a column of its own, "not run on" (written only when a document has such a
+  finding), never among the documents that break the rule, and the rule's gate is read from
+  its breaks alone; a rule only ever not run has no row and is named below the table.
+- `classes`: `{ <class>: { args, at } }`, per document class of the same manifest, the
+  arguments its documents are checked with in place of `args` (the document's path still
+  appended) and where their result is in place of `at` (left out: `at`). Every other pointer
+  reads that result. A key that is no class of the manifest refuses it (`manifest_invalid`).
+  metaspec finds a document's class by its path; a search checks its candidates as documents of
+  the class of the document it varies, and in no batch when that class has an entry. It lies
+  inside `tool`, so the trust of the tool covers it.
 
 The result is `metaspec-findings/1`, validated against its schema; an answer the adapter cannot
 read is a failed check, shown as such. orgspec's adapter reads `orgspec check --json`,
@@ -790,13 +814,22 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   of its `kpis/counts.yaml` are the manifest's `counts` and enter no score
   (`story:pack-kpi-catalogues`). The KPI catalogues of its packs (`packs/*/kpis.yaml`, 25 KPIs at
   its main) are not named and not read.
-- **cloudspec** (L3). Its manifest reads `cloudspec check --json <architecture>`, a list with
-  one entry per file. No KPI catalogue yet, so no `kpis:`: the answer's `kpis` is a count per
+- **cloudspec** (L3). Its manifest reads `cloudspec check --json --batch --binding-beside
+  <architecture>`, `{"results": [...]}` with one entry per file, each checked with the binding
+  beside it when there is one; the rules that read a binding and did not run (`not_run`) are
+  findings that do not gate. No KPI catalogue yet, so no `kpis:`: the answer's `kpis` is a count per
   rule and is read as `counts`. A violation whose subject names no part and no link of the
   document (a border, a contract, a parity scope, the architecture itself) is a finding on the
   document, its message led by the subject. `architectures/` also holds bindings
-  (`*.binding.yaml`) and contracts (`*.contract.yaml`); the manifest's `exclude` leaves them out,
-  so a contract (`cloudspec-contract/1`) is neither drawn nor checked. A view may select parts
+  (`*.binding.yaml`), contracts (`*.contract.yaml`) and load profiles (`*.load.yaml`); the
+  manifest's `exclude` leaves them out of the architectures, so a binding is read only by the
+  tool, beside its architecture, and a contract (`cloudspec-contract/1`) is neither drawn nor
+  checked. The broken load profiles are the class `broken-load-profile` (`records/1`), each
+  checked against the architecture it names; gaps: a load profile names its architecture only in
+  the prose of its `summary`, so the manifest names that architecture once for all of them; the
+  profiles beside the architectures (`architectures/*.load.yaml`) are no class, since an argument
+  cannot name the architecture beside each; and a page of a `records/1` document shows no check,
+  so the refusal of a broken profile is read through `metaspec score`. A view may select parts
   by a field (`where`) and links by a name prefix (`carries: [store.*]`, "Decided: view
   selectors"), and draw a region (`in:`) collapsed; `packs/cloudspec.yaml` declares no such view
   yet, so its pages are as before. A large architecture with a few
@@ -2011,6 +2044,66 @@ candidates, the gate test of a KPI value and the best are decided
 paragraph here: the gate test's (`story:search-gate`), the order's (`story:search-dominance`) and
 hill climbing's (`story:search-hill-climb`) and beam search's (`story:search-beam`) are written
 above, and that of `story:search-result-best` is not written yet.
+
+## Decided: the documents beside a check (2026-11-29)
+
+`story:cloudspec-check-companions` of `epic:cloudspec-pack`. A read-only run of cloudspec main
+74a1185 through metaspec 6a0a112 drew 9 of its 82 broken architectures valid. Eight are refused
+only when the binding beside the architecture is read: cloudspec then names their rules in the
+answer's `not_run`, which the adapter dropped. Its 5 broken load profiles were checked by
+nothing; cloudspec refuses them only as `check --load <profile> <architecture>`.
+
+- **Rules not run are findings that do not gate.** The adapter's finding lists cannot read a
+  list of plain rule ids: a template names a text inside an entry (`{/rule}`), not the entry
+  itself, and writing `{}` for the entry would change the meaning of a template an older reader
+  keeps as text. So the check adapter takes a pointer of its own, `not_run: { at, message }`
+  (`metaspec-pack/1`, optional); an older reader refuses the field instead of misreading it.
+  Each rule id there is a finding, `gate: false`, about the document, after the other findings;
+  `valid` is the tool's, so a rule not run never refuses a document. The finding carries
+  `not_run: true` (`metaspec-findings/1`, optional, the version unchanged), so whatever reads
+  findings can tell a rule not run from a break: the page lists it as "not run", the score keeps
+  it, and the rules page counts the documents a rule was not run on in a column of its own,
+  "not run on", apart from the documents that break it, and ORs the rule's gate over its breaks
+  alone (at 74a1185 each binding rule was listed as gated and broken by 92 documents, valid ones
+  among them).
+- **A companion the tool finds itself is an argument.** cloudspec reads the binding beside an
+  architecture when it is given `--batch --binding-beside` (`--binding <file>` names one file,
+  which an argument cannot do per document). So `packs/cloudspec.yaml` runs that form for every
+  architecture and reads the batch's one entry at `/results/0`; metaspec learns no file
+  suffix.
+- **A document read against another is a class with arguments of its own.** `classes` of the
+  check adapter gives a class of the same manifest its own `args` and `at`; every other pointer
+  is shared. The broken load profiles are the class `broken-load-profile` of `records/1` (a page
+  per profile, no drawing), checked as `check --json architectures/journeys.yaml --load
+  <profile>` with `at: /0`, since cloudspec answers a run without `--batch` as a list and takes
+  no `--load` with `--batch`. The document's path stays the last argument, as for every check:
+  cloudspec reads its flags after the architecture as before it. A load profile has no field
+  that names its architecture; each broken one names `architectures/journeys.yaml` in its
+  `summary` ("Checked with ...") and cloudspec's own test checks every one against it, so the
+  manifest names it once; the acceptance compares that name with the summary of each profile.
+  `classes` lies in `tool`, so the trust digest covers it; a key that is no class refuses the
+  manifest. metaspec finds a document's class by its path; a search checks its candidates as
+  documents of its document's class and, when that class has an entry, in single runs.
+- **A candidate has its companions beside it.** A search writes each candidate into a
+  directory of its own under `<state>/search/`, and a tool that reads a file beside a document
+  (`--binding-beside`) found none there: the baseline was refused with its binding and every
+  candidate came out valid without it. So `Candidate::write_beside` copies beside the candidate
+  every regular file in the directory of the document it varies whose name is the document's
+  stem followed by a dot (`journeys.binding.yaml` and `journeys.load.yaml` beside
+  `journeys.yaml`), the document itself excepted, links not followed. metaspec reads no suffix:
+  the stem and the dot are the whole rule, for every pack.
+- Not built: the check on the page of a `records/1` document (the refusal of a broken profile is
+  read through `metaspec score`); a class whose arguments name a file beside each document (the
+  profiles beside the architectures, `architectures/*.load.yaml`, are no class); and a
+  recorded answer of cloudspec under `fixtures/answers/` (the tests use a stub, and the
+  acceptance runs cloudspec itself).
+- The acceptance (`scripts/acceptance.d/cloudspec-check-companions.sh`) counts, at cloudspec
+  74a1185: of the broken architectures, 1 valid (`single_point_of_failure`, a warning rule) as in
+  cloudspec's own answer, and each of the 8 with a binding beside it not valid; the 5 broken
+  load profiles each refused by `metaspec score` with cloudspec's rules; and every valid
+  architecture with rules not run (18) lists each as a finding that does not gate. The page rows
+  of cloudspec compare with the same form, `check --json --batch --binding-beside`, and count
+  the rules not run among the rule ids and the findings not gated.
 
 ## Open questions
 

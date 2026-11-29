@@ -292,6 +292,15 @@ describe('components know no pack', () => {
     expect(container.querySelector('.sa-c-slate')).not.toBeNull();
   });
 
+  it('a finding of a rule the tool did not run reads "not run" in its gate cell', () => {
+    const row = {n: 1, rule: 'r', gate: false, subject: 'document', message: 'm', drawn_in: []};
+    const {container} = render(
+      <ui.FindingsList data={{findings: [row, {...row, n: 2, not_run: true}], views: []}} />,
+    );
+    const cells = [...container.querySelectorAll('tbody tr')].map((tr) => tr.querySelectorAll('td')[2].textContent);
+    expect(cells).toEqual(['not gated', 'not run']);
+  });
+
   it('a view id is an HTML id by its key: injective, no whitespace, plain ids unchanged', () => {
     expect(ui.viewKey('v/x-y_z/edges')).toBe('v/x-y_z/edges');
     expect(ui.viewKey('v/b=eu west')).toBe('v/b~3deu~20west');

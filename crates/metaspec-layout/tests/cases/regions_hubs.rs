@@ -54,6 +54,7 @@ fn finding(subject: &str) -> Finding {
         gate: true,
         subject: subject.to_string(),
         message: String::from("m"),
+        not_run: false,
     }
 }
 

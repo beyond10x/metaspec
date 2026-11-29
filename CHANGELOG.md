@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+- cloudspec's check runs with the documents beside an architecture
+  (`story:cloudspec-check-companions`). `metaspec-pack/1`, the version unchanged, gains two
+  optional members of the check adapter. `not_run: { at, message }` points at the rules the tool
+  did not run on a document, a list of rule ids; each becomes a finding that does not gate,
+  about the document, after the findings of `findings` (`adapter::check`, message
+  `manifest::NOT_RUN_MESSAGE` without one), so the page, the rules page and the score list it
+  and `valid` stays the tool's; an entry that is no non-empty text fails the check.
+  `classes: { <class>: { args, at } }` checks the documents of one class of the same manifest
+  with arguments and a result pointer of their own (`CheckAdapter::for_class`, a key that is no
+  class refuses the manifest); `tool::check` finds a document's class by its path
+  (`Pack::class_of`), `tool::check_as` names it, and a search checks its candidates as
+  documents of its document's class, in single runs when that class has an entry.
+  `packs/cloudspec.yaml` runs `check --json --batch --binding-beside` (each architecture with
+  its binding when one lies beside it, `at: /results/0`), reads `not_run`, and declares the class
+  `broken-load-profile` (`architectures/broken/*.load.yaml`, `records/1`) checked as `check
+  --json architectures/journeys.yaml --load <profile>` with `at: /0`. At cloudspec 74a1185 one
+  broken architecture is drawn valid (`single_point_of_failure`, a warning rule) instead of 9,
+  and `metaspec score` refuses each of the 5 broken load profiles. The cloudspec rows of
+  `scripts/acceptance.sh` compare with `check --json --batch --binding-beside` (`cloud_check`)
+  and count the rules not run; the new row file
+  `scripts/acceptance.d/cloudspec-check-companions.sh` counts the valid broken architectures by
+  name, the 8 with a binding beside them, the profiles' architecture, their refusal and rules,
+  and the rules not run in the score of every valid architecture. A finding of a rule not run
+  carries `not_run: true`, an optional member of `metaspec-findings/1` and of a row of
+  `metaspec-document/1` (left out when false, so no committed page changes); the findings list
+  reads "not run" in its gate cell, and the rules page counts such findings in a column of its
+  own, "not run on" (written only when one exists), never among the documents that break the
+  rule, with the rule's gate ORed over its breaks alone; a rule only ever not run is named below
+  the table (D177). A search copies beside each candidate the companions of the document it
+  varies, every regular file beside it whose name is the document's stem and a dot
+  (`search::space::Candidate::write_beside`), so a tool that reads a file beside a document reads
+  it for every candidate too (D178). `AGENTS.md` describes the cloudspec acceptance as run (D179).
+  Tests `tests/cases/check_companions.rs` on the stub `fixtures/check/stub-check-companion.sh`,
+  `crates/metaspec/tests/check_companions/mod.rs` (the rules page) and a vitest of the findings
+  list.
+
 - `metaspec-result/1` ties `beam_width` to `strategy` `beam` (`story:result-beam-width-strategy`):
   `schema/metaspec-result-1.schema.json` requires `beam_width` beside `strategy` `beam` and
   refuses it beside any other strategy or none (`if`/`then`/`else`), so
