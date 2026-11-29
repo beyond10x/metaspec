@@ -50,6 +50,18 @@
           "required": ["path"],
           "properties": {
             "path": { "$ref": "#/$defs/path" },
+            "also": {
+              "description": "Globs relative to the pack of contract files that lie outside path, beside the documents; * does not cross a slash. Every .yaml or .yml file a glob matches is a contract, named after its stem without strip, under the same rules as the files under path. A glob that matches a file outside the pack, through a symbolic link, refuses the pack (path_leaves_pack).",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/path" }
+            },
+            "strip": {
+              "description": "The end taken off the stem of a file also matches, when the stem ends with it, to name its contract.",
+              "type": "string",
+              "minLength": 1
+            },
             "layer": {
               "description": "The layer of every contract block, as a layer directory of the blocks names one (<number>-<name>).",
               "type": "object",
@@ -279,6 +291,12 @@
         "batch": {
           "description": "How metaspec checks many documents in one run, in a search only. Left out: one run per document.",
           "$ref": "#/$defs/batch"
+        },
+        "ignore": {
+          "description": "Top-level members of the result that metaspec leaves unread on purpose, such as echoes of the input. Every other member outside the first segment of the adapter's pointers (valid, error, counts, kpis, findings[].at, not_run.at) is a finding `unread_member` about the document that does not gate.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
         }
       }
     },
@@ -526,7 +544,28 @@
             }
           ]
         },
+        "ignore": {
+          "description": "For a parts-links/1 class: top-level keys of a document that metaspec leaves unread on purpose. Every other top-level key but format, summary, parts, links, border and the key `name` names, that holds no marked place, is a finding `unread_key` about the document that does not gate, when the tool ran.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "refs": {
+          "description": "For a parts-links/1 class: the part fields whose values name parts. `field` is `<name>`, a field that holds a text or a list of texts, or `<name>[].<key>`, a field that holds a list of records whose key holds a text. Each text makes a link from the part that holds it to the part named by the text before the first `split` (the whole text without `split`); a name no part has is a ghost end. `carries` names the sibling key (of the record, or of the part for `<name>`) whose value is the link's name; the link's fields are the record's other keys. The link's `added_by` is `field`, so it is drawn as an added link. A marked place `{value, vary}` is read as its value.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["field"],
+            "properties": {
+              "field": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_-]*(\\[\\]\\.[A-Za-z_][A-Za-z0-9_-]*)?$" },
+              "carries": { "$ref": "#/$defs/key" },
+              "split": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
         "tables": {
+          "description": "For a records/1 class: the tables of a document's page, `at` a key of the document. For a parts-links/1 class: the tables of a part's focus page, `at` a part field; a part whose field holds a non-empty list of records gets one table of their rows, any other part none.",
           "type": "array",
           "items": {
             "type": "object",
@@ -544,11 +583,7 @@
       "allOf": [
         {
           "if": { "properties": { "shape": { "const": "records/1" } } },
-          "then": { "not": { "anyOf": [{ "required": ["contain"] }, { "required": ["views"] }, { "required": ["focus"] }] } }
-        },
-        {
-          "if": { "properties": { "shape": { "const": "parts-links/1" } } },
-          "then": { "not": { "required": ["tables"] } }
+          "then": { "not": { "anyOf": [{ "required": ["contain"] }, { "required": ["views"] }, { "required": ["focus"] }, { "required": ["ignore"] }, { "required": ["refs"] }] } }
         }
       ]
     }

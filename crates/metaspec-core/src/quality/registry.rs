@@ -224,7 +224,9 @@ pub fn run_with(
 }
 
 /// `sha256:` and the digest of what the measures read of a pack: the manifest, the compiled
-/// blocks, the rows of the KPI catalogue and the documents (path and content).
+/// blocks, the rows of the KPI catalogue, the documents (path and content) and the contract
+/// blocks (name and layer), which `planned` reads. A pack without contract blocks keeps the
+/// digest it had before they were read.
 pub fn source_digest(pack: &Pack) -> String {
     let documents: Vec<Value> = pack
         .documents
@@ -232,7 +234,17 @@ pub fn source_digest(pack: &Pack) -> String {
         .flatten()
         .map(|d| json!([d.path, d.value]))
         .collect();
-    let sources = json!([pack.manifest, pack.model, pack.kpis, documents]);
+    let mut sources = json!([pack.manifest, pack.model, pack.kpis, documents]);
+    if !pack.contracts.is_empty()
+        && let Value::Array(all) = &mut sources
+    {
+        let contracts: Vec<Value> = pack
+            .contracts
+            .iter()
+            .map(|b| json!([b.name, b.layer.as_ref().map(|l| json!([l.number, l.name]))]))
+            .collect();
+        all.push(Value::Array(contracts));
+    }
     let digest = Sha256::digest(sources.to_string().as_bytes());
     let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
     format!("sha256:{hex}")

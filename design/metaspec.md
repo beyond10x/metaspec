@@ -285,10 +285,17 @@ Rules of the manifest:
   the pack, and a block named after the file's stem (a contract block) that a part's word, after
   `blocks.aliases`, may name. It is drawn in `layer`, else in no layer. A path that is no
   directory of the pack, and a stem that is the domain of a block under another name, refuse it
-  (see "Decided: contract blocks").
+  (see "Decided: contract blocks"). `also: [<glob>, ...]` and `strip: <suffix>` name contract
+  files elsewhere in the pack (see "Decided: contract files beside the documents").
 - A `parts-links/1` class may name `focus`: `false` writes no focus page of its documents,
   `{ min_links: <n> }` one only for a part with n links or more; without it every part has one
   (see "Decided: focus pages").
+- A `parts-links/1` class may name `ignore: [<key>]`: top-level keys of its documents left unread
+  on purpose. Any other top-level key metaspec does not read is a finding `unread_key` that does
+  not gate (see "Decided: what metaspec does not read").
+- A `parts-links/1` class may name `refs: [{ field, carries?, split? }]`, part fields whose
+  values are links, and `tables` of its focus pages, `at` a part field (see "Decided: structured
+  part fields").
 - `presentation` is optional. Without it a block's row is the layer of its domain and its colour
   is the colour of its layer, from a palette of metaspec. This is the one place a pack states a
   colour or an icon; a pack that needs none writes none.
@@ -349,11 +356,12 @@ metaspec's own formats. A pack's formats stay the pack's.
   and `route`). Schema `schema/metaspec-kpis-1.schema.json` takes both.
 - `metaspec-graph/1`: one composed document. `parts[{id, block, kind, fields, inside, per,
   on_border, markers}]`, `links[{id, from, to, carries, fields, added_by}]`, `groups` from
-  containment. `added_by` names a default of the pack that added a link the document did not
-  write. Produced by metaspec's reader for `parts-links/1`, or by an adapter of the tool's
+  containment. `added_by` names what added a link the document did not write: the `field` of the
+  class's `refs` entry (see "Decided: structured part fields"). Produced by metaspec's reader for `parts-links/1`, or by an adapter of the tool's
   `graph`. Revision of the search: the marker `vary` of a place (`$defs/marker.vary` of
   `schema/metaspec-graph-1.schema.json`) is a non-empty list of values or a mapping `{ min, max,
-  step }`; the version unchanged.
+  step }`; the version unchanged. `unread` (optional, left out when empty, the version
+  unchanged): the pointer of each top-level key of the document metaspec does not read.
 - `metaspec-findings/1`: a check result. `valid`, and `findings[{rule, gate, subject, message}]`
   where `subject` is `part:<id>`, `link:<id>` or `document`. Counts per rule, and `kpis`, the
   KPI values of the document by KPI id, when the adapter declares them. Produced by
@@ -395,7 +403,8 @@ metaspec's own formats. A pack's formats stay the pack's.
 - `metaspec-quality/1`: the report of one quality question over one pack, what
   `metaspec quality kpis --json` (question `kpi_catalogue`) and `metaspec quality spec --json`
   (question `specification`) print. `pack`, `question`, `source_digest` (`sha256:` over the
-  manifest, the compiled blocks, the KPI rows and the documents the measures read; no path of
+  manifest, the compiled blocks, the KPI rows, the documents and, when the pack has any, the
+  contract blocks (name and layer) the measures read; no path of
   the checkout), `measurements[{measure, unit, direction, reading, behind}]`, one per measure of
   the question in metaspec's catalogue, in its order, unit and direction copied from that
   catalogue; a reading is `{kind: value, value}` or `{kind: gap, gap}`; `behind` is
@@ -462,6 +471,14 @@ directory with stdin closed and reads stdout as JSON:
   metaspec finds a document's class by its path; a search checks its candidates as documents of
   the class of the document it varies, and in no batch when that class has an entry. It lies
   inside `tool`, so the trust of the tool covers it.
+- `ignore`: `[<member>]`, top-level members of the result left unread on purpose (echoes of the
+  input). Any other member outside the first segment of the pointers above (`valid`, `error`,
+  `counts`, `kpis`, each `findings[].at`, `not_run.at`) is a finding `unread_member` that does
+  not gate, about the document, its message starting with the member's pointer; an empty
+  pointer reads the whole result, and an answer read through an entry of `classes` gives none.
+  After those, each key of the graph's `unread` is a finding `unread_key`, alike. `ignore` lies
+  in `tool`: changing it means trusting the tool again. Both come after the tool's findings and its rules not run, and only when
+  the tool answered (see "Decided: what metaspec does not read").
 
 The result is `metaspec-findings/1`, validated against its schema; an answer the adapter cannot
 read is a failed check, shown as such. orgspec's adapter reads `orgspec check --json`,
@@ -629,7 +646,8 @@ Pages, all generated:
 - Per `records/1` class one page per document with the tables the manifest names.
 - A rules page: every rule id the tool reports across all documents, with the documents that
   break it. For a pack with broken examples (one per rule) this is the proof that each rule can
-  refuse.
+  refuse. It lists the tool's rules only: metaspec's own findings `unread_key` and
+  `unread_member` stay on the document pages and count in no rule broken on the pack's page.
 
 Hand-written pages stay in the pack (`docs/`), as today.
 
@@ -970,8 +988,8 @@ Q8 below kept their defaults.
 - A block is a domain of the compiled system, the domain of identifiers included. Its layer is
   the numbered directory, directly under `blocks.path`, of its file in the system's
   `ess-inputs.yaml` specification list.
-- A block that the KPI catalogue names and the blocks do not have is a planned block: counted
-  (`counts.planned_blocks`), not a warning.
+- A block that the KPI catalogue names and that is neither a block nor a contract block is a
+  planned block: counted (`counts.planned_blocks`), not a warning (D208).
 - `pack check` runs nothing of the pack, also not `describe`. It says whether `tool.run`'s
   program can be started: a first element with a slash is a path inside the pack to an
   executable file, any other is looked up on PATH. `describe` is a verb every tool answers;
@@ -1739,7 +1757,8 @@ declare.
   the vocabulary check keeps them out of the code. Nothing that describes the blocks reads them:
   `pack check` (counts and layers are those of `blocks.path`, so the acceptance's counts against
   `ess` and the numbered directories stand), the block pages and the layer map, a KPI row's
-  block (a row naming a contract block is planned, as before) and the quality measures.
+  block (until D208 a row naming a contract block was planned) and the quality measures but
+  `planned`, which reads them since D212 ("Decided: contract files beside the documents").
 - The graph keeps the word as the block, as for any word no alias names, so
   `fixtures/expected/<pack>/graphs/` and the scenes do not change, and no fixture manifest
   declares contracts. The palette's order changes for a pack that declares a contract
@@ -1781,6 +1800,44 @@ declare.
   are named `contract_blocks_<case>`, in the integration binaries of `metaspec-core`,
   `metaspec-layout` and `metaspec`, on a scratch copy of each fixture pack with invented
   contracts.
+
+## Decided: contract files beside the documents (2026-11-29)
+
+`story:contract-files-beside`: cloudspec 258794f added KPI rows of `credential_pool` and
+`model_endpoint`. `credential_pool` is a contract in `architectures/credential_pool.contract.yaml`,
+beside the architectures, which `blocks.contracts.path` does not read; `model_endpoint` is a
+contract of `contracts/`. Both counted as planned blocks (`planned_blocks: 2` at cloudspec
+7cc0c24), and the site drew both as planned rows: `credential_pool` in slate, so the acceptance
+row `contracts:unknown_colour` read 1.
+
+- D207: `blocks.contracts` gains `also: [<glob>, ...]` (globs relative to the pack, `*` does not
+  cross a slash and matches no name that starts with a dot) and `strip: <suffix>`. Every `.yaml`
+  or `.yml` file a glob matches is a contract block named after its stem with `strip` taken off
+  its end (when the stem ends with it and more is left), under the rules of the files under
+  `path`: a name of a block of `blocks.path` adds nothing, a name that is the domain of a block
+  under another name refuses the manifest, and the block is in the contract layer. A match that
+  resolves outside the pack (through a symbolic link) refuses it (`path_leaves_pack`, subject
+  `path:<glob>`); the schema refuses a glob with a `..` component or a leading slash. Read where
+  `path` is read: the base pack's directory when `blocks` is inherited. `packs/cloudspec.yaml`
+  writes `also: [architectures/*.contract.yaml]`, `strip: .contract`; the 4 files of
+  `architectures/broken/` are not matched.
+- D208: a KPI row's `block` is known when it names a block or a contract block. `pack check`
+  counts the other words as planned blocks, and the site draws only them as planned (a page
+  section, a row in group `planned`). A row of a contract block has the contract layer's group
+  and colour in the presentation table, no route; on the KPI catalogue its row has the contract
+  layer and is not planned, and "By block" lists it as a contract, without a link.
+- D212: D208 covers the quality measure `planned` of `metaspec quality kpis` too: a row of a
+  contract block is no planned KPI. `coverage.blocks` still reads the blocks of `blocks.path`
+  alone. The report's `source_digest` reads the contract blocks (name and layer) when the pack
+  has any, so a new contract file changes it; a pack without contract blocks keeps its digest,
+  and the committed quality reports of the fixture packs do not change. On cloudspec 7cc0c24
+  the measure reads 0 (25 before). The acceptance row `contracts:quality-planned`
+  (`scripts/acceptance.d/cloudspec-quality-planned.sh`) holds it.
+- No fixture manifest declares `also`, so no committed page or site changes. The tests
+  `contract_blocks_also_*` and `contract_blocks_a_kpi_row_*` run on scratch copies of both
+  fixture packs. The acceptance rows `contracts:also`, `contracts:planned` and
+  `contracts:kpi-contract-rows` (`scripts/acceptance.d/cloudspec-contract-blocks.sh`) read their
+  wants from cloudspec's files.
 
 ## Decided: block groups (2026-11-28)
 
@@ -2024,6 +2081,46 @@ to a page.
   `focus:pages` per pack: one focus page per part of each drawn document.
 - `spec/`: `DocumentClass` has the field `focus`. The tests are named `focus_<case>`.
 
+## Decided: structured part fields (2026-11-29)
+
+`story:part-structured-fields`: a part field that names another part (a record's `via`, `at`)
+was shown only as JSON text in the Fields column, and a part field that holds a list of records
+only there and in the hover title.
+
+- D200: a `parts-links/1` class may name `refs: [{ field, carries?, split? }]`. `field` is
+  `<name>` (the part field holds a text or a list of texts) or `<name>[].<key>` (a list of
+  records whose `key` holds a text); any other form refuses the manifest. Each text makes a link
+  from the part that holds it to the part named by the text before the first `split` (the whole
+  text without `split`); a name no part has is a ghost end. A text (a number or a boolean as its
+  text) that names nothing, empty or empty before the `split`, and a value that is a list or a
+  mapping in place of a text, make none. `carries` names
+  the sibling key (of the record; of the part for `<name>`) whose value is the link's name; the
+  link's fields are the record's other keys (none for `<name>`). A marked place `{value, vary}`
+  is read as its value and stays a marker of its part. The links follow those of `links`, per
+  part in document order and per entry of `refs` in declared order, with ids as `links` makes
+  them (`#<n>` on a repeat). Their `added_by` is the entry's `field`, so each scene draws them as
+  added links (`sa-scene__edge--added`). A `records/1` class takes no `refs`.
+- D201: `tables` are allowed on a `parts-links/1` class, `at` naming a part field: a part whose
+  field holds a non-empty list of records (mappings) gets one table of those rows on its focus
+  page (`metaspec-document/1` gains the optional `tables`, `{title, at, key, columns, rows}` as a
+  record page writes them; the static page a section per table after the links, the docs site a
+  `RecordTable` each); any other part none. The document page, the Fields column and the hover
+  title stay as they are: a pack without `refs` or `tables` draws byte for byte as before.
+- D202: the acceptance rows that compare a page's links with the pack's own count
+  (`examples:parts-links`, `broken:parts-links`) count only links without `added_by`.
+- `metaspec pack words` reads the links a document writes; a link a ref adds brings no word.
+- D213: a link rolled up for a collapsed region or group keeps the `added_by` that every link
+  rolled into it has, so it is drawn as added when all of them are; none when they differ.
+- D214: the acceptance row `fields:tables-rows` names the fields it counts (`provides`, `routes`,
+  `devices`) itself and compares each, so a table the manifest drops turns it red; the wants of
+  the `fields:*` rows read a name as D200 does (a marked place as its value, a number or a
+  boolean as its text).
+- D215: the links column of a drawn class's index on the docs site counts the links the document
+  writes, without those its refs add, as the acceptance does (D202).
+- D216: a cell of a focus-page table that is no text is written as the Fields column of the docs
+  site writes a value (`key value, ...` for a mapping, a list joined), not as JSON; the cells of
+  a `records/1` page stay as they were.
+
 ## Decided: shared search
 
 `epic:shared-search`, `architecture-decision-record:shared-search` (the owner, 2026-11-28, option
@@ -2224,6 +2321,52 @@ nothing; cloudspec refuses them only as `check --load <profile> <architecture>`.
   architecture with rules not run (18) lists each as a finding that does not gate. The page rows
   of cloudspec compare with the same form, `check --json --batch --binding-beside`, and count
   the rules not run among the rule ids and the findings not gated.
+
+## Decided: what metaspec does not read (2026-11-29)
+
+`story:dropped-keys-findings`. A read-only run of cloudspec main 74a1185 through metaspec 6a0a112,
+counted again on 7cc0c24, found fields metaspec drops without a word: the top-level keys of an
+architecture other than `parts`, `links`, `border`, its name and `summary` (in the 23
+architectures of 7cc0c24: `journeys` 5, `parity` 4, `contracts` 4), and the top-level members
+`ports` (every architecture) and `resilience` (5) of cloudspec's check answer. A dropped field
+should at least surface as a finding (the operator's direction, 2026-11-29).
+
+- **D203.** `metaspec-graph/1` gains `unread` (optional, the version unchanged): one JSON
+  pointer per top-level key of the document that is not `format`, `summary`, `parts`, `links`,
+  `border` or the key the class names, not in the class's `ignore`, and holds no marked place.
+  The check turns each into a finding `{ rule: unread_key, gate: false, subject: document }`
+  whose message starts with the pointer. `format` is a known key, so no committed fixture page
+  changes. A part's keys are read already (every key but `block` lands in its fields), so no
+  pointer under `/parts` is listed.
+- **D204.** A `parts-links/1` class takes `ignore: [<key>]`, keys left unread on purpose; a
+  `records/1` class takes none.
+- **D205.** The check adapter takes `ignore: [<member>]`. A top-level member of the result
+  outside the first segment of the adapter's pointers (`valid`, `error`, `counts`, `kpis`,
+  `findings[].at`, `not_run.at`) and outside `ignore` is a finding `{ rule: unread_member, gate:
+  false, subject: document }` whose message starts with the member's pointer; an empty pointer
+  reads the whole result. `packs/cloudspec.yaml` ignores the echoes `file`, `architecture`,
+  `contract`, `parts`, `links`, `binding` and `load`; each fixture manifest ignores its tool's
+  echo of the document's name. The members of a violation entry are not looked at.
+- **D206.** Neither finding gates: a page's validity and a score's `valid` and `gated` do not
+  change. Both come after the tool's findings and its rules not run, and only when the tool
+  answered: a refused, failed or untrusted check has none. `metaspec-findings/1` is unchanged;
+  the pointer is in the message. The acceptance's comparisons with a pack's own rule ids
+  (`rules()`, `journeys:warnings`) leave the two rules out.
+- **D209.** The two are metaspec's findings, not rules of the tool: the docs site's rules page
+  lists the tool's rules only, and the pack page's count of rules broken counts neither of them
+  (nor a rule only not run). A document's page, static or on the docs site, lists them with its
+  other findings. A tool rule named `unread_key` or `unread_member` is taken as metaspec's.
+- **D210.** The adapter's `ignore` lies in `tool`, so the trust digest covers it: a manifest
+  that gains or changes it is trusted again (`metaspec trust`); `packs/cloudspec.yaml` gains
+  one with this story.
+- **D211.** An answer read through an entry of `classes` is about the document that entry's
+  arguments name (cloudspec's broken load profiles are checked through
+  `architectures/journeys.yaml` at `/0`), so it gives no `unread_member`; only the verb's own
+  answer does. The document's own `unread_key` findings stay.
+- The packs whose manifests name no `ignore` (agenticspec, orgspec) get these findings too:
+  their recorded cases under `fixtures/answers/` show agenticspec's answer members
+  (`architecture`, `format`, `links`, `parts`, ...) and orgspec's document keys (`type`,
+  `origin`). Whether their manifests ignore some of them is left to a story of its own.
 
 ## Open questions
 

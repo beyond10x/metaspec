@@ -550,7 +550,7 @@ fn load_inherited(
         },
     };
     // The blocks a part, an alias, a view or a family may name: those of `blocks.path` and the
-    // contract blocks. A KPI row reads the first alone.
+    // contract blocks. A KPI row names a planned block when its word is neither.
     let drawn: BTreeSet<&str> = blocks
         .iter()
         .chain(&contracts)
@@ -639,7 +639,7 @@ fn load_inherited(
                     &subject,
                     "the row names no block",
                 )),
-                Some(block) if !names.contains(block) => {
+                Some(block) if !drawn.contains(block) => {
                     planned.insert(block.to_string());
                 }
                 Some(_) => {}
@@ -898,8 +898,9 @@ fn load_inherited(
 }
 
 /// The contract blocks of `blocks.contracts`, read in `root`: one per stem of a `.yaml` or
-/// `.yml` file at any depth under its directory, by name, without the stems that name a block of
-/// `blocks`. Only the file names are read. A path that is no directory of the pack, and a stem
+/// `.yml` file at any depth under its directory and one per such file a glob of `also` matches
+/// (its stem without `strip`), by name, without the names of blocks of `blocks`. Only the file
+/// names are read. A path that is no directory of the pack, a match outside the pack, and a name
 /// that is the domain of a block under another name, are errors.
 fn read_contracts(
     root: &Path,
@@ -916,6 +917,9 @@ fn read_contracts(
     }
     let mut stems = BTreeSet::new();
     contract_stems(&dir, &mut stems);
+    for pattern in &spec.also {
+        beside_stems(root, pattern, spec.strip.as_deref(), &mut stems)?;
+    }
     // A stem that is the domain of a block under another name would be a second block named
     // like that domain: refused, as an alias whose key is a domain is.
     for stem in &stems {
@@ -955,14 +959,65 @@ fn contract_stems(dir: &Path, stems: &mut BTreeSet<String>) {
         }
         if entry.file_type().is_ok_and(|t| t.is_dir()) {
             contract_stems(&entry.path(), stems);
-        } else if let Some(stem) = name
-            .strip_suffix(".yaml")
-            .or_else(|| name.strip_suffix(".yml"))
-            .filter(|stem| !stem.is_empty())
-        {
+        } else if let Some(stem) = yaml_stem(&name) {
             stems.insert(stem.to_string());
         }
     }
+}
+
+/// The stem of a `.yaml` or `.yml` file name; none for another name or an empty stem.
+fn yaml_stem(name: &str) -> Option<&str> {
+    name.strip_suffix(".yaml")
+        .or_else(|| name.strip_suffix(".yml"))
+        .filter(|stem| !stem.is_empty())
+}
+
+/// The names of the contract files the glob `pattern` of `blocks.contracts.also` matches in
+/// `root`: per `.yaml` or `.yml` file its stem, without `strip` when the stem ends with it and
+/// more is left. `*` does not cross a slash and matches no name that starts with a dot. A file
+/// that resolves outside the pack is an error.
+fn beside_stems(
+    root: &Path,
+    pattern: &str,
+    strip: Option<&str>,
+    stems: &mut BTreeSet<String>,
+) -> Result<(), Issue> {
+    let full = format!(
+        "{}/{pattern}",
+        glob::Pattern::escape(&root.to_string_lossy())
+    );
+    let options = glob::MatchOptions {
+        require_literal_separator: true,
+        require_literal_leading_dot: true,
+        ..glob::MatchOptions::new()
+    };
+    let matches = glob::glob_with(&full, options).map_err(|error| {
+        Issue::new(
+            "path_invalid",
+            format!("path:{pattern}"),
+            format!("is no glob: {error}"),
+        )
+    })?;
+    for path in matches.flatten() {
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let Some(stem) = yaml_stem(&name) else {
+            continue;
+        };
+        if !path.is_file() {
+            continue;
+        }
+        resolved_inside(root, &path)
+            .map_err(|why| Issue::new("path_leaves_pack", format!("path:{pattern}"), why))?;
+        let stem = strip
+            .and_then(|s| stem.strip_suffix(s))
+            .filter(|s| !s.is_empty())
+            .unwrap_or(stem);
+        stems.insert(stem.to_string());
+    }
+    Ok(())
 }
 
 /// Resolves a relative path of the manifest that must exist inside the pack.

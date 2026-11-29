@@ -13,6 +13,30 @@
       "gate": true,
       "subject": "link:lead->ghost:prompt",
       "message": "link 1 names a part that does not exist"
+    },
+    {
+      "rule": "unread_member",
+      "gate": false,
+      "subject": "document",
+      "message": "/architecture: metaspec does not read this member of the tool's answer."
+    },
+    {
+      "rule": "unread_member",
+      "gate": false,
+      "subject": "document",
+      "message": "/format: metaspec does not read this member of the tool's answer."
+    },
+    {
+      "rule": "unread_member",
+      "gate": false,
+      "subject": "document",
+      "message": "/links: metaspec does not read this member of the tool's answer."
+    },
+    {
+      "rule": "unread_member",
+      "gate": false,
+      "subject": "document",
+      "message": "/parts: metaspec does not read this member of the tool's answer."
     }
   ],
   "counts": {

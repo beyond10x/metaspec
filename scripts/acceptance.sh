@@ -54,7 +54,8 @@
 # did not run, `not_run`), and every finding whose subject
 # names a part or a link of the document (a key of `parts`, or `<from>-><to>:<carries>` of
 # `links`, read with yq) is drawn in a scene, and each graph has the parts and links cloudspec
-# counts. The page of architectures/journeys.yaml shows the warnings of its check and the rules
+# counts (the links without `added_by`: a link the class's `refs` add is no link of cloudspec,
+# D202). The page of architectures/journeys.yaml shows the warnings of its check and the rules
 # it did not run, none gated, and stays valid. Every part of architectures/groups.yaml, node-pools.yaml and l4-media.yaml
 # whose block word (read through `blocks.field`: `block` in cloudspec format 1, `kind` in format
 # 2) is a key of `blocks.aliases` in packs/cloudspec.yaml has the aliased block in
@@ -303,9 +304,14 @@ theirs_cloudspec() {
   cloud_check "$1" | jq -r '[(.[0].violations[]?, .[0].warnings[]?).rule, .[0].not_run[]?] | unique | join(" ")'
 }
 
+# The rules of metaspec's own findings about what it does not read (story:dropped-keys-findings):
+# never gated and no rule of a pack, so the rows that compare a page with the pack's own check
+# leave them out.
+unread_rules='["unread_key", "unread_member"]'
+
 # rules <pack> <pages> <class> <file...>: per document (run in the pack's directory), the rule
-# ids of metaspec's page against the pack's own check (theirs_<pack>), and every finding about a
-# part or link drawn in a scene
+# ids of metaspec's page, metaspec's own unread rules left out, against the pack's own check
+# (theirs_<pack>), and every finding about a part or link drawn in a scene
 rules() {
   pack=$1 out=$2 class=$3
   shift 3
@@ -314,7 +320,7 @@ rules() {
     page=$out/$class/$stem.html
     [ -f "$page" ] || { echo "acceptance: no page for $f" >&2; echo "$f - - 0 1 0 0"; continue; }
     page_data "$page" > "$work/page-data.tmp"
-    mine=$(jq -r '[.findings[].rule] | unique | join(" ")' "$work/page-data.tmp")
+    mine=$(jq -r --argjson own "$unread_rules" '[.findings[].rule | select(. as $r | $own | index($r) | not)] | unique | join(" ")' "$work/page-data.tmp")
     theirs=$("theirs_$pack" "$f")
     subjects=$(jq '[.findings[] | select(.subject != "document")] | length' "$work/page-data.tmp")
     drawn=$(jq '[.findings[] | select(.subject != "document") | select(.drawn_in | length > 0)] | length' "$work/page-data.tmp")
@@ -366,7 +372,7 @@ rule_rows agenticspec cases "$work/agentic-cases.rows" "agenticspec sim check --
 # findings `cloudspec check --json --batch --binding-beside` reports (`violations` and `warnings`) on a part or a link of
 # the document itself (a key of `parts`, or `<from>-><to>:<carries>` of `links`) are, rule and
 # subject, the findings the page draws in a scene; then whether the page's graph has as many parts and links as cloudspec counts
-# (`parts`, `links` of its answer). Prints `<file> <named equal> 1 <counts equal> 1`.
+# (`parts`, `links` of its answer), the links without `added_by` (D202). Prints `<file> <named equal> 1 <counts equal> 1`.
 named() {
   out=$1 class=$2
   shift 2
@@ -382,7 +388,7 @@ named() {
     mine=$(jq -r '[.findings[] | select(.subject != "document") | select(.drawn_in | length > 0)
           | .rule + " " + (.subject | if startswith("link:") then .[5:] | sub(":[?]$"; ":") else sub("^part:"; "") end)] | sort | join(",")' "$work/page-data.tmp")
     if [ "$mine" = "$theirs" ]; then same=1; else same=0; echo "acceptance: $f: drawn [$mine], cloudspec on its parts and links [$theirs]" >&2; fi
-    drawn=$(jq -r '"\(.graph.parts | length) \(.graph.links | length)"' "$work/page-data.tmp")
+    drawn=$(jq -r '"\(.graph.parts | length) \([.graph.links[] | select(.added_by == null)] | length)"' "$work/page-data.tmp")
     counted=$(jq -r '.[0] | "\(.parts) \(.links)"' "$work/answer.tmp")
     if [ "$drawn" = "$counted" ]; then whole=1; else whole=0; echo "acceptance: $f: parts and links drawn [$drawn], cloudspec [$counted]" >&2; fi
     echo "$f $same 1 $whole 1"
@@ -400,7 +406,8 @@ for class in architecture broken-architecture; do
 done
 # The warnings of `cloudspec check --json --batch --binding-beside` (entries with `gate: false`)
 # and the rules it did not run (`not_run`) on the page of architectures/journeys.yaml: as many
-# findings not gated as warnings and rules not run, and at least one warning; as many gated as
+# findings not gated, metaspec's own unread rules left out, as warnings and rules not run, and
+# at least one warning; as many gated as
 # gated entries of its answer; and the page says the document is valid. Every number is read at
 # run time.
 f=architectures/journeys.yaml
@@ -408,7 +415,7 @@ f=architectures/journeys.yaml
 page=$work/pages-cloudspec/architecture/$(basename "$f" .yaml).html
 if [ -f "$page" ]; then
   page_data "$page" > "$work/journeys.page"
-  set -- "$(jq '[.findings[] | select(.gate | not)] | length' "$work/journeys.page")" \
+  set -- "$(jq --argjson own "$unread_rules" '[.findings[] | select(.gate | not) | select(.rule as $r | $own | index($r) | not)] | length' "$work/journeys.page")" \
     "$(jq '[.findings[] | select(.gate)] | length' "$work/journeys.page")" \
     "$(jq -r '.check.result.valid' "$work/journeys.page")"
 else

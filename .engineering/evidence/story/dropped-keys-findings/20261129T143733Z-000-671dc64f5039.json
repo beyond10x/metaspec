@@ -1,0 +1,14 @@
+{
+  "at": "2026-11-29T14:37:33Z",
+  "actor": "human:operator",
+  "artifact": "story:dropped-keys-findings",
+  "kind": "story",
+  "revision": 6,
+  "change": {
+    "change": "evidence",
+    "kind": "review_outcome",
+    "source": "review-result:adversary-dropped-keys-findings-pass-1",
+    "review": "review-result:adversary-dropped-keys-findings-pass-1",
+    "outcome": "fixed"
+  }
+}

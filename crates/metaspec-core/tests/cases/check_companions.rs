@@ -253,7 +253,9 @@ fn stub_pack(tag: &str, classes: bool) -> (Pack, String) {
             contain: None,
             views: Vec::new(),
             tables: Vec::new(),
+            refs: Vec::new(),
             focus: None,
+            ignore: Vec::new(),
         });
         let tool = m.tool.as_mut().expect("a tool");
         tool.run = vec![String::from("sh")];

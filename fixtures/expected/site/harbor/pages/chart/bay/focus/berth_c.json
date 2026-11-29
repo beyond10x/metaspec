@@ -1,0 +1,121 @@
+{
+  "format": "metaspec-page/1",
+  "id": "chart/bay/focus/berth_c",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on berth_c",
+    "description": "berth_c of bay: 1 part one link away and 1 link among them.",
+    "kicker": "Harbor charts",
+    "source": "charts/bay.yaml"
+  },
+  "markdown": "The part `berth_c` of [bay](../../bay.mdx), 1 part one link away from it in either direction, and 1 link among them, in the layout of the document's first view, Chart. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of berth\\_c\n\nLayout `nested`: 2 parts, 1 link, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`berth_c`](./berth_c.mdx) | [berth](../../../blocks/1-shore/berth.mdx) | in `east_quay` | `within` east\\_quay |\n| [`barge`](./barge.mdx) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `draught` 2m; `towed_by` tug\\_two; `calls` at berth\\_c.inner, as moors\\_at, hours 4, window from dawn, to dusk, at berth\\_d.outer, as moors\\_at, at wreck.north, as moors\\_at |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `barge` | `moors at` | `berth_c` | `at` berth\\_c.inner; `hours` 4; `window` from dawn, to dusk |\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "charts/bay.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of berth_c",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 304.0,
+      "height": 102.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "berth_c",
+          "block": "berth",
+          "label": "berth_c",
+          "lines": [
+            "berth"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/chart/bay/focus/berth_c",
+          "findings": [],
+          "title": "berth_c (block berth), shore\nwithin: east_quay"
+        },
+        {
+          "id": "barge",
+          "block": "vessel",
+          "label": "barge",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 176.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/chart/bay/focus/barge",
+          "findings": [],
+          "title": "barge (block vessel), craft\ndraught: 2m\ntowed_by: tug_two\ncalls: [{\"at\":\"berth_c.inner\",\"as\":\"moors_at\",\"hours\":4,\"window\":{\"from\":\"dawn\",\"to\":\"dusk\"}}, {\"at\":\"berth_d.outer\",\"as\":\"moors_at\"}, {\"at\":\"wreck.north\",\"as\":\"moors_at\"}]"
+        }
+      ],
+      "edges": [
+        {
+          "id": "barge->berth_c:moors_at",
+          "from": "barge",
+          "to": "berth_c",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              176.0,
+              40.5
+            ],
+            [
+              128.0,
+              40.5
+            ]
+          ],
+          "label_at": {
+            "x": 121.4,
+            "y": 68.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "added_by": "calls[].at",
+          "findings": [],
+          "title": "barge->berth_c:moors_at\nadded by calls[].at\nat: berth_c.inner\nhours: 4\nwindow: {\"from\":\"dawn\",\"to\":\"dusk\"}"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "berth"
+          ]
+        },
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel"
+          ]
+        }
+      ]
+    }
+  }
+}

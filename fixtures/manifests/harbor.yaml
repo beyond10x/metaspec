@@ -60,6 +60,21 @@ documents:
     name: bylaw
     tables:
       - { title: Rules, at: rules, key: id, columns: [summary, gate] }
+  - class: chart
+    title: Harbor charts
+    paths: [charts/*.yaml]
+    shape: parts-links/1
+    name: harbor
+    contain: { in: within }
+    refs:
+      - { field: "calls[].at", carries: as, split: "." }
+      - { field: towed_by }
+    views:
+      - id: chart
+        title: Chart
+        layout: nested
+    tables:
+      - { title: Calls, at: calls, key: at, columns: [as, hours, window] }
 
 tool:
   run: [./tool/harbor-tool.sh]
@@ -83,6 +98,7 @@ tool:
           gate: false
           message: "{/says}"
           subject: document
+      ignore: [plan]
 
 presentation:
   families:

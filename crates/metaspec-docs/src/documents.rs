@@ -5,8 +5,9 @@
 use crate::document::{DocumentPage, Focus, check_sentence, file_stem, page_names, state_word};
 use crate::md::{cell, code, plural, text};
 use crate::site::{Ctx, Item, Page, category, rel, route_of};
+use metaspec_core::adapter::is_unread;
 use metaspec_core::graph::Marker;
-use metaspec_core::manifest::{DocumentClass, Shape};
+use metaspec_core::manifest::{DocumentClass, Shape, Table};
 use metaspec_core::pack::Document;
 use metaspec_core::tool::CheckState;
 use serde_json::{Value, json};
@@ -155,6 +156,21 @@ fn focus_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage, f: &Focus) -> 
         &mut s,
     );
     links_section(ctx, &fp.graph, &mut s);
+    if !fp.tables.is_empty() {
+        p.components.insert("RecordTable");
+        for (n, t) in fp.tables.iter().enumerate() {
+            let rows = t["rows"].as_array().map_or(0, Vec::len);
+            let _ = writeln!(
+                s,
+                "## {}\n\n{} at {}.\n\n<RecordTable data={{page.data.tables[{n}]}} presentation={{site.presentation}} />\n",
+                text(t["title"].as_str().unwrap_or("")),
+                plural(rows, "row", "rows"),
+                code(t["at"].as_str().unwrap_or(""))
+            );
+        }
+        p.data
+            .insert(String::from("tables"), Value::Array(fp.tables.clone()));
+    }
     p.markdown = s;
     p
 }
@@ -235,7 +251,12 @@ fn class_index(
                     text(&d.name),
                     rel(&id, &d.page),
                     d.graph.parts.len(),
-                    d.graph.links.len(),
+                    // The links the document writes, not those its class's refs add (D215).
+                    d.graph
+                        .links
+                        .iter()
+                        .filter(|l| l.added_by.is_none())
+                        .count(),
                     d.findings.len()
                 );
             }
@@ -780,8 +801,14 @@ fn result_data(ctx: &Ctx, d: &DocumentPage, result: &Value) -> Value {
 }
 
 /// The rows of one table of a record: `at` is a list of mappings, or a mapping from a key to a
-/// mapping (the key is the first column).
-fn table_rows(value: &Value, at: &str, key: Option<&str>, columns: &[String]) -> Vec<Vec<String>> {
+/// mapping (the key is the first column). `other` writes a cell that is no text.
+fn table_rows(
+    value: &Value,
+    at: &str,
+    key: Option<&str>,
+    columns: &[String],
+    other: &dyn Fn(&Value) -> String,
+) -> Vec<Vec<String>> {
     let mut rows = Vec::new();
     let cells = |item: &Value| -> Vec<String> {
         columns
@@ -789,7 +816,7 @@ fn table_rows(value: &Value, at: &str, key: Option<&str>, columns: &[String]) ->
             .map(|c| match item.get(c) {
                 None | Some(Value::Null) => String::new(),
                 Some(Value::String(s)) => s.clone(),
-                Some(v) => crate::kpis::scalar(Some(v)),
+                Some(v) => other(v),
             })
             .collect()
     };
@@ -819,6 +846,23 @@ fn table_rows(value: &Value, at: &str, key: Option<&str>, columns: &[String]) ->
     rows
 }
 
+/// The data of one table of `value`, `{title, at, key, columns, rows}`: the key, when the
+/// table names one, is the first column; `other` writes a cell that is no text.
+pub(crate) fn table_data(t: &Table, value: &Value, other: &dyn Fn(&Value) -> String) -> Value {
+    let mut columns: Vec<String> = Vec::new();
+    if let Some(k) = &t.key {
+        columns.push(k.clone());
+    }
+    columns.extend(t.columns.iter().cloned());
+    json!({
+        "title": t.title,
+        "at": t.at,
+        "key": t.key,
+        "columns": columns,
+        "rows": table_rows(value, &t.at, t.key.as_deref(), &t.columns, other),
+    })
+}
+
 fn record_page(ctx: &Ctx, class: &DocumentClass, d: &Document, id: String) -> Page {
     let mut p = Page::new(id, "record");
     let value = d.value.as_ref().unwrap_or(&Value::Null);
@@ -841,31 +885,15 @@ fn record_page(ctx: &Ctx, class: &DocumentClass, d: &Document, id: String) -> Pa
     let mut s = String::from(ctx.banner());
     let mut tables = Vec::new();
     for (n, t) in class.tables.iter().enumerate() {
-        let mut columns: Vec<String> = Vec::new();
-        if let Some(k) = &t.key {
-            columns.push(k.clone());
-        }
-        columns.extend(t.columns.iter().cloned());
-        let rows = table_rows(value, &t.at, t.key.as_deref(), &t.columns);
+        let data = table_data(t, value, &|v| crate::kpis::scalar(Some(v)));
+        let rows = data["rows"].as_array().map_or(0, Vec::len);
         let _ = writeln!(s, "## {}\n", text(&t.title));
-        let data = json!({
-            "title": t.title,
-            "at": t.at,
-            "key": t.key,
-            "columns": columns,
-            "rows": rows,
-        });
-        tables.push(data.clone());
-        if rows.is_empty() {
+        tables.push(data);
+        if rows == 0 {
             let _ = writeln!(s, "The document has no rows at {}.\n", code(&t.at));
             continue;
         }
-        let _ = writeln!(
-            s,
-            "{} at {}.\n",
-            plural(rows.len(), "row", "rows"),
-            code(&t.at)
-        );
+        let _ = writeln!(s, "{} at {}.\n", plural(rows, "row", "rows"), code(&t.at));
         p.components.insert("RecordTable");
         let _ = writeln!(
             s,
@@ -915,6 +943,11 @@ pub fn rules_page(ctx: &Ctx) -> Page {
             let mut counts: BTreeMap<&str, (bool, usize)> = BTreeMap::new();
             let mut skipped: BTreeSet<&str> = BTreeSet::new();
             for f in &d.findings {
+                // metaspec's own note of what it does not read is no rule of the tool: the
+                // document's page lists it, the rules page does not.
+                if is_unread(&f.rule) {
+                    continue;
+                }
                 if f.not_run {
                     skipped.insert(f.rule.as_str());
                     continue;
@@ -1065,7 +1098,12 @@ pub fn pack_page(ctx: &Ctx, pages: &[Page]) -> Page {
             .classes
             .iter()
             .flat_map(|c| c.pages.iter())
-            .flat_map(|d| d.findings.iter().map(|f| f.rule.as_str()))
+            .flat_map(|d| {
+                d.findings
+                    .iter()
+                    .filter(|f| !f.not_run && !is_unread(&f.rule))
+                    .map(|f| f.rule.as_str())
+            })
             .collect::<std::collections::BTreeSet<_>>()
             .len();
         let _ = writeln!(

@@ -20,6 +20,18 @@
         "gate": true,
         "subject": "part:keeper",
         "message": "`reports_to` closes a cycle through keeper, seller"
+      },
+      {
+        "rule": "unread_key",
+        "gate": false,
+        "subject": "document",
+        "message": "/type: metaspec does not read this key of the document."
+      },
+      {
+        "rule": "unread_key",
+        "gate": false,
+        "subject": "document",
+        "message": "/origin: metaspec does not read this key of the document."
       }
     ],
     "counts": {

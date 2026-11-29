@@ -258,9 +258,19 @@ fn focus_adversary_odd_ids_self_link_and_ghost_stay_in_the_focus_folder() {
         let name = f.strip_prefix("plan/zz_odd/focus/").unwrap();
         assert!(!name.contains('/'), "{f}: directly in the folder");
     }
+    // Every drawn class of the manifest has its own folder (story:part-structured-fields added
+    // a second one to the fixture).
+    let text = std::fs::read_to_string(&manifest).unwrap();
+    let drawn: Vec<String> = serde_yaml_ng::from_str::<Value>(&text).unwrap()["documents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["shape"] == "parts-links/1")
+        .map(|c| format!("{}/", c["class"].as_str().unwrap()))
+        .collect();
     for f in &focus {
         assert!(
-            f.matches('/').count() == 3 && f.starts_with("plan/"),
+            f.matches('/').count() == 3 && drawn.iter().any(|c| f.starts_with(c.as_str())),
             "{f}: below a document's focus folder"
         );
     }
@@ -320,8 +330,10 @@ fn focus_adversary_a_second_render_removes_only_stale_focus_pages() {
     let off = root.join("off.yaml");
     let text = std::fs::read_to_string(&on).unwrap();
     let mut manifest: Value = serde_yaml_ng::from_str(&text).unwrap();
+    // Every drawn class, so no focus page of any class is left (story:part-structured-fields
+    // added a second drawn class to the fixture).
     for class in manifest["documents"].as_array_mut().unwrap() {
-        if class["class"] == "plan" {
+        if class["shape"] == "parts-links/1" {
             class["focus"] = Value::Bool(false);
         }
     }

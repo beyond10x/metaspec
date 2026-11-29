@@ -10,7 +10,11 @@ blocks:
   path: blocks
   strip_prefix: cloud.
   field: [block, kind]
-  contracts: { path: contracts, layer: { number: 1, name: contracts } }
+  contracts:
+    path: contracts
+    also: [architectures/*.contract.yaml]
+    strip: .contract
+    layer: { number: 1, name: contracts }
   aliases:
     group: architecture
     node_pool: infrastructure
@@ -39,6 +43,8 @@ documents:
     shape: parts-links/1
     name: architecture
     contain: { in: in, per: per }
+    refs:
+      - { field: "provides[].via", carries: contract, split: "." }
     views:
       - id: architecture
         title: Architecture
@@ -47,6 +53,10 @@ documents:
         title: Layers
         layout: rows
         wrap: 8
+    tables:
+      - { title: Provides, at: provides, columns: [contract, port, via, guarantees] }
+      - { title: Routes, at: routes, columns: [model, upstream, upstream_model] }
+      - { title: Devices, at: devices, columns: [kind, count, memory, optional] }
   - class: broken-architecture
     title: Broken architectures
     paths: [architectures/broken/*.yaml]
@@ -54,6 +64,8 @@ documents:
     shape: parts-links/1
     name: architecture
     contain: { in: in, per: per }
+    refs:
+      - { field: "provides[].via", carries: contract, split: "." }
     views:
       - id: architecture
         title: Architecture
@@ -62,6 +74,10 @@ documents:
         title: Layers
         layout: rows
         wrap: 8
+    tables:
+      - { title: Provides, at: provides, columns: [contract, port, via, guarantees] }
+      - { title: Routes, at: routes, columns: [model, upstream, upstream_model] }
+      - { title: Devices, at: devices, columns: [kind, count, memory, optional] }
   - class: broken-load-profile
     title: Broken load profiles
     paths: [architectures/broken/*.load.yaml]
@@ -97,6 +113,7 @@ tool:
           subject: { id: "{/subject}", link_when_contains: "->", unknown: document }
       not_run: { at: /not_run, message: "Not run: no binding lies beside the architecture." }
       batch: { args: [check, --json, --batch, --binding-beside], limit: 256, at: /results }
+      ignore: [file, architecture, contract, parts, links, binding, load]
     simulate:
       args: [simulate, --load, architectures/journeys.load.yaml, --seed, "1"]
       exit: [0, 1]

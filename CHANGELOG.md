@@ -2,6 +2,75 @@
 
 ## Unreleased
 
+- Structured part fields are drawn (`story:part-structured-fields`, D200 to D202, D213 to
+  D216). A `parts-links/1` class of `metaspec-pack/1` (the version unchanged) may name
+  `refs: [{ field, carries?, split? }]`, `field` `<name>` or `<name>[].<key>` (any other form
+  refuses the manifest; a `records/1` class takes none): each text of that part field is one more link of
+  the graph, from the part that holds it to the part named by the text before the first `split`
+  (a ghost end when no part has the name), its name the record's `carries` key, its fields the
+  record's other keys, and its `added_by` the `field`, so every scene draws it as an added link
+  and it brings its far end onto the holder's focus page. Such a class may also name `tables`,
+  `at` a part field: the focus page of a part whose field holds a non-empty list of records
+  holds one table of them (`metaspec-document/1` gains the optional `tables`; the static page a
+  section per table, the docs site a `RecordTable`; a mapping in a cell is written `key value,
+  ...`); no other page changes. A link rolled up for a collapsed region or group keeps the
+  `added_by` all its links share. The links column of a drawn class's index on the docs site
+  counts the links the document writes. `packs/cloudspec.yaml` declares
+  `refs: [{ field: "provides[].via", carries: contract, split: "." }]` and the tables Provides,
+  Routes and Devices on both drawn classes: on cloudspec main 7cc0c24 the group `llm`
+  of `architectures/model-gateway.yaml` links `gateway` and its focus page holds 3 parts and 2
+  links (2 and 1 before); 4 links added over the two classes, and 15 table rows on the focus
+  pages of the examples. The acceptance rows `examples:parts-links` and `broken:parts-links`
+  count only the links without `added_by` (D202); new rows `fields:*`
+  (`scripts/acceptance.d/cloudspec-part-fields.sh`). The fixture pack harbor gains the class
+  `chart` with one document (new committed pages, scenes, graph and site files; its index,
+  block, rules and site pages list it); no page of a class without `refs` or `tables` changes.
+
+- Contract files beside the documents are contract blocks (`story:contract-files-beside`).
+  `blocks.contracts` of `metaspec-pack/1`, the version unchanged, gains the optional
+  `also: [<glob>, ...]` and `strip: <suffix>` (D207): every `.yaml` or `.yml` file a glob
+  matches is a contract block named after its stem without `strip`, under the rules of `path`; a
+  match outside the pack refuses it (`path_leaves_pack`). `packs/cloudspec.yaml` declares
+  `also: [architectures/*.contract.yaml]`, `strip: .contract`. A KPI row whose block is a
+  contract block is no planned block, in `pack check` and in the site (D208): on cloudspec
+  7cc0c24 `planned_blocks` goes from 2 to 0, and the site draws `credential_pool` and
+  `model_endpoint` in the contract layer's group and colour (`contracts:unknown_colour` 1 to 0).
+  The quality measure `planned` reads contract blocks the same way (D212; on 7cc0c24 25 to 0), and
+  a quality report's `source_digest` reads them when the pack has any. New acceptance rows
+  `contracts:also`, `contracts:planned`, `contracts:kpi-contract-rows` and
+  `contracts:quality-planned`.
+
+- What metaspec does not read surfaces as a finding that does not gate
+  (`story:dropped-keys-findings`, D203 to D206). `metaspec-graph/1` gains the optional `unread`:
+  the JSON pointer of each top-level key of a `parts-links/1` document that is not `format`,
+  `summary`, `parts`, `links`, `border` or the key the class names, not in the class's new
+  `ignore: [<key>]` and holding no marked place; a check that ran lists each as `{ rule:
+  unread_key, gate: false, subject: document }`, its message starting with the pointer. The
+  check adapter gains `ignore: [<member>]`: a top-level member of the result outside the first
+  segment of its pointers (`valid`, `error`, `counts`, `kpis`, `findings[].at`, `not_run.at`)
+  and outside `ignore` is `{ rule: unread_member, gate: false, subject: document }`. Both come
+  after the tool's findings; no validity, gated count or KPI value changes, and
+  `metaspec-findings/1` is unchanged. `metaspec-pack/1`, the version unchanged, takes both
+  `ignore` lists (a `records/1` class takes none). An answer read through an entry of the
+  adapter's `classes` (another document's answer, such as cloudspec's broken load profiles
+  checked through `architectures/journeys.yaml`) gives no `unread_member` (D211). The two
+  rules are metaspec's, not the tool's: the docs site's rules page and the pack page's count of
+  rules broken leave them out, and that count no longer counts a rule only not run either
+  (D209); a document's page lists them. `packs/cloudspec.yaml` ignores the echoes
+  `file`, `architecture`, `contract`, `parts`, `links`, `binding` and `load`. The adapter's
+  `ignore` lies in `tool`, so the trust digest of cloudspec's tool changes: trust cloudspec
+  again after upgrading (`metaspec trust cloudspec --pack <dir>`, D210). The fixture
+  manifests ignore their tools' echo of the document's name, so no committed page or site file
+  changes. On cloudspec main 7cc0c24 the 23 architectures carry 13 unread keys (`journeys` 5,
+  `parity` 4, `contracts` 4) and 28 unread members (`ports` 23, `resilience` 5). The recorded
+  cases of agenticspec and orgspec (`fixtures/answers/`, findings and scores rewritten), whose
+  manifests name no `ignore`, gain these findings: agenticspec's answers the members
+  `architecture`, `format`, `links`, `parts` (and `ingresses`, `nested`, `single_points` in the
+  valid case), orgspec's documents the keys `type` and `origin`. `scripts/acceptance.sh` leaves the two rules out of
+  `rules()` and `journeys:warnings`; new rows `scripts/acceptance.d/dropped-keys-findings.sh`
+  (`unread:keys`, `unread:named`, `unread:not-gated`, `unread:ignore`, `unread:part-keys`,
+  `unread:members`). Tests `cases::unread` (metaspec-core) and `unread` (metaspec).
+
 - `metaspec search` runs over cloudspec's architectures (`story:cloudspec-runs`). The `check` verb
   of `packs/cloudspec.yaml` declares `batch: { args: [check, --json, --batch, --binding-beside],
   limit: 256, at: /results }`. On `architectures/journeys.yaml` of cloudspec main e48329b (2

@@ -11,6 +11,7 @@ mod focus;
 mod focus_adversary;
 mod kpi_catalogues_adversary;
 mod matrix_adversary;
+mod part_fields;
 mod search_beam_adversary;
 mod search_page;
 mod search_page_adversary;
@@ -18,6 +19,8 @@ mod search_run;
 mod search_score;
 mod search_score_adversary;
 mod search_simulate;
+mod unread;
+mod unread_adversary;
 
 use serde_json::Value;
 use std::ffi::{OsStr, OsString};

@@ -34,6 +34,7 @@ pub fn page(ctx: &Ctx) -> Page {
         .pack
         .blocks
         .iter()
+        .chain(&ctx.pack.contracts)
         .filter(|b| ctx.kpis_of(&b.name).next().is_some())
         .count();
     let _ = writeln!(
@@ -53,13 +54,21 @@ Filter by block, {}, status or gate, search by name, and sort by any column; the
         .iter()
         .map(|k| {
             let b = ctx.model.by_name(&k.block);
+            // A contract block has a layer and no page; it is no planned block.
+            let contract = ctx.model.contract(&k.block);
             let mut row = serde_json::to_value(k).unwrap_or(Value::Null);
             if let Value::Object(o) = &mut row {
                 o.insert(
                     String::from("layer"),
-                    json!(b.and_then(|b| b.layer.as_ref().map(|l| l.number))),
+                    json!(
+                        b.or(contract)
+                            .and_then(|b| b.layer.as_ref().map(|l| l.number))
+                    ),
                 );
-                o.insert(String::from("planned"), json!(b.is_none()));
+                o.insert(
+                    String::from("planned"),
+                    json!(b.is_none() && contract.is_none()),
+                );
                 o.insert(
                     String::from("route"),
                     json!(ctx.block_route(&k.block).map(|r| if b.is_some() {
@@ -98,6 +107,12 @@ Filter by block, {}, status or gate, search by name, and sort by any column; the
             rel(id, &ctx.block_id(b)),
             ids.join(", ")
         );
+    }
+    for b in &ctx.pack.contracts {
+        let ids: Vec<String> = ctx.kpis_of(&b.name).map(|k| code(&k.id)).collect();
+        if !ids.is_empty() {
+            let _ = writeln!(s, "- {} (contract): {}", text(&b.name), ids.join(", "));
+        }
     }
     for name in &ctx.planned {
         let ids: Vec<String> = ctx.kpis_of(name).map(|k| code(&k.id)).collect();

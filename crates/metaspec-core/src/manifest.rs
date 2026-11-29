@@ -90,12 +90,19 @@ pub struct Blocks {
     pub contracts: Option<Contracts>,
 }
 
-/// `blocks.contracts`: a directory of the pack whose YAML files are its contracts, and the layer
-/// their blocks are drawn in.
+/// `blocks.contracts`: a directory of the pack whose YAML files are its contracts, the globs of
+/// contract files that lie elsewhere in the pack, and the layer their blocks are drawn in.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Contracts {
     pub path: String,
+    /// Globs relative to the pack: every `.yaml` or `.yml` file one matches is a contract too,
+    /// named after its stem without `strip`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<String>,
+    /// The end taken off the stem of a file `also` matches, when the stem ends with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strip: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layer: Option<ContractLayer>,
 }
@@ -243,12 +250,22 @@ pub struct DocumentClass {
     pub contain: Option<Contain>,
     #[serde(default)]
     pub views: Vec<View>,
+    /// For `records/1` the tables of a document's page; for `parts-links/1` the tables of a
+    /// part's focus page, `at` naming a part field that holds a list of records.
     #[serde(default)]
     pub tables: Vec<Table>,
+    /// For a `parts-links/1` class: the part fields that name parts, each value a link the reader
+    /// adds (see [`Ref`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refs: Vec<Ref>,
     /// The focus pages of a `parts-links/1` class: none writes one per part (see
     /// [`DocumentClass::focus_min_links`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub focus: Option<Focus>,
+    /// Top-level keys of a `parts-links/1` document that metaspec leaves unread on purpose: no
+    /// finding `unread_key` names them (see [`crate::graph::Graph::unread`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ignore: Vec<String>,
 }
 
 impl DocumentClass {
@@ -260,6 +277,31 @@ impl DocumentClass {
             None | Some(Focus::On(true)) => Some(0),
             Some(Focus::On(false)) => None,
             Some(Focus::Limit(limit)) => Some(limit.min_links),
+        }
+    }
+}
+
+/// One entry of `refs`: a part field whose values name parts. `field` is `<name>` (the field
+/// holds a text, or a list of texts) or `<name>[].<key>` (the field holds a list of records, and
+/// the key of each record a text); the schema refuses any other form. Each text makes a link from
+/// the part that holds it to the part it names, the text before the first `split` (the whole
+/// text without); `carries` names the sibling key whose value is the link's name.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ref {
+    pub field: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carries: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub split: Option<String>,
+}
+
+impl Ref {
+    /// The part field and, for `<name>[].<key>`, the key of each record.
+    pub fn path(&self) -> (&str, Option<&str>) {
+        match self.field.split_once("[].") {
+            Some((name, key)) => (name, Some(key)),
+            None => (self.field.as_str(), None),
         }
     }
 }
@@ -625,6 +667,17 @@ pub struct CheckAdapter {
     /// How the tool checks many documents in one run; a search uses it when declared.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub batch: Option<Batch>,
+    /// Top-level members of the result that metaspec leaves unread on purpose. Any other member
+    /// outside the first segment of the adapter's pointers (`valid`, `error`, `counts`, `kpis`,
+    /// `findings[].at`, `not_run.at`) is a finding `unread_member` that does not gate.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ignore: Vec<String>,
+    /// Set by [`CheckAdapter::for_class`] when the class has an entry in `classes`: the answer
+    /// is then about the document the entry's arguments name, so no member of it is an
+    /// `unread_member` of the document checked. Not part of the manifest, nor of the trust
+    /// digest.
+    #[serde(skip)]
+    pub classed: bool,
 }
 
 impl CheckAdapter {
@@ -634,10 +687,12 @@ impl CheckAdapter {
     }
 
     /// The adapter a document of the class `class` is checked with: this one, with `args` and
-    /// `at` of its entry in `classes` when it has one (an entry without `at` keeps `at`).
+    /// `at` of its entry in `classes` when it has one (an entry without `at` keeps `at`), and
+    /// then `classed`.
     pub fn for_class(&self, class: &str) -> CheckAdapter {
         let mut adapter = self.clone();
         if let Some(entry) = self.classes.get(class) {
+            adapter.classed = true;
             adapter.args = entry.args.clone();
             if let Some(at) = &entry.at {
                 adapter.at = at.clone();

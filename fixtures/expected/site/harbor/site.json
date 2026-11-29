@@ -11,8 +11,8 @@
     "layers": 3,
     "kpis": 4,
     "planned_blocks": 1,
-    "documents": 6,
-    "pages": 43
+    "documents": 7,
+    "pages": 50
   },
   "sidebar": [
     "index",
@@ -81,6 +81,18 @@
       },
       "items": [
         "bylaw/mooring"
+      ]
+    },
+    {
+      "type": "category",
+      "label": "Harbor charts",
+      "collapsed": true,
+      "link": {
+        "type": "doc",
+        "id": "chart/index"
+      },
+      "items": [
+        "chart/bay"
       ]
     },
     "rules"
@@ -337,6 +349,48 @@
       "kind": "record",
       "slug": "/harbor/bylaw/mooring",
       "title": "mooring"
+    },
+    {
+      "id": "chart/index",
+      "kind": "class",
+      "slug": "/harbor/chart",
+      "title": "Harbor charts"
+    },
+    {
+      "id": "chart/bay",
+      "kind": "document",
+      "slug": "/harbor/chart/bay",
+      "title": "bay"
+    },
+    {
+      "id": "chart/bay/focus/east_quay",
+      "kind": "focus",
+      "slug": "/harbor/chart/bay/focus/east_quay",
+      "title": "Focus on east_quay"
+    },
+    {
+      "id": "chart/bay/focus/berth_c",
+      "kind": "focus",
+      "slug": "/harbor/chart/bay/focus/berth_c",
+      "title": "Focus on berth_c"
+    },
+    {
+      "id": "chart/bay/focus/berth_d",
+      "kind": "focus",
+      "slug": "/harbor/chart/bay/focus/berth_d",
+      "title": "Focus on berth_d"
+    },
+    {
+      "id": "chart/bay/focus/barge",
+      "kind": "focus",
+      "slug": "/harbor/chart/bay/focus/barge",
+      "title": "Focus on barge"
+    },
+    {
+      "id": "chart/bay/focus/tug_two",
+      "kind": "focus",
+      "slug": "/harbor/chart/bay/focus/tug_two",
+      "title": "Focus on tug_two"
     },
     {
       "id": "rules",
