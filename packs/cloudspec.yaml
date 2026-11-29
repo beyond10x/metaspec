@@ -36,7 +36,11 @@ documents:
     views:
       - id: architecture
         title: Architecture
+        layout: nested
+      - id: layers
+        title: Layers
         layout: rows
+        wrap: 8
   - class: broken-architecture
     title: Broken architectures
     paths: [architectures/broken/*.yaml]
@@ -47,7 +51,11 @@ documents:
     views:
       - id: architecture
         title: Architecture
+        layout: nested
+      - id: layers
+        title: Layers
         layout: rows
+        wrap: 8
 
 tool:
   run: [target/debug/cloudspec]
