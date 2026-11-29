@@ -202,11 +202,26 @@ presentation:
     authority: { blocks: [decision, delegation, policy],  colour: violet, icon: gavel }
 ```
 
-The same manifest for agenticspec differs in names and in four places: `strip_prefix: agentic.`,
-`kpis.fields: { measure: kind, modes: modes }`, one document class `architecture` with
-`contain: { per: per }` and one view, and a `tool` whose `check` runs
+The same manifest for agenticspec differs in names and in five places: `strip_prefix: agentic.`,
+`kpis` with two catalogues, `path: [kpis/catalogue.yaml, fields/coding/kpis.yaml]`, and
+`fields: { measure: kind, modes: modes }`, a top-level `counts` with the 14 ids of the pack's
+`kpis/counts.yaml` (the loads and flow counts its tools answer beside the KPIs), one document
+class `architecture` with `contain: { per: per }` and one view, and a `tool` whose `check` runs
 `target/debug/agenticspec sim check --json <architecture>` and reads `valid`, `counts` and the
 list `violations` (rule, gate at `/gate`, message, subject as for orgspec).
+
+`kpis.path` is one path or a non-empty list of paths without repeats; the rows of every
+catalogue, in the order of the list, are the pack's KPIs, and `kpis.fields` and
+`kpis.directions` apply to each. Every path stays inside the pack, an id in two catalogues is a
+`kpi_duplicate` as in one, and `counts.kpis` of `pack check` is the sum. A page that names the
+catalogue as its source names the first path. One path is written back as the one string.
+
+`counts` (top level, not `tool.verbs.check.counts`, which points at the findings per rule of a
+check's answer) lists the ids a pack's tools answer among their KPI values that are no KPI: a
+load or a flow count without a direction. Such an id enters no score, from the check or the
+simulation, and its values per part go with it. An id that is also a catalogue row gives the
+`pack check` warning `count_is_kpi`. A manifest that extends a pack and declares neither `kpis`
+nor `counts` inherits both from the base.
 
 cloudspec's (`packs/cloudspec.yaml`) has `strip_prefix: cloud.`, no `kpis`, two document classes
 of `parts-links/1` with `contain: { in: in, per: per }`, `architecture` (`architectures/*.yaml`)
@@ -293,7 +308,9 @@ metaspec's own formats. A pack's formats stay the pack's.
   `kpis.directions` (`{ higher: [words], lower: [words] }`, the pack's words for a direction),
   `tool.verbs.simulate` (`$defs/simulate_adapter`, with `$defs/kpi_map`) and `batch` inside the
   adapter of `check` and of `simulate` (`story:search-batch-scoring`; `manifest::parse` enforces
-  `limit` of 2 to 1000 as the schema does).
+  `limit` of 2 to 1000 as the schema does). `story:pack-kpi-catalogues` added `kpis.path` as a
+  list of catalogues and the top-level `counts`; a manifest of one path and no counts is written
+  as before.
 - `metaspec-pack-check/1`: what `metaspec pack check --json` prints. `valid`, `errors` and
   `warnings` (`{code, subject, message}`); for a pack that loads also its name, visibility,
   `extends`, the level it declares, `counts` (blocks, layers, KPIs, planned blocks, document
@@ -740,7 +757,7 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   when lower. Three examples mark places `{ value, vary }` (no gap); the acceptance searches a
   copy of an example with one field it marks. Gaps: the rules of its types and of its reader are
   counted at the same place with no catalogue row, so they enter a score as KPIs with direction
-  `none` (draft `story:pack-kpi-catalogues`); its 7 `simulated` KPIs have no verb of its tool
+  `none`; its 7 `simulated` KPIs have no verb of its tool
   that answers them, so no `simulate` adapter; its 85 `planned` KPIs, every `higher` one among
   them, have no value; the answer's 8 `measures` (`agent_seats`, `positions`,
   `reporting_depth_max`, `seats`, `span_max`, `subjects`, `subjects_with_accountable`, `units`)
@@ -767,11 +784,12 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   declares, and metaspec's search runs on its `check` and `simulate`. The gaps of its architectures listed in "Decided in wave 2" stand: two blocks the
   documents use are no block of `blocks/`, a link `over` a part has no neutral field, part
   fields that name other parts are fields only, and `architectures/ladder/` is outside the
-  manifest's glob. metaspec reads one KPI catalogue, `kpis/catalogue.yaml` (the manifest's
-  `kpis.path`); the KPI catalogues of its packs and fields (`packs/*/kpis.yaml`,
-  `fields/*/kpis.yaml`, 33 KPIs at its main) are not read: a manifest names one KPI catalogue, so
-  the directed KPIs of the second get direction `none`, and the count ids the simulation answers
-  enter a simulated score as KPIs (draft `story:pack-kpi-catalogues`).
+  manifest's glob. metaspec reads two KPI catalogues, `kpis/catalogue.yaml` and
+  `fields/coding/kpis.yaml` (the manifest's `kpis.path`), so the directed KPIs of the second
+  (`false_completions_shipped`, `merge_conflicts`) carry the direction of their rows; the 14 ids
+  of its `kpis/counts.yaml` are the manifest's `counts` and enter no score
+  (`story:pack-kpi-catalogues`). The KPI catalogues of its packs (`packs/*/kpis.yaml`, 25 KPIs at
+  its main) are not named and not read.
 - **cloudspec** (L3). Its manifest reads `cloudspec check --json <architecture>`, a list with
   one entry per file. No KPI catalogue yet, so no `kpis:`: the answer's `kpis` is a count per
   rule and is read as `counts`. A violation whose subject names no part and no link of the
@@ -1977,7 +1995,8 @@ makes no move. `search::run::stop_reason` decides after each round; the beam end
   [words] }`. agenticspec and both fixture packs write `higher` and `lower`; a pack that writes
   none reads `higher_is_better` and `lower_is_better`, the words of metaspec's catalogue. A word in
   neither list is direction `none`, and `none` is never ordered. A manifest names one KPI
-  catalogue (draft `story:pack-kpi-catalogues` for more than one, and for counts that are no KPI).
+  catalogue or a list of them, and the ids its tools answer that are no KPI in `counts`, which
+  enter no score (`story:pack-kpi-catalogues`).
 - A search runs a pack's tool, so it runs only for a trusted pack, as every run does. The trust
   digest covers `simulate` and `batch`.
 

@@ -48,7 +48,7 @@ pub struct Pack {
     pub model: Value,
     /// The blocks in the order of the system's specification list.
     pub blocks: Vec<Block>,
-    /// The rows of the KPI catalogue.
+    /// The rows of the KPI catalogues, those of each `kpis.path` in order.
     pub kpis: Vec<Value>,
     /// The documents of each class, in the order of `manifest.documents`.
     pub documents: Vec<Vec<Document>>,
@@ -60,7 +60,7 @@ impl Pack {
         self.root_of(|i| i.blocks)
     }
 
-    /// The directory `kpis.path` is read in: the base's when the catalogue is inherited.
+    /// The directory every `kpis.path` is read in: the base's when the catalogues are inherited.
     pub fn kpis_root(&self) -> &Path {
         self.root_of(|i| i.kpis)
     }
@@ -315,6 +315,11 @@ pub fn inherit(manifest: Manifest, base: BaseArgs) -> Result<Inheritance, Vec<Is
     if inherited.blocks {
         manifest.blocks = found.blocks;
     }
+    // The counts are the base's when the manifest declares neither kpis nor counts, whether or
+    // not the base names a catalogue.
+    if manifest.kpis.is_none() && manifest.counts.is_empty() {
+        manifest.counts = found.counts;
+    }
     if inherited.kpis {
         manifest.kpis = found.kpis;
     }
@@ -439,7 +444,13 @@ fn load_inherited(
 
     // Every path the manifest names, before anything is read.
     let mut named = vec![(blocks_spec.path.clone(), &blocks_place)];
-    named.extend(manifest.kpis.iter().map(|k| (k.path.clone(), &kpis_place)));
+    named.extend(
+        manifest
+            .kpis
+            .iter()
+            .flat_map(|k| k.path.iter())
+            .map(|p| (p.clone(), &kpis_place)),
+    );
     for class in &manifest.documents {
         named.extend(class.paths.iter().map(|p| (p.clone(), &own)));
         named.extend(class.exclude.iter().map(|p| (p.clone(), &own)));
@@ -543,25 +554,34 @@ fn load_inherited(
         }
     }
 
-    // The KPI catalogue.
+    // The KPI catalogues: the rows of every path, in order.
     let mut kpis = Vec::new();
     let mut planned = BTreeSet::new();
     if let Some(spec) = &manifest.kpis {
-        match read_yaml(kpis_place.root, &spec.path) {
-            Ok(Value::Object(catalogue)) => match catalogue.get("kpis") {
-                Some(Value::Array(rows)) => kpis = rows.clone(),
-                _ => errors.push(kpis_place.name(Issue::new(
+        // One file named under two spellings is read once.
+        let mut read = BTreeSet::new();
+        for path in &spec.path {
+            if let Ok(resolved) = resolve(kpis_place.root, path)
+                && !read.insert(resolved)
+            {
+                continue;
+            }
+            match read_yaml(kpis_place.root, path) {
+                Ok(Value::Object(catalogue)) => match catalogue.get("kpis") {
+                    Some(Value::Array(rows)) => kpis.extend(rows.iter().cloned()),
+                    _ => errors.push(kpis_place.name(Issue::new(
+                        "kpis_unreadable",
+                        format!("path:{path}"),
+                        "the catalogue has no list `kpis`",
+                    ))),
+                },
+                Ok(_) => errors.push(kpis_place.name(Issue::new(
                     "kpis_unreadable",
-                    format!("path:{}", spec.path),
-                    "the catalogue has no list `kpis`",
+                    format!("path:{path}"),
+                    "the catalogue is no mapping",
                 ))),
-            },
-            Ok(_) => errors.push(kpis_place.name(Issue::new(
-                "kpis_unreadable",
-                format!("path:{}", spec.path),
-                "the catalogue is no mapping",
-            ))),
-            Err(issue) => errors.push(kpis_place.name(issue)),
+                Err(issue) => errors.push(kpis_place.name(issue)),
+            }
         }
         let mut seen = BTreeSet::new();
         for (index, row) in kpis.iter().enumerate() {
@@ -600,6 +620,14 @@ fn load_inherited(
                     ),
                 ));
             }
+        }
+        // A count is no KPI: an id that is both enters no score, and the manifest says so.
+        for id in manifest.counts.iter().filter(|id| seen.contains(*id)) {
+            warnings.push(Issue::new(
+                "count_is_kpi",
+                format!("kpi:{id}"),
+                "counts lists this id, which is a row of a KPI catalogue; it enters no score",
+            ));
         }
     }
 

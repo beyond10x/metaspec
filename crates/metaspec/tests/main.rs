@@ -6,6 +6,7 @@
 mod block_field_adversary;
 mod focus;
 mod focus_adversary;
+mod kpi_catalogues_adversary;
 mod matrix_adversary;
 mod search_beam_adversary;
 mod search_page;

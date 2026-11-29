@@ -8,9 +8,9 @@
 #                           schema/metaspec-quality-1.schema.json before it prints it, and exits 1
 #                           when it does not follow it.
 #   quality:<measure>       coverage.blocks, completeness.fields and planned are values.
-#   quality:planned-kpis    the KPIs behind planned are exactly the rows of the pack's catalogue
-#                           (the manifest's kpis.path, read with yq) whose block is no block that
-#                           `metaspec pack words` prints.
+#   quality:planned-kpis    the KPIs behind planned are exactly the rows of the pack's catalogues
+#                           (every kpis.path of the manifest, read with yq) whose block is no
+#                           block that `metaspec pack words` prints.
 #   quality:planned-blocks  the distinct blocks of those rows are as many as the planned blocks
 #                           `metaspec pack check` counts.
 #
@@ -40,9 +40,12 @@ quality_kpis() {
     row "$qk_name" "quality:$qk_measure" "$qk_kind" value "the reading of $qk_measure"
   done
   "$metaspec" pack words "$@" --pack "$qk_dir" | awk '$1 == "block" { print $2 }' > "$qk_out/blocks"
-  qk_catalogue=$qk_dir/$(yq -r .kpis.path "$qk_manifest")
-  yq -r '.kpis[] | select(.block != null) | [.id, .block] | @tsv' "$qk_catalogue" \
-    | awk -F '\t' 'NR == FNR { b[$1] = 1; next } !($2 in b)' "$qk_out/blocks" - > "$qk_out/planned.own"
+  : > "$qk_out/rows.tsv"
+  yq -r '[.kpis.path // []] | flatten | .[]' "$qk_manifest" > "$qk_out/catalogues.txt"
+  while IFS= read -r qk_catalogue; do
+    yq -r '.kpis[] | select(.block != null) | [.id, .block] | @tsv' "$qk_dir/$qk_catalogue" >> "$qk_out/rows.tsv"
+  done < "$qk_out/catalogues.txt"
+  awk -F '\t' 'NR == FNR { b[$1] = 1; next } !($2 in b)' "$qk_out/blocks" "$qk_out/rows.tsv" > "$qk_out/planned.own"
   qk_mine=$(jq -r '.measurements[] | select(.measure == "planned") | .behind[].name' "$qk_out/kpis.json" | sort | tr '\n' ' ')
   qk_own=$(cut -f1 "$qk_out/planned.own" | sort | tr '\n' ' ')
   if [ "$qk_mine" = "$qk_own" ]; then

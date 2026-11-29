@@ -14,11 +14,12 @@
 #   score:valid       its valid equals the valid of `agenticspec sim check --json`.
 #   score:gated       its gated equals the number of violations of that answer with gate true.
 #   score:directions  every KPI value carries higher or lower, and it is the direction of its row
-#                     in the catalogue of agenticspec (the kpis.path of packs/agenticspec.yaml,
+#                     in a catalogue of agenticspec (every kpis.path of packs/agenticspec.yaml,
 #                     read with yq), the row's word mapped through kpis.directions of that manifest.
 #
 # And one row of the KPI values: score:kpis, the KPI entries of all scores against the KPI
-# values of all answers of `agenticspec sim check --json`.
+# values of all answers of `agenticspec sim check --json` whose ids `counts` of the manifest does
+# not list.
 #
 # The scores are $work/score/<name>.json, the answers of agenticspec $work/score/<name>.own.json.
 
@@ -56,15 +57,24 @@ ss_manifest=$root/packs/agenticspec.yaml
 ss_out=$work/score
 mkdir -p "$ss_out"
 yq -o=json '.kpis.directions // {"higher": [], "lower": []}' "$ss_manifest" > "$ss_out/words.json"
-# The catalogue as JSON; one that cannot be read is no catalogue: every KPI then has no row and
-# score:directions fails, with this message.
-ss_catalogue=$(yq -r '.kpis.path // ""' "$ss_manifest")
-if ! yq -o=json '.' "$agentic/$ss_catalogue" > "$ss_out/catalogue.json" 2> "$ss_out/catalogue.log" \
-  || ! jq -e 'type == "object"' "$ss_out/catalogue.json" > /dev/null 2>&1; then
-  echo "acceptance: the KPI catalogue $ss_catalogue of agenticspec cannot be read; no KPI has a row:" >&2
-  head -n 5 "$ss_out/catalogue.log" >&2
-  echo '{}' > "$ss_out/catalogue.json"
-fi
+# The rows of every catalogue kpis.path names (one path or a list) as one JSON catalogue; one that
+# cannot be read gives no row: its KPIs then have no row and score:directions fails, with this
+# message.
+yq -r '[.kpis.path // []] | flatten | .[]' "$ss_manifest" > "$ss_out/catalogues.txt"
+echo '[]' > "$ss_out/rows.json"
+while IFS= read -r ss_catalogue; do
+  if yq -o=json '.' "$agentic/$ss_catalogue" > "$ss_out/one.json" 2> "$ss_out/catalogue.log" \
+    && jq -e 'type == "object"' "$ss_out/one.json" > /dev/null 2>&1; then
+    jq -s '.[0] + [.[1].kpis[]?]' "$ss_out/rows.json" "$ss_out/one.json" > "$ss_out/rows.tmp"
+    mv "$ss_out/rows.tmp" "$ss_out/rows.json"
+  else
+    echo "acceptance: the KPI catalogue $ss_catalogue of agenticspec cannot be read; its KPIs have no row:" >&2
+    head -n 5 "$ss_out/catalogue.log" >&2
+  fi
+done < "$ss_out/catalogues.txt"
+jq '{kpis: .}' "$ss_out/rows.json" > "$ss_out/catalogue.json"
+# The ids the tools answer that are no KPI (`counts`): no score holds them.
+yq -o=json '.counts // []' "$ss_manifest" > "$ss_out/counts.json"
 # KPI id -> higher, lower or none: the row's direction word in the lists of the manifest
 jq --slurpfile w "$ss_out/words.json" '
   [.kpis[]? | .direction as $d | {
@@ -87,7 +97,8 @@ for ss_file in "$agentic"/architectures/*.yaml; do
   # and holds no row of this architecture: the rows fail, with this message.
   if jq -e 'type == "object"' "$ss_theirs" > /dev/null 2>&1; then
     ss_answered=1
-    ss_own=$((ss_own + $(jq '(.kpis // {}) | if type == "object" then length else 0 end' "$ss_theirs")))
+    ss_own=$((ss_own + $(jq --slurpfile c "$ss_out/counts.json" \
+      '(.kpis // {}) | if type == "object" then [keys[] | select(. as $id | $c[0] | index([$id]) | not)] | length else 0 end' "$ss_theirs")))
   else
     ss_answered=0
     echo "acceptance: agenticspec sim check --json $ss_doc printed no JSON object; 0 KPI values:" >&2

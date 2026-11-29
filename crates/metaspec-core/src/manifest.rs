@@ -47,6 +47,10 @@ pub struct Manifest {
     pub blocks: Option<Blocks>,
     #[serde(default)]
     pub kpis: Option<Kpis>,
+    /// The ids the pack's tools answer among their KPI values that are no KPI. Such an id enters
+    /// no score. Not written when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub counts: Vec<String>,
     #[serde(default)]
     pub documents: Vec<DocumentClass>,
     #[serde(default)]
@@ -112,10 +116,22 @@ fn one_or_more<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D:
     })
 }
 
+/// A list of texts written as the one text when it holds one, else as the list: the inverse of
+/// [`one_or_more`].
+fn one_or_list<S: serde::Serializer>(list: &[String], s: S) -> Result<S::Ok, S::Error> {
+    match list {
+        [one] => s.serialize_str(one),
+        more => more.serialize(s),
+    }
+}
+
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Kpis {
-    pub path: String,
+    /// The catalogues, in order: one path or a list in the manifest, written back the same way.
+    /// The rows of every catalogue are the pack's KPIs.
+    #[serde(deserialize_with = "one_or_more", serialize_with = "one_or_list")]
+    pub path: Vec<String>,
     #[serde(default)]
     pub fields: KpiFields,
     /// The pack's words of a catalogue row's `direction`. None: metaspec's own words (see
@@ -128,6 +144,11 @@ impl Kpis {
     /// The words of a catalogue row's `direction`: `directions`, or metaspec's own.
     pub fn direction_words(&self) -> KpiDirections {
         self.directions.clone().unwrap_or_default()
+    }
+
+    /// The first catalogue: the one a page names as its source.
+    pub fn first(&self) -> &str {
+        self.path.first().map(String::as_str).unwrap_or_default()
     }
 }
 

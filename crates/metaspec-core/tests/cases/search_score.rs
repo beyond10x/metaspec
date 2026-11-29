@@ -248,7 +248,7 @@ fn search_score_default_words_are_those_of_the_catalogue_of_metaspec() {
         .into_owned();
     let copy = scratch("search-score-default-words").join(&name);
     copy_dir(&pack.root, &copy);
-    let path = copy.join(&pack.manifest.kpis.as_ref().unwrap().path);
+    let path = copy.join(pack.manifest.kpis.as_ref().unwrap().first());
     let mut catalogue: Value =
         serde_yaml_ng::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     for r in catalogue["kpis"].as_array_mut().unwrap() {
@@ -458,8 +458,8 @@ fn replayed(pack: &str, class: &str) -> (Pack, String) {
         }
     }
     std::fs::create_dir_all(dir.join(&manifest.blocks().path)).unwrap();
-    if let Some(kpis) = &manifest.kpis {
-        let catalogue = dir.join(&kpis.path);
+    for path in manifest.kpis.iter().flat_map(|k| k.path.iter()) {
+        let catalogue = dir.join(path);
         std::fs::create_dir_all(catalogue.parent().unwrap()).unwrap();
         std::fs::write(&catalogue, "kpis: []\n").unwrap();
     }

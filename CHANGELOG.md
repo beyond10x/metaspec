@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- A manifest names more than one KPI catalogue, and the ids its tools answer that are no KPI
+  (`story:pack-kpi-catalogues`). `metaspec-pack/1`, the version unchanged: `kpis.path` is one
+  path or a non-empty list of paths without repeats (`manifest::Kpis::path` is a list, read like
+  `blocks.field`; one path is written back as the one string, so the digests of the recorded
+  quality reports do not change). The loader reads the rows of every path into `pack.kpis`, in
+  order; every path must stay inside the pack, `kpi_duplicate` runs over all rows and
+  `counts.kpis` is their sum. The new top-level `counts` lists ids the check or the simulation
+  answers that are no KPI: `search::score::of_check` and `search::simulate::join` leave such an
+  id out with its values per part (`search::score::is_count`). An id that is also a catalogue row
+  gives the `pack check` warning `count_is_kpi`. A manifest that extends a pack and declares
+  neither `kpis` nor `counts` inherits both. The catalogue page and the page of planned blocks name
+  the first path as their source and list the rows of all. `packs/agenticspec.yaml` names
+  `kpis/catalogue.yaml` and `fields/coding/kpis.yaml` and lists the 14 ids of the pack's
+  `kpis/counts.yaml`. The acceptance reads every path and `counts`: `simulate:unlisted` counts ids
+  in neither, `simulate:numbers` and `score:kpis` leave the count ids out, and the new rows
+  `simulate:counts` and `simulate:directions` check that the score holds no count id, that
+  `counts` equals the pack's `kpis/counts.yaml`, and that the two directed KPIs of the second
+  catalogue read `lower`. Tests `tests/cases/pack_kpi_catalogues.rs` on scratch copies of both
+  fixture packs.
 - The result page draws the front and the best variant (`story:search-result-best`):
   `ResultSections` lists the `front` of a `metaspec-result/1` as its own block above the table of
   variants, its member `baseline` as the baseline row (the document as written) and each variant
