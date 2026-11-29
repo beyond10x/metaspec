@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased
+
+- Sequences of a document are read and drawn as lanes (`story:journey-lanes`, D217 to D222,
+  D243 to D245).
+  `metaspec-pack/1`, the version unchanged: a `parts-links/1` class may name
+  `sequences: { at, name, start?, steps, findings?: { by, part, reason } }`, each a key (a
+  `records/1` class takes none); a finding list may name `fields: { <name>: <pointer> }`; a view
+  may say `layout: lanes`. Refused (`manifest_invalid`): a class `ignore` that lists `at`, and a
+  `findings` name that no finding list maps in its `fields` (for a manifest that inherits its tool
+  through `extends`, the inherited one, D243). `metaspec-graph/1` gains the optional `sequences`
+  (`{name, start?, steps}`, steps as written); the key `at` is read, so it is no `unread_key`.
+  `metaspec-findings/1` gains the optional `fields` of a finding (a pointer the entry lacks
+  leaves its field out); a manifest without `fields` writes the findings of before. A step is a
+  link reference resolved by `Graph::steps_of`: the written link of that id, else the one
+  written link of that `from->to` (and `carries`, when the step names one); none or several are
+  no link (D217, D244). A lanes scene (`metaspec-scene/1`, layout `lanes`) has one band per
+  sequence titled `<name> · <start> · <n> links · <m> findings` (no start part for a sequence
+  without a start), its boxes in path order (a part as often as the path names it), a straight
+  edge per step labelled
+  as its link, a `?` edge to a dashed box for a step that names no link, and a finding bound by
+  `findings.by` marking its `part` in that lane only with its `reason`; `wrap` cuts a lane into
+  rows titled `(k/m)`. A lanes view is drawn only for a document with sequences, counts for no
+  part or link the views must show, and a focus page draws in the first view that is not lanes.
+  The sentence above a drawn view counts distinct parts and dashed boxes (the same numbers for
+  every other layout). `metaspec pack check` warns `sequence_empty`, `sequence_unknown_step` and
+  `view_lanes_no_sequences`. `packs/cloudspec.yaml` declares `sequences` over `journeys`,
+  `fields: { journey, part, reason }` on `/warnings` (its tool section changes, so trust it
+  again) and a view `lanes` (`wrap: 8`) after `layers` on both drawn classes. New acceptance rows
+  `lanes:*` (`scripts/acceptance.d/cloudspec-lanes.sh`); `unread:*` read `journeys` as known and
+  gain `unread:sequences`. Their wants are in cloudspec's own words, never read from the manifest
+  under test (D245). No committed fixture page, scene or site file changes.
+
 ## 0.2.0 (2026-11-29)
 
 - Structured part fields are drawn (`story:part-structured-fields`, D200 to D202, D213 to

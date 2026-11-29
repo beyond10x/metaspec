@@ -344,6 +344,11 @@ pub fn inherit(manifest: Manifest, base: BaseArgs) -> Result<Inheritance, Vec<Is
             tool.base_dir = Some(root.to_string_lossy().into_owned());
             tool
         });
+        // The sequences of the manifest bind to fields of the tool it inherits (D243).
+        let unbound = crate::manifest::binding_issues(&manifest);
+        if !unbound.is_empty() {
+            return Err(unbound);
+        }
     }
     Ok(Inheritance {
         manifest,
@@ -675,7 +680,17 @@ fn load_inherited(
                 documents.push(Vec::new());
             }
         }
+        if let (Some(spec), Some(found)) = (&class.sequences, documents.last()) {
+            sequence_warnings(&manifest, class, spec, found, &mut warnings);
+        }
         for view in &class.views {
+            if view.layout == crate::manifest::Layout::Lanes && class.sequences.is_none() {
+                warnings.push(Issue::new(
+                    "view_lanes_no_sequences",
+                    format!("view:{}/{}", class.class, view.id),
+                    "layout lanes draws the sequences of a document, and the class declares no sequences; the view is drawn for no document",
+                ));
+            }
             let hub_blocks = view.hubs.iter().flat_map(|h| h.blocks.iter());
             let (collapse_blocks, groups) = match &view.collapse {
                 Some(crate::manifest::Collapse::Blocks(c)) => {
@@ -1159,8 +1174,62 @@ fn layer_of(dir: &str) -> Option<Layer> {
     })
 }
 
-/// The documents of one class: every file its globs match and no `exclude` glob matches, inside
-/// the pack, read as YAML.
+/// The warnings of a class's `sequences` over its documents, read as their pages read them:
+///
+/// - `sequence_empty`: no document of the class holds the key `at` (a class without a readable
+///   document is `class_empty` or `document_unreadable` already).
+/// - `sequence_unknown_step`: a step of a sequence that resolves to no link of its document,
+///   none or several matching it ([`crate::graph::Graph::steps_of`]), one per step; it is drawn
+///   as a `?` edge to a dashed box.
+fn sequence_warnings(
+    manifest: &Manifest,
+    class: &DocumentClass,
+    spec: &manifest::Sequences,
+    documents: &[Document],
+    warnings: &mut Vec<Issue>,
+) {
+    let read: Vec<(&str, &Value)> = documents
+        .iter()
+        .filter_map(|d| Some((d.path.as_str(), d.value.as_ref()?)))
+        .collect();
+    if !read.is_empty() && !read.iter().any(|(_, v)| v.get(&spec.at).is_some()) {
+        warnings.push(Issue::new(
+            "sequence_empty",
+            format!("class:{}", class.class),
+            format!(
+                "no document of the class holds the key {}, which sequences.at names",
+                spec.at
+            ),
+        ));
+    }
+    for (path, value) in read {
+        if value.get(&spec.at).is_none() {
+            continue;
+        }
+        let graph = crate::graph::read_with_aliases(
+            class,
+            path,
+            value,
+            &manifest.blocks().fields(),
+            &manifest.blocks().aliases,
+        );
+        for sequence in &graph.sequences {
+            for (step, link) in sequence.steps.iter().zip(graph.steps_of(sequence)) {
+                if link.is_none() {
+                    warnings.push(Issue::new(
+                        "sequence_unknown_step",
+                        format!("document:{path}"),
+                        format!(
+                            "the step {step} of the sequence {} names no link of the document, or several",
+                            sequence.name
+                        ),
+                    ));
+                }
+            }
+        }
+    }
+}
+
 /// The warnings of a view's `collapse` over the documents of its class, read as their pages read
 /// them (with the manifest's aliases). A region is a part of the view's blocks that its `where`
 /// selects and that such a part sits `in`.

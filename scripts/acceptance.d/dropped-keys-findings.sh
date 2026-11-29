@@ -1,15 +1,18 @@
 # dropped-keys-findings: the rows of what metaspec does not read of cloudspec's architectures,
 # sourced by scripts/acceptance.sh after its wave rows (it uses row, page_data, $metaspec, $work,
 # $root and $cloud, the pages of cloudspec under $work/pages-cloudspec and the list
-# $work/cloud-architectures). cloudspec main 7cc0c24 or later.
+# $work/cloud-architectures). cloudspec main 7cc0c24 or later (unread:sequences: 7a52ba1 or later).
 #
-# A top-level key of a parts-links/1 document that is not format, summary, parts, links, border
-# or the key the class names (`name`), not in the class's `ignore` and holds no marked place
-# (`{value, vary}`) is a finding `unread_key` that does not gate, its message starting with the
-# key's pointer. A top-level member of the check's answer outside the first segment of the
-# adapter's pointers (valid, error, counts, kpis, findings[].at, not_run.at) and outside the
-# adapter's `ignore` is a finding `unread_member`, its message starting with the member's
-# pointer. Every want is read here at run time, with yq and jq, from the documents, from
+# A top-level key of a parts-links/1 document that is not format, summary, parts, links, border,
+# the key the class names (`name`) or the key its sequences read (`sequences.at`), not in the
+# class's `ignore` and holds no marked place (`{value, vary}`) is a finding `unread_key` that does
+# not gate, its message starting with the key's pointer. A top-level member of the check's answer
+# outside the first segment of the adapter's pointers (valid, error, counts, kpis, findings[].at,
+# not_run.at) and outside the adapter's `ignore` is a finding `unread_member`, its message
+# starting with the member's pointer. The key of the sequences is cloudspec's word for its
+# journeys, `journeys` (format cloudspec-architecture/2), not read from the manifest under test
+# (D245): a manifest whose sequences read another key turns unread:keys and unread:sequences
+# red. Every other want is read here at run time, with yq and jq, from the documents, from
 # packs/cloudspec.yaml and from cloudspec's own answer (`check --json --batch --binding-beside`
 # of every architecture, as the adapter runs it):
 #
@@ -20,9 +23,13 @@
 #   unread:not-gated   pages whose validity equals cloudspec's `valid` and on which no unread
 #                      finding gates, against the architectures.
 #   unread:ignore      unread_key findings with a manifest copy whose class architecture ignores
-#                      `journeys`, then with one that ignores every key of unread:keys, against
-#                      the keys left; each copy trusted in a state directory of its own, so the
-#                      trust of packs/cloudspec.yaml in the run's state directory stays.
+#                      the first key of unread:keys, then with one that ignores every key of
+#                      unread:keys, against the keys left; each copy trusted in a state directory
+#                      of its own, so the trust of packs/cloudspec.yaml in the run's state
+#                      directory stays.
+#   unread:sequences   unread_key findings of the key `journeys` with a copy without
+#                      `sequences`, against the architectures that hold the key; and a copy that
+#                      ignores the key beside `sequences`, against "refused" (manifest_invalid).
 #   unread:part-keys   parts of the architectures with `ports` in the source, against the parts
 #                      whose fields on the page hold `ports`; "-" when an unread finding names a
 #                      pointer under /parts.
@@ -42,6 +49,9 @@ dk_manifest=$root/packs/cloudspec.yaml
 dk_class=architecture
 dk_name=$(yq -r ".documents[] | select(.class == \"$dk_class\") | .name" "$dk_manifest")
 dk_ignore=$(yq -o=json -I=0 ".documents[] | select(.class == \"$dk_class\") | .ignore // []" "$dk_manifest")
+# cloudspec's key of its journeys (format cloudspec-architecture/2), which the sequences of the
+# class read: a word of cloudspec, not of the manifest under test (D245)
+dk_at=journeys
 
 # dk_pointer: jq that writes a key as a JSON pointer
 dk_pointer='"/" + (gsub("~"; "~0") | gsub("/"; "~1"))'
@@ -52,10 +62,10 @@ dk_pointer='"/" + (gsub("~"; "~0") | gsub("/"; "~1"))'
 while IFS= read -r dk_f; do
   [ -n "$dk_f" ] || continue
   yq -o=json '.' "$cloud/$dk_f" > "$dk_out/doc.tmp"
-  jq -r --arg f "$dk_f" --arg name "$dk_name" --argjson ignore "$dk_ignore" '
+  jq -r --arg f "$dk_f" --arg name "$dk_name" --arg at "$dk_at" --argjson ignore "$dk_ignore" '
     . as $d
     | keys_unsorted[]
-    | select(. as $k | (["format", "summary", "parts", "links", "border", $name] + $ignore) | index([$k]) | not)
+    | select(. as $k | (["format", "summary", "parts", "links", "border", $name, $at] + $ignore) | index([$k]) | not)
     | select([$d[.] | .. | objects | select((keys | sort) == ["value", "vary"])] | length == 0)
     | "\($f) \('"$dk_pointer"')"' "$dk_out/doc.tmp" >> "$dk_out/keys-own.txt"
   jq '[.parts // {} | objects | to_entries[] | select(.value | type == "object" and has("ports"))] | length' \
@@ -131,25 +141,58 @@ row cloudspec unread:not-gated "$dk_same" "$(dk_count "$work/cloud-architectures
   "pages of $dk_class whose validity = cloudspec's valid, no unread finding gated"
 
 # --- ignore ---
-# dk_ignored <name> <keys as JSON>: renders the architectures with a manifest copy whose class
-# ignores <keys> (only that class, no `classes` entry of another), trusted in a state directory
+# dk_copy_of <name> <yq>: a manifest copy of only class $dk_class (no `classes` entry of another),
+# changed by <yq>, written to $dk_out/copy-<name>.yaml; prints its path
+dk_copy_of() {
+  yq ".documents |= [.[] | select(.class == \"$dk_class\")] | del(.tool.verbs.check.classes) | $2" \
+    "$dk_manifest" > "$dk_out/copy-$1.yaml"
+  echo "$dk_out/copy-$1.yaml"
+}
+# dk_rendered <name> <copy>: renders the architectures with <copy>, trusted in a state directory
 # of its own; prints the number of unread_key findings
-dk_ignored() {
-  dk_copy=$dk_out/ignore-$1.yaml
-  yq ".documents |= [.[] | select(.class == \"$dk_class\")] | .documents[0].ignore = ((.documents[0].ignore // []) + $2 | unique) | del(.tool.verbs.check.classes)" \
-    "$dk_manifest" > "$dk_copy"
-  [ "$(yq -o=json -I=0 '.documents[0].ignore' "$dk_copy")" != null ] || echo "acceptance: $dk_copy names no ignore" >&2
-  XDG_STATE_HOME=$dk_out/state-$1 "$metaspec" trust --manifest "$dk_copy" --pack "$cloud" > /dev/null 2>&1 || true
-  XDG_STATE_HOME=$dk_out/state-$1 "$metaspec" render --manifest "$dk_copy" --pack "$cloud" --out "$dk_out/pages-$1" \
-    > "$dk_out/pages-$1.log" 2>&1 || echo "acceptance: render with $dk_copy failed" >&2
+dk_rendered() {
+  XDG_STATE_HOME=$dk_out/state-$1 "$metaspec" trust --manifest "$2" --pack "$cloud" > /dev/null 2>&1 || true
+  XDG_STATE_HOME=$dk_out/state-$1 "$metaspec" render --manifest "$2" --pack "$cloud" --out "$dk_out/pages-$1" \
+    > "$dk_out/pages-$1.log" 2>&1 || echo "acceptance: render with $2 failed" >&2
   dk_pages "$dk_out/pages-$1" unread_key | wc -l | tr -d ' '
 }
-dk_one=$(dk_ignored one '["journeys"]')
-dk_one_own=$(grep -cv ' /journeys$' "$dk_out/keys-own.txt" || true)
+# dk_ignored <name> <keys as JSON>: dk_rendered with a copy whose class ignores <keys>
+dk_ignored() {
+  dk_copy=$(dk_copy_of "ignore-$1" ".documents[0].ignore = ((.documents[0].ignore // []) + $2 | unique)")
+  [ "$(yq -o=json -I=0 '.documents[0].ignore' "$dk_copy")" != null ] || echo "acceptance: $dk_copy names no ignore" >&2
+  dk_rendered "$1" "$dk_copy"
+}
+# the first unread key of the lists read with yq ("-" for none: then the copy ignores nothing)
+dk_first=$(awk 'NR == 1 { print $2 }' "$dk_out/keys-own.txt")
+[ -n "$dk_first" ] || dk_first=-
+dk_first_key=$(printf '%s\n' "$dk_first" | sed 's#^/##; s#~1#/#g; s#~0#~#g')
+dk_one=$(dk_ignored one "$(printf '%s' "$dk_first_key" | jq -R . | jq -cs 'map(select(. != "-"))')")
+dk_one_own=$(awk -v p="$dk_first" '$2 != p' "$dk_out/keys-own.txt" | wc -l | tr -d ' ')
 dk_all_keys=$(awk '{ print $2 }' "$dk_out/keys-own.txt" | sed 's#^/##; s#~1#/#g; s#~0#~#g' | sort -u | jq -R . | jq -cs .)
 dk_all=$(dk_ignored all "$dk_all_keys")
 row cloudspec unread:ignore "$dk_one $dk_all" "$dk_one_own 0" \
-  "unread_key findings with ignore: [journeys], then with ignore: $dk_all_keys (manifest copies, own state directories)"
+  "unread_key findings with ignore: [$dk_first_key], then with ignore: $dk_all_keys (manifest copies, own state directories)"
+
+# --- the key of the sequences ---
+# The key `sequences.at` of class $dk_class is read: a copy without `sequences` has one
+# unread_key finding of it per architecture that holds it (yq), the pages of the copy against
+# those; and a copy that ignores it beside `sequences` is refused (manifest_invalid naming it in
+# `metaspec pack check --json`).
+dk_at_pointer=$(printf "%s" "$dk_at" | jq -Rr "$dk_pointer")
+dk_at_own=0
+while IFS= read -r dk_f; do
+  [ -n "$dk_f" ] && [ -n "$dk_at" ] || continue
+  if [ "$(yq -r "has(\"$dk_at\")" "$cloud/$dk_f")" = true ]; then dk_at_own=$((dk_at_own + 1)); fi
+done < "$work/cloud-architectures"
+dk_bare=$(dk_copy_of bare 'del(.documents[0].sequences)')
+dk_rendered bare "$dk_bare" > /dev/null
+dk_at_mine=$(dk_pages "$dk_out/pages-bare" unread_key | awk -v p="$dk_at_pointer" '$2 == p' | wc -l | tr -d ' ')
+dk_both=$(dk_copy_of both ".documents[0].ignore = ((.documents[0].ignore // []) + [\"$dk_at\"] | unique)")
+"$metaspec" pack check --manifest "$dk_both" --pack "$cloud" --json > "$dk_out/both.json" 2> /dev/null || true
+dk_refused=$(jq -r --arg at "$dk_at" 'if .valid == false and any(.errors[]?; .code == "manifest_invalid" and (.message | contains($at)))
+  then "refused" else "taken" end' "$dk_out/both.json" 2> /dev/null || echo taken)
+row cloudspec unread:sequences "$dk_at_mine $dk_refused" "$dk_at_own refused" \
+  "unread_key findings of $dk_at_pointer without sequences = architectures holding $dk_at (yq); ignore: [$dk_at] beside sequences refused"
 
 # --- part keys ---
 dk_parts_mine=0

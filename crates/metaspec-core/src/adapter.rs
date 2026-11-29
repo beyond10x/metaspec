@@ -455,6 +455,7 @@ fn unread(rule: &str, message: String) -> Finding {
         subject: String::from("document"),
         message,
         not_run: false,
+        fields: BTreeMap::new(),
     }
 }
 
@@ -526,6 +527,7 @@ fn not_run_findings(not_run: &NotRun, result: &Value) -> Result<Vec<Finding>, St
                 subject: String::from("document"),
                 message: message.to_string(),
                 not_run: true,
+                fields: BTreeMap::new(),
             }),
             _ => Err(format!(
                 "entry {n} of the list of rules not run at {at:?} is no rule id"
@@ -545,12 +547,27 @@ fn finding(list: &FindingList, entry: &Value, graph: Option<&Graph>) -> Result<F
         SubjectMap::Document(_) => (String::from("document"), message),
         SubjectMap::Rule(rule) => subject(rule, entry, message, graph)?,
     };
+    // A pointer the entry lacks, or one at no scalar, leaves its field out.
+    let fields = list
+        .fields
+        .iter()
+        .filter_map(|(name, at)| {
+            let text = match entry.pointer(at)? {
+                Value::String(s) => s.clone(),
+                Value::Number(n) => n.to_string(),
+                Value::Bool(b) => b.to_string(),
+                _ => return None,
+            };
+            Some((name.clone(), text))
+        })
+        .collect();
     Ok(Finding {
         rule,
         gate,
         subject,
         message,
         not_run: false,
+        fields,
     })
 }
 

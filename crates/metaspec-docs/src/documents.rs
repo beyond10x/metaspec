@@ -7,7 +7,7 @@ use crate::md::{cell, code, plural, text};
 use crate::site::{Ctx, Item, Page, category, rel, route_of};
 use metaspec_core::adapter::is_unread;
 use metaspec_core::graph::Marker;
-use metaspec_core::manifest::{DocumentClass, Shape, Table};
+use metaspec_core::manifest::{DocumentClass, Layout, Shape, Table};
 use metaspec_core::pack::Document;
 use metaspec_core::tool::CheckState;
 use serde_json::{Value, json};
@@ -104,7 +104,12 @@ fn focus_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage, f: &Focus) -> 
     p.set("kicker", class.title.clone());
     ctx.source(&mut p, &d.document);
     let mut s = String::from(ctx.banner());
-    let first = d.scenes.first().map_or("", |x| x.view.title.as_str());
+    // The first view that is not lanes: a focus page draws in it.
+    let first = d
+        .scenes
+        .iter()
+        .find(|x| x.view.layout != Layout::Lanes.as_str())
+        .map_or("", |x| x.view.title.as_str());
     let _ = writeln!(
         s,
         "The part {} of [{}]({}), {} one link away from it in either direction, and {} among them, in the layout of the document's first view, {}. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n",
@@ -457,8 +462,17 @@ fn matrix_sentence(m: &metaspec_layout::scene::Matrix) -> String {
 /// What a drawn view shows, in one paragraph: its layout, parts, links and finding marks,
 /// and its dashed boxes, hubs, regions and groups.
 fn scene_meta(scene: &metaspec_layout::scene::Scene) -> String {
-    let boxes = scene.boxes.iter().filter(|b| !b.ghost).count();
-    let ghosts = scene.boxes.len() - boxes;
+    // A part a lanes scene draws twice is one part, a dashed box of one name one box.
+    let distinct = |ghost: bool| {
+        scene
+            .boxes
+            .iter()
+            .filter(|b| b.ghost == ghost)
+            .map(|b| b.id.as_str())
+            .collect::<BTreeSet<_>>()
+            .len()
+    };
+    let (boxes, ghosts) = (distinct(false), distinct(true));
     let mut meta = format!(
         "Layout {}: {}, {}, {}.",
         code(&scene.view.layout),

@@ -45,6 +45,7 @@ documents:
     contain: { in: in, per: per }
     refs:
       - { field: "provides[].via", carries: contract, split: "." }
+    sequences: { at: journeys, name: name, start: from, steps: path, findings: { by: journey, part: part, reason: reason } }
     views:
       - id: architecture
         title: Architecture
@@ -52,6 +53,10 @@ documents:
       - id: layers
         title: Layers
         layout: rows
+        wrap: 8
+      - id: lanes
+        title: Journeys
+        layout: lanes
         wrap: 8
     tables:
       - { title: Provides, at: provides, columns: [contract, port, via, guarantees] }
@@ -66,6 +71,7 @@ documents:
     contain: { in: in, per: per }
     refs:
       - { field: "provides[].via", carries: contract, split: "." }
+    sequences: { at: journeys, name: name, start: from, steps: path, findings: { by: journey, part: part, reason: reason } }
     views:
       - id: architecture
         title: Architecture
@@ -73,6 +79,10 @@ documents:
       - id: layers
         title: Layers
         layout: rows
+        wrap: 8
+      - id: lanes
+        title: Journeys
+        layout: lanes
         wrap: 8
     tables:
       - { title: Provides, at: provides, columns: [contract, port, via, guarantees] }
@@ -111,6 +121,7 @@ tool:
           gate: false
           message: "{/message}"
           subject: { id: "{/subject}", link_when_contains: "->", unknown: document }
+          fields: { journey: /journey, part: /part, reason: /reason }
       not_run: { at: /not_run, message: "Not run: no binding lies beside the architecture." }
       batch: { args: [check, --json, --batch, --binding-beside], limit: 256, at: /results }
       ignore: [file, architecture, contract, parts, links, binding, load]

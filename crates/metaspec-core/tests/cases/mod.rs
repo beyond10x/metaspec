@@ -43,6 +43,8 @@ mod search_simulate;
 mod search_simulate_adversary;
 mod search_space;
 mod search_space_adversary;
+mod sequences;
+mod sequences_adversary;
 mod tools;
 mod trust;
 mod unread;

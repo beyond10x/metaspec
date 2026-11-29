@@ -5,6 +5,7 @@ mod contract_blocks_adversary;
 mod groups;
 mod groups_adversary;
 mod hubs;
+mod lanes;
 mod matrix;
 mod matrix_adversary;
 mod palette;

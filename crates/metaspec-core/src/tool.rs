@@ -250,6 +250,9 @@ pub struct Finding {
     /// never gated. Not written when false.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub not_run: bool,
+    /// The named texts the finding list's `fields` read from the entry. Not written when empty.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub fields: std::collections::BTreeMap<String, String>,
 }
 
 /// What a subject names.
