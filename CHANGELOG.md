@@ -2,6 +2,104 @@
 
 ## Unreleased
 
+- A part whose kind is a contract of its pack is drawn in a block for it
+  (`story:contract-blocks`). `metaspec-pack/1`, the version unchanged, gains the optional
+  `blocks.contracts: { path, layer? }`: every `.yaml` or `.yml` file at any depth under the
+  directory is a contract block named after its stem (only the file names are read), drawn in
+  `layer: { number, name }` or in no layer. A stem that names a block of `blocks.path` adds
+  nothing; a stem that is the domain of a block under another name refuses the manifest
+  (`manifest_invalid`, subject `contract:<stem>`, named in `metaspec-pack-check/1`'s schema). An
+  alias may name a contract block and may map a contract word to another block (the alias
+  wins); a view, a family and an alias's value may name a contract block. The directory is read
+  where the blocks are, the base pack's when `blocks` is inherited; a path that is missing or
+  leaves the pack refuses the pack (`path_missing`, `path_leaves_pack`), a file
+  `contracts_missing`. `Pack::contracts` holds them: the style, the site's presentation table (a
+  row without route) and `metaspec pack words` (block words, and the contract layer's name as a
+  layer word) read them; `pack check`, the block pages, the KPI rows and the quality measures do
+  not. `packs/cloudspec.yaml` declares `contracts: { path: contracts, layer: { number: 1, name:
+  contracts } }`. At cloudspec main 74a1185 the parts of `architectures/` drawn in a block the
+  pack does not have go from 3 to 2, those of its fixtures from 20 to 10; the parts left are
+  external parts of a kind cloudspec does not know (`payment_api`, `mail_relay`; `model` 7,
+  `store` 2, `tool`), which cloudspec draws outside its layers.
+- Layer colours: no layer takes slate, the colour of a block the pack does not have
+  (`palette::layer_colour`, `palette::UNKNOWN`); the palette gains a thirteenth name, `fuchsia`,
+  before `slate` (`metaspec-pack/1`'s colour enum and `manifest::PALETTE` too), so 12 layers take
+  12 colours; and a layer is its number and its name, so a contract layer on a used number under
+  another name has a colour of its own. cloudspec's 12 layers are pairwise apart, `actors` fuchsia.
+  The fixture packs have fewer than 12 layers: no colour of theirs changes, and their 42
+  committed pages and site files gain only the two CSS rules of the new class (`.c-fuchsia`,
+  `.sa-c-fuchsia`, light and dark), rewritten with `METASPEC_BLESS=1`.
+- The design's sentence that contract blocks such as `queue` need no alias is corrected, and its
+  cloudspec paragraph names the `kpis` section. New acceptance rows
+  `scripts/acceptance.d/cloudspec-contract-blocks.sh` (`contracts:unknown_block`,
+  `contracts:outside_layers`, `contracts:drawn`, the same three for cloudspec's fixtures,
+  `contracts:unknown_colour` with the colour read from a probe of the run, and
+  `contracts:group_colours`). Tests `contract_blocks_*` in the binaries of `metaspec-core`,
+  `metaspec-layout` and `metaspec`. No fixture pack and no quality digest changes.
+- `packs/cloudspec.yaml` declares `simulate` and its KPI catalogue (`story:cloudspec-simulate`), so
+  the manifest is L4. `tool.verbs.simulate` runs `cloudspec simulate --load
+  architectures/journeys.load.yaml --seed 1 <architecture>` (cloudspec main 74a1185 or later), exit
+  0 an answer and 1 a refusal at `/error`, KPI values at `/kpis` and per part at `/per_part`;
+  `per_journey` is not read. Its `batch` adds `--batch`, `limit` 144, entries at `/results`. The
+  `kpis` section names `kpis/catalogue.yaml` (93 rows: 6 `simulated`, 87 `checked`), `fields: {
+  measure: measures }` and `directions: { higher: [higher], lower: [lower] }`; `check` reads the
+  rule counts at `/kpis` as KPIs too (`kpis: /kpis`, as in `packs/orgspec.yaml`), each with its
+  row's direction. No `counts`: every rule id `cloudspec check --json` answers is a row of the
+  catalogue. The cloudspec level row of `scripts/acceptance.sh` reads L4, and the rows of
+  `scripts/acceptance.d/cloudspec-simulate.sh` (`simulate:level`, `simulate:kpis`,
+  `simulate:score`, `simulate:per_part`, `simulate:schema`, `simulate:directions`,
+  `simulate:checked`, `simulate:batch`) run on `architectures/journeys.yaml`, the architecture the
+  profile names, against `cloudspec simulate --load architectures/journeys.load.yaml --seed 1`
+  written in the rows, not read from the manifest; the batch's entries are read at `batch.at`.
+  `simulate:refused` scores `architectures/minimal.yaml` (state refused, `load_unknown_journey`),
+  and `simulate:usage-failed` a copy of the manifest without `--seed` (state failed). No code
+  changed.
+- cloudspec's check runs with the documents beside an architecture
+  (`story:cloudspec-check-companions`). `metaspec-pack/1`, the version unchanged, gains two
+  optional members of the check adapter. `not_run: { at, message }` points at the rules the tool
+  did not run on a document, a list of rule ids; each becomes a finding that does not gate,
+  about the document, after the findings of `findings` (`adapter::check`, message
+  `manifest::NOT_RUN_MESSAGE` without one), so the page, the rules page and the score list it
+  and `valid` stays the tool's; an entry that is no non-empty text fails the check.
+  `classes: { <class>: { args, at } }` checks the documents of one class of the same manifest
+  with arguments and a result pointer of their own (`CheckAdapter::for_class`, a key that is no
+  class refuses the manifest); `tool::check` finds a document's class by its path
+  (`Pack::class_of`), `tool::check_as` names it, and a search checks its candidates as
+  documents of its document's class, in single runs when that class has an entry.
+  `packs/cloudspec.yaml` runs `check --json --batch --binding-beside` (each architecture with
+  its binding when one lies beside it, `at: /results/0`), reads `not_run`, and declares the class
+  `broken-load-profile` (`architectures/broken/*.load.yaml`, `records/1`) checked as `check
+  --json architectures/journeys.yaml --load <profile>` with `at: /0`. At cloudspec 74a1185 one
+  broken architecture is drawn valid (`single_point_of_failure`, a warning rule) instead of 9,
+  and `metaspec score` refuses each of the 5 broken load profiles. The cloudspec rows of
+  `scripts/acceptance.sh` compare with `check --json --batch --binding-beside` (`cloud_check`)
+  and count the rules not run; the new row file
+  `scripts/acceptance.d/cloudspec-check-companions.sh` counts the valid broken architectures by
+  name, the 8 with a binding beside them, the profiles' architecture, their refusal and rules,
+  and the rules not run in the score of every valid architecture. A finding of a rule not run
+  carries `not_run: true`, an optional member of `metaspec-findings/1` and of a row of
+  `metaspec-document/1` (left out when false, so no committed page changes); the findings list
+  reads "not run" in its gate cell, and the rules page counts such findings in a column of its
+  own, "not run on" (written only when one exists), never among the documents that break the
+  rule, with the rule's gate ORed over its breaks alone; a rule only ever not run is named below
+  the table (D177). A search copies beside each candidate the companions of the document it
+  varies, every regular file beside it whose name is the document's stem and a dot
+  (`search::space::Candidate::write_beside`), so a tool that reads a file beside a document reads
+  it for every candidate too (D178). `AGENTS.md` describes the cloudspec acceptance as run (D179).
+  Tests `tests/cases/check_companions.rs` on the stub `fixtures/check/stub-check-companion.sh`,
+  `crates/metaspec/tests/check_companions/mod.rs` (the rules page) and a vitest of the findings
+  list.
+
+- `packs/cloudspec.yaml` draws each architecture nested (`story:cloudspec-views`): the first
+  view `architecture` of both classes is `layout: nested`, so a part is drawn inside the part it
+  sits `in` (or exists `per`), and a second view `layers` keeps the rows by layer with `wrap: 8`.
+  No code change. On cloudspec 74a1185 the widest default scene went from 4705 px (`groups`, its
+  groups drawn apart from their members) to 1070 px. The acceptance row file
+  `scripts/acceptance.d/cloudspec-views.sh` adds `view:within-bound` and `view:widest-px` (every
+  default scene 1600 px wide at most), `view:default-nested` (every page's default scene is
+  nested), `view:nested-source` and `view:groups-nested` (every part whose architecture file names
+  `in` or `per`, read with yq, is drawn inside that container in the default scene), and
+  `view:layers-wrap` (every page has a `layers` scene in rows with 8 boxes a row at most).
 - `metaspec-result/1` ties `beam_width` to `strategy` `beam` (`story:result-beam-width-strategy`):
   `schema/metaspec-result-1.schema.json` requires `beam_width` beside `strategy` `beam` and
   refuses it beside any other strategy or none (`if`/`then`/`else`), so

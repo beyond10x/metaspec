@@ -20,7 +20,7 @@ pub(crate) fn group_size(run: &Run) -> usize {
     let Some(tool) = run.pack.manifest.tool.as_ref() else {
         return 1;
     };
-    let check = tool.verbs.check.as_ref().and_then(|c| c.batch.as_ref());
+    let check = check_batch_of(run);
     let simulate = tool
         .verbs
         .simulate
@@ -41,11 +41,20 @@ fn limit_of(batch: &Batch) -> usize {
     usize::try_from(batch.limit.clamp(1, BATCH_LIMIT_MAX)).unwrap_or(1)
 }
 
-/// The batch limit of `check`, or none without a batch.
+/// The batch of `check` the search uses: none without one, and none when the class of the
+/// document names arguments of its own (`classes` of the check adapter), which a batch run
+/// does not take.
+fn check_batch_of<'a>(run: &Run<'a>) -> Option<&'a Batch> {
+    let check = run.pack.manifest.tool.as_ref()?.verbs.check.as_ref()?;
+    if check.classes.contains_key(&run.class.class) {
+        return None;
+    }
+    check.batch.as_ref()
+}
+
+/// The batch limit of `check`, or none when the search uses no batch of it.
 fn check_limit(run: &Run) -> Option<usize> {
-    let tool = run.pack.manifest.tool.as_ref()?;
-    let batch = tool.verbs.check.as_ref()?.batch.as_ref()?;
-    Some(limit_of(batch))
+    check_batch_of(run).map(limit_of)
 }
 
 /// The batch limit of `simulate`, or none without a batch.
@@ -107,7 +116,7 @@ fn score_group(run: &mut Run, group: Vec<(u64, Candidate)>) -> Vec<Scored> {
     let written: Vec<Result<Written, String>> = group
         .iter()
         .map(|(_, c)| {
-            c.write(run.state, &run.document)
+            c.write_beside(run.state, &run.document, Some(&run.pack.root))
                 .map_err(|e| format!("the candidate cannot be written: {e}"))
         })
         .collect();

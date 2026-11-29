@@ -373,13 +373,14 @@ pub fn category(label: impl Into<String>, link: Option<String>, items: Vec<Item>
 }
 
 /// The presentation table of a pack: per block its colour, icon, group, layer and route, the
-/// groups in legend order, and the paths of the icons in use.
+/// groups in legend order, and the paths of the icons in use. A contract block has a row and no
+/// route: it has no page.
 fn presentation(ctx: &Ctx) -> Value {
     let mut blocks = Map::new();
     let mut groups: Vec<Value> = Vec::new();
     let mut seen_groups: BTreeSet<String> = BTreeSet::new();
     let mut used_icons: BTreeSet<String> = BTreeSet::new();
-    for b in &ctx.pack.blocks {
+    for b in ctx.pack.blocks.iter().chain(&ctx.pack.contracts) {
         let s = ctx.style.block(Some(&b.name));
         if let Some(icon) = &s.icon {
             used_icons.insert(icon.clone());

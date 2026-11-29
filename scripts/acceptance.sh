@@ -26,12 +26,14 @@
 #                  of the catalogue at the manifest's kpis.path);
 #                  architectures: the pages its generator wrote, docs/architectures/*.md
 #                  without index.md.
-#   cloudspec      level: L3 (blocks, documents and the verb check); blocks: the domains of
+#   cloudspec      level: L4 (blocks, documents, check and simulate); blocks: the domains of
 #                  blocks/system.yaml and those `ess specify compile` prints; layers: the
 #                  numbered directories under blocks/; architectures and broken architectures:
 #                  the files `cloudspec check --json` reads as an architecture (an entry with
 #                  `architecture`) among architectures/*.yaml and architectures/broken/*.yaml,
-#                  which leaves out its bindings and contracts.
+#                  which leaves out its bindings and contracts; broken load profiles: the files
+#                  architectures/broken/*.load.yaml, each checked against the architecture it
+#                  names (scripts/acceptance.d/cloudspec-check-companions.sh).
 #
 # Wave 2: `metaspec render` draws every parts-links/1 document of every pack, with the tools
 # trusted in a state directory of this run (target/acceptance/state): one page per document
@@ -47,11 +49,13 @@
 # `agenticspec sim check --json`, mapped by the adapter in packs/agenticspec.yaml; its tool is
 # built first. The same for cloudspec: every architecture and every broken architecture (the
 # classes architecture and broken-architecture of packs/cloudspec.yaml), against
-# `cloudspec check --json` (its `violations` and `warnings`), and every finding whose subject
+# `cloudspec check --json --batch --binding-beside`, as its adapter runs it (each architecture
+# with the binding beside it when there is one: its `violations`, `warnings` and the rules it
+# did not run, `not_run`), and every finding whose subject
 # names a part or a link of the document (a key of `parts`, or `<from>-><to>:<carries>` of
 # `links`, read with yq) is drawn in a scene, and each graph has the parts and links cloudspec
-# counts. The page of architectures/journeys.yaml shows the warnings of its check, none gated,
-# and stays valid. Every part of architectures/groups.yaml, node-pools.yaml and l4-media.yaml
+# counts. The page of architectures/journeys.yaml shows the warnings of its check and the rules
+# it did not run, none gated, and stays valid. Every part of architectures/groups.yaml, node-pools.yaml and l4-media.yaml
 # whose block word (read through `blocks.field`: `block` in cloudspec format 1, `kind` in format
 # 2) is a key of `blocks.aliases` in packs/cloudspec.yaml has the aliased block in
 # the graph of its page, and every part of an architecture whose word is neither an alias nor a
@@ -205,7 +209,7 @@ row agenticspec documents:architecture "$(documents agenticspec architecture)" "
 # --- cloudspec ---
 (cd "$cloud" && cargo build --quiet --locked --bin cloudspec)
 check cloudspec "$cloud" cloudspec
-row cloudspec level "$(of cloudspec .level)" L3 "blocks, documents and the verb check"
+row cloudspec level "$(of cloudspec .level)" L4 "blocks, documents and the verbs check and simulate"
 own=$(yq '.domains | length' "$cloud/blocks/system.yaml")
 row cloudspec blocks "$(of cloudspec .counts.blocks)" "$own" "domains of blocks/system.yaml"
 own=$(cd "$cloud/blocks" && ess specify compile --path . --format json | jq '.domains | length')
@@ -288,8 +292,15 @@ theirs_orgspec() {
 theirs_agenticspec() {
   { target/debug/agenticspec sim check --json "$1" || true; } | jq -r '[.violations[]?.rule] | unique | join(" ")'
 }
+# cloud_check <file>: cloudspec's answer for one architecture as packs/cloudspec.yaml runs it,
+# `check --json --batch --binding-beside` in the pack's directory (with the binding beside the
+# architecture when there is one), as the list of its one entry (the batch answers
+# `{"results": [...]}`); `[]` when it printed no JSON
+cloud_check() {
+  { target/debug/cloudspec check --json --batch --binding-beside "$1" 2> /dev/null || true; } | jq -c '.results // []' 2> /dev/null || echo '[]'
+}
 theirs_cloudspec() {
-  { target/debug/cloudspec check --json "$1" || true; } | jq -r '[(.[0].violations[]?, .[0].warnings[]?).rule] | unique | join(" ")'
+  cloud_check "$1" | jq -r '[(.[0].violations[]?, .[0].warnings[]?).rule, .[0].not_run[]?] | unique | join(" ")'
 }
 
 # rules <pack> <pages> <class> <file...>: per document (run in the pack's directory), the rule
@@ -349,10 +360,10 @@ row agenticspec pages:cases "$n" "$own" "fixtures/answers/agenticspec/architectu
 (cd "$agentic" && rules agenticspec "$work/pages-agenticspec-cases" architecture target/acceptance-cases/*.yaml) > "$work/agentic-cases.rows"
 rule_rows agenticspec cases "$work/agentic-cases.rows" "agenticspec sim check --json"
 
-# cloudspec: every architecture and every broken architecture, against `cloudspec check --json`,
-# mapped by the adapter in packs/cloudspec.yaml.
+# cloudspec: every architecture and every broken architecture, against `cloudspec check --json
+# --batch --binding-beside`, mapped by the adapter in packs/cloudspec.yaml.
 # named <pages> <class> <file...>: per document (run in the pack's directory), whether the
-# findings `cloudspec check --json` reports (`violations` and `warnings`) on a part or a link of
+# findings `cloudspec check --json --batch --binding-beside` reports (`violations` and `warnings`) on a part or a link of
 # the document itself (a key of `parts`, or `<from>-><to>:<carries>` of `links`) are, rule and
 # subject, the findings the page draws in a scene; then whether the page's graph has as many parts and links as cloudspec counts
 # (`parts`, `links` of its answer). Prints `<file> <named equal> 1 <counts equal> 1`.
@@ -363,7 +374,7 @@ named() {
     page=$out/$class/$(basename "$f" .yaml).html
     [ -f "$page" ] || { echo "$f 0 1 0 1"; continue; }
     yq -r '(.parts // {} | keys | .[]), (.links // [] | .[] | .from + "->" + .to + ":" + (.carries // ""))' "$f" > "$work/named.tmp"
-    { target/debug/cloudspec check --json "$f" || true; } > "$work/answer.tmp"
+    cloud_check "$f" > "$work/answer.tmp"
     theirs=$(jq -r --rawfile named "$work/named.tmp" '($named | split("\n")) as $n
           | [(.[0].violations[]?, .[0].warnings[]?) | select(.subject as $s | any($n[]; . == $s)) | .rule + " " + .subject]
           | sort | join(",")' "$work/answer.tmp")
@@ -387,12 +398,13 @@ for class in architecture broken-architecture; do
   row cloudspec "$name:parts-links" "$(awk '{ s += $4 } END { print s + 0 }' "$work/cloud-$name.named")" \
     "$(awk '{ s += $5 } END { print s + 0 }' "$work/cloud-$name.named")" "parts and links of each graph = cloudspec check --json"
 done
-# The warnings of `cloudspec check --json` (entries with `gate: false`) on the page of
-# architectures/journeys.yaml: as many findings not gated as warnings, and at least one; as many
-# gated as gated entries of its answer; and the page says the document is valid. Every number is
-# read at run time.
+# The warnings of `cloudspec check --json --batch --binding-beside` (entries with `gate: false`)
+# and the rules it did not run (`not_run`) on the page of architectures/journeys.yaml: as many
+# findings not gated as warnings and rules not run, and at least one warning; as many gated as
+# gated entries of its answer; and the page says the document is valid. Every number is read at
+# run time.
 f=architectures/journeys.yaml
-(cd "$cloud" && { target/debug/cloudspec check --json "$f" || true; }) > "$work/journeys.answer"
+(cd "$cloud" && cloud_check "$f") > "$work/journeys.answer"
 page=$work/pages-cloudspec/architecture/$(basename "$f" .yaml).html
 if [ -f "$page" ]; then
   page_data "$page" > "$work/journeys.page"
@@ -404,10 +416,10 @@ else
   set -- - - -
 fi
 # an answer without a warning tests nothing: the row then wants "1 or more"
-own=$(jq '.[0].warnings | length' "$work/journeys.answer")
-case "$own" in '' | 0) own="1 or more" ;; esac
-row cloudspec journeys:warnings "$1" "$own" "findings not gated on the page of $f = warnings of cloudspec check --json, at least one"
-row cloudspec journeys:gated "$2" "$(jq '[(.[0].violations[]?, .[0].warnings[]?) | select(.gate)] | length' "$work/journeys.answer")" "gated findings on the page of $f = gated entries of cloudspec check --json"
+own=$(jq '(.[0].warnings | length) + (.[0].not_run // [] | length)' "$work/journeys.answer")
+case "$(jq '.[0].warnings | length' "$work/journeys.answer")" in '' | 0) own="1 or more" ;; esac
+row cloudspec journeys:warnings "$1" "$own" "findings not gated on the page of $f = warnings and not_run of cloudspec check --json --batch --binding-beside, a warning at least"
+row cloudspec journeys:gated "$2" "$(jq '[(.[0].violations[]?, .[0].warnings[]?) | select(.gate)] | length' "$work/journeys.answer")" "gated findings on the page of $f = gated entries of cloudspec check --json --batch --binding-beside"
 row cloudspec journeys:valid "$3" true "valid on the page of $f"
 
 # The aliases of packs/cloudspec.yaml (`blocks.aliases`), read at run time with the pack's block
@@ -485,17 +497,24 @@ fi
 row cloudspec field:aliases_follow_format "$mine" 1 "kinds of crates/cloudspec/format/format.json aliased to their block in packs/cloudspec.yaml"
 
 # A copy of architectures/groups.yaml in which every part with a `kind` has no `block`, in a pack
-# directory of this run ($work/noblock) beside a copy of the checkout's blocks: a manifest that
-# writes its own blocks reads them in its own pack directory. It is drawn twice through a manifest
-# of this run that extends cloudspec (tool inherited, --base-pack the checkout) and copies
-# `blocks` whole from packs/cloudspec.yaml: once as it is ($work/noblock-field.yaml) and once
-# without blocks.field ($work/noblock-default.yaml, the default [block]).
+# directory of this run ($work/noblock) beside a copy of the checkout's blocks and of its
+# contracts (blocks.contracts.path, when the manifest names one): a manifest that writes its own
+# blocks reads both in its own pack directory. It is drawn twice through a manifest of this run
+# that extends cloudspec (tool inherited, --base-pack the checkout) and copies `blocks` whole
+# from packs/cloudspec.yaml: once as it is ($work/noblock-field.yaml) and once without
+# blocks.field ($work/noblock-default.yaml, the default [block]). The contracts are copied, not
+# dropped, so the copy draws with the blocks of packs/cloudspec.yaml.
 nb=$work/noblock
 mkdir -p "$nb/architectures"
 yq '(.parts[] | select(tag == "!!map" and has("kind"))) |= del(.block)' \
   "$cloud/architectures/groups.yaml" > "$nb/architectures/groups.yaml"
 bp=$(yq -r '.blocks.path' "$root/packs/cloudspec.yaml")
 cp -R "$cloud/$bp" "$nb/$bp"
+cp_contracts=$(yq -r '.blocks.contracts.path // ""' "$root/packs/cloudspec.yaml")
+if [ -n "$cp_contracts" ]; then
+  mkdir -p "$nb/$(dirname -- "$cp_contracts")"
+  cp -R "$cloud/$cp_contracts" "$nb/$cp_contracts"
+fi
 yq '{"format": .format, "pack": "acceptance-noblock", "title": "Parts read through their kind", "visibility": "private", "extends": .pack, "blocks": .blocks, "documents": [.documents[] | select(.class == "architecture") | del(.exclude)]}' \
   "$root/packs/cloudspec.yaml" > "$work/noblock-field.yaml"
 yq 'del(.blocks.field)' "$work/noblock-field.yaml" > "$work/noblock-default.yaml"

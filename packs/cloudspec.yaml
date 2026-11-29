@@ -10,6 +10,7 @@ blocks:
   path: blocks
   strip_prefix: cloud.
   field: [block, kind]
+  contracts: { path: contracts, layer: { number: 1, name: contracts } }
   aliases:
     group: architecture
     node_pool: infrastructure
@@ -25,6 +26,11 @@ blocks:
     human: actors
     remote_agent: actors
 
+kpis:
+  path: kpis/catalogue.yaml
+  fields: { measure: measures }
+  directions: { higher: [higher], lower: [lower] }
+
 documents:
   - class: architecture
     title: Architectures
@@ -36,7 +42,11 @@ documents:
     views:
       - id: architecture
         title: Architecture
+        layout: nested
+      - id: layers
+        title: Layers
         layout: rows
+        wrap: 8
   - class: broken-architecture
     title: Broken architectures
     paths: [architectures/broken/*.yaml]
@@ -47,18 +57,33 @@ documents:
     views:
       - id: architecture
         title: Architecture
+        layout: nested
+      - id: layers
+        title: Layers
         layout: rows
+        wrap: 8
+  - class: broken-load-profile
+    title: Broken load profiles
+    paths: [architectures/broken/*.load.yaml]
+    shape: records/1
+    name: load
+    tables:
+      - { title: Journeys, at: journeys, key: journey, columns: [rate, shape] }
+      - { title: Parts, at: parts, key: part, columns: [service] }
 
 tool:
   run: [target/debug/cloudspec]
   verbs:
     check:
-      args: [check, --json]
+      args: [check, --json, --batch, --binding-beside]
+      classes:
+        broken-load-profile: { args: [check, --json, architectures/journeys.yaml, --load], at: /0 }
       exit: [0, 1]
-      at: /0
+      at: /results/0
       error: /error
       valid: { at: /valid }
       counts: /kpis
+      kpis: /kpis
       findings:
         - at: /violations
           rule: "{/rule}"
@@ -70,3 +95,11 @@ tool:
           gate: false
           message: "{/message}"
           subject: { id: "{/subject}", link_when_contains: "->", unknown: document }
+      not_run: { at: /not_run, message: "Not run: no binding lies beside the architecture." }
+    simulate:
+      args: [simulate, --load, architectures/journeys.load.yaml, --seed, "1"]
+      exit: [0, 1]
+      error: /error
+      kpis: { at: /kpis }
+      per_part: { at: /per_part }
+      batch: { args: [simulate, --load, architectures/journeys.load.yaml, --seed, "1", --batch], limit: 144, at: /results }

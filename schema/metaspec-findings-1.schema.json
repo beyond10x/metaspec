@@ -19,7 +19,11 @@
           "rule": { "type": "string", "minLength": 1 },
           "gate": { "type": "boolean" },
           "subject": { "type": "string", "pattern": "^(part:.+|link:.+|document)$" },
-          "message": { "type": "string" }
+          "message": { "type": "string" },
+          "not_run": {
+            "description": "The tool did not run the rule on the document (the check adapter's `not_run`): no break of it, never gated. Left out: false.",
+            "type": "boolean"
+          }
         }
       }
     },

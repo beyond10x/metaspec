@@ -2,10 +2,13 @@
 format: aep.planning-md/3
 id: epic:cloudspec-pack
 kind: epic
-status: draft
+status: active
 title: metaspec draws the architectures of cloudspec
 summary: A cloudspec manifest, containment by in and per, views by field and link pattern, collapsed regions, later runs.
-revision: 5
+revision: 7
+transitions:
+- {from: "draft", to: "proposed", at: "2026-11-29T09:50:08Z", actor: "human:operator", revision: 6}
+- {from: "proposed", to: "active", at: "2026-11-29T09:50:08Z", actor: "human:operator", revision: 7}
 ---
 # metaspec draws the architectures of cloudspec
 

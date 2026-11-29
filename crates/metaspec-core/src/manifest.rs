@@ -22,7 +22,7 @@ pub const SCHEMA: &str = include_str!("../../../schema/metaspec-pack-1.schema.js
 /// The colours of metaspec's palette, the only colour names a pack may write.
 pub const PALETTE: &[&str] = &[
     "blue", "violet", "green", "teal", "amber", "orange", "red", "pink", "cyan", "lime", "brown",
-    "slate",
+    "fuchsia", "slate",
 ];
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -84,6 +84,28 @@ pub struct Blocks {
     /// block of the pack and no word is one; the pack's loader refuses the manifest otherwise.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub aliases: BTreeMap<String, String>,
+    /// Where the pack's contracts live: each YAML file under the directory is a block of the
+    /// pack named after its stem (see [`crate::pack::Pack::contracts`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contracts: Option<Contracts>,
+}
+
+/// `blocks.contracts`: a directory of the pack whose YAML files are its contracts, and the layer
+/// their blocks are drawn in.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Contracts {
+    pub path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layer: Option<ContractLayer>,
+}
+
+/// The layer of every contract block, as a layer directory of the blocks names one.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContractLayer {
+    pub number: u32,
+    pub name: String,
 }
 
 /// The part field that carries the block word when the manifest's `blocks.field` names none.
@@ -591,6 +613,15 @@ pub struct CheckAdapter {
     /// The lists of findings in the result, in the order the findings are shown.
     #[serde(default)]
     pub findings: Vec<FindingList>,
+    /// The rules the tool did not run on the document: each becomes a finding that does not
+    /// gate, about the document, after the findings of `findings`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub not_run: Option<NotRun>,
+    /// Per document class, the arguments its documents are checked with in place of `args`,
+    /// and where their result is in place of `at`. Every key is a class of the manifest that
+    /// declares the tool.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub classes: BTreeMap<String, ClassCheck>,
     /// How the tool checks many documents in one run; a search uses it when declared.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub batch: Option<Batch>,
@@ -601,6 +632,46 @@ impl CheckAdapter {
     pub fn exit_codes(&self) -> Vec<i32> {
         self.exit.clone().unwrap_or_else(|| vec![0])
     }
+
+    /// The adapter a document of the class `class` is checked with: this one, with `args` and
+    /// `at` of its entry in `classes` when it has one (an entry without `at` keeps `at`).
+    pub fn for_class(&self, class: &str) -> CheckAdapter {
+        let mut adapter = self.clone();
+        if let Some(entry) = self.classes.get(class) {
+            adapter.args = entry.args.clone();
+            if let Some(at) = &entry.at {
+                adapter.at = at.clone();
+            }
+        }
+        adapter
+    }
+}
+
+/// The message of a finding of a rule the tool did not run, when the manifest names none.
+pub const NOT_RUN_MESSAGE: &str = "The tool did not run this rule on the document.";
+
+/// `not_run` of the check adapter: a list of rule ids in the result that the tool did not run,
+/// and the message of their findings (default [`NOT_RUN_MESSAGE`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct NotRun {
+    /// A JSON pointer to the list, relative to the result; a list the answer leaves out, or
+    /// null, is empty.
+    pub at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+}
+
+/// One entry of `classes` of the check adapter: the arguments after `tool.run` for a document
+/// of that class (the document's path is appended), and where its result is in the answer, a
+/// JSON pointer in place of the adapter's `at` (none keeps it). Every other pointer of the
+/// adapter reads that result. A search checks no document of such a class in a batch.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClassCheck {
+    pub args: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<String>,
 }
 
 /// A truth read from the answer: the boolean at `at`, or whether the value at `at` equals
@@ -734,6 +805,17 @@ pub fn parse(text: &str) -> Result<Manifest, Vec<Issue>> {
                 verbs.simulate.as_ref().and_then(|s| s.batch.as_ref()),
             ),
         ];
+        for class in verbs.check.iter().flat_map(|c| c.classes.keys()) {
+            if !manifest.documents.iter().any(|d| &d.class == class) {
+                issues.push(Issue::new(
+                    "manifest_invalid",
+                    "manifest",
+                    format!(
+                        "at /tool/verbs/check/classes/{class}: the manifest declares no document class {class}; its arguments would check nothing"
+                    ),
+                ));
+            }
+        }
         for (verb, batch) in batches {
             if let Some(batch) = batch
                 && !(2..=BATCH_LIMIT_MAX).contains(&batch.limit)
@@ -832,6 +914,7 @@ static NO_BLOCKS: Blocks = Blocks {
     strip_prefix: None,
     field: Vec::new(),
     aliases: BTreeMap::new(),
+    contracts: None,
 };
 
 /// Validates a manifest, already read into JSON, against the schema of `metaspec-pack/1`.

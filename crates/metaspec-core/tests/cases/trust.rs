@@ -123,6 +123,7 @@ fn an_answer_in_another_version_or_shape_is_refused() {
             gate: true,
             subject: String::from("part:p"),
             message: String::new(),
+            not_run: false,
         }],
         counts: None,
         kpis: None,

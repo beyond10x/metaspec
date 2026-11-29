@@ -30,8 +30,9 @@ impl Kind {
 
 /// The words of a loaded pack, sorted and without repetition:
 ///
-/// - block: the block names and the keys of the manifest's `blocks.aliases`;
-/// - layer: the layer names;
+/// - block: the block names, the contract block names and the keys of the manifest's
+///   `blocks.aliases`;
+/// - layer: the layer names, the contract layer's among them;
 /// - link: every `carries` of a link of a `parts-links/1` document, every `carries` of a view
 ///   but a prefix pattern (an entry that ends in `*` names no link; the links it selects are
 ///   words by their own names), and every key of a `links` mapping in any document;
@@ -40,7 +41,7 @@ impl Kind {
 /// - rule: every `id` of an entry of a `rules` list anywhere in any document.
 pub fn words(pack: &Pack) -> BTreeSet<(Kind, String)> {
     let mut out = BTreeSet::new();
-    for block in &pack.blocks {
+    for block in pack.blocks.iter().chain(&pack.contracts) {
         out.insert((Kind::Block, block.name.clone()));
         if let Some(layer) = &block.layer {
             out.insert((Kind::Layer, layer.name.clone()));

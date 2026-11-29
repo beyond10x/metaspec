@@ -223,20 +223,35 @@ simulation, and its values per part go with it. An id that is also a catalogue r
 `pack check` warning `count_is_kpi`. A manifest that extends a pack and declares neither `kpis`
 nor `counts` inherits both from the base.
 
-cloudspec's (`packs/cloudspec.yaml`) has `strip_prefix: cloud.`, no `kpis`, two document classes
+cloudspec's (`packs/cloudspec.yaml`) has `strip_prefix: cloud.`, `kpis` (`kpis/catalogue.yaml`, 93
+rows, with directions), two document classes
 of `parts-links/1` with `contain: { in: in, per: per }`, `architecture` (`architectures/*.yaml`)
 and `broken-architecture` (`architectures/broken/*.yaml`), each with an `exclude` for the
-bindings and contracts beside the architectures, and a `tool` whose `check` runs
-`target/debug/cloudspec check --json <architecture>` and reads the answer as orgspec's (`at: /0`,
-`error`, `valid`, `violations`) with `counts: /kpis`, and a second finding list, `warnings`, with
-the same mapping and `gate: false`. Its parts name three words that are no domain of its
+bindings, contracts and load profiles beside the architectures, two views (`architecture`,
+`layout: nested`, first, so each part is drawn inside its `in` or `per` container and the default
+scene stays 1600 px wide at most, `story:cloudspec-views`; and `layers`, `layout: rows` with
+`wrap: 8`), a third class
+`broken-load-profile` of `records/1` (`architectures/broken/*.load.yaml`, a table of its
+journeys and one of its parts), and a `tool` whose `check` runs
+`target/debug/cloudspec check --json --batch --binding-beside <architecture>` (each architecture
+with the binding beside it, `<name>.binding.yaml`, when there is one) and reads the answer's one
+entry (`at: /results/0`) as orgspec's (`error`, `valid`, `violations`) with `counts: /kpis`, a
+second finding list, `warnings`, with the same mapping and `gate: false`, and `not_run` at
+`/not_run`, the binding rules not run without a binding. `classes` checks a broken load profile
+as `check --json architectures/journeys.yaml --load <profile>` with `at: /0`, against the
+architecture every broken profile names in its summary (see "Decided: the documents beside a
+check"). Its parts name three words that are no domain of its
 blocks, and `blocks.aliases: { group: architecture, node_pool: infrastructure, endpoints: edge }`
 says which block each stands for. It reads the block word from `block`, else from `kind`
 (`blocks.field: [block, kind]`), and maps each kind of cloudspec's `format.json` to its block
 (`service`, `process`, `agent`, `frontend`, `snippet` and `ess_system` to `workloads`, `volume`
 to `resources`, `human` and `remote_agent` to `actors`, and `endpoint` to `edge`, the block its
-parent `endpoints` is aliased to). A kind whose block has its own name (`scope`, `group`,
-`node_pool`, the contract blocks such as `queue`) needs no alias of its own. A document of
+parent `endpoints` is aliased to). A kind that is the name of a block of `blocks/` (`scope`)
+needs no alias of its own. A kind that is a contract of cloudspec (`queue`, `model_endpoint`, a
+file of `contracts/`) is no block of `blocks/` and needs `blocks.contracts: { path: contracts,
+layer: { number: 1, name: contracts } }`, which draws it in a block of its own in layer 1 (see
+"Decided: contract blocks"). A kind cloudspec does not know, which an external part may keep
+(`kind: payment_api`), stays in a block the pack does not have. A document of
 cloudspec format 1 writes `block` on every part, which is read first; one of format 2
 (`cloudspec-architecture/2`) writes `kind` alone.
 
@@ -258,13 +273,19 @@ Rules of the manifest:
   is a part of the block its value names. It is applied once, when the graph of a document is
   read for its page; the graph carries the block and not the word written, so the style, a
   view's `blocks`, `hubs.blocks` and the grouping of the parts read the block. A value that is
-  no block of the pack, or a key that is a block of the pack or the domain of one (its name
-  before `strip_prefix`), refuses the manifest (`manifest_invalid`, subject `alias:<word>`) at
+  no block of the pack (a contract block counts as one), or a key that is a block of
+  `blocks.path` or the domain of one (its name before `strip_prefix`), refuses the manifest (`manifest_invalid`, subject `alias:<word>`) at
   every command that loads the pack. A view's `blocks`, `hubs.blocks` or `collapse.blocks`, or a family's
   `blocks`, that names a key is a warning that names its block (`view_alias_block`,
   `family_alias_block`: "<word> is an alias of <block>; name <block>"). The keys are words of
   the pack (`metaspec pack words`, kind `block`). A word no key names and no block has stays as
   written and is drawn in the group of a block the pack does not have.
+- `blocks.contracts: { path: <dir>, layer: { number: <n>, name: <text> } }` is optional, `layer`
+  within it too: every `.yaml` or `.yml` file at any depth under the directory is a contract of
+  the pack, and a block named after the file's stem (a contract block) that a part's word, after
+  `blocks.aliases`, may name. It is drawn in `layer`, else in no layer. A path that is no
+  directory of the pack, and a stem that is the domain of a block under another name, refuse it
+  (see "Decided: contract blocks").
 - A `parts-links/1` class may name `focus`: `false` writes no focus page of its documents,
   `{ min_links: <n> }` one only for a part with n links or more; without it every part has one
   (see "Decided: focus pages").
@@ -424,6 +445,23 @@ directory with stdin closed and reads stdout as JSON:
   template's value names `part`, `link` or `document`). `unknown: document` makes an id that the
   drawn graph does not have a finding about the document, with the id put before the message
   unless it is the document's name.
+- `not_run`: `{ at: <pointer>, message: <text> }`, the rules the tool did not run on the
+  document, a list of rule ids (left out of the answer, or null: none). Each is a finding that
+  does not gate, about the document, with `message` (without it, metaspec's own), after the
+  findings of `findings`. An entry that is no non-empty text is an answer the adapter cannot
+  read. Such a finding carries `not_run: true` in `metaspec-findings/1` (an optional member;
+  left out, false). A rule not run never makes a document invalid, and the page and the score
+  list it, so a document is not drawn as checked by a rule that did not run. The rules page
+  counts it in a column of its own, "not run on" (written only when a document has such a
+  finding), never among the documents that break the rule, and the rule's gate is read from
+  its breaks alone; a rule only ever not run has no row and is named below the table.
+- `classes`: `{ <class>: { args, at } }`, per document class of the same manifest, the
+  arguments its documents are checked with in place of `args` (the document's path still
+  appended) and where their result is in place of `at` (left out: `at`). Every other pointer
+  reads that result. A key that is no class of the manifest refuses it (`manifest_invalid`).
+  metaspec finds a document's class by its path; a search checks its candidates as documents of
+  the class of the document it varies, and in no batch when that class has an entry. It lies
+  inside `tool`, so the trust of the tool covers it.
 
 The result is `metaspec-findings/1`, validated against its schema; an answer the adapter cannot
 read is a failed check, shown as such. orgspec's adapter reads `orgspec check --json`,
@@ -790,21 +828,41 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   of its `kpis/counts.yaml` are the manifest's `counts` and enter no score
   (`story:pack-kpi-catalogues`). The KPI catalogues of its packs (`packs/*/kpis.yaml`, 25 KPIs at
   its main) are not named and not read.
-- **cloudspec** (L3). Its manifest reads `cloudspec check --json <architecture>`, a list with
-  one entry per file. No KPI catalogue yet, so no `kpis:`: the answer's `kpis` is a count per
-  rule and is read as `counts`. A violation whose subject names no part and no link of the
-  document (a border, a contract, a parity scope, the architecture itself) is a finding on the
-  document, its message led by the subject. `architectures/` also holds bindings
-  (`*.binding.yaml`) and contracts (`*.contract.yaml`); the manifest's `exclude` leaves them out,
-  so a contract (`cloudspec-contract/1`) is neither drawn nor checked. A view may select parts
+- **cloudspec** (L4). Its manifest reads `cloudspec check --json --batch --binding-beside
+  <architecture>`, `{"results": [...]}` with one entry per file, each checked with the binding
+  beside it when there is one; the rules that read a binding and did not run (`not_run`) are
+  findings that do not gate. Its KPI catalogue `kpis/catalogue.yaml` has 93 rows (6 `simulated`,
+  87 `checked`), each `higher` or `lower`, mapped by `kpis.directions`. The answer's `kpis` is a
+  count per rule, read as `counts` and as `kpis`: every rule id it answers is a `checked` row of
+  the catalogue, so the manifest has no `counts`. Its manifest declares `simulate` as `cloudspec
+  simulate --load architectures/journeys.load.yaml --seed 1` (cloudspec main 74a1185 or later;
+  exit 0 answered, 1 refused at `/error`), which answers the 6 `simulated` KPIs at `/kpis` and
+  per part at `/per_part` (`per_journey` is not read), with a `batch` of at most 144
+  architectures (`story:cloudspec-simulate`). The profile names the journeys of
+  `architectures/journeys.yaml`; another architecture is refused by it. A violation whose
+  subject names no part and no link of the document (a border, a contract, a parity scope, the
+  architecture itself) is a finding on the document, its message led by the subject.
+  `architectures/` also holds bindings (`*.binding.yaml`), contracts (`*.contract.yaml`) and
+  load profiles (`*.load.yaml`); the manifest's `exclude` leaves them out of the architectures,
+  so a binding is read only by the tool, beside its architecture, and a contract
+  (`cloudspec-contract/1`) is neither drawn nor checked. The broken load profiles are the class
+  `broken-load-profile` (`records/1`), each checked against the architecture it names; gaps: a
+  load profile names its architecture only in the prose of its `summary`, so the manifest names
+  that architecture once for all of them; the profiles beside the architectures
+  (`architectures/*.load.yaml`) are no class, since an argument cannot name the architecture
+  beside each; and a page of a `records/1` document shows no check, so the refusal of a broken
+  profile is read through `metaspec score`. Its contracts (`contracts/`) are contract blocks in
+  layer 1 (`blocks.contracts`, "Decided: contract blocks"); gap: an external part of a kind
+  cloudspec does not know (`payment_api`) is drawn in a block the pack does not have, where
+  cloudspec's own page draws a band "outside the layers", which no neutral field names. A view may select parts
   by a field (`where`) and links by a name prefix (`carries: [store.*]`, "Decided: view
   selectors"), and draw a region (`in:`) collapsed; `packs/cloudspec.yaml` declares no such view
   yet, so its pages are as before. A large architecture with a few
   targets of many links reads with `hubs` (story:hub-badges); `packs/cloudspec.yaml` declares no
   view with hubs, so its pages are as before. Not compared: its own page,
   `cloudspec render html` (no parity script as for agenticspec). Its own search stays: metaspec's
-  search runs on its `check`. Its runs are `story:cloudspec-runs`: a `simulate` adapter needs a
-  verb of cloudspec that reads an architecture and answers in JSON.
+  search runs on its `check` and `simulate`. Its search and the `batch` of `check` are
+  `story:cloudspec-runs`: a search needs a public architecture with a marked place.
 
 ## What moves and what stays
 
@@ -913,7 +971,8 @@ Q8 below kept their defaults.
   verb of it ("The tool adapter").
 - The level a pack is at is the highest one its manifest declares (`level` in the report).
 - The palette has twelve names: blue, violet, green, teal, amber, orange, red, pink, cyan, lime,
-  brown, slate.
+  brown, slate (thirteen since `story:contract-blocks`: fuchsia before slate, see "Decided:
+  contract blocks").
 - The manifest is validated against its JSON Schema under `schema/` when it is read; the
   schema is the contract, not a copy of the code.
 - orgspec's manifest has no `presentation`: the families of the first draft named
@@ -1456,7 +1515,7 @@ wave 2.
 ## Decided: the cloudspec manifest (2026-11-28)
 
 `story:cloudspec-manifest` of `epic:cloudspec-pack`: metaspec knows cloudspec
-(`packs/cloudspec.yaml`, levels L0, L2 and L3).
+(`packs/cloudspec.yaml`, levels L0, L2, L3 and L4).
 
 - A document class takes `exclude: [<glob>]` (`metaspec-pack/1`, optional, a list of paths
   inside the pack): a file its `paths` match and an `exclude` glob matches is not read. The glob
@@ -1466,7 +1525,7 @@ wave 2.
 - Broken documents are a second class of the same shape, `broken-architecture`
   (`architectures/broken/*.yaml`), as the acceptance does for orgspec's broken designs with a
   manifest of its run; a class of its own puts them on the site.
-- The acceptance takes cloudspec as the third real pack: level L3; blocks against the domains of
+- The acceptance takes cloudspec as the third real pack: level L4; blocks against the domains of
   `blocks/system.yaml` and of `ess specify compile`; layers against the numbered directories of
   `blocks/`; each class against the files `cloudspec check --json` reads as an architecture; one
   page per document of each class; per page the rule ids equal to `cloudspec check --json`, and
@@ -1628,6 +1687,91 @@ field `block` only, and cloudspec moves to parts that name only `kind:` (format
   `parts-links/1` document read with `graph::read`, pretty JSON) are committed baselines. They
   are not rewritten by `METASPEC_BLESS`: a change of them is a change of the format.
 - `spec/`: `Pack` has the field `block_field`. The tests are named `block_field_<case>`.
+
+## Decided: contract blocks (2026-11-29)
+
+`story:contract-blocks` of `epic:cloudspec-pack`: a part whose kind is a contract of cloudspec,
+not a domain under `blocks/`, was drawn in a block the pack does not have. At cloudspec main
+74a1185, 3 parts of `architectures/` (`model-gateway`: the external `provider`, kind
+`model_endpoint`; `groups`: `payment-provider` and `mail-relay`) and 20 parts of its fixtures
+were. metaspec read only `blocks/`; cloudspec's contracts are the files of `contracts/`
+(`contracts/core/queue.yaml`, `cloudspec-contract/1`), its layer 1, which `blocks/` does not
+declare.
+
+- `blocks.contracts: { path, layer? }` (`metaspec-pack/1`, the version unchanged, optional)
+  names a directory of the pack. Every `.yaml` or `.yml` file at any depth under it is a contract
+  block, named after the file's stem; only the file names are read, so metaspec reads no format
+  of the pack and no field of a contract. A name that starts with a dot is passed over, and a
+  link to a directory is not followed. `layer: { number, name }` is the layer of every contract
+  block, as a layer directory of the blocks (`<number>-<name>`) names one; without it a contract
+  block is in no layer. `packs/cloudspec.yaml` writes `contracts: { path: contracts, layer: {
+  number: 1, name: contracts } }`.
+- Why a block of its own and not aliases alone: an alias maps a word to a block the pack has,
+  and cloudspec has no block a contract belongs to (no domain of layer 1). One alias per
+  contract to some domain would draw a queue as a resource. The aliases still apply first: a
+  manifest may alias a contract word to a block of `blocks/` (the alias wins), and an alias may
+  name a contract block as its target.
+- A stem that names a block of `blocks.path` adds nothing: the block wins. A stem that is the
+  domain of a block under another name (its name before `strip_prefix`) refuses the manifest
+  (`manifest_invalid`, subject `contract:<stem>`, D187), as an alias whose key is a domain does:
+  it would be a second block named like that domain. A contract word may be
+  a key of `blocks.aliases`; a contract block counts as a block for an alias's value, a view's
+  `blocks`, `hubs.blocks`, `collapse.blocks` and `collapse.groups`, and a family's `blocks`, so
+  none of them warns `view_unknown_block` or `family_unknown_block` for it.
+- Read where the blocks are read: in the pack whose blocks these are, the base pack's directory
+  when `blocks` is inherited (`contracts` is a member of `blocks`). A path that leaves the pack or
+  does not exist refuses the pack as `blocks.path` does (`path_leaves_pack`, `path_missing`); a
+  path to a file refuses it with `contracts_missing`.
+- `Pack::contracts` holds them, by name, apart from `Pack::blocks`. What draws a part reads
+  both: the style (`Style::of_pack`: the colour of the layer, from the palette in the order of
+  every layer, the contract layer included, or of a family) and the presentation table of the
+  site (a row per contract block, with no route: it has no page). `metaspec pack words` lists
+  each contract block as a block word and the contract layer's name as a layer word (D186), so
+  the vocabulary check keeps them out of the code. Nothing that describes the blocks reads them:
+  `pack check` (counts and layers are those of `blocks.path`, so the acceptance's counts against
+  `ess` and the numbered directories stand), the block pages and the layer map, a KPI row's
+  block (a row naming a contract block is planned, as before) and the quality measures.
+- The graph keeps the word as the block, as for any word no alias names, so
+  `fixtures/expected/<pack>/graphs/` and the scenes do not change, and no fixture manifest
+  declares contracts. The palette's order changes for a pack that declares a contract
+  layer: cloudspec has 11 layers under `blocks/`, 12 with layer 1.
+- No layer takes slate (D185): slate is the colour of a block the pack does not have, of a part
+  with no block and of a block in no layer and no family, so a reader tells an unknown block from
+  a known one. A block in no family takes the colour of its layer from the other names of the
+  palette in turn (`palette::layer_colour`), starting again after the last; before, the twelfth
+  layer took slate, and with layer 1 cloudspec's `actors` (layer 13) did. A family may still name
+  slate: that is the pack's own choice.
+- The palette has a thirteenth name, fuchsia, before slate (D189; light fill `#fae8ff`, stroke
+  `#a21caf`, dark fill `#4a044e`, stroke `#e879f9`, inside the contrast rules of the palette's
+  test), so 12 layers take 12 colours: cloudspec's 12 (11 under `blocks/` and layer 1) are
+  pairwise apart, `actors` fuchsia. A pack of 13 layers or more repeats a colour. The fixture
+  packs have fewer than 12 layers, so no colour of their scenes, pages or site changes; their
+  committed pages and site gain the two rules of the new class in the palette's CSS (`.c-fuchsia`,
+  light and dark; `.sa-c-fuchsia` in the site's `palette.css`), nothing else.
+- A layer is its number and its name (D188): a contract layer on the number of a layer of the
+  blocks under another name is a layer of its own, with a group and a colour of its own, in the
+  order of number then name. The fixture packs have one name per number, so their colours stay.
+- The test `contract_blocks_no_known_block_takes_the_unknown_colour` holds, for a pack of 14
+  layers, that no block takes slate and that the first 12 layers take 12 colours. The acceptance
+  rows `contracts:unknown_colour` (the blocks of cloudspec's site in the colour of a block the
+  pack does not have, read from a probe of the run with one part of a word no pack has, against
+  0, D190) and `contracts:group_colours` (the colours of the site's groups, one per group) hold
+  it on cloudspec.
+- Left in a block the pack does not have, as cloudspec draws them outside its layers
+  (`docs/layers/rendering.md`): an external part that keeps a kind of its source that is no kind
+  of cloudspec's format and no contract. At 74a1185 these are 2 parts of `architectures/`
+  (`payment_api`, `mail_relay` in `groups`) and 10 of its fixtures (`model` 7, `store` 2,
+  `tool`). The broken architecture `unknown_block` keeps its unknown kind `relay` there too.
+- The acceptance rows `scripts/acceptance.d/cloudspec-contract-blocks.sh`: for `architectures/`
+  and for cloudspec's fixtures (through a manifest of the run), the parts drawn in a block the
+  pack does not have whose word cloudspec knows (a kind or block of `format.json`, a contract, a
+  block of `pack check`) against 0; all parts drawn there against the external parts of a kind
+  cloudspec does not know, read from the documents with yq; and the parts whose word is a
+  contract drawn in a block the pack has against all of them.
+- `spec/` is not changed: the studio has no screen or route that reads the contracts. The tests
+  are named `contract_blocks_<case>`, in the integration binaries of `metaspec-core`,
+  `metaspec-layout` and `metaspec`, on a scratch copy of each fixture pack with invented
+  contracts.
 
 ## Decided: block groups (2026-11-28)
 
@@ -2011,6 +2155,66 @@ candidates, the gate test of a KPI value and the best are decided
 paragraph here: the gate test's (`story:search-gate`), the order's (`story:search-dominance`) and
 hill climbing's (`story:search-hill-climb`) and beam search's (`story:search-beam`) are written
 above, and that of `story:search-result-best` is not written yet.
+
+## Decided: the documents beside a check (2026-11-29)
+
+`story:cloudspec-check-companions` of `epic:cloudspec-pack`. A read-only run of cloudspec main
+74a1185 through metaspec 6a0a112 drew 9 of its 82 broken architectures valid. Eight are refused
+only when the binding beside the architecture is read: cloudspec then names their rules in the
+answer's `not_run`, which the adapter dropped. Its 5 broken load profiles were checked by
+nothing; cloudspec refuses them only as `check --load <profile> <architecture>`.
+
+- **Rules not run are findings that do not gate.** The adapter's finding lists cannot read a
+  list of plain rule ids: a template names a text inside an entry (`{/rule}`), not the entry
+  itself, and writing `{}` for the entry would change the meaning of a template an older reader
+  keeps as text. So the check adapter takes a pointer of its own, `not_run: { at, message }`
+  (`metaspec-pack/1`, optional); an older reader refuses the field instead of misreading it.
+  Each rule id there is a finding, `gate: false`, about the document, after the other findings;
+  `valid` is the tool's, so a rule not run never refuses a document. The finding carries
+  `not_run: true` (`metaspec-findings/1`, optional, the version unchanged), so whatever reads
+  findings can tell a rule not run from a break: the page lists it as "not run", the score keeps
+  it, and the rules page counts the documents a rule was not run on in a column of its own,
+  "not run on", apart from the documents that break it, and ORs the rule's gate over its breaks
+  alone (at 74a1185 each binding rule was listed as gated and broken by 92 documents, valid ones
+  among them).
+- **A companion the tool finds itself is an argument.** cloudspec reads the binding beside an
+  architecture when it is given `--batch --binding-beside` (`--binding <file>` names one file,
+  which an argument cannot do per document). So `packs/cloudspec.yaml` runs that form for every
+  architecture and reads the batch's one entry at `/results/0`; metaspec learns no file
+  suffix.
+- **A document read against another is a class with arguments of its own.** `classes` of the
+  check adapter gives a class of the same manifest its own `args` and `at`; every other pointer
+  is shared. The broken load profiles are the class `broken-load-profile` of `records/1` (a page
+  per profile, no drawing), checked as `check --json architectures/journeys.yaml --load
+  <profile>` with `at: /0`, since cloudspec answers a run without `--batch` as a list and takes
+  no `--load` with `--batch`. The document's path stays the last argument, as for every check:
+  cloudspec reads its flags after the architecture as before it. A load profile has no field
+  that names its architecture; each broken one names `architectures/journeys.yaml` in its
+  `summary` ("Checked with ...") and cloudspec's own test checks every one against it, so the
+  manifest names it once; the acceptance compares that name with the summary of each profile.
+  `classes` lies in `tool`, so the trust digest covers it; a key that is no class refuses the
+  manifest. metaspec finds a document's class by its path; a search checks its candidates as
+  documents of its document's class and, when that class has an entry, in single runs.
+- **A candidate has its companions beside it.** A search writes each candidate into a
+  directory of its own under `<state>/search/`, and a tool that reads a file beside a document
+  (`--binding-beside`) found none there: the baseline was refused with its binding and every
+  candidate came out valid without it. So `Candidate::write_beside` copies beside the candidate
+  every regular file in the directory of the document it varies whose name is the document's
+  stem followed by a dot (`journeys.binding.yaml` and `journeys.load.yaml` beside
+  `journeys.yaml`), the document itself excepted, links not followed. metaspec reads no suffix:
+  the stem and the dot are the whole rule, for every pack.
+- Not built: the check on the page of a `records/1` document (the refusal of a broken profile is
+  read through `metaspec score`); a class whose arguments name a file beside each document (the
+  profiles beside the architectures, `architectures/*.load.yaml`, are no class); and a
+  recorded answer of cloudspec under `fixtures/answers/` (the tests use a stub, and the
+  acceptance runs cloudspec itself).
+- The acceptance (`scripts/acceptance.d/cloudspec-check-companions.sh`) counts, at cloudspec
+  74a1185: of the broken architectures, 1 valid (`single_point_of_failure`, a warning rule) as in
+  cloudspec's own answer, and each of the 8 with a binding beside it not valid; the 5 broken
+  load profiles each refused by `metaspec score` with cloudspec's rules; and every valid
+  architecture with rules not run (18) lists each as a finding that does not gate. The page rows
+  of cloudspec compare with the same form, `check --json --batch --binding-beside`, and count
+  the rules not run among the rule ids and the findings not gated.
 
 ## Open questions
 

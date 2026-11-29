@@ -27,6 +27,9 @@ pub struct Row {
     pub message: String,
     /// The views whose scene has a mark of it.
     pub drawn_in: Vec<String>,
+    /// The tool did not run the rule on the document: no break of it. Not written when false.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub not_run: bool,
 }
 
 /// The data of one document's page.
@@ -173,6 +176,7 @@ pub fn build(
                             })
                             .map(|s| s.view.id.clone())
                             .collect(),
+                        not_run: f.not_run,
                     })
                     .collect();
                 let mut drawn = DocumentPage {

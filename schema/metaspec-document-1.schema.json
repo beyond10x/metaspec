@@ -41,7 +41,8 @@
           "gate": { "type": "boolean" },
           "subject": { "type": "string" },
           "message": { "type": "string" },
-          "drawn_in": { "description": "The ids of the views whose scene marks it.", "type": "array", "items": { "type": "string" } }
+          "drawn_in": { "description": "The ids of the views whose scene marks it.", "type": "array", "items": { "type": "string" } },
+          "not_run": { "description": "The tool did not run the rule on the document: no break of it, never gated. Left out: false.", "type": "boolean" }
         }
       }
     },

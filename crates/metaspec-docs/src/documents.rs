@@ -897,6 +897,8 @@ pub fn rules_page(ctx: &Ctx) -> Page {
     );
     let mut s = String::from(ctx.banner());
     let mut rules: BTreeMap<String, RuleUse> = BTreeMap::new();
+    // Per rule, the number of documents the tool did not run it on.
+    let mut not_run_on: BTreeMap<String, usize> = BTreeMap::new();
     let mut ran = 0usize;
     let mut not_ran: BTreeMap<&'static str, usize> = BTreeMap::new();
     let mut total = 0usize;
@@ -908,8 +910,15 @@ pub fn rules_page(ctx: &Ctx) -> Page {
             } else {
                 *not_ran.entry(state_word(d.check.state)).or_insert(0) += 1;
             }
+            // A rule the tool did not run on the document is no break of it: it goes to the
+            // documents a rule was not run on, never to those that break it, and not into `gate`.
             let mut counts: BTreeMap<&str, (bool, usize)> = BTreeMap::new();
+            let mut skipped: BTreeSet<&str> = BTreeSet::new();
             for f in &d.findings {
+                if f.not_run {
+                    skipped.insert(f.rule.as_str());
+                    continue;
+                }
                 let e = counts.entry(f.rule.as_str()).or_insert((false, 0));
                 e.0 |= f.gate;
                 e.1 += 1;
@@ -918,6 +927,9 @@ pub fn rules_page(ctx: &Ctx) -> Page {
                 let e = rules.entry(rule.to_string()).or_insert((false, Vec::new()));
                 e.0 |= gate;
                 e.1.push((d.name.clone(), d.page.clone(), n));
+            }
+            for rule in skipped {
+                *not_run_on.entry(rule.to_string()).or_default() += 1;
             }
         }
     }
@@ -937,23 +949,60 @@ pub fn rules_page(ctx: &Ctx) -> Page {
     s.push_str(
         " A rule appears here once a document breaks it; a pack with a broken example per rule shows that each rule can refuse.\n\n",
     );
+    // The column of the documents a rule was not run on is written only when the tool left a
+    // rule out somewhere, so a page without such a finding is as before.
+    let skipped = !not_run_on.is_empty();
+    let not_run_cell = |rule: &str| {
+        not_run_on
+            .get(rule)
+            .map_or(String::new(), |n| plural(*n, "document", "documents"))
+    };
     if rules.is_empty() {
         s.push_str("No document breaks a rule.\n");
     } else {
-        s.push_str("| rule | gate | documents that break it |\n|---|---|---|\n");
+        if skipped {
+            s.push_str(
+                "| rule | gate | documents that break it | not run on |\n|---|---|---|---|\n",
+            );
+        } else {
+            s.push_str("| rule | gate | documents that break it |\n|---|---|---|\n");
+        }
         for (rule, (gate, docs)) in &rules {
             let list: Vec<String> = docs
                 .iter()
                 .map(|(name, page, n)| format!("[{}]({}) ({n})", text(name), rel(id, page)))
                 .collect();
-            let _ = writeln!(
+            let _ = write!(
                 s,
                 "| {} | {} | {} |",
                 code(rule),
                 if *gate { "gate" } else { "not gated" },
                 list.join(", ")
             );
+            if skipped {
+                let _ = write!(s, " {} |", not_run_cell(rule));
+            }
+            s.push('\n');
         }
+    }
+    // A rule only ever not run is broken by no document, so it has no row above.
+    let only: Vec<String> = not_run_on
+        .iter()
+        .filter(|(rule, _)| !rules.contains_key(*rule))
+        .map(|(rule, n)| {
+            format!(
+                "{} (not run on {})",
+                text(rule),
+                plural(*n, "document", "documents")
+            )
+        })
+        .collect();
+    if !only.is_empty() {
+        let _ = writeln!(
+            s,
+            "\nThe tool did not run these rules on some documents, and no document breaks them: {}.",
+            only.join(", ")
+        );
     }
     p.markdown = s;
     p
