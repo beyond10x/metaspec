@@ -1,15 +1,26 @@
-//! metaspec's palette: twelve colour names, each with a fill and a stroke per theme, and the
+//! metaspec's palette: thirteen colour names, each with a fill and a stroke per theme, and the
 //! page colours. A pack writes only the names. Text is drawn in the page's text colour on the
 //! fill; the stroke draws borders and icons on the page background.
 //!
 //! The contrast rules (WCAG 2): text on a fill at least 4.5:1, a stroke against the page
 //! background at least 3:1, in both themes. The tests hold them.
 
-/// The colour names, in the order a block in no family takes them by layer.
+/// The colour names. A block in no family takes them by layer, in this order but [`UNKNOWN`].
 pub const NAMES: &[&str] = &[
     "blue", "violet", "green", "teal", "amber", "orange", "red", "pink", "cyan", "lime", "brown",
-    "slate",
+    "fuchsia", "slate",
 ];
+
+/// The colour of a block the pack does not have, of a part with no block and of a block in no
+/// layer and no family. No layer takes it.
+pub const UNKNOWN: &str = "slate";
+
+/// The colour of the layer at `index` in the order of the pack's layers: the names of [`NAMES`]
+/// but [`UNKNOWN`], in turn, starting again after the last.
+pub fn layer_colour(index: usize) -> &'static str {
+    let names: Vec<&'static str> = NAMES.iter().copied().filter(|n| *n != UNKNOWN).collect();
+    names[index % names.len()]
+}
 
 /// One colour: fill and stroke in the light theme, fill and stroke in the dark theme.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,6 +109,13 @@ pub const COLOURS: &[Colour] = &[
         light_stroke: "#7c4a1e",
         dark_fill: "#2a1a0e",
         dark_stroke: "#d4a373",
+    },
+    Colour {
+        name: "fuchsia",
+        light_fill: "#fae8ff",
+        light_stroke: "#a21caf",
+        dark_fill: "#4a044e",
+        dark_stroke: "#e879f9",
     },
     Colour {
         name: "slate",

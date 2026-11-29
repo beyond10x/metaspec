@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+- A part whose kind is a contract of its pack is drawn in a block for it
+  (`story:contract-blocks`). `metaspec-pack/1`, the version unchanged, gains the optional
+  `blocks.contracts: { path, layer? }`: every `.yaml` or `.yml` file at any depth under the
+  directory is a contract block named after its stem (only the file names are read), drawn in
+  `layer: { number, name }` or in no layer. A stem that names a block of `blocks.path` adds
+  nothing; a stem that is the domain of a block under another name refuses the manifest
+  (`manifest_invalid`, subject `contract:<stem>`, named in `metaspec-pack-check/1`'s schema). An
+  alias may name a contract block and may map a contract word to another block (the alias
+  wins); a view, a family and an alias's value may name a contract block. The directory is read
+  where the blocks are, the base pack's when `blocks` is inherited; a path that is missing or
+  leaves the pack refuses the pack (`path_missing`, `path_leaves_pack`), a file
+  `contracts_missing`. `Pack::contracts` holds them: the style, the site's presentation table (a
+  row without route) and `metaspec pack words` (block words, and the contract layer's name as a
+  layer word) read them; `pack check`, the block pages, the KPI rows and the quality measures do
+  not. `packs/cloudspec.yaml` declares `contracts: { path: contracts, layer: { number: 1, name:
+  contracts } }`. At cloudspec main 74a1185 the parts of `architectures/` drawn in a block the
+  pack does not have go from 3 to 2, those of its fixtures from 20 to 10; the parts left are
+  external parts of a kind cloudspec does not know (`payment_api`, `mail_relay`; `model` 7,
+  `store` 2, `tool`), which cloudspec draws outside its layers.
+- Layer colours: no layer takes slate, the colour of a block the pack does not have
+  (`palette::layer_colour`, `palette::UNKNOWN`); the palette gains a thirteenth name, `fuchsia`,
+  before `slate` (`metaspec-pack/1`'s colour enum and `manifest::PALETTE` too), so 12 layers take
+  12 colours; and a layer is its number and its name, so a contract layer on a used number under
+  another name has a colour of its own. cloudspec's 12 layers are pairwise apart, `actors` fuchsia.
+  The fixture packs have fewer than 12 layers: no colour of theirs changes, and their 42
+  committed pages and site files gain only the two CSS rules of the new class (`.c-fuchsia`,
+  `.sa-c-fuchsia`, light and dark), rewritten with `METASPEC_BLESS=1`.
+- The design's sentence that contract blocks such as `queue` need no alias is corrected, and its
+  cloudspec paragraph names the `kpis` section. New acceptance rows
+  `scripts/acceptance.d/cloudspec-contract-blocks.sh` (`contracts:unknown_block`,
+  `contracts:outside_layers`, `contracts:drawn`, the same three for cloudspec's fixtures,
+  `contracts:unknown_colour` with the colour read from a probe of the run, and
+  `contracts:group_colours`). Tests `contract_blocks_*` in the binaries of `metaspec-core`,
+  `metaspec-layout` and `metaspec`. No fixture pack and no quality digest changes.
 - `packs/cloudspec.yaml` declares `simulate` and its KPI catalogue (`story:cloudspec-simulate`), so
   the manifest is L4. `tool.verbs.simulate` runs `cloudspec simulate --load
   architectures/journeys.load.yaml --seed 1 <architecture>` (cloudspec main 74a1185 or later), exit
