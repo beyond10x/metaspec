@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- A link from a container to a part inside it is drawn readably (`story:container-member-links`,
+  D315, D316, D331 to D333, D339, D370). In `nested`, a container with a shown link to a part
+  directly inside it keeps a gap under its head, one or more rows of 28 px: its parts start
+  below it, the link's stub spans it (at the middle of the part's top edge, else near one end,
+  D339), and the label sits beside the stub inside the gap, in a row of its own when the row is
+  taken. These labels are placed first and no other label goes into a gap (D331); a label wider
+  than its container takes no row and is placed as before (D332). A label of another link that
+  loses its place to a gap takes the first free place that crosses no box border, if one exists
+  (D370). Before, the stub was 6 px long and the label lay outside the container. A container
+  without such a link keeps its size, so every other scene is byte-identical; of the committed
+  fixtures the harbor chart `bay` (scene, page, site page) and
+  the focus pages of `berth_d`, `east_quay`, `ferry` and `ferry_berth` change. A link to a deeper
+  part is drawn as before (D316). New acceptance rows `member-links:count`, `member-links:stub`,
+  `member-links:labels`, the last also counting a label over its head text or across a stub
+  (D333), and `member-links:others`, the labels of other links across a box border against a
+  render by metaspec at 33af574 (D370) (`scripts/acceptance.d/cloudspec-member-links.sh`).
 - A search with a reference ranks by distance (`story:reference-ranking`, D282, D283, D307,
   D308). With `--reference`, the `front`, `best` and the moves of `hill_climb` and `beam` compare
   two feasible candidates by dominance over their `distance`: over the figures both compared
