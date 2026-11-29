@@ -38,7 +38,7 @@ export function FindingsList({data}: {data: FindingsData; presentation?: Present
               <td>
                 <code>{f.rule}</code>
               </td>
-              <td>{f.gate ? 'gate' : 'not gated'}</td>
+              <td>{f.gate ? 'gate' : f.not_run ? 'not run' : 'not gated'}</td>
               <td>
                 <code>{f.subject}</code>
               </td>

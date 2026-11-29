@@ -115,7 +115,7 @@ impl Default for Options {
 pub struct Run<'a> {
     pub(crate) pack: &'a Pack,
     pub(crate) state: &'a Path,
-    class: &'a DocumentClass,
+    pub(crate) class: &'a DocumentClass,
     /// The path of the document inside the pack.
     pub(crate) document: String,
     /// The document as read.
@@ -311,7 +311,14 @@ impl<'a> Run<'a> {
         limited: bool,
     ) -> Score {
         let graph = self.graph_of(doc);
-        let mut check = tool::check(self.pack, file, Some(&graph), Some(self.state), deadline);
+        let mut check = tool::check_as(
+            self.pack,
+            Some(&self.class.class),
+            file,
+            Some(&graph),
+            Some(self.state),
+            deadline,
+        );
         self.runs += 1;
         self.cut(limited, check.state, &mut check.message, "check");
         score::of_check(self.pack, &self.document, check)
@@ -487,7 +494,7 @@ pub fn score_points(run: &mut Run, points: &[u64]) -> Vec<Scored> {
             run.deadline_hit = true;
             break;
         };
-        let score = match candidate.write(run.state, &run.document) {
+        let score = match candidate.write_beside(run.state, &run.document, Some(&run.pack.root)) {
             Ok(written) => {
                 let file = written.path().to_string_lossy().into_owned();
                 run.check(&file, &candidate.document, deadline, limited)

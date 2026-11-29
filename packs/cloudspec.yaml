@@ -53,14 +53,24 @@ documents:
       - id: architecture
         title: Architecture
         layout: rows
+  - class: broken-load-profile
+    title: Broken load profiles
+    paths: [architectures/broken/*.load.yaml]
+    shape: records/1
+    name: load
+    tables:
+      - { title: Journeys, at: journeys, key: journey, columns: [rate, shape] }
+      - { title: Parts, at: parts, key: part, columns: [service] }
 
 tool:
   run: [target/debug/cloudspec]
   verbs:
     check:
-      args: [check, --json]
+      args: [check, --json, --batch, --binding-beside]
+      classes:
+        broken-load-profile: { args: [check, --json, architectures/journeys.yaml, --load], at: /0 }
       exit: [0, 1]
-      at: /0
+      at: /results/0
       error: /error
       valid: { at: /valid }
       counts: /kpis
@@ -76,6 +86,7 @@ tool:
           gate: false
           message: "{/message}"
           subject: { id: "{/subject}", link_when_contains: "->", unknown: document }
+      not_run: { at: /not_run, message: "Not run: no binding lies beside the architecture." }
     simulate:
       args: [simulate, --load, architectures/journeys.load.yaml, --seed, "1"]
       exit: [0, 1]

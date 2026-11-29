@@ -71,6 +71,17 @@ impl Pack {
         self.root_of(|i| i.tool)
     }
 
+    /// The name of the first document class that holds the document at `path` (relative to the
+    /// pack, with forward slashes); none when no class reads it.
+    pub fn class_of(&self, path: &str) -> Option<&str> {
+        self.manifest
+            .documents
+            .iter()
+            .zip(&self.documents)
+            .find(|(_, documents)| documents.iter().any(|d| d.path == path))
+            .map(|(class, _)| class.class.as_str())
+    }
+
     fn root_of(&self, inherited: fn(&Inherited) -> bool) -> &Path {
         match &self.base {
             Some(base) if inherited(&base.inherited) => &base.root,

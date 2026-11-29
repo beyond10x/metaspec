@@ -7,8 +7,8 @@
 
 use crate::graph::Graph;
 use crate::manifest::{
-    Batch, CheckAdapter, FindingList, Gate, KpiMap, SimulateAdapter, SubjectKind, SubjectMap,
-    SubjectRule, Test, Unknown,
+    Batch, CheckAdapter, FindingList, Gate, KpiMap, NOT_RUN_MESSAGE, NotRun, SimulateAdapter,
+    SubjectKind, SubjectMap, SubjectRule, Test, Unknown,
 };
 use crate::tool::{FINDINGS_FORMAT, Finding, Findings, findings as validate_findings};
 use serde_json::{Number, Value};
@@ -362,6 +362,9 @@ fn read(adapter: &CheckAdapter, result: &Value, graph: Option<&Graph>) -> Result
             );
         }
     }
+    if let Some(not_run) = &adapter.not_run {
+        findings.extend(not_run_findings(not_run, result)?);
+    }
     let valid = match &adapter.valid {
         Some(test) => truth(test, result)?,
         None => !findings.iter().any(|f| f.gate),
@@ -409,6 +412,35 @@ fn read(adapter: &CheckAdapter, result: &Value, graph: Option<&Graph>) -> Result
     })
 }
 
+/// The findings of the rules the tool did not run: one per rule id of the list at `not_run.at`,
+/// in its order, not gated, about the document. No list there (or null) is none; a list whose
+/// entry is no non-empty text is an answer the adapter cannot read.
+fn not_run_findings(not_run: &NotRun, result: &Value) -> Result<Vec<Finding>, String> {
+    let at = &not_run.at;
+    let entries = match result.pointer(at) {
+        None | Some(Value::Null) => return Ok(Vec::new()),
+        Some(Value::Array(entries)) => entries,
+        Some(_) => return Err(format!("the answer has no list of rules not run at {at:?}")),
+    };
+    let message = not_run.message.as_deref().unwrap_or(NOT_RUN_MESSAGE);
+    entries
+        .iter()
+        .enumerate()
+        .map(|(n, entry)| match entry {
+            Value::String(rule) if !rule.is_empty() => Ok(Finding {
+                rule: rule.clone(),
+                gate: false,
+                subject: String::from("document"),
+                message: message.to_string(),
+                not_run: true,
+            }),
+            _ => Err(format!(
+                "entry {n} of the list of rules not run at {at:?} is no rule id"
+            )),
+        })
+        .collect()
+}
+
 fn finding(list: &FindingList, entry: &Value, graph: Option<&Graph>) -> Result<Finding, String> {
     let rule = template(&list.rule, entry)?;
     let gate = match &list.gate {
@@ -425,6 +457,7 @@ fn finding(list: &FindingList, entry: &Value, graph: Option<&Graph>) -> Result<F
         gate,
         subject,
         message,
+        not_run: false,
     })
 }
 

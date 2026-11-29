@@ -230,6 +230,33 @@
             }
           }
         },
+        "not_run": {
+          "description": "The rules the tool did not run on the document: each rule id of the list at `at` is a finding that does not gate, about the document, with `message` (default: metaspec's own), after the findings of `findings`. Left out of the answer, or null: none. An entry that is no non-empty text fails the check.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at"],
+          "properties": {
+            "at": { "$ref": "#/$defs/pointer" },
+            "message": { "type": "string", "minLength": 1 }
+          }
+        },
+        "classes": {
+          "description": "Per document class of this manifest, how its documents are checked in place of `args` and `at`: `args`, the arguments after tool.run (the document's path is appended), and `at`, where the result is in the answer (left out: the adapter's `at`); every other pointer reads that result. A search checks its candidates as documents of its document's class, and in no batch when the class has an entry. A key that is no class of the manifest refuses it.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/key" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["args"],
+            "properties": {
+              "args": {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "at": { "$ref": "#/$defs/pointer" }
+            }
+          }
+        },
         "batch": {
           "description": "How metaspec checks many documents in one run, in a search only. Left out: one run per document.",
           "$ref": "#/$defs/batch"

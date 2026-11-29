@@ -216,9 +216,52 @@ types:
       - name: findings
         type: List<metaspec.packs.FindingList>
         summary: The lists of findings, in the order they are shown.
+      - name: not_run
+        type: Optional<metaspec.packs.NotRun>
+        summary: The rules the tool did not run on the document, each a finding that does not gate; absent, none.
+      - name: classes
+        type: "Map<String, metaspec.packs.ClassCheck>"
+        summary: >-
+          Per document class of the same manifest, the arguments and the place of the result its
+          documents are checked with; a key that is no class refuses the manifest. Empty, every
+          document is checked with `args` and `at`.
       - name: batch
         type: Optional<metaspec.packs.Batch>
         summary: How the tool checks many documents in one run; absent, one run per document.
+
+  # story:cloudspec-check-companions: a tool names the rules it did not run because a file
+  # beside the document was not read; the adapter's finding lists cannot read a list of plain
+  # rule ids, so the check adapter points at it.
+  - name: metaspec.packs.NotRun
+    kind: struct
+    naming:
+      summary: >-
+        The rules a check did not run, a list of rule ids at `at` in the result (left out, or
+        null, none). Each is a finding that does not gate, about the document, with `message`
+        (absent, metaspec's own), after the findings of the lists; an entry that is no non-empty
+        text fails the check. A rule not run never makes a document invalid.
+    fields:
+      - {name: at, type: metaspec.packs.Pointer}
+      - {name: message, type: Optional<String>}
+
+  # story:cloudspec-check-companions: a document read against another (a load profile against
+  # an architecture) is checked with arguments of its own class.
+  - name: metaspec.packs.ClassCheck
+    kind: struct
+    naming:
+      summary: >-
+        How the documents of one class are checked in place of the adapter's `args` and `at`:
+        the arguments after `tool.run`, the document's path appended, and where the result is in
+        the answer. Every other pointer of the adapter reads that result. A search checks its
+        candidates as documents of its document's class, and in no batch when the class has an
+        entry.
+    fields:
+      - name: args
+        type: List<String>
+        summary: The arguments after `tool.run`; the document's path is appended.
+      - name: at
+        type: Optional<metaspec.packs.Pointer>
+        summary: Where the document's result is in the answer; absent, the adapter's `at`.
 
   # The batch of an adapter: zero or one per adapter, owned by it, never without it
   # (architecture-decision-record:shared-search: a tool that scores many variants declares a

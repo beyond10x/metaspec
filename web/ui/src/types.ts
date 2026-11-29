@@ -292,6 +292,8 @@ export interface FindingRow {
   subject: string;
   message: string;
   drawn_in: string[];
+  /** The tool did not run the rule on the document: no break of it. Left out: false. */
+  not_run?: boolean;
 }
 
 export interface FindingsData {
