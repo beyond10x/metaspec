@@ -1177,8 +1177,8 @@ pub struct Elision {
     /// The hubs, indices of the graph's parts.
     pub hubs: BTreeSet<usize>,
     /// By the id of the caller's box (a part, or a name no part has): its badges, in the order
-    /// of the links, each the link's index and the badge's width.
-    pub badges: BTreeMap<String, Vec<(usize, f64)>>,
+    /// of the links, each the link's index and the badge's widths.
+    pub badges: BTreeMap<String, Vec<(usize, BadgeW)>>,
     /// By the index of a rolled-up link: the number of links it stands for.
     pub counts: BTreeMap<usize, usize>,
     /// By the id of a collapsed region's box: the lines its text adds.
@@ -1198,12 +1198,20 @@ impl Elision {
     }
 
     /// The widths of the badges on the box `id`.
-    pub fn widths(&self, id: &str) -> Vec<f64> {
+    pub fn widths(&self, id: &str) -> Vec<BadgeW> {
         self.badges
             .get(id)
             .map(|b| b.iter().map(|&(_, w)| w).collect())
             .unwrap_or_default()
     }
+}
+
+/// The widths of a badge: `w` with its whole label and the marks of its findings, and `min`, the
+/// least it is cut to: its marks, its padding and `…` ([`badge_min`], D325).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BadgeW {
+    pub w: f64,
+    pub min: f64,
 }
 
 /// Height of a badge, as of an edge label.
@@ -1286,14 +1294,17 @@ fn elide(
     let elided = elided(graph, view, sel);
     let mut kept = sel.clone();
     kept.links.clear();
-    let mut badges: BTreeMap<String, Vec<(usize, f64)>> = BTreeMap::new();
+    let mut badges: BTreeMap<String, Vec<(usize, BadgeW)>> = BTreeMap::new();
     for &li in &sel.links {
         let link = &graph.links[li];
         if elided.contains(&li) {
             let empty = Vec::new();
             let marks = marked.get(link.id.as_str()).unwrap_or(&empty);
             let label = counted(badge_label(link, style), counts.get(&li));
-            let w = label_width(&label, marks).ceil();
+            let w = BadgeW {
+                w: label_width(&label, marks).ceil(),
+                min: badge_min(marks),
+            };
             badges
                 .entry(link.from.clone().unwrap_or_else(|| String::from("?")))
                 .or_default()
@@ -1312,11 +1323,13 @@ fn elide(
     )
 }
 
-/// Rows of badges of `widths` left to right in `room`, wrapped before it is full.
-pub fn badge_rows(widths: &[f64], room: f64) -> Vec<Vec<usize>> {
+/// Rows of badges of `widths` left to right in `room`, wrapped before it is full; a badge
+/// wider than `room` is cut ([`badge_w`]) and takes a row of its own.
+pub fn badge_rows(widths: &[BadgeW], room: f64) -> Vec<Vec<usize>> {
     let mut rows: Vec<Vec<usize>> = Vec::new();
     let mut used = 0.0;
     for (i, &w) in widths.iter().enumerate() {
+        let w = badge_w(w, room);
         match rows.last_mut() {
             Some(row) if used + BADGE_GAP + w <= room => {
                 row.push(i);
@@ -1332,18 +1345,39 @@ pub fn badge_rows(widths: &[f64], room: f64) -> Vec<Vec<usize>> {
 }
 
 /// The height the badges of `widths` take in a box of width `w`.
-pub fn badges_h(widths: &[f64], w: f64) -> f64 {
+pub fn badges_h(widths: &[BadgeW], w: f64) -> f64 {
     badge_rows(widths, w - 2.0 * PAD).len() as f64 * (BADGE_H + BADGE_GAP)
 }
 
-/// Makes room in a box's text for its badges: wide enough for the widest, and one row of
-/// badges more per row they take below the text.
-pub fn grow(card: &mut Card, widths: &[f64]) {
+/// The least width of a badge with the marks of the findings `marks`: the marks, the padding of
+/// a label and `…` (D325).
+pub fn badge_min(marks: &[usize]) -> f64 {
+    label_width("…", marks).ceil()
+}
+
+/// The width a badge takes in `room`: its whole width when it fits (D313), else cut to the room,
+/// never below its least width (D325). A badge cut draws its label with `…` ([`svg`]).
+pub fn badge_w(w: BadgeW, room: f64) -> f64 {
+    w.w.min(room.max(w.min))
+}
+
+/// The least width of a box that holds badges of `widths` with `inset` on each side: the widest
+/// least width of a badge (D325); a badge's whole label never widens a box (D313).
+pub fn badges_least_w(widths: &[BadgeW], inset: f64) -> f64 {
+    widths
+        .iter()
+        .map(|b| (b.min + 2.0 * inset).ceil())
+        .fold(0.0, f64::max)
+}
+
+/// Makes room in a box's text for its badges: one row of badges more per row they take below
+/// the text, in the box's width. A badge never widens its box with its label (D313); a box
+/// narrower than a badge's marks, padding and `…` grows to hold them (D325).
+pub fn grow(card: &mut Card, widths: &[BadgeW]) {
     if widths.is_empty() {
         return;
     }
-    let widest = widths.iter().copied().fold(0.0, f64::max);
-    card.w = card.w.max((widest + 2.0 * PAD).ceil());
+    card.w = card.w.max(badges_least_w(widths, PAD));
     card.h += badges_h(widths, card.w);
 }
 
@@ -1364,12 +1398,14 @@ fn place_badges(scene: &mut Scene, graph: &Graph, style: &Style, elision: &Elisi
         let Some(b) = scene.boxes.iter().find(|b| &b.id == caller) else {
             continue;
         };
-        let widths: Vec<f64> = links.iter().map(|&(_, w)| w).collect();
+        let widths: Vec<BadgeW> = links.iter().map(|&(_, w)| w).collect();
         let top = b.y + text_h(b) - 2.0;
-        for (r, row) in badge_rows(&widths, b.w - 2.0 * PAD).iter().enumerate() {
+        let room = b.w - 2.0 * PAD;
+        for (r, row) in badge_rows(&widths, room).iter().enumerate() {
             let mut x = b.x + PAD;
             for &k in row {
                 let (li, w) = links[k];
+                let w = badge_w(w, room);
                 let link = &graph.links[li];
                 placed.push((
                     li,

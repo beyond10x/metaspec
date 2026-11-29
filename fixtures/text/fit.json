@@ -1,0 +1,250 @@
+{
+  "about": "Cases of text::fit (crates/metaspec-layout/src/text.rs) and of its port in web/ui/src/text.ts: a label, the room in px, the font size and weight, and the text drawn. Read by crates/metaspec-layout/tests/cases/text_fit.rs and web/ui/test/text-fit.test.tsx; METASPEC_BLESS=1 rewrites drawn from the Rust function.",
+  "cases": [
+    {
+      "label": "→ crop · hauls_to",
+      "room": 200,
+      "size": 11,
+      "bold": false,
+      "drawn": "→ crop · hauls_to"
+    },
+    {
+      "label": "→ crop · hauls_to",
+      "room": 88,
+      "size": 11,
+      "bold": false,
+      "drawn": "→ crop · hauls…"
+    },
+    {
+      "label": "→ crop · hauls_to",
+      "room": 78,
+      "size": 11,
+      "bold": false,
+      "drawn": "→ crop · hau…"
+    },
+    {
+      "label": "→ crop · hauls_to",
+      "room": 45.37,
+      "size": 11,
+      "bold": false,
+      "drawn": "→ crop…"
+    },
+    {
+      "label": "→ crop · hauls_to",
+      "room": 24,
+      "size": 11,
+      "bold": false,
+      "drawn": "→…"
+    },
+    {
+      "label": "abc",
+      "room": 19.14,
+      "size": 11,
+      "bold": false,
+      "drawn": "abc"
+    },
+    {
+      "label": "abc",
+      "room": 19.12,
+      "size": 11,
+      "bold": false,
+      "drawn": "a…"
+    },
+    {
+      "label": "abc",
+      "room": 0,
+      "size": 11,
+      "bold": false,
+      "drawn": "…"
+    },
+    {
+      "label": "abc",
+      "room": -5,
+      "size": 11,
+      "bold": false,
+      "drawn": "…"
+    },
+    {
+      "label": "…",
+      "room": 9.68,
+      "size": 11,
+      "bold": false,
+      "drawn": "…"
+    },
+    {
+      "label": "",
+      "room": 0,
+      "size": 11,
+      "bold": false,
+      "drawn": ""
+    },
+    {
+      "label": "a b c d e f",
+      "room": 30,
+      "size": 11,
+      "bold": false,
+      "drawn": "a b…"
+    },
+    {
+      "label": "il.,';:|! I",
+      "room": 12,
+      "size": 11,
+      "bold": false,
+      "drawn": "…"
+    },
+    {
+      "label": "→ hub · a_link_whose_name_is_far_wider_than_its_caller",
+      "room": 72,
+      "size": 11,
+      "bold": false,
+      "drawn": "→ hub · a_li…"
+    },
+    {
+      "label": "→ hub · a_link_whose_name_is_far_wider_than_its_caller",
+      "room": 150,
+      "size": 11,
+      "bold": false,
+      "drawn": "→ hub · a_link_whose_na…"
+    },
+    {
+      "label": "Mixed Case 0123 ×4 — wide WM (ft-r) [x]",
+      "room": 60,
+      "size": 11,
+      "bold": false,
+      "drawn": "Mixed Ca…"
+    },
+    {
+      "label": "Mixed Case 0123 ×4 — wide WM (ft-r) [x]",
+      "room": 140,
+      "size": 11,
+      "bold": false,
+      "drawn": "Mixed Case 0123 ×4 —…"
+    },
+    {
+      "label": "node-refresh",
+      "room": 60,
+      "size": 13,
+      "bold": true,
+      "drawn": "node-r…"
+    },
+    {
+      "label": "node-refresh",
+      "room": 100,
+      "size": 13,
+      "bold": true,
+      "drawn": "node-refresh"
+    },
+    {
+      "label": "node-refresh",
+      "room": 86.8,
+      "size": 13,
+      "bold": true,
+      "drawn": "node-refresh"
+    },
+    {
+      "label": "node-refresh",
+      "room": 86.75,
+      "size": 13,
+      "bold": true,
+      "drawn": "node-refre…"
+    },
+    {
+      "label": "il.,';:|! I",
+      "room": 36.3,
+      "size": 11,
+      "bold": false,
+      "drawn": "il.,';:|! I"
+    },
+    {
+      "label": "il.,';:|! I",
+      "room": 36.25,
+      "size": 11,
+      "bold": false,
+      "drawn": "il.,';:|…"
+    },
+    {
+      "label": "ftr()[]-",
+      "room": 35.2,
+      "size": 11,
+      "bold": false,
+      "drawn": "ftr()[]-"
+    },
+    {
+      "label": "ftr()[]-",
+      "room": 35.15,
+      "size": 11,
+      "bold": false,
+      "drawn": "ftr()…"
+    },
+    {
+      "label": "mwMW…—",
+      "room": 58.08,
+      "size": 11,
+      "bold": false,
+      "drawn": "mwMW…—"
+    },
+    {
+      "label": "mwMW…—",
+      "room": 58.03,
+      "size": 11,
+      "bold": false,
+      "drawn": "mwMW…"
+    },
+    {
+      "label": "_____",
+      "room": 30.25,
+      "size": 11,
+      "bold": false,
+      "drawn": "_____"
+    },
+    {
+      "label": "_____",
+      "room": 30.2,
+      "size": 11,
+      "bold": false,
+      "drawn": "___…"
+    },
+    {
+      "label": "ABCXYZ",
+      "room": 46.2,
+      "size": 11,
+      "bold": false,
+      "drawn": "ABCXYZ"
+    },
+    {
+      "label": "ABCXYZ",
+      "room": 46.15,
+      "size": 11,
+      "bold": false,
+      "drawn": "ABCX…"
+    },
+    {
+      "label": "0123456789",
+      "room": 66,
+      "size": 11,
+      "bold": false,
+      "drawn": "0123456789"
+    },
+    {
+      "label": "0123456789",
+      "room": 65.95,
+      "size": 11,
+      "bold": false,
+      "drawn": "01234567…"
+    },
+    {
+      "label": "aeo→·×é",
+      "room": 44.66,
+      "size": 11,
+      "bold": false,
+      "drawn": "aeo→·×é"
+    },
+    {
+      "label": "aeo→·×é",
+      "room": 44.61,
+      "size": 11,
+      "bold": false,
+      "drawn": "aeo→·…"
+    }
+  ]
+}
