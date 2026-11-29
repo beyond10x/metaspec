@@ -33,9 +33,10 @@
 qr_out=$work/ratchet
 mkdir -p "$qr_out"
 
-# qr_values <report>...: the measures the reports read as a value, sorted, one per line
+# qr_values <report>...: the measures the reports read as a value, sorted, each once (two reports
+# of one pack, such as spec.json and page-spec.json, read the same measures), one per line
 qr_values() {
-  jq -r '.measurements[] | select(.reading.kind == "value") | .measure' "$@" | sort
+  jq -r '.measurements[] | select(.reading.kind == "value") | .measure' "$@" | sort -u
 }
 
 # qr_gaps <report>...: the measures the reports read as a gap, sorted, one per line
