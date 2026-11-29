@@ -352,3 +352,30 @@ fn search_order_the_result_schema_admits_front_best_strategy_and_beam_width() {
         assert!(!errors.is_empty(), "{member} = {bad} is refused");
     }
 }
+
+#[test]
+fn search_order_the_hand_written_results_of_the_result_page_are_read() {
+    // `fixtures/expected/search/best/`, the test data of the page's front and best variant: a
+    // beam whose front is one variant that is best, beside one that is not feasible; and a front
+    // of the baseline and one variant incomparable with it, no best. `result::read` recomputes
+    // the verdicts, the gate test, the front and the best, so each file agrees with the order.
+    let cases: [(&str, &[&str], Option<&str>); 2] = [
+        (
+            "fixtures/expected/search/best/beam-best.json",
+            &["v1"],
+            Some("v1"),
+        ),
+        (
+            "fixtures/expected/search/best/baseline-front.json",
+            &[BASELINE, "v1"],
+            None,
+        ),
+    ];
+    for (file, front, best) in cases {
+        let path = repo().join(file);
+        let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{file}: {e}"));
+        let found = result::read(&text).unwrap_or_else(|i| panic!("{file}: {i:?}"));
+        assert_eq!(found.front, Some(ids(front)), "{file}");
+        assert_eq!(found.best.as_deref(), best, "{file}");
+    }
+}
