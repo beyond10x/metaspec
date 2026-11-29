@@ -94,6 +94,11 @@ entities:
     fields:
       - name: pack
         type: metaspec.packs.PackName
+      - name: visibility
+        type: Optional<metaspec.packs.Visibility>
+        summary: >-
+          The visibility of the manifest the pack was measured with; the ratchet reads it to place
+          the baselines. Absent in a report written before the field (D390, D396).
       - name: question
         type: metaspec.quality.Question
       - name: source_digest

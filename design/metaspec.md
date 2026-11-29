@@ -1673,6 +1673,9 @@ metaspec", "or navigation". One site holds every pack; this replaces the site pe
   - D395: the row `quality:ratchet-files` checks that every measure read as a value has its
     file; a measure read as a gap may keep an older file and is not counted against the row. A
     file of a measure no report of the pack names is.
+  - D396: metaspec's own specification carries the field: `metaspec.quality.QualityReport` has
+    the optional `visibility` (`metaspec.packs.Visibility`, `public` or `private`), as
+    `metaspec-quality/1` has it.
 
 ## Decided: containment by `in` and `per` at once (2026-11-28)
 
