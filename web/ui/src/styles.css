@@ -244,6 +244,13 @@ svg.sa-scene { display: block; max-width: none; height: auto; font-family: var(-
 .sa-result__better { color: var(--sa-link); }
 .sa-result__worse { color: var(--sa-finding); }
 .sa-result__same, .sa-result__not_ordered { color: var(--sa-muted); }
+.sa-result__front { margin: 0.6rem 0; padding: 0.4rem 0.7rem; border: 1px solid var(--sa-rule); border-radius: 6px; }
+.sa-result__front-title { font-weight: 600; margin-bottom: 0.2rem; }
+.sa-result__front ul { margin: 0; padding-left: 1.2rem; }
+.sa-result__front li > a { font-weight: 600; margin-right: 0.4em; }
+.sa-result__mark { display: inline-block; margin-right: 0.3em; padding: 0 0.45em; border-radius: 999px; border: 1px solid currentColor; font-size: 0.82rem; font-weight: 600; white-space: nowrap; }
+.sa-result__mark--best { border-width: 2px; color: var(--sa-link); }
+.sa-result__infeasible { color: var(--sa-muted); font-style: italic; }
 
 /* A box that scrolls sideways takes focus: its ring is the one of the cards. */
 .sa-life__frame:focus-visible, .sa-kpis__scroll:focus-visible, .sa-map__frame:focus-visible,

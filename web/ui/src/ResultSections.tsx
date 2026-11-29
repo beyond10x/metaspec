@@ -1,4 +1,4 @@
-import {Fragment, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
+import {Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode} from 'react';
 import {useScrollRegion} from './scroll.js';
 import type {CheckStateWord, Edit, Presentation, ResultData, ResultSectionsData, ScoreData, Verdict} from './types.js';
 
@@ -36,6 +36,15 @@ function stopSentence(stop: ResultData['stop']): string {
     case 'exhausted':
       return 'Stopped: every candidate was scored.';
   }
+}
+
+/** A mark of a variant: its word in the page, its name for assistive technology. */
+function Mark({kind}: {kind: 'front' | 'best'}): ReactNode {
+  return (
+    <span role="img" aria-label={kind === 'front' ? 'in the front' : 'best variant'} className={`sa-result__mark sa-result__mark--${kind}`}>
+      {kind}
+    </span>
+  );
 }
 
 function stateWord(state: CheckStateWord): string {
@@ -122,7 +131,12 @@ function compare(a: Row, b: Row, key: string, up = true): number {
  * budget, the number of tool runs and why the search stopped, and one row per variant with its
  * edits, state, validity, gated findings and KPI values. The change from the baseline is the
  * verdict the result records for each KPI; this component computes no comparison. A variant whose
- * check did not run shows its state and no values.
+ * check did not run shows its state and no values. The front and the best variant are those the
+ * result records (`front`, `best`): the front is listed as its own block above the table, its
+ * member `baseline` as the baseline row, each variant of it with a link to its row that clears the
+ * filters of the table, and each variant of it, and the best one, carries a named
+ * mark in the table; a variant whose score records `feasible` false is shown as not feasible and
+ * never marked. The strategy and the beam width are drawn when the result has them.
  */
 export function ResultSections({data}: {data: ResultSectionsData | null; presentation?: Presentation}): ReactNode {
   const result = data?.result;
@@ -181,6 +195,18 @@ export function ResultSections({data}: {data: ResultSectionsData | null; present
     out.sort((a, b) => compare(a, b, view.sort, view.up) || compare(a, b, 'variant'));
     return out;
   }, [variants, view, states, data]);
+  // A link of the front block clears the search and the state filter; when they hid its row, the
+  // row is reached once it is drawn again.
+  const pending = useRef<string | null>(null);
+  useEffect(() => {
+    const id = pending.current;
+    if (id === null || typeof document === 'undefined') return;
+    const target = document.getElementById(`variant-${id}`);
+    if (!target) return;
+    pending.current = null;
+    target.scrollIntoView?.();
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#variant-${id}`);
+  }, [rows]);
 
   if (!data || !result) {
     return <p className="sa-result__none">No run result was given to the build for this document.</p>;
@@ -204,8 +230,28 @@ export function ResultSections({data}: {data: ResultSectionsData | null; present
     `${result.runs} tool runs`,
     `${result.deadline_seconds} s per tool run`,
     ...(result.time_limit_seconds !== undefined ? [`time limit ${result.time_limit_seconds} s`] : []),
+    ...(result.strategy !== undefined ? [`strategy ${result.strategy.replace(/_/g, ' ')}`] : []),
+    ...(result.beam_width !== undefined ? [`beam width ${result.beam_width}`] : []),
   ];
   const count = (state: string) => variants.filter((v) => v.score.state === state).length;
+  // The marks read `front`, `best` and `feasible` as the result records them; a variant whose
+  // score says it is not feasible is never marked.
+  const infeasible = (v: Row) => v.score.feasible === false;
+  const inFront = (v: Row) => !infeasible(v) && (result.front ?? []).includes(v.id);
+  const isBest = (v: Row) => !infeasible(v) && result.best === v.id;
+  const marked = result.front !== undefined || result.best !== undefined || variants.some((v) => v.score.feasible !== undefined);
+  const toRow = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
+    if (view.q !== '' || view.state.length > 0) setView({...view, q: '', state: []});
+    if (!rows.some((r) => r.id === id)) {
+      e.preventDefault();
+      pending.current = id;
+    }
+  };
+  const frontMembers = (result.front ?? []).filter((m) => {
+    if (m === 'baseline') return true;
+    const v = variants.find((x) => x.id === m);
+    return v !== undefined && !infeasible(v);
+  });
 
   return (
     <section className="sa-result" aria-label="Search result">
@@ -248,6 +294,40 @@ export function ResultSections({data}: {data: ResultSectionsData | null; present
           </div>
         )}
       </div>
+      {result.front !== undefined && (
+        <div className="sa-result__front" role="group" aria-label="Front of the search">
+          <p className="sa-result__front-title">Front of the search, as the result records it</p>
+          {frontMembers.length === 0 ? (
+            <p className="sa-result__none">The result records no candidate in the front.</p>
+          ) : (
+            <ul>
+              {frontMembers.map((m) => {
+                if (m === 'baseline') {
+                  return (
+                    <li key={m} data-front={m} className="sa-result__front-baseline">
+                      baseline: the document as written
+                    </li>
+                  );
+                }
+                const v = variants.find((x) => x.id === m)!;
+                return (
+                  <li key={m} data-front={m}>
+                    <a href={`#variant-${m}`} onClick={(e) => toRow(e, m)}>
+                      {m}
+                    </a>
+                    {isBest(v) && <Mark kind="best" />}
+                    {v.edits.edits.map((e, n) => (
+                      <code key={n} className="sa-result__edit">
+                        {editLine(e, data.written)}
+                      </code>
+                    ))}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
       {variants.length === 0 ? (
         <p className="sa-result__none">The search evaluated no variant.</p>
       ) : (
@@ -290,6 +370,7 @@ export function ResultSections({data}: {data: ResultSectionsData | null; present
                         </button>
                       </th>
                       {key === 'variant' && <th scope="col">edits</th>}
+                      {key === 'variant' && marked && <th scope="col">front and best</th>}
                     </Fragment>
                   ))}
                 </tr>
@@ -307,6 +388,18 @@ export function ResultSections({data}: {data: ResultSectionsData | null; present
                           </code>
                         ))}
                       </td>
+                      {marked && (
+                        <td data-col="mark">
+                          {infeasible(v) ? (
+                            <span className="sa-result__infeasible">not feasible</span>
+                          ) : (
+                            <>
+                              {inFront(v) && <Mark kind="front" />}
+                              {isBest(v) && <Mark kind="best" />}
+                            </>
+                          )}
+                        </td>
+                      )}
                       <td data-col="state">
                         {stateWord(v.score.state)}
                         {!ran && v.score.message && <small className="sa-result__message">{v.score.message}</small>}

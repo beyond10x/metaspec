@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-result-best
 kind: story
-status: active
+status: implemented
 title: The result page draws the front and the best variant
 summary: ResultSections marks the front and the best variant, shows strategy and beam width; reads the result and computes no order.
 relations:
@@ -29,12 +29,15 @@ scope:
   path: web/ui/src/styles.css
 - confidence: cited
   path: web/ui/src/types.ts
+- confidence: cited
+  path: web/ui/test/result-front-adversary.test.tsx
 - confidence: inferred
   path: web/ui/test/result-front.test.tsx
-revision: 12
+revision: 14
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:12Z", actor: "human:operator", revision: 11}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:12Z", actor: "human:operator", revision: 12}
+- {from: "active", to: "implemented", at: "2026-11-29T07:32:17Z", actor: "human:operator", revision: 14, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # The result page draws the front and the best variant
 

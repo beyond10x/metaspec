@@ -591,6 +591,19 @@ draws the section "Run" (`ResultSections`): the baseline, the seed, the budget, 
 runs, why the search stopped, and one row per variant with its edits, state, validity, gated
 findings and KPI values with the verdict the result records; it computes no comparison.
 
+`ResultSections` draws the front and the best variant as the result records them
+(`story:search-result-best`): the front is listed as its own block above the table of variants,
+its member `baseline` as the baseline row, the document as written, and each variant of it with a
+link to its row and its edits (a click on the link clears the search and the state filter of the
+table, so the row is drawn and reached); in the table each variant of the front carries the mark "front" and
+the variant `best` names carries the mark "best", each a word with an accessible name and not a
+colour alone. A variant whose score records `feasible` false is shown as not feasible and is never
+marked. The facts name `strategy` and `beam_width` when the result has them. The component reads
+`front`, `best` and `feasible`, states no predicate and computes no order. The hand-written results
+`fixtures/expected/search/best/beam-best.json` (a beam of width 2 whose front is one variant that is
+best, beside one variant that is not feasible) and `baseline-front.json` (a front of the baseline and
+one variant incomparable with it, no best) are its test data.
+
 The components are a package, `@beyond10x/metaspec-ui`: `LayerMap`, `BlockHeader`, `Lifecycle`,
 `KpiCatalogue`, `GraphView` (draws a `metaspec-scene/1` as SVG in the page, no frame),
 `FindingsList`, `RecordTable`, `ResultSections`. They take data and a presentation table and
