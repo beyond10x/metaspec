@@ -118,6 +118,43 @@ pub struct Kpis {
     pub path: String,
     #[serde(default)]
     pub fields: KpiFields,
+    /// The pack's words of a catalogue row's `direction`. None: metaspec's own words (see
+    /// [`KpiDirections::default`]); read them with [`Kpis::direction_words`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub directions: Option<KpiDirections>,
+}
+
+impl Kpis {
+    /// The words of a catalogue row's `direction`: `directions`, or metaspec's own.
+    pub fn direction_words(&self) -> KpiDirections {
+        self.directions.clone().unwrap_or_default()
+    }
+}
+
+/// The word of metaspec's catalogue for a value that is better when higher.
+pub const HIGHER_IS_BETTER: &str = "higher_is_better";
+
+/// The word of metaspec's catalogue for a value that is better when lower.
+pub const LOWER_IS_BETTER: &str = "lower_is_better";
+
+/// `kpis.directions`: the words of a catalogue row's `direction` for a value that is better when
+/// higher and when lower. A word in neither list is no direction; a word in both refuses the
+/// manifest.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct KpiDirections {
+    pub higher: Vec<String>,
+    pub lower: Vec<String>,
+}
+
+impl Default for KpiDirections {
+    /// The words of metaspec's catalogue: [`HIGHER_IS_BETTER`] and [`LOWER_IS_BETTER`].
+    fn default() -> Self {
+        KpiDirections {
+            higher: vec![String::from(HIGHER_IS_BETTER)],
+            lower: vec![String::from(LOWER_IS_BETTER)],
+        }
+    }
 }
 
 /// The pack's names of the neutral KPI fields.
@@ -582,6 +619,21 @@ pub fn parse(text: &str) -> Result<Manifest, Vec<Issue>> {
         )]);
     }
     let mut issues = Vec::new();
+    if let Some(directions) = manifest.kpis.as_ref().and_then(|k| k.directions.as_ref()) {
+        for word in directions
+            .higher
+            .iter()
+            .filter(|w| directions.lower.contains(w))
+        {
+            issues.push(Issue::new(
+                "manifest_invalid",
+                "manifest",
+                format!(
+                    "at /kpis/directions: the word {word} is in both higher and lower; a KPI of that direction would be better both ways"
+                ),
+            ));
+        }
+    }
     for (c, class) in manifest.documents.iter().enumerate() {
         for (v, view) in class.views.iter().enumerate() {
             let Some(Collapse::Blocks(collapse)) = &view.collapse else {

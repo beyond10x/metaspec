@@ -19,13 +19,12 @@ use metaspec_core::quality::spec::static_measures::{
 };
 use metaspec_core::{Issue, tool};
 use std::process::ExitCode;
-use std::time::Duration;
 
 pub fn run(pack: &PackArgs, json: bool, deadline: f64) -> ExitCode {
-    if !(deadline.is_finite() && deadline > 0.0) {
-        eprintln!("metaspec: --deadline takes a number of seconds above 0");
-        return ExitCode::from(2);
-    }
+    let deadline = match crate::deadline(deadline) {
+        Ok(deadline) => deadline,
+        Err(code) => return code,
+    };
     let (checked, loaded) = match pack.load() {
         Ok(loaded) => loaded,
         Err(why) => return crate::usage(why),
@@ -45,7 +44,7 @@ pub fn run(pack: &PackArgs, json: bool, deadline: f64) -> ExitCode {
         Err(issues) => return refused(issues),
     };
     let state = tool::state_dir();
-    let input = Input::new(&loaded, state.as_deref(), Duration::from_secs_f64(deadline));
+    let input = Input::new(&loaded, state.as_deref(), deadline);
     let measured = ess_answer::scoped(Ess::from_env(), || {
         static_measures::report(&catalogue, &input)
     });

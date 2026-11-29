@@ -5,6 +5,7 @@ mod page;
 mod quality;
 mod quality_page;
 mod render;
+mod score;
 
 use clap::{Args, Parser, Subcommand};
 use metaspec_core::{Issue, Manifest, Report, ess_compile, known, pack, tool, words};
@@ -61,6 +62,26 @@ enum Command {
         /// Repeatable.
         #[arg(long = "quality", value_name = "REPORT")]
         quality: Vec<PathBuf>,
+    },
+    /// Score one document: the check of the pack's tool, its validity, its gated findings and
+    /// each KPI value it answered with the direction and the gate of its catalogue row.
+    ///
+    /// `[NAME | --manifest FILE] --pack DIR DOCUMENT`; DOCUMENT is a path inside the pack,
+    /// relative to DIR. The tool's check runs only for a trusted pack (`metaspec trust`); a run
+    /// over the deadline is killed. A direction is the row's `direction` word in the manifest's
+    /// `kpis.directions` (default higher_is_better and lower_is_better), else none. With --json
+    /// one JSON document, format metaspec-score/1. Exits 0 when the document is scored, 1 when
+    /// the pack is refused or the check did not answer (not trusted, refused, timed out,
+    /// failed; its state is printed), 2 on bad usage or a document outside the pack.
+    Score {
+        #[command(flatten)]
+        args: ScoreArgs,
+        /// Print one JSON document, format metaspec-score/1.
+        #[arg(long)]
+        json: bool,
+        /// Seconds one run of the tool may take before it is killed.
+        #[arg(long, value_name = "SECONDS", default_value_t = 30.0)]
+        deadline: f64,
     },
     /// The docs site of a pack.
     Docs {
@@ -183,6 +204,60 @@ struct PackArgs {
     base_pack: Option<PathBuf>,
 }
 
+/// The pack and the document of `metaspec score`: `NAME DOCUMENT`, or `DOCUMENT` after
+/// `--manifest`.
+#[derive(Args)]
+struct ScoreArgs {
+    /// The name of a pack metaspec knows, then the document; after --manifest, the document
+    /// alone. The document is a path inside the pack, relative to it.
+    #[arg(value_name = "NAME | DOCUMENT", num_args = 1..=2, required = true)]
+    words: Vec<String>,
+    /// The manifest of a pack metaspec does not know, such as a private pack. It lies outside
+    /// the pack.
+    #[arg(long, value_name = "FILE")]
+    manifest: Option<PathBuf>,
+    /// The pack directory. Every path of the manifest, and the document, is relative to it.
+    #[arg(long = "pack", value_name = "DIR")]
+    dir: PathBuf,
+    /// The manifest of the pack this pack's manifest `extends`, when metaspec does not know it.
+    #[arg(long, value_name = "FILE")]
+    extends: Option<PathBuf>,
+    /// The directory of the pack this pack's manifest `extends`.
+    #[arg(long = "base-pack", value_name = "DIR")]
+    base_pack: Option<PathBuf>,
+}
+
+impl ScoreArgs {
+    /// The pack and the document, or why the words do not name them.
+    fn split(self) -> Result<(PackArgs, String), String> {
+        let mut words = self.words;
+        let document = words.pop().unwrap_or_default();
+        let name = match (words.pop(), &self.manifest) {
+            (None, None) => {
+                return Err(String::from(
+                    "metaspec score takes a pack name and a document, or --manifest and a document",
+                ));
+            }
+            (Some(_), Some(_)) => {
+                return Err(String::from(
+                    "after --manifest, metaspec score takes the document alone",
+                ));
+            }
+            (name, _) => name,
+        };
+        Ok((
+            PackArgs {
+                name,
+                manifest: self.manifest,
+                dir: self.dir,
+                extends: self.extends,
+                base_pack: self.base_pack,
+            },
+            document,
+        ))
+    }
+}
+
 /// Why a pack was not read.
 enum NotRead {
     /// Bad usage: a name metaspec does not know.
@@ -288,6 +363,21 @@ fn site_packs(
         .collect()
 }
 
+/// The deadline `--deadline` names: a finite number of seconds above 0 that a duration holds.
+/// Any other value is bad usage: the message is printed and the exit code (2) returned.
+fn deadline(seconds: f64) -> Result<Duration, ExitCode> {
+    match Duration::try_from_secs_f64(seconds) {
+        Ok(deadline) if seconds > 0.0 => Ok(deadline),
+        _ => {
+            eprintln!(
+                "metaspec: --deadline takes a number of seconds above 0 and at most {}",
+                Duration::MAX.as_secs()
+            );
+            Err(ExitCode::from(2))
+        }
+    }
+}
+
 fn usage(why: NotRead) -> ExitCode {
     match why {
         NotRead::Usage(message) => eprintln!("metaspec: {message}"),
@@ -347,6 +437,29 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Command::Trust { pack } => trust(&pack),
+        Command::Score {
+            args,
+            json,
+            deadline,
+        } => {
+            let deadline = match crate::deadline(deadline) {
+                Ok(deadline) => deadline,
+                Err(code) => return code,
+            };
+            let (pack, document) = match args.split() {
+                Ok(split) => split,
+                Err(why) => return usage(NotRead::Usage(why)),
+            };
+            let (report, loaded) = match pack.load() {
+                Ok(loaded) => loaded,
+                Err(why) => return usage(why),
+            };
+            let Some(loaded) = loaded else {
+                eprint!("{}", report.text());
+                return ExitCode::from(1);
+            };
+            score::run(&loaded, &document, json, deadline)
+        }
         Command::Docs {
             command:
                 DocsCommand::Build {
@@ -360,10 +473,10 @@ fn main() -> ExitCode {
                     deadline,
                 },
         } => {
-            if !(deadline.is_finite() && deadline > 0.0) {
-                eprintln!("metaspec: --deadline takes a number of seconds above 0");
-                return ExitCode::from(2);
-            }
+            let deadline = match crate::deadline(deadline) {
+                Ok(deadline) => deadline,
+                Err(code) => return code,
+            };
             let started = Instant::now();
             let args = match site_packs(name, manifest, packs, extends, base_pack) {
                 Ok(args) => args,
@@ -390,10 +503,10 @@ fn main() -> ExitCode {
             deadline,
             quality,
         } => {
-            if !(deadline.is_finite() && deadline > 0.0) {
-                eprintln!("metaspec: --deadline takes a number of seconds above 0");
-                return ExitCode::from(2);
-            }
+            let deadline = match crate::deadline(deadline) {
+                Ok(deadline) => deadline,
+                Err(code) => return code,
+            };
             let (report, loaded) = match pack.load() {
                 Ok(loaded) => loaded,
                 Err(why) => return usage(why),
@@ -403,8 +516,7 @@ fn main() -> ExitCode {
                 return ExitCode::from(1);
             };
             let state = tool::state_dir();
-            let rendered =
-                render::build(&loaded, state.as_deref(), Duration::from_secs_f64(deadline));
+            let rendered = render::build(&loaded, state.as_deref(), deadline);
             match render::write(&loaded, &rendered, &out) {
                 Ok(lines) => {
                     for line in &lines {
