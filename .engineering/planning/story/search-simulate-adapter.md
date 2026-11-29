@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-simulate-adapter
 kind: story
-status: active
+status: implemented
 title: 'The simulate adapter: KPI values of a document from the tool simulation'
 summary: tool.verbs.simulate in the manifest, score --simulate and search --simulate; names what a pack tool must accept and answer; agenticspec answers through sim score (main d34ea91).
 relations:
@@ -18,6 +18,8 @@ scope:
   path: crates/metaspec-core/src/adapter.rs
 - confidence: cited
   path: crates/metaspec-core/src/manifest.rs
+- confidence: cited
+  path: crates/metaspec-core/src/quality/spec/static_measures.rs
 - confidence: inferred
   path: crates/metaspec-core/src/search/mod.rs
 - confidence: inferred
@@ -30,12 +32,28 @@ scope:
   path: crates/metaspec-core/src/tool.rs
 - confidence: cited
   path: crates/metaspec-core/tests/cases/mod.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/search_score.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/search_score_adversary.rs
 - confidence: inferred
   path: crates/metaspec-core/tests/cases/search_simulate.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/search_simulate_adversary.rs
+- confidence: cited
+  path: crates/metaspec/src/main.rs
 - confidence: inferred
   path: crates/metaspec/src/score.rs
 - confidence: inferred
   path: crates/metaspec/src/search.rs
+- confidence: cited
+  path: crates/metaspec/tests/main.rs
+- confidence: cited
+  path: crates/metaspec/tests/search_simulate
+- confidence: cited
+  path: fixtures/search/simulate-harbor.yaml
+- confidence: cited
+  path: fixtures/search/simulate-orchard.yaml
 - confidence: inferred
   path: fixtures/search/stub-simulate-harbor.sh
 - confidence: inferred
@@ -43,15 +61,20 @@ scope:
 - confidence: inferred
   path: fixtures/search/stub-simulate-slow-harbor.sh
 - confidence: cited
+  path: packs/agenticspec.yaml
+- confidence: cited
   path: schema/metaspec-pack-1.schema.json
 - confidence: inferred
   path: schema/metaspec-score-1.schema.json
 - confidence: cited
+  path: scripts/acceptance.d/search-simulate.sh
+- confidence: cited
   path: spec/domains/packs.yaml
-revision: 33
+revision: 35
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:11Z", actor: "human:operator", revision: 29}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:11Z", actor: "human:operator", revision: 30}
+- {from: "active", to: "implemented", at: "2026-11-29T04:59:07Z", actor: "human:operator", revision: 35, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # The simulate adapter: KPI values of a document from the tool simulation
 

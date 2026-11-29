@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-result-page
 kind: story
-status: active
+status: implemented
 title: The page of a search result in the docs site
 summary: 'docs build --result and ResultSections draw metaspec-result/1: baseline, variants with edits, scores, verdicts, stop reason; the studio half waits on dependency-blocker:metaspec-studio.'
 relations:
@@ -12,13 +12,21 @@ relations:
 - depends_on: story:search-enumerate
 scope:
 - confidence: cited
+  path: AGENTS.md
+- confidence: cited
   path: CHANGELOG.md
 - confidence: cited
   path: Taskfile.yml
 - confidence: cited
+  path: crates/metaspec-core/src/search/result.rs
+- confidence: cited
+  path: crates/metaspec-core/src/search/run.rs
+- confidence: cited
   path: crates/metaspec-docs/src/documents.rs
 - confidence: cited
   path: crates/metaspec-docs/src/model.rs
+- confidence: cited
+  path: crates/metaspec-docs/src/site.rs
 - confidence: cited
   path: crates/metaspec/src/docs.rs
 - confidence: cited
@@ -27,22 +35,33 @@ scope:
   path: crates/metaspec/tests/main.rs
 - confidence: inferred
   path: crates/metaspec/tests/search_page
+- confidence: cited
+  path: crates/metaspec/tests/search_page_adversary
+- confidence: cited
+  path: crates/metaspec/tests/search_score/mod.rs
 - confidence: inferred
   path: fixtures/expected/search/page
 - confidence: cited
   path: fixtures/expected/site
+- confidence: cited
+  path: schema/metaspec-page-1.schema.json
+- confidence: cited
+  path: scripts/acceptance.sh
 - confidence: cited
   path: web/ui/src/ResultSections.tsx
 - confidence: cited
   path: web/ui/src/styles.css
 - confidence: cited
   path: web/ui/src/types.ts
+- confidence: cited
+  path: web/ui/test/result-sections-adversary.test.tsx
 - confidence: inferred
   path: web/ui/test/result-sections.test.tsx
-revision: 26
+revision: 28
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:11Z", actor: "human:operator", revision: 25}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:11Z", actor: "human:operator", revision: 26}
+- {from: "active", to: "implemented", at: "2026-11-29T04:59:07Z", actor: "human:operator", revision: 28, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # The page of a search result in the docs site
 
