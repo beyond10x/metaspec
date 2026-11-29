@@ -1294,6 +1294,7 @@ fn collapse_warnings(
     };
     let mut with_field: BTreeSet<(&str, &str)> = BTreeSet::new();
     let mut grouped_edges_in: Vec<&str> = Vec::new();
+    let mut one_region_in: Vec<&str> = Vec::new();
     for document in documents {
         let Some(value) = &document.value else {
             continue;
@@ -1338,14 +1339,38 @@ fn collapse_warnings(
             }
         }
         regions.extend(held.iter().map(|h| h.to_string()));
+        // The layout's rule: `all` passes through a root and takes the regions in no region but
+        // the roots.
+        let parents: BTreeMap<&str, &str> = shown
+            .values()
+            .filter_map(|p| {
+                let h = p.inside.as_deref()?;
+                (h != p.id && shown.contains_key(h)).then_some((p.id.as_str(), h))
+            })
+            .collect();
+        let keys: Vec<&str> = shown.keys().copied().collect();
+        let roots = match collapse {
+            Collapse::Every(_) => crate::graph::collapse_roots(&parents, &keys),
+            _ => Vec::new(),
+        };
+        // A view of layout lanes ignores `collapse` (`ViewSpec::from` in metaspec-layout drops
+        // it, and for no other layout): it draws no region box (D298).
+        if view.layout != manifest::Layout::Lanes
+            && shown.len() >= 2
+            && largest_region(&shown, &parents, &roots, collapse) * 10 > shown.len() * 9
+        {
+            one_region_in.push(document.path.as_str());
+        }
         if let Some(part) = shown.get(manifest::REGION_EDGES)
             && held.contains(manifest::REGION_EDGES)
         {
             let collapsed = match collapse {
-                Collapse::Every(_) => !part
-                    .inside
-                    .as_deref()
-                    .is_some_and(|h| h != part.id && shown.contains_key(h)),
+                Collapse::Every(_) => {
+                    !roots.contains(&manifest::REGION_EDGES)
+                        && crate::graph::in_ancestors(&parents, manifest::REGION_EDGES)
+                            .iter()
+                            .all(|a| roots.contains(a))
+                }
                 Collapse::Parts(ids) => ids.iter().any(|id| id == manifest::REGION_EDGES),
                 Collapse::Blocks(c) => part.block.as_ref().is_some_and(|b| c.blocks.contains(b)),
             };
@@ -1467,6 +1492,62 @@ fn collapse_warnings(
             ),
         ));
     }
+    if !one_region_in.is_empty() {
+        warnings.push(Issue::new(
+            "view_collapse_one_region",
+            &subject,
+            format!(
+                "one collapsed region (the region and the parts inside it) holds more than 90 % of the shown parts of {}; the view draws each of them as about one box",
+                one_region_in.join(", ")
+            ),
+        ));
+    }
+}
+
+/// The parts of the largest region `collapse` collapses among `shown`, the region counted: the
+/// layout's rule (`metaspec-layout`, `regions`). A region is a shown part a shown part sits `in`
+/// (`parents`: each shown part that sits `in` another, to that one; a chain of `in` is cut where
+/// it closes); `all` takes the regions in no region but the `roots`
+/// ([`crate::graph::collapse_roots`]), a list of ids the regions it names, `blocks` the regions
+/// of its blocks; a region inside a collapsed region is inside its box, and a region named
+/// [`manifest::REGION_EDGES`] is not collapsed. 0 when the view collapses no region.
+fn largest_region<'a>(
+    shown: &BTreeMap<&'a str, &crate::graph::Part>,
+    parents: &BTreeMap<&'a str, &'a str>,
+    roots: &[&'a str],
+    collapse: &manifest::Collapse,
+) -> usize {
+    use manifest::Collapse;
+    let ancestors = |id: &'a str| crate::graph::in_ancestors(parents, id);
+    let holders: BTreeSet<&str> = parents.values().copied().collect();
+    let named: BTreeSet<&str> = holders
+        .into_iter()
+        .filter(|&r| {
+            r != manifest::REGION_EDGES
+                && match collapse {
+                    Collapse::Every(_) => {
+                        !roots.contains(&r) && ancestors(r).iter().all(|a| roots.contains(a))
+                    }
+                    Collapse::Parts(ids) => ids.iter().any(|id| id == r),
+                    Collapse::Blocks(c) => shown[r]
+                        .block
+                        .as_ref()
+                        .is_some_and(|b| c.blocks.contains(b)),
+                }
+        })
+        .collect();
+    let outer: Vec<&str> = named
+        .iter()
+        .copied()
+        .filter(|&r| !ancestors(r).iter().any(|a| named.contains(a)))
+        .collect();
+    let mut size: BTreeMap<&str, usize> = outer.iter().map(|&r| (r, 1)).collect();
+    for &id in shown.keys() {
+        if let Some(r) = ancestors(id).into_iter().find(|a| size.contains_key(a)) {
+            *size.get_mut(r).expect("an outer region") += 1;
+        }
+    }
+    size.into_values().max().unwrap_or(0)
 }
 
 fn read_class(

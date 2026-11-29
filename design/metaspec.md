@@ -1581,10 +1581,10 @@ box and gives its parts a view of their own.
 - A view's `collapse` (`metaspec-pack/1`, optional) is a list of part ids, `all`, or `{ blocks:
   [<block>] }` (the coordinator's D54: a consumer holds eight regions of one block per
   environment). A region is a shown part that a shown part sits `in`; `all` takes every region
-  that sits in no shown region, `blocks` every region whose block, after `blocks.aliases`, is
-  listed. A region inside a collapsed region is inside its box. A block the pack does not have is
-  a `view_unknown_block` warning, as for `hubs.blocks`. `per` makes no region: `rows` already
-  draws a part inside its `per` host.
+  that sits in no shown region but a root (D284), `blocks` every region whose block, after
+  `blocks.aliases`, is listed. A region inside a collapsed region is inside its box. A block the
+  pack does not have is a `view_unknown_block` warning, as for `hubs.blocks`. `per` makes no
+  region: `rows` already draws a part inside its `per` host.
 - An id of `collapse: [...]` that is a region of no document of the class (no part has it, or
   parts are only `per` it) is a `view_unknown_collapse` warning naming it.
 - A part whose id is `edges` is never collapsed: its view would take the id `<id>/edges` of the
@@ -2507,6 +2507,42 @@ manifest's text.
   cloudspec's own words (`in`, `journeys`, `path`, `subject`), never from the manifest under
   test; `overview:findings-extra` and `overview:every-card` also hold every card and no extra
   finding (D250).
+
+## Decided: one collapsed region (2026-11-29)
+
+`story:collapse-one-region`. `collapse: all` collapses the outermost `in` holders, so a document
+whose one scope part holds every other part was drawn as one box. On cloudspec main 7a52ba1 that
+was 10 of 24 architectures in the views `regions` and `overview` of `packs/cloudspec.yaml`, their
+matrices 0 by 0; the next highest share of one region was 82 %.
+
+- **D268.** `metaspec pack check` warns `view_collapse_one_region`, once per view, naming the
+  documents in which one region the view collapses (the region and the parts inside it at any
+  depth) holds more than 90 % of the shown parts of a document with two shown parts or more. The
+  region rule is the layout's (`collapse: all`: the outermost holders, through a root, D284; a
+  list of ids: the regions it names; `blocks`: the regions of those blocks; a region inside a
+  collapsed one is inside its box; `edges` is never collapsed); the shown parts are those
+  `blocks` and `where` select. A view of layout lanes, which ignores `collapse`, is not judged
+  (D298). A warning does not change the exit code.
+- **D284** (replaces D269). `collapse: all` passes through a root: a shown part in no shown part
+  but the roots before it that holds every other shown part that is no root, at any depth
+  (`metaspec_core::graph::collapse_roots`, one rule for the layout and `pack check`). A root is
+  not collapsed; the outermost regions inside it are, and the rule repeats when one part inside
+  the root again holds everything. The root is drawn as without collapse: a container in
+  nested, a part of its own in a matrix, a plain card in cards with its regions inside as region
+  cards. A document without a root is drawn byte for byte as before; a list of ids and
+  `blocks` pass through no root. After D284 `view_collapse_one_region` fires for no root, e.g.
+  when a holder holds all parts but one of a document of more than ten, and `view_region_edges`
+  names a region `edges` that sits in a root. `packs/cloudspec.yaml` keeps `collapse: all` on
+  `regions` and `overview`; the rows `overview:*` and `overview:matrix-*` read the outermost
+  holder through a root from cloudspec's files.
+- **D270.** No new fixture pack: the tests write invented documents into a scratch copy of each
+  fixture pack that contains by `in` (`collapse_one_region` in metaspec-core) and draw
+  hand-written graphs (`collapse_root` in metaspec-layout). Rows `collapse:*`
+  (`scripts/acceptance.d/cloudspec-collapse.sh`): `collapse:root` (the documents with a root draw
+  more than one card and, with a link between two heads, a matrix with a target),
+  `collapse:warned` (a scratch copy of the manifest whose views of the class architecture
+  collapse the list of the roots, a list passing through none, against the documents the files
+  give under the 90 % rule) and `collapse:none` (the manifest itself and its overview scenes).
 
 ## Decided: sequences and lanes (2026-11-29)
 

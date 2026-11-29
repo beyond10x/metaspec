@@ -516,10 +516,11 @@ pub struct Targets {
 }
 
 /// The regions a view draws collapsed. A region is a shown part that a shown part sits `in`.
-/// `[<part id>]` names regions, `all` collapses every region that sits in no shown region, and
-/// `{ blocks: [<block>] }` every region whose block (after `blocks.aliases`) is listed. A
-/// region inside a collapsed region is inside its box. The object form may also hold `groups`
-/// (see [`CollapseBlocks`]): the parts of a block in no region, one box per group.
+/// `[<part id>]` names regions, `all` collapses every region that sits in no shown region but a
+/// root ([`crate::graph::collapse_roots`]: a part that holds every other shown part is not
+/// collapsed), and `{ blocks: [<block>] }` every region whose block (after `blocks.aliases`)
+/// is listed. A region inside a collapsed region is inside its box. The object form may also
+/// hold `groups` (see [`CollapseBlocks`]): the parts of a block in no region, one box per group.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum Collapse {
