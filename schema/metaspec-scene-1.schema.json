@@ -16,7 +16,7 @@
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "title": { "type": "string", "minLength": 1 },
-        "layout": { "description": "A scene of layout matrix has no coordinates: width and height 0, no rows, boxes, edges, badges or marks, and its `matrix`. A scene of layout lanes has one row (band) per sequence, or per row of a sequence that wrapped, its boxes in the order of the path: a part may have several boxes, each edge is a straight line of two points, and a box marked by a finding bound to the sequence shows its reason.", "enum": ["rows", "nested", "matrix", "lanes"] },
+        "layout": { "description": "A scene of layout matrix has no coordinates: width and height 0, no rows, boxes, edges, badges or marks, and its `matrix`. A scene of layout lanes has one row (band) per sequence, or per row of a sequence that wrapped, its boxes in the order of the path: a part may have several boxes, each edge is a straight line of two points, and a box marked by a finding bound to the sequence shows its reason. A scene of layout cards has one row (band) per band of cards, or per row of a band that wrapped, titled `entries`, `reached from an entry`, `other regions`, `groups` or `other parts` (`(<k>/<m>)` after it on a wrapped band), one box per card and no edges and no badges.", "enum": ["rows", "nested", "matrix", "lanes", "cards"] },
         "implicit": { "description": "metaspec added the view because the declared views leave a part or link out.", "type": "boolean" }
       }
     },
@@ -77,7 +77,9 @@
                 "additionalProperties": false,
                 "required": ["field", "value"],
                 "properties": { "field": { "type": "string", "minLength": 1 }, "value": { "type": "string" } }
-              }
+              },
+              "summary": { "description": "For the card of a region in the layout cards only: the text of the view's `cards.summary` field of the region's part, when it has one.", "type": "string", "minLength": 1 },
+              "sequences": { "description": "For the card of a region in the layout cards only: the names of the document's sequences with a step from or to the region or a part inside it, each once, in the document's order; absent when none.", "type": "array", "minItems": 1, "items": { "type": "string" } }
             }
           },
           "findings": { "$ref": "#/$defs/numbers" },

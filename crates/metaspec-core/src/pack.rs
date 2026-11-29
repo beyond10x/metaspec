@@ -699,12 +699,14 @@ fn load_inherited(
                 _ => (&[][..], &[][..]),
             };
             let group_blocks = groups.iter().map(|g| &g.block);
+            let entry_blocks = view.cards.iter().flat_map(|c| c.entries.iter());
             for block in view
                 .blocks
                 .iter()
                 .chain(hub_blocks)
                 .chain(collapse_blocks)
                 .chain(group_blocks)
+                .chain(entry_blocks)
             {
                 if let Some(target) = manifest.blocks().aliases.get(block) {
                     warnings.push(Issue::new(
@@ -720,9 +722,11 @@ fn load_inherited(
                     ));
                 }
             }
-            // A matrix drops `hubs` (`view_hubs_matrix`): a block in both makes its group there.
+            // A matrix and a cards view drop `hubs` (`view_hubs_matrix`, `view_hubs_cards`): a
+            // block in both makes its group there.
             let matrix = view.layout == crate::manifest::Layout::Matrix;
-            for group in groups.iter().filter(|_| !matrix) {
+            let cards = view.layout == crate::manifest::Layout::Cards;
+            for group in groups.iter().filter(|_| !matrix && !cards) {
                 if view
                     .hubs
                     .as_ref()
@@ -763,12 +767,29 @@ fn load_inherited(
                     "hubs apply to layouts rows and nested; layout matrix draws no badge and ignores them",
                 ));
             }
+            if view.hubs.is_some() && cards {
+                warnings.push(Issue::new(
+                    "view_hubs_cards",
+                    format!("view:{}/{}", class.class, view.id),
+                    "hubs apply to layouts rows and nested; layout cards draws no edge and no badge and ignores them",
+                ));
+            }
             if view.targets.is_some() && !matrix {
                 warnings.push(Issue::new(
                     "view_targets_not_matrix",
                     format!("view:{}/{}", class.class, view.id),
                     format!(
                         "targets apply to layout matrix; layout {} ignores them",
+                        view.layout.as_str()
+                    ),
+                ));
+            }
+            if view.cards.is_some() && view.layout != crate::manifest::Layout::Cards {
+                warnings.push(Issue::new(
+                    "view_cards_not_cards",
+                    format!("view:{}/{}", class.class, view.id),
+                    format!(
+                        "cards apply to layout cards; layout {} ignores them",
                         view.layout.as_str()
                     ),
                 ));
@@ -1343,11 +1364,16 @@ fn collapse_warnings(
             .iter()
             .any(|g| g.block == manifest::REGION_EDGES && g.by.is_none())
         {
-            // A matrix drops `hubs`: its hub parts are members of the group.
+            // A matrix and a cards view drop `hubs`: their hub parts are members of the group.
             let hubs = view
                 .hubs
                 .clone()
-                .filter(|_| view.layout != manifest::Layout::Matrix)
+                .filter(|_| {
+                    !matches!(
+                        view.layout,
+                        manifest::Layout::Matrix | manifest::Layout::Cards
+                    )
+                })
                 .unwrap_or_default();
             let shown_other =
                 |id: Option<&str>, own: &str| id.is_some_and(|h| h != own && shown.contains_key(h));

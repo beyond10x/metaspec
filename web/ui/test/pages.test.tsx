@@ -309,6 +309,58 @@ describe('components know no pack', () => {
     expect(ui.viewKey('v/ü')).toBe('v/~c3~bc');
   });
 
+  it('a cards scene draws its cards in bands, no edge, each region card a link to its view', () => {
+    const box = (id: string, x: number, y: number, lines: string[], collapsed?: Scene['boxes'][number]['collapsed']) => ({
+      id,
+      label: id,
+      lines,
+      colour: 'slate',
+      group: 'g',
+      x,
+      y,
+      w: 140,
+      h: 60,
+      container: false,
+      on_border: false,
+      ghost: false,
+      findings: [],
+      title: id,
+      ...(collapsed ? {collapsed} : {}),
+    });
+    const scene: Scene = {
+      format: 'metaspec-scene/1',
+      document: 'd/x.yaml',
+      view: {id: 'v', title: 'Overview', layout: 'cards', implicit: false},
+      width: 400,
+      height: 220,
+      rows: [
+        {title: 'entries', y: 16, h: 88},
+        {title: 'reached from an entry', y: 112, h: 88},
+      ],
+      boxes: [
+        box('g', 20, 40, ['b']),
+        box('p1', 20, 136, ['3 parts inside', 'north row', 'sequences: t1'], {
+          parts: 3,
+          view: 'v/p1',
+          findings: [],
+          summary: 'north row',
+          sequences: ['t1'],
+        }),
+      ],
+      edges: [],
+      marks: [],
+      legend: [],
+    };
+    const {container} = render(<ui.GraphView data={scene} />);
+    expect(container.querySelector('desc')!.textContent).toContain('2 cards in 2 bands, no edges');
+    expect(container.querySelectorAll('.sa-scene__band').length).toBe(2);
+    expect(container.querySelectorAll('g.sa-scene__edge').length).toBe(0);
+    const link = container.querySelector('a[href="#view-v/p1"]');
+    expect(link).not.toBeNull();
+    const lines = [...link!.querySelectorAll('text.sa-scene__line')].map((t) => t.textContent);
+    expect(lines).toEqual(['3 parts inside', 'north row', 'sequences: t1']);
+  });
+
   it('a result stub says that no result is committed', () => {
     const {container} = render(<ui.ResultSections data={null} />);
     expect(container.textContent).toContain('No run result');

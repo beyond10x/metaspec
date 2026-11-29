@@ -224,8 +224,27 @@ types:
     naming:
       summary: >-
         `lanes`: one band per sequence of the document, its path left to right (D220); a view of
-        this layout is drawn only for a document with sequences.
-    variants: [rows, nested, matrix, lanes]
+        this layout is drawn only for a document with sequences. `cards`: one card per region
+        the view collapses, per group and per other shown part, no edge and no badge, in bands
+        by reach from the entries; a card of a region or group opens the view of its parts.
+    variants: [rows, nested, matrix, lanes, cards]
+
+  - name: metaspec.documents.Cards
+    kind: struct
+    naming:
+      summary: >-
+        The view's `cards`, for layout cards: the part field whose text a region's card shows,
+        and the blocks whose parts outside regions are the entries, the first band; a region a
+        link from an entry part reaches, to the region or a part inside it, is in the second.
+        A region's card also names the sequences with a step from or to the region or a part
+        inside it. On another layout metaspec pack check warns view_cards_not_cards.
+    fields:
+      - name: summary
+        type: Optional<String>
+        summary: The part field a region's card shows; absent shows none.
+      - name: entries
+        type: List<String>
+        summary: The blocks of the entries; empty puts every region in the band of other regions.
 
   - name: metaspec.documents.Targets
     kind: struct
@@ -407,6 +426,12 @@ entities:
           For layout matrix only: its columns; absent takes the parts with at least 3 incoming
           links shown. A matrix ignores `hubs` and `wrap`; the views made of the view are
           matrices with the same targets.
+      - name: cards
+        type: Optional<metaspec.documents.Cards>
+        summary: >-
+          For layout cards only: its summary field and entry blocks. A cards view ignores
+          `hubs`, counts for no link the declared views must show, and the views made of it are
+          drawn in rows.
       - {name: implicit, type: Boolean}
     lifecycle:
       initial: Loaded

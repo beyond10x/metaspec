@@ -2369,6 +2369,56 @@ should at least surface as a finding (the operator's direction, 2026-11-29).
   (`architecture`, `format`, `links`, `parts`, ...) and orgspec's document keys (`type`,
   `origin`). Whether their manifests ignore some of them is left to a story of its own.
 
+## Decided: region cards (2026-11-29)
+
+`story:region-overview`, a view of few edges by construction. On cloudspec main 7a52ba1 the
+24 architectures and 90 broken architectures hold 120 outermost `in` holders (30 and 90) with 231
+parts inside them. Code says card, region, group, entry and summary; the pack's words are the
+manifest's text.
+
+- **D231.** The counting matrix of regions is a story of its own (`story:region-matrix-counts`);
+  this one is the cards view.
+- **D232.** A view may say `layout: cards` with `cards: { summary?: <part field>, entries?:
+  [<block>] }`. It draws one card per region `collapse` collapses (the outermost `in` holders
+  under `collapse: all`), per group of `collapse.groups` and per other shown part, no edge and
+  no badge (it drops `hubs`). A region's card holds the lines of a collapsed region of today
+  (`<n> parts inside`, `<m> findings inside`, the marked border), the text of `summary` of the
+  region's part, folded at 40 characters, and `sequences: <names>`, the graph's sequences with
+  a step whose link (`Graph::steps_of`), or else whose written ends, start or end at the region
+  or a part inside it; `collapsed.summary` and `collapsed.sequences` carry the same for a
+  reader. A group's card lists its members, the first 6, then `+<k> more`. Bands from the top:
+  `entries` (the shown parts outside regions of the `entries` blocks, and groups of them),
+  `reached from an entry` (a region that a link the view shows leads to, from an entry part to
+  the region or a part inside it), `other regions` (also a region nothing links to), `groups`
+  (by their block's layer, a block without one last) and `other parts`; an empty band is not
+  drawn, and `wrap` cuts a band into rows titled `(k/m)`.
+- **D233.** A card of a region or group opens its view `<id>/<box id>` (`Collapsed.view`),
+  drawn in layout rows with the links among its parts; it does not wait for the focus selector
+  of `story:focus-sections`. A cards view counts for every part it stands for and for no link,
+  so a class whose only view is cards also gets the implicit view of every part and link.
+- **D234.** No `outside` key: `blocks`, `carries` and `where` select the parts as in every
+  view. `metaspec pack check` warns `view_cards_not_cards` for `cards` on another layout, and
+  names an `entries` block the blocks do not have (`view_unknown_block`) or an alias word there
+  (`view_alias_block`).
+- **D248.** A focus page draws in the document's first view that is neither lanes nor cards
+  (`Layout::draws_focus`, one rule for the generator, the docs site and the static page): a
+  cards scene draws no link, so a neighbourhood drawn in it would hide the links it counts.
+- **D249.** A cards view drops `hubs` as a matrix does: `metaspec pack check` warns
+  `view_hubs_cards`, and a block in `hubs.blocks` and `collapse.groups` makes its group there,
+  so no `view_group_hub`.
+- **D251.** A group card comes from `collapse.groups` only. On cloudspec format /2 a part of
+  `kind: group` is an `in` holder, so it is a region card or sits inside one; nothing of it is a
+  group card.
+- **D235.** No new fixture pack: the tests draw hand-built graphs of invented words and a
+  manifest derived in scratch from a fixture's; the committed fixture pages and site keep their
+  bytes. `packs/cloudspec.yaml` gains a view `overview` (`collapse: all`, `wrap: 8`, `cards: {
+  summary: summary, entries: [actors, edge] }`) on both drawn classes. Rows `overview:*`
+  (`scripts/acceptance.d/cloudspec-cards.sh`) compare the cards with the outermost holders,
+  parts inside, findings inside and journeys read from cloudspec's files and check answers in
+  cloudspec's own words (`in`, `journeys`, `path`, `subject`), never from the manifest under
+  test; `overview:findings-extra` and `overview:every-card` also hold every card and no extra
+  finding (D250).
+
 ## Decided: sequences and lanes (2026-11-29)
 
 `story:journey-lanes`. A document may list ordered paths through its parts (cloudspec main

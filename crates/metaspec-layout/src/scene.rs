@@ -281,6 +281,15 @@ pub struct Collapsed {
     /// empty text for the parts without a value. Absent otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub by: Option<By>,
+    /// For the card of a region in the layout `cards`: the text of the view's summary field of
+    /// the region's part. Absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    /// For the card of a region in the layout `cards`: the names of the document's sequences
+    /// with a step from or to the region or a part inside it, in the document's order. Absent
+    /// when none, and in every other layout.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sequences: Vec<String>,
 }
 
 /// The field a group is split by and the value of its parts.

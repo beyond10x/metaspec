@@ -418,6 +418,22 @@ pub struct View {
     /// [`MATRIX_IN_DEGREE`] incoming links shown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub targets: Option<Targets>,
+    /// For layout `cards`: the part field a region's card shows and the blocks of the entries.
+    /// On another layout `metaspec pack check` warns `view_cards_not_cards`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cards: Option<Cards>,
+}
+
+/// `cards` of a view of layout `cards`: `summary`, the part field whose text a region's card
+/// shows, and `entries`, the blocks whose parts outside regions are the entries, the first band;
+/// a region a link from an entry reaches is in the second.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Cards {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entries: Vec<String>,
 }
 
 /// The `in_degree` of the targets of a view of layout `matrix` without `targets`.
@@ -509,6 +525,8 @@ pub enum Layout {
     Matrix,
     /// One band per sequence of the document, its path left to right.
     Lanes,
+    /// One card per region, group and other part, in bands by reach from the entries; no edge.
+    Cards,
 }
 
 impl Layout {
@@ -518,7 +536,29 @@ impl Layout {
             Layout::Nested => "nested",
             Layout::Matrix => "matrix",
             Layout::Lanes => "lanes",
+            Layout::Cards => "cards",
         }
+    }
+
+    /// Whether a focus page may draw in a view of this layout: not lanes (it draws paths, not a
+    /// neighbourhood) and not cards (it draws no link). A focus page draws in the document's
+    /// first view whose layout may (D248).
+    pub fn draws_focus(self) -> bool {
+        !matches!(self, Layout::Lanes | Layout::Cards)
+    }
+
+    /// [`Layout::draws_focus`] for a layout by its name, as a scene writes it; a name no layout
+    /// has draws none.
+    pub fn draws_focus_named(name: &str) -> bool {
+        [
+            Layout::Rows,
+            Layout::Nested,
+            Layout::Matrix,
+            Layout::Lanes,
+            Layout::Cards,
+        ]
+        .into_iter()
+        .any(|l| l.as_str() == name && l.draws_focus())
     }
 }
 
