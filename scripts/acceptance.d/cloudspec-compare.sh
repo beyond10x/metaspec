@@ -41,6 +41,12 @@
 #   compare:schema    the score and the search result against schema/metaspec-score-1.schema.json
 #                     and schema/metaspec-result-1.schema.json, with ajv (draft 2020-12) of web/
 #                     ("-" without `task web:install`).
+#   compare:front, compare:front-without, compare:read-back
+#                     the order of a search with and without a reference (story
+#                     reference-ranking), described with their section below.
+#
+# A row whose metaspec run failed or did not run keeps the got it starts with, a text no want
+# equals ("metaspec ... failed or not run"), so it is red on its own (D311).
 #
 # The files are under $work/cloudspec-compare/.
 
@@ -196,7 +202,7 @@ cc_candidates() {
 
 
 # --- the score of journeys.yaml ---
-cc_counts_got=none cc_counts_want=none cc_dist_got=none cc_dist_want=none cc_schemas=0
+cc_counts_got="metaspec score failed or not run" cc_counts_want=none cc_dist_got="metaspec score failed or not run" cc_dist_want=none cc_schemas=0
 if [ -f "$cloud/$cc_snapshot" ] && [ -f "$cloud/$cc_tolerance" ] && [ -f "$cloud/$cc_doc" ]; then
   cc_own "$cc_doc" "$cc_out/own"
   if [ "$(cat "$cc_out/own/compare.exit")" -le 1 ] && jq -e .counts "$cc_out/own/compare.json" > /dev/null 2>&1; then
@@ -280,12 +286,187 @@ if [ -f "$cloud/$cc_snapshot" ] && [ -f "$cloud/$cc_doc" ]; then
 fi
 row cloudspec compare:search "$cc_search_got" "$cc_search_want" "search --simulate --seed 1 --reference of $cc_doc: points of the space whose candidate's distances = cloudspec compare --json of cloudspec simulate --json of the point"
 
+# --- the order by distance ---
+# The front and best of the search with a reference, and of the same search without it,
+# recomputed here from cloudspec's own answers for the point of each candidate (cc_points): `check
+# --json --batch --binding-beside` (validity at /results/0/valid, KPI values at /results/0/kpis),
+# `simulate --json` (KPI values at /kpis, which take an id both answer; journeys.yaml answers no
+# route and no session) and `compare --json`; directions and gates from the rows of cloudspec's
+# KPI catalogues. A candidate is feasible when its check and its simulation answered, the check
+# found it valid and, for a variant, no gated KPI is worse than the original's or missing. By
+# distance it is feasible only when its compare answered too (exit 0 or 1), and it dominates
+# another when, over the figures both compared (group, subject, id; a difference), its
+# |difference| is nowhere higher and somewhere lower. By the KPIs it dominates another when every
+# KPI with a direction is at least as good, one better, and every KPI the other answers with a
+# direction answered. The front is the feasible candidates no feasible candidate dominates, in
+# the order of the result (baseline, v1, ...); best is the one variant of a front of one variant
+# that dominates a feasible original or stands beside an infeasible one, else null.
+#
+#   compare:front          the front of `search --simulate --seed 1 --reference <snapshot>`,
+#                          against the front by distance recomputed here.
+#   compare:front-without  the front of `search --simulate --seed 1` without --reference, against
+#                          the front by the KPIs recomputed here.
+#   compare:read-back      that result with a reference: valid against
+#                          schema/metaspec-result-1.schema.json (ajv, "-" without `task
+#                          web:install`); its order and reference (path, and the sha256 of the
+#                          snapshot computed here); the front and best the page of journeys.yaml
+#                          draws after `metaspec docs build cloudspec --result` read it back; and
+#                          a copy without order and reference refused by that build at /front
+#                          (1), against the front and best by distance recomputed here.
+cc_rank=$cc_out/rank
+mkdir -p "$cc_rank"
+yq -r '[.kpis.path // []] | flatten | .[]' "$cc_manifest" > "$cc_rank/catalogues.txt"
+echo '[]' > "$cc_rank/rows.json"
+while IFS= read -r cc_catalogue; do
+  if yq -o=json '.' "$cloud/$cc_catalogue" > "$cc_rank/one.json" 2> /dev/null \
+    && jq -e 'type == "object"' "$cc_rank/one.json" > /dev/null 2>&1; then
+    jq -s '.[0] + [.[1].kpis[]?]' "$cc_rank/rows.json" "$cc_rank/one.json" > "$cc_rank/rows.tmp"
+    mv "$cc_rank/rows.tmp" "$cc_rank/rows.json"
+  else
+    echo "acceptance: the KPI catalogue $cc_catalogue of cloudspec cannot be read" >&2
+  fi
+done < "$cc_rank/catalogues.txt"
+yq -o=json '.kpis.directions // {"higher": ["higher_is_better"], "lower": ["lower_is_better"]}' "$cc_manifest" > "$cc_rank/words.json"
+jq --slurpfile w "$cc_rank/words.json" '
+  [.[] | .direction as $d | {
+    key: (.id | tostring),
+    value: (if any($w[0].higher[]; . == $d) then "higher"
+            elif any($w[0].lower[]; . == $d) then "lower"
+            else "none" end)
+  }] | from_entries' "$cc_rank/rows.json" > "$cc_rank/directions.json"
+jq '[.[] | {key: (.id | tostring), value: (.gate == true)}] | from_entries' "$cc_rank/rows.json" > "$cc_rank/gates.json"
+yq -o=json '.counts // []' "$cc_manifest" > "$cc_rank/counts.json"
+
+# cc_answers <candidates dir> <out>: for each candidate of a result (cc_candidates), cloudspec's
+# own answers for its point (cc_points; the check run here once per point) as one JSON object
+# {name, ran, valid, kpis, compared, distance}, all in a list in <out>
+cc_answers() {
+  : > "$2.jsonl"
+  while IFS= read -r cc_name; do
+    cc_p=$(cc_point_of "$cc_points_dir" "$(cat "$1/$cc_name.key")")
+    if [ -z "$cc_p" ]; then
+      echo "acceptance: candidate $cc_name is no point of the space" >&2
+      continue
+    fi
+    cc_pd=$cc_points_dir/$cc_p
+    [ -f "$cc_pd/check.json" ] || (cd "$cloud" && target/debug/cloudspec check --json --batch --binding-beside "$cc_pd/journeys.yaml" < /dev/null) \
+      > "$cc_pd/check.json" 2> "$cc_pd/check.log" || true
+    jq -n -c --arg name "$cc_name" --argjson exit "$(cat "$cc_pd/compare.exit")" --slurpfile n "$cc_rank/counts.json" \
+      --slurpfile c "$cc_pd/check.json" --slurpfile s "$cc_pd/simulate.json" --slurpfile m "$cc_pd/compare.json" '
+      ($c[0].results[0] // {}) as $check | ($s[0] // {}) as $sim | ($m[0] // {}) as $cmp
+      | (($check.kpis | type) == "object" and ($sim.kpis | type) == "object" and ($check.error == null) and ($sim.error == null)) as $ran
+      | {name: $name, ran: $ran, valid: ($check.valid == true),
+         kpis: (if $ran then ($check.kpis | with_entries(select(.key as $k | $n[0] | index([$k]) | not))) + $sim.kpis
+                else {} end),
+         compared: ($ran and $exit <= 1 and (($cmp.counts | type) == "object")),
+         distance: ([($cmp.overall // {} | to_entries[] | {key: "overall||\(.key)", e: .value}),
+                     ($cmp | to_entries[] | select(.key == "journeys" or .key == "parts" or .key == "routes")
+                      | .key as $g | .value | to_entries[] | .key as $s | .value | to_entries[]
+                      | {key: "\($g)|\($s)|\(.key)", e: .value})]
+                    | map(select(.e.difference != null)
+                          | {key, value: (.e.difference | if . < 0 then -. else . end)})
+                    | from_entries)}' >> "$2.jsonl" 2> "$2.log" \
+      || echo "acceptance: cloudspec's answers for candidate $cc_name cannot be read" >&2
+  done < "$1/names.txt"
+  jq -s '.' "$2.jsonl" > "$2"
+}
+
+# cc_ranked <answers> <order>: the front and best of the answers in <order> (distance or kpis),
+# {front, best}
+cc_ranked() {
+  jq -c --arg order "$2" --slurpfile d "$cc_rank/directions.json" --slurpfile g "$cc_rank/gates.json" '
+    def dir($id): ($d[0][$id] // "none");
+    def verdict($id; $before; $after):
+      if dir($id) == "none" then "not_ordered"
+      elif $after == $before then "same"
+      elif (($after > $before) == (dir($id) == "higher")) then "better" else "worse" end;
+    def verdicts($ref; $cand):
+      [(($ref.kpis | keys) + ($cand.kpis | keys) | unique)[] as $id
+       | if ($ref.kpis | has($id)) and ($cand.kpis | has($id))
+         then {id: $id, v: verdict($id; $ref.kpis[$id]; $cand.kpis[$id])}
+         else {id: $id, v: "not_ordered"} end];
+    def dominates($a; $b):
+      ([$b.kpis | keys[] as $id | select(dir($id) != "none" and ($a.kpis | has($id) | not))] | length == 0)
+      and (verdicts($b; $a) | all(.v != "worse") and any(.v == "better"));
+    def closer($a; $b):
+      [$a.distance | keys[] as $k | select($b.distance | has($k)) | {a: $a.distance[$k], b: $b.distance[$k]}] as $both
+      | ($both | all(.a <= .b)) and ($both | any(.a < .b));
+    def better($a; $b): if $order == "distance" then closer($a; $b) else dominates($a; $b) end;
+    def gate_failed($base; $c):
+      [verdicts($base; $c)[] | .id as $id | select($g[0][$id] == true)
+       | select(.v == "worse" or (($base.kpis | has($id)) and dir($id) != "none" and ($c.kpis | has($id) | not)))]
+      | length > 0;
+    .[0] as $base
+    | [.[] | select(.ran and .valid and ($order != "distance" or .compared)
+                    and (.name == "baseline" or (gate_failed($base; .) | not)))] as $feasible
+    | [$feasible[] | . as $c | select([$feasible[] | select(better(.; $c))] | length == 0)] as $front
+    | {front: [$front[].name],
+       best: (if ($front | length) == 1 and $front[0].name != "baseline"
+                and (([$feasible[] | select(.name == "baseline")] | length) == 0 or better($front[0]; $base))
+              then $front[0].name else null end)}' "$1"
+}
+
+cc_front_got="metaspec search --reference failed or no points" cc_front_want=none
+cc_without_got="metaspec search failed or no points" cc_without_want=none
+cc_read_got="metaspec search --reference failed or no points" cc_read_want=none
+if jq -e .format "$cc_out/search.json" > /dev/null 2>&1 && [ -s "$cc_points_dir/points.txt" ]; then
+  cc_answers "$cc_out/candidates" "$cc_rank/answers.json"
+  cc_ranked "$cc_rank/answers.json" distance > "$cc_rank/distance.json" 2> "$cc_rank/distance.log" || true
+  cc_front_got=$(jq -c '.front // []' "$cc_out/search.json")
+  cc_front_want=$(jq -c '.front' "$cc_rank/distance.json" 2> /dev/null || echo unreadable)
+  [ "$cc_front_got" = "$cc_front_want" ] || echo "acceptance: front of search --reference of $cc_doc: metaspec $cc_front_got, by distance from cloudspec's answers $cc_front_want" >&2
+
+  # read back
+  cc_snapshot_digest="sha256:$(sha256sum "$cloud/$cc_snapshot" | cut -d' ' -f1)"
+  cc_schema_read=$(cc_schema metaspec-result-1.schema.json "$cc_out/search.json")
+  cc_page_ranked=none
+  cc_code=0
+  XDG_STATE_HOME=$cc_state "$metaspec" docs build cloudspec --pack "$cloud" --out "$cc_rank/site" --result "$cc_out/search.json" \
+    > "$cc_rank/site.log" 2>&1 || cc_code=$?
+  cc_page=$(find "$cc_rank/site" -path '*/pages/*' -name journeys.json 2> /dev/null | head -n 1)
+  if [ "$cc_code" = 0 ] && [ -n "$cc_page" ]; then
+    cc_page_ranked=$(jq -c '[.. | objects | select(.format? == "metaspec-result/1")][0] | {front, best: (.best // null)}' "$cc_page")
+  else
+    echo "acceptance: metaspec docs build cloudspec --result of the search with a reference: exit $cc_code" >&2
+    tail -n 5 "$cc_rank/site.log" >&2
+  fi
+  jq 'del(.order, .reference)' "$cc_out/search.json" > "$cc_rank/without-order.json"
+  cc_refused=0
+  cc_code=0
+  XDG_STATE_HOME=$cc_state "$metaspec" docs build cloudspec --pack "$cloud" --out "$cc_rank/site-without-order" \
+    --result "$cc_rank/without-order.json" > "$cc_rank/site-without-order.log" 2>&1 || cc_code=$?
+  [ "$cc_code" = 1 ] && grep -q 'at /front' "$cc_rank/site-without-order.log" && cc_refused=1
+  cc_read_got="schema $cc_schema_read; $(jq -c '{order, reference}' "$cc_out/search.json"); page $cc_page_ranked; without order refused $cc_refused"
+  cc_schema_want=1
+  [ "$cc_schema_read" != - ] || cc_schema_want=-
+  cc_read_want="schema $cc_schema_want; $(jq -n -c --arg path "$cc_snapshot" --arg digest "$cc_snapshot_digest" '{order: "distance", reference: {path: $path, digest: $digest}}'); page $(cat "$cc_rank/distance.json" 2> /dev/null || echo unreadable); without order refused 1"
+fi
+row cloudspec compare:front "$cc_front_got" "$cc_front_want" "search --simulate --seed 1 --reference of $cc_doc: front = candidates no feasible one dominates on |difference| over the figures both compared, from cloudspec check, simulate and compare --json of each candidate"
+
+cc_code=0
+XDG_STATE_HOME=$cc_state "$metaspec" search cloudspec --pack "$cloud" "$cc_doc" --seed 1 --simulate \
+  --out "$cc_rank/without.json" > "$cc_rank/without.log" 2>&1 || cc_code=$?
+if [ "$cc_code" = 0 ] && jq -e .format "$cc_rank/without.json" > /dev/null 2>&1 && [ -s "$cc_points_dir/points.txt" ]; then
+  cc_candidates "$cc_rank/without.json" "$cc_rank/candidates-without"
+  cc_answers "$cc_rank/candidates-without" "$cc_rank/answers-without.json"
+  cc_without_got=$(jq -c '.front // []' "$cc_rank/without.json")
+  cc_without_want=$(cc_ranked "$cc_rank/answers-without.json" kpis 2> "$cc_rank/kpis.log" | jq -c '.front' 2> /dev/null || echo unreadable)
+  [ "$cc_without_got" = "$cc_without_want" ] || echo "acceptance: front of search without --reference of $cc_doc: metaspec $cc_without_got, by the KPIs from cloudspec's answers $cc_without_want" >&2
+elif [ "$cc_code" != 0 ]; then
+  cc_without_got="metaspec exit $cc_code"
+  head -n 10 "$cc_rank/without.log" >&2
+fi
+row cloudspec compare:front-without "$cc_without_got" "$cc_without_want" "search --simulate --seed 1 without --reference of $cc_doc: front = candidates no feasible one dominates on the KPIs, from cloudspec check and simulate --json of each candidate and the catalogue"
+
+[ "$cc_read_got" = "$cc_read_want" ] || echo "acceptance: the result with a reference read back: $cc_read_got; want $cc_read_want" >&2
+row cloudspec compare:read-back "$cc_read_got" "$cc_read_want" "the search result with a reference: ajv valid, order distance and the snapshot's path and sha256, front and best drawn after docs build read it back = by distance from cloudspec's answers; a copy without order refused at /front"
+
 # --- a compare that exits 2 ---
 # A pack directory of this run whose target/debug/cloudspec wraps the built binary: compare exits
 # 2 when the simulated file has the saturation of part search that cloudspec's own simulation of
 # the last point of the space answers. The want: the keys of the points whose own simulation has
 # it; the got: the keys of the candidates metaspec lists failed.
-cc_failed_got=none cc_failed_want=none
+cc_failed_got="metaspec search failed or not run" cc_failed_want=none
 cc_apart=$cc_out/apart
 cc_last=$(tail -n 1 "$cc_points_dir/points.txt" 2> /dev/null || true)
 if [ -n "$cc_last" ] && [ -x "$cloud/target/debug/cloudspec" ]; then
@@ -344,7 +525,7 @@ row cloudspec compare:failed "$cc_failed_got" "$cc_failed_want" "search --refere
 # want: cloudspec's own compare of its own simulation against the copy, its /counts and the
 # figures under /no_kpi (subject, figure, unit, reason); the got: the score's counts and its
 # distances with verdict no_kpi.
-cc_nokpi_got=none cc_nokpi_want=none
+cc_nokpi_got="metaspec score failed or not run" cc_nokpi_want=none
 cc_nokpi=fixtures/measured/journeys.measured/zz-no-kpi.yaml
 if [ -f "$cc_apart/$cc_snapshot" ]; then
   yq '.overall.no_field["busy channels"] = {"reason": "no KPI counts the busy channels yet", "value": 12, "unit": "channels"}

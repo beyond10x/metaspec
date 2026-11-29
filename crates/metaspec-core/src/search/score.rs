@@ -477,7 +477,7 @@ fn verdict(direction: Direction, before: &Number, after: &Number) -> Verdict {
 
 /// How `after` compares with `before`: exactly when both are integers (an i64 or a u64, as
 /// serde_json keeps them), else as f64.
-fn order(before: &Number, after: &Number) -> Option<Ordering> {
+pub(crate) fn order(before: &Number, after: &Number) -> Option<Ordering> {
     let integer = |n: &Number| n.as_i64().map(i128::from).or(n.as_u64().map(i128::from));
     if let (Some(before), Some(after)) = (integer(before), integer(after)) {
         return Some(after.cmp(&before));

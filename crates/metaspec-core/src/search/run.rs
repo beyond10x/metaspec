@@ -13,7 +13,7 @@ use crate::manifest::{DocumentClass, Shape};
 use crate::pack::Pack;
 use crate::paths::{relative_inside, resolved_inside, shown};
 use crate::search::batch;
-use crate::search::order;
+use crate::search::order::{self, Order};
 use crate::search::result::{self, Baseline, Patch, SearchResult, Step, Stop, Variant, Verb};
 use crate::search::rng::{Rng, Sample};
 use crate::search::score::{self, Score};
@@ -127,6 +127,8 @@ pub struct Run<'a> {
     original: Value,
     /// `sha256:` and the digest of the document as read.
     digest: String,
+    /// With [`Options::reference`], `sha256:` and the digest of the reference as read.
+    reference_digest: Option<String>,
     pub space: Space,
     pub options: Options,
     started: Instant,
@@ -194,6 +196,14 @@ impl<'a> Run<'a> {
             }
             Some(reference) => Some(simulate::reference_of(pack, reference)?),
         };
+        let reference_digest = match &reference {
+            None => None,
+            Some(reference) => {
+                let bytes = std::fs::read(pack.root.join(reference))
+                    .map_err(|e| format!("the reference {reference} cannot be read: {e}"))?;
+                Some(result::digest(&bytes))
+            }
+        };
         let Some(state) = state.filter(|s| tool::trusted(s, &pack.root, tool)) else {
             return Err(format!(
                 "the tool of {} is not trusted; metaspec trust trusts it",
@@ -242,6 +252,7 @@ impl<'a> Run<'a> {
             document: path,
             original: original.clone(),
             digest: result::digest(&bytes),
+            reference_digest,
             space,
             options: Options {
                 reference,
@@ -254,6 +265,16 @@ impl<'a> Run<'a> {
             rng: Rng::new(options.seed),
             drew: false,
         })
+    }
+
+    /// What the search orders feasible candidates by: [`Order::Distance`] with a reference
+    /// (D282), else [`Order::Kpis`].
+    pub fn order(&self) -> Order {
+        if self.options.reference.is_some() {
+            Order::Distance
+        } else {
+            Order::Kpis
+        }
     }
 
     /// The number of candidates of the space: its points less the baseline.
@@ -509,7 +530,8 @@ impl<'a> Run<'a> {
     /// The result of the run: `baseline` and each scored candidate as a variant, `v1` up in the
     /// order scored, with its verdicts against the baseline and beside them its gate test
     /// ([`score::gate`]): `gate_failed` and `feasible`; then, once over all of them, the `front`
-    /// and `best` of the order ([`order::rank`]).
+    /// and `best` of the order ([`order::rank_by`] in [`Run::order`]); with a reference the result
+    /// records `order` and the reference's path and digest (D308).
     pub fn result(&self, baseline: Score, scored: Vec<Scored>, reason: StopReason) -> SearchResult {
         let variants: Vec<Variant> = scored
             .into_iter()
@@ -528,7 +550,7 @@ impl<'a> Run<'a> {
                 variant: v.id.clone(),
             })
             .collect();
-        let ranking = order::rank(&baseline, &variants);
+        let ranking = order::rank_by(self.order(), &baseline, &variants);
         SearchResult {
             format: result::FORMAT.to_string(),
             pack: self.pack.manifest.pack.clone(),
@@ -542,6 +564,13 @@ impl<'a> Run<'a> {
             time_limit_seconds: Some(self.options.time_limit_seconds),
             strategy: None,
             beam_width: None,
+            order: (self.order() == Order::Distance).then_some(Order::Distance),
+            reference: self
+                .options
+                .reference
+                .clone()
+                .zip(self.reference_digest.clone())
+                .map(|(path, digest)| result::Reference { path, digest }),
             runs: self.runs,
             stop: Stop {
                 reason: reason.word(),

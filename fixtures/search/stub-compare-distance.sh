@@ -12,7 +12,7 @@
 # after `"<id>":` in the answer, after `"<subject>":` for a subject.
 #
 # Prints one JSON object: `tally` counts the calls; `whole` maps each id of a whole line, and
-# `each` each subject, then id, to {"gap": <simulated - measured>, "seen": <measured>, "model":
+# `each` each subject, then id, to {"gap": <simulated - measured>, "seen": <measured>, "zz_model":
 # <simulated>, "unit": <unit>, "call": "near" | "far"}, near when the gap is at most 1 either
 # way; an id the answer does not hold is {"call": "unknown", "why": ...}. Exit 0 when every call
 # is near or unknown, 1 when one is far. Exit 2 with {"fault": ...} and nothing else on wrong
@@ -65,7 +65,7 @@ while read -r group subject id measured unit; do
     entry=$(awk -v s="$simulated" -v m="$measured" -v id="$id" -v unit="$unit" 'BEGIN {
       gap = s - m
       call = (gap <= 1 && gap >= -1) ? "near" : "far"
-      printf "\"%s\": {\"gap\": %.6g, \"seen\": %s, \"model\": %s, \"unit\": \"%s\", \"call\": \"%s\"}", id, gap, m, s, unit, call
+      printf "\"%s\": {\"gap\": %.6g, \"seen\": %s, \"zz_model\": %s, \"unit\": \"%s\", \"call\": \"%s\"}", id, gap, m, s, unit, call
     }')
     case "$entry" in
     *'"far"}') far=$((far + 1)) ;;

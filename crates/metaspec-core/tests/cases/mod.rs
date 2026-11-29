@@ -39,6 +39,8 @@ mod search_gate;
 mod search_gate_adversary;
 mod search_order;
 mod search_order_adversary;
+mod search_rank_distance;
+mod search_rank_distance_adversary;
 mod search_reference;
 mod search_reference_adversary;
 mod search_result;

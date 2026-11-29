@@ -5,7 +5,11 @@
 //! the run's stream; and takes the first that [`order::better`] ranks above the current
 //! candidate as its move. Then [`run::stop_reason`] decides whether the search stops; a move is
 //! made only when it does not. A point is scored once; every scored point is a variant, in the
-//! order scored.
+//! order scored. The order is that of the run ([`Run::order`], [`order::better_by`]): with a
+//! reference, dominance over the distance (`story:reference-ranking`). A move goes only to a
+//! point not on the path so far: dominance on distance is not transitive and could lead round a
+//! ring of points scored before (D310); in the order by the KPIs, which is transitive, no point
+//! of the path is ever better than the current candidate, so the rule changes nothing there.
 
 use crate::pack::Pack;
 use crate::search::neighbours;
@@ -60,9 +64,10 @@ pub fn hill_climb(
             .collect();
         run.drew |= ordered.len() > 1;
         rng::shuffle(&mut run.rng, &mut ordered);
+        let by = run.order();
         let next = ordered
             .into_iter()
-            .find(|p| order::better(&known[p], &known[&current]));
+            .find(|p| !path.contains(p) && order::better_by(by, &known[p], &known[&current]));
         if let Some(reason) = run::stop_reason(
             run.deadline_hit,
             at(run.scored),

@@ -391,7 +391,12 @@ metaspec's own formats. A pack's formats stay the pack's.
   `time_limit_seconds` (the wall clock of the whole search), `runs` (the tool runs the search
   used), `variants` (`{ id, edits, score }`, ids `v1` up in the order scored, `edits` a
   `metaspec-patch/1` from the original document), `trace` and `stop` (`{ reason, evaluated }`).
-  No `best` and no `front` yet. One producer: metaspec's search; an adapter of a pack's own `search`
+  The optional `front` (the non-dominated candidates, `baseline` for the original) and `best`
+  (the one variant of a front of one variant better than the original), both recomputed on read
+  ("Decided: shared search"); the optional `strategy` (`enumerate`, `hill_climb`, `beam`) and
+  `beam_width` (with `beam` only); and, in a search with a reference, `order` (`distance`) with
+  `reference` (`{ path, digest }`), each requiring the other; without `order` the front is by the
+  KPIs. One producer: metaspec's search; an adapter of a pack's own `search`
   verb would map to it too, which is not built. agenticspec's `agenticspec-sim-result/1` was the
   first model for it.
 - `metaspec-patch/1` (`schema/metaspec-patch-1.schema.json`): an ordered list of edits `{ format,
@@ -555,8 +560,8 @@ exit 2, in `score` and `search`; a manifest without `compare` refuses it, exit 1
 outside the pack is exit 2 in `score` (bad usage, as a document outside it) and exit 1 in `search`
 (its run refuses it as it refuses a pack). Without it no compare runs and a score or a search is
 as before, byte for byte (D278). A manifest with `compare` has
-`simulate` (the schema requires it); the digest covers the verb. Ranking by distance is
-`story:reference-ranking`'s, not this one's.
+`simulate` (the schema requires it); the digest covers the verb. A search with a reference ranks
+by distance ("Decided: shared search", `story:reference-ranking`).
 
 `batch` is an optional part of the `check` adapter and of the `simulate` adapter, for a tool whose
 start costs more than a document (`story:search-batch-scoring`, built): `{ args, limit, at }`. `args` follow `tool.run` for a batch run (the single-document
@@ -642,7 +647,8 @@ adapters above.
   document's space, each by one `check` run of the tool on the candidate (and with `--simulate` one
   `simulate` run too; without the flag a search never runs `simulate`). With `--reference` each document whose
   simulation answered is compared with the reference too, one `compare` run each, and its score
-  holds `distance`; `--reference` without `--simulate` is bad usage, exit 2, and a reference
+  holds `distance`, and the front, `best` and the moves order by distance ("Decided: shared
+  search"); `--reference` without `--simulate` is bad usage, exit 2, and a reference
   outside the pack, or a manifest without `compare`, is refused with exit 1. The original is not
   changed. Every scored candidate is a variant with its `set_field` edits and its score with
   verdicts against the baseline. A refused, failed or timed-out candidate is listed in its
@@ -2395,6 +2401,37 @@ dominates a feasible baseline or stands beside an infeasible one, and is absent 
 `best` of a result that records either, with the gate test of each variant computed afresh.
 `beam_width` goes with `strategy` `beam` only: the schema requires it beside `beam` and refuses it
 beside any other strategy or none, and `search::result::validate` names either fault at `/beam_width`.
+
+The order of a search with a reference (`story:reference-ranking`, D282, D283, D307, D308): with
+`--reference` the front, `best` and the moves of `hill_climb` and `beam` compare two feasible
+candidates by dominance over their distance, not their KPIs (`search::order::Order::Distance`,
+`search::run::Run::order`). Each comparable entry of a score's `distance` is keyed by its group,
+subject and id; one candidate dominates another when, over the keys both have, its `distance` is
+nowhere higher and somewhere lower (`search::order::dominates_on_distance`). An entry that is not
+comparable takes no part, nor does a key one of them lacks, and two candidates without a key in
+common have no order. The KPIs and figures stay in each score, with their verdicts and the gate
+test, which still decides feasibility; only the dominance between feasible candidates changes.
+A candidate whose check, simulation or compare failed is not `ran` and so never feasible, and by
+distance a score without a `distance` is not feasible either (`search::order::feasible_by`):
+neither is ever in the front or `best`. Among infeasible candidates the order is the one above.
+The result records `order: distance` and `reference: { path, digest }`, the reference's path
+inside the pack and `sha256:` of its bytes as read when the search started; the schema requires
+each beside the other and takes no other `order`. `search::result::validate` recomputes `front`
+and `best` in the result's order, and a result without `order` reads as dominance over the KPIs.
+Without `--reference` nothing of this is written and a search is as before, byte for byte. The
+digest is recorded, not checked: a reader of a result does not compare it with the reference.
+
+Dominance on distance is not transitive (D310): it compares two candidates over the keys both
+have, so candidates whose keys overlap pairwise can each dominate the next in a ring. Hill
+climbing therefore moves only to a neighbour that is not on its path so far; when every better
+neighbour is on the path the step makes no move and the climb stops `no_better_neighbour` (or
+`exhausted`), so a climb makes at most as many moves as the space has points. In the order by the
+KPIs, which is transitive, a point of the path is never better than the current candidate, and
+the rule changes nothing, byte for byte. Beam search needs no such rule: its candidates are only
+points not scored before, so it never revisits a point and ends when no point is left; a round
+whose feasible candidates dominate one another in a ring has an empty front, which makes an empty
+beam, so the next round has no candidate and the beam stops `no_better_neighbour` (`exhausted` when
+no point is left). The `front` of a result over such a ring is empty too.
 
 Hill climbing (`story:search-hill-climb`, `--strategy hill_climb`, `search::climb`): a neighbour of
 a point is the point in which exactly one marked place takes the next or the previous value of its
