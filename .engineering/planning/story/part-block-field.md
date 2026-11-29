@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:part-block-field
 kind: story
-status: active
+status: implemented
 title: The manifest names which part field carries the block word
 summary: blocks.field names one part field or an ordered list; blocks.aliases maps its words to blocks; cloudspec reads [block, kind].
 relations:
@@ -50,10 +50,11 @@ scope:
   path: scripts/acceptance.sh
 - confidence: cited
   path: spec/domains/packs.yaml
-revision: 13
+revision: 14
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-29T00:08:16Z", actor: "human:operator", revision: 12}
 - {from: "proposed", to: "active", at: "2026-11-29T00:08:16Z", actor: "human:operator", revision: 13}
+- {from: "active", to: "implemented", at: "2026-11-29T01:08:13Z", actor: "human:operator", revision: 14, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # The manifest names which part field carries the block word
 

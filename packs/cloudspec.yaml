@@ -9,13 +9,27 @@ source_file_url: https://github.com/beyond10x/cloudspec/blob/main/{path}
 blocks:
   path: blocks
   strip_prefix: cloud.
-  aliases: { group: architecture, node_pool: infrastructure, endpoints: edge }
+  field: [block, kind]
+  aliases:
+    group: architecture
+    node_pool: infrastructure
+    endpoints: edge
+    service: workloads
+    process: workloads
+    agent: workloads
+    frontend: workloads
+    snippet: workloads
+    ess_system: workloads
+    volume: resources
+    endpoint: edge
+    human: actors
+    remote_agent: actors
 
 documents:
   - class: architecture
     title: Architectures
     paths: [architectures/*.yaml]
-    exclude: [architectures/*.binding.yaml, architectures/*.contract.yaml]
+    exclude: [architectures/*.binding.yaml, architectures/*.contract.yaml, architectures/*.load.yaml]
     shape: parts-links/1
     name: architecture
     contain: { in: in, per: per }
@@ -26,7 +40,7 @@ documents:
   - class: broken-architecture
     title: Broken architectures
     paths: [architectures/broken/*.yaml]
-    exclude: [architectures/broken/*.contract.yaml]
+    exclude: [architectures/broken/*.binding.yaml, architectures/broken/*.contract.yaml, architectures/broken/*.load.yaml]
     shape: parts-links/1
     name: architecture
     contain: { in: in, per: per }

@@ -52,9 +52,15 @@
 # `links`, read with yq) is drawn in a scene, and each graph has the parts and links cloudspec
 # counts. The page of architectures/journeys.yaml shows the warnings of its check, none gated,
 # and stays valid. Every part of architectures/groups.yaml, node-pools.yaml and l4-media.yaml
-# whose block word is a key of `blocks.aliases` in packs/cloudspec.yaml has the aliased block in
+# whose block word (read through `blocks.field`: `block` in cloudspec format 1, `kind` in format
+# 2) is a key of `blocks.aliases` in packs/cloudspec.yaml has the aliased block in
 # the graph of its page, and every part of an architecture whose word is neither an alias nor a
-# block of `metaspec pack check --json` keeps its word. A pack that extends cloudspec (a manifest
+# block of `metaspec pack check --json` keeps its word. `blocks.field` of packs/cloudspec.yaml
+# is `[block, kind]`, the manifest stays valid, its aliases map every kind of the checkout's
+# crates/cloudspec/format/format.json to that kind's block (or to the block the pack's alias of
+# that block names), and a copy of groups.yaml whose parts
+# with a `kind` have no `block` draws those parts in their aliased block, and in none without
+# `blocks.field`; a part whose word is no alias and no block keeps it. A pack that extends cloudspec (a manifest
 # of this run with its own documents, which inherits blocks and tool, `--base-pack` the cloudspec
 # checkout) draws groups.yaml with the graph of packs/cloudspec.yaml and journeys.yaml with its
 # findings. Pages are under target/acceptance/pages-<pack>/.
@@ -387,12 +393,16 @@ row cloudspec journeys:gated "$2" "$(jq '[(.[0].violations[]?, .[0].warnings[]?)
 row cloudspec journeys:valid "$3" true "valid on the page of $f"
 
 # The aliases of packs/cloudspec.yaml (`blocks.aliases`), read at run time with the pack's block
-# list (`.layers[].blocks` of `metaspec pack check --json`). alias_counts <class> <file...>: per
-# document (run in the pack's directory), the parts whose block word is an alias, those of them
-# whose block in the graph of the page is the aliased block, the parts whose word is neither an
-# alias nor a block, and those of them whose block on the page is still the word. Prints
+# list (`.layers[].blocks` of `metaspec pack check --json`) and its field list (`blocks.field`,
+# `[block]` without it). A part's word is that of the first listed field it has as a text, a
+# number or a boolean that is not empty, as metaspec reads it: `block` in a document of cloudspec
+# format 1, `kind` in one of format 2. alias_counts <class> <file...>: per document (run in the
+# pack's directory), the parts whose word is an alias, those of them whose block in the graph of
+# the page is the aliased block, the parts whose word is neither an alias nor a block, and those
+# of them whose block on the page is still the word. Prints
 # `<file> <aliased> <aliased on the page> <kept> <kept on the page>`.
 yq -o=json '.blocks.aliases // {}' "$root/packs/cloudspec.yaml" > "$work/cloud-aliases.data"
+yq -o=json -I=0 '[.blocks.field // "block"] | flatten' "$root/packs/cloudspec.yaml" > "$work/cloud-field.data"
 jq '[.layers[].blocks[]]' "$work/cloudspec.json" > "$work/cloud-blocks.data"
 alias_counts() {
   class=$1
@@ -402,11 +412,13 @@ alias_counts() {
     yq -o=json '.' "$f" > "$work/alias-doc.tmp"
     if [ -f "$page" ]; then page_data "$page" | jq '.graph.parts' > "$work/alias-page.tmp"; else echo '[]' > "$work/alias-page.tmp"; fi
     jq -r --arg f "$f" --slurpfile aliases "$work/cloud-aliases.data" --slurpfile blocks "$work/cloud-blocks.data" \
-      --slurpfile page "$work/alias-page.tmp" '
+      --slurpfile fields "$work/cloud-field.data" --slurpfile page "$work/alias-page.tmp" '
       $aliases[0] as $a | $blocks[0] as $b
       | ([$page[0][] | {(.id): .block}] | add // {}) as $on
       | [(.parts? // {}) | objects | to_entries[] | select(.value | type == "object")
-         | select(.value.block | type == "string") | {id: .key, word: .value.block}] as $parts
+         | .value as $v
+         | ([$fields[0][] | $v[.] | select(type == "string" or type == "number" or type == "boolean") | tostring | select(. != "")] | first) as $w
+         | select($w != null) | {id: .key, word: $w}] as $parts
       | [$parts[] | select($a[.word] != null)] as $aliased
       | [$parts[] | select($a[.word] == null and (.word as $w | $b | index([$w]) | not))] as $kept
       | "\($f) \($aliased | length) \([$aliased[] | select($on[.id] == $a[.word])] | length) \($kept | length) \([$kept[] | select($on[.id] == .word)] | length)"' \
@@ -426,6 +438,110 @@ alias_row() {
 alias_row aliases:aliased "$work/cloud-aliased.rows" "parts of groups, node-pools, l4-media whose word is an alias: the aliased block on the page"
 (cd "$cloud" && alias_counts architecture $(cat "$work/cloud-architectures") && alias_counts broken-architecture $(cat "$work/cloud-broken")) > "$work/cloud-kept.rows"
 alias_row aliases:kept "$work/cloud-kept.rows" "parts whose word is no alias and no block of pack check: the word on the page"
+
+# blocks.field of packs/cloudspec.yaml: the part fields that carry the block word, in order. The
+# manifest states cloudspec's mapping of a kind to its block as aliases; metaspec reads no
+# format.json, and field:aliases_follow_format compares the two here, in shell.
+row cloudspec field:declared "$(yq -o=json -I=0 '.blocks.field' "$root/packs/cloudspec.yaml")" '["block","kind"]' "blocks.field of packs/cloudspec.yaml"
+row cloudspec field:pack_check "$(jq -r '.valid' "$work/cloudspec.json")" true "metaspec pack check --json of packs/cloudspec.yaml valid"
+# The kinds of format.json and their parent blocks: `blocks.<block>.kinds` (formats 1 and 2) and
+# the map `kinds` (format 2, every kind with its block). Every alias key that is a kind aliases
+# its parent block, or the block the pack's alias of that parent names (the parent `endpoints` is
+# aliased to `edge`, so the kind `endpoint` is too); every kind is an alias key or a block name of
+# format.json; at least one kind is listed. A kind listed under two blocks fails one of them.
+if jq -e --slurpfile a "$work/cloud-aliases.data" '
+  . as $f
+  | ([ .blocks | to_entries[] | select(.value.kinds != null)
+       | .key as $b | (.value.kinds | keys[]) | { kind: ., block: $b } ]
+     + [ (.kinds // {}) | to_entries[] | { kind: .key, block: .value } ]) as $kinds
+  | ($f.blocks | keys) as $blocks
+  | ($kinds | length) > 0
+    and ([ $kinds[] | select($a[0][.kind] != null and $a[0][.kind] != ($a[0][.block] // .block)) ] | length) == 0
+    and ([ $kinds[] | select($a[0][.kind] == null
+            and (.kind as $k | $blocks | index($k)) == null) ] | length) == 0
+' "$cloud/crates/cloudspec/format/format.json" > /dev/null; then
+  mine=1
+else
+  mine=0
+fi
+row cloudspec field:aliases_follow_format "$mine" 1 "kinds of crates/cloudspec/format/format.json aliased to their block in packs/cloudspec.yaml"
+
+# A copy of architectures/groups.yaml in which every part with a `kind` has no `block`, in a pack
+# directory of this run ($work/noblock) beside a copy of the checkout's blocks: a manifest that
+# writes its own blocks reads them in its own pack directory. It is drawn twice through a manifest
+# of this run that extends cloudspec (tool inherited, --base-pack the checkout) and copies
+# `blocks` whole from packs/cloudspec.yaml: once as it is ($work/noblock-field.yaml) and once
+# without blocks.field ($work/noblock-default.yaml, the default [block]).
+nb=$work/noblock
+mkdir -p "$nb/architectures"
+yq '(.parts[] | select(tag == "!!map" and has("kind"))) |= del(.block)' \
+  "$cloud/architectures/groups.yaml" > "$nb/architectures/groups.yaml"
+bp=$(yq -r '.blocks.path' "$root/packs/cloudspec.yaml")
+cp -R "$cloud/$bp" "$nb/$bp"
+yq '{"format": .format, "pack": "acceptance-noblock", "title": "Parts read through their kind", "visibility": "private", "extends": .pack, "blocks": .blocks, "documents": [.documents[] | select(.class == "architecture") | del(.exclude)]}' \
+  "$root/packs/cloudspec.yaml" > "$work/noblock-field.yaml"
+yq 'del(.blocks.field)' "$work/noblock-field.yaml" > "$work/noblock-default.yaml"
+yq -o=json '.' "$nb/architectures/groups.yaml" > "$work/noblock-doc.data"
+# noblock_counts <manifest> <out>: renders the copy with the manifest into <out> and prints
+# `<parts of the copy without block whose kind is an alias key> <those on the page in the block
+# of that alias>`
+noblock_counts() {
+  "$metaspec" trust --manifest "$1" --pack "$nb" --base-pack "$cloud" > /dev/null 2>&1 || true
+  "$metaspec" render --manifest "$1" --pack "$nb" --base-pack "$cloud" --out "$2" > "$2.log" \
+    || { echo "acceptance: render of the copy without block ($1) failed" >&2; exit 1; }
+  if [ -f "$2/architecture/groups.html" ]; then
+    page_data "$2/architecture/groups.html" | jq '.graph.parts' > "$work/noblock-page.tmp"
+  else
+    echo '[]' > "$work/noblock-page.tmp"
+  fi
+  jq -r --slurpfile aliases "$work/cloud-aliases.data" --slurpfile page "$work/noblock-page.tmp" '
+    $aliases[0] as $a
+    | ([$page[0][] | {(.id): .block}] | add // {}) as $on
+    | [(.parts? // {}) | objects | to_entries[] | select(.value | type == "object")
+       | select((.value | has("block") | not) and (.value.kind | type == "string"))
+       | select($a[.value.kind] != null) | {id: .key, block: $a[.value.kind]}] as $parts
+    | "\($parts | length) \([$parts[] | select($on[.id] == .block)] | length)"' \
+    "$work/noblock-doc.data"
+}
+counts=$(noblock_counts "$work/noblock-field.yaml" "$work/pages-noblock-field")
+set -- $counts
+own=$1 mine=$2
+[ "$own" -gt 0 ] || mine=-
+row cloudspec field:aliased_on_page "$mine" "$own" "parts of groups.yaml without block whose kind is an alias: the aliased block on the page (blocks.field)"
+counts=$(noblock_counts "$work/noblock-default.yaml" "$work/pages-noblock-default")
+set -- $counts
+mine=$2
+[ "$1" -gt 0 ] || mine=-
+row cloudspec field:aliased_on_page_default_field "$mine" 0 "the same parts on the page without blocks.field ([block]): none in the aliased block"
+
+# field_kept <class> <file...>: per document (run in the pack's directory), the parts whose word
+# (the first field of blocks.field the part has as a non-empty scalar) is no alias and no block of pack
+# check, and those of them whose block on the page is still the word. Prints `<kept> <on page>`.
+# The field list is $work/cloud-field.data, written before alias_counts.
+field_kept() {
+  class=$1
+  shift
+  for f in "$@"; do
+    page=$work/pages-cloudspec/$class/$(basename "$f" .yaml).html
+    yq -o=json '.' "$f" > "$work/field-doc.tmp"
+    if [ -f "$page" ]; then page_data "$page" | jq '.graph.parts' > "$work/field-page.tmp"; else echo '[]' > "$work/field-page.tmp"; fi
+    jq -r --slurpfile aliases "$work/cloud-aliases.data" --slurpfile blocks "$work/cloud-blocks.data" \
+      --slurpfile fields "$work/cloud-field.data" --slurpfile page "$work/field-page.tmp" '
+      $aliases[0] as $a | $blocks[0] as $b
+      | ([$page[0][] | {(.id): .block}] | add // {}) as $on
+      | [(.parts? // {}) | objects | to_entries[] | select(.value | type == "object")
+         | .value as $v
+         | ([$fields[0][] | $v[.] | select(type == "string" or type == "number" or type == "boolean") | tostring | select(. != "")] | first) as $w
+         | select($w != null) | {id: .key, word: $w}] as $parts
+      | [$parts[] | select($a[.word] == null and (.word as $w | $b | index([$w]) | not))] as $kept
+      | "\($kept | length) \([$kept[] | select($on[.id] == .word)] | length)"' \
+      "$work/field-doc.tmp"
+  done
+}
+(cd "$cloud" && field_kept architecture $(cat "$work/cloud-architectures")) > "$work/cloud-field-kept.rows"
+own=$(awk '{ s += $1 } END { print s + 0 }' "$work/cloud-field-kept.rows")
+mine=$(awk '{ s += $2 } END { print s + 0 }' "$work/cloud-field-kept.rows")
+row cloudspec field:kept_on_page "$mine" "$own" "parts of the architectures whose word (blocks.field) is no alias and no block of pack check: the word on the page"
 
 # A pack that extends cloudspec: a manifest of this run ($work/extending.yaml, `extends:
 # cloudspec`, private, its own name and title) that names its own documents, the class

@@ -21,7 +21,7 @@
           "id": { "type": "string", "minLength": 1 },
           "block": { "type": "string" },
           "kind": { "description": "The part's field `kind`, when it is one text.", "type": "string" },
-          "fields": { "description": "Every field but `block`, a marked place read as its value.", "type": "object" },
+          "fields": { "description": "Every field but the one blocks.field read the block word from when that is `block` (the default; a key `block` that blocks.field does not list stays a field, and every other listed field, such as `kind`, stays too), a marked place read as its value.", "type": "object" },
           "inside": { "description": "The part it sits in (contain: in).", "type": "string" },
           "per": { "description": "The part it exists once per instance of (contain: per). A part may have both inside and per.", "type": "string" },
           "on_border": { "type": "boolean" },

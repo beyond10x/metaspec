@@ -1,0 +1,66 @@
+{
+  "format": "metaspec-graph/1",
+  "document": "harbors/reef.yaml",
+  "class": "plan",
+  "name": "reef",
+  "parts": [
+    {
+      "id": "outer_quay",
+      "block": "quay",
+      "fields": {},
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "ketch",
+      "block": "vessel",
+      "fields": {
+        "draught": "2m"
+      },
+      "on_border": true,
+      "markers": []
+    },
+    {
+      "id": "pilot",
+      "block": "tug",
+      "fields": {
+        "within": "outer_quay"
+      },
+      "inside": "outer_quay",
+      "on_border": false,
+      "markers": []
+    }
+  ],
+  "links": [
+    {
+      "id": "ketch->berth_x:moors_at",
+      "from": "ketch",
+      "to": "berth_x",
+      "carries": "moors_at",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "pilot->ketch:guides",
+      "from": "pilot",
+      "to": "ketch",
+      "carries": "guides",
+      "fields": {},
+      "markers": []
+    }
+  ],
+  "groups": [
+    {
+      "id": "outer_quay",
+      "contain": "in",
+      "members": [
+        "pilot"
+      ]
+    }
+  ],
+  "border": [
+    "ketch",
+    "sandbar"
+  ],
+  "markers": []
+}

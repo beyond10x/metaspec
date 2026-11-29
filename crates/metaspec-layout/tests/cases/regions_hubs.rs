@@ -19,7 +19,8 @@ fn class(views: &str) -> DocumentClass {
 
 fn graph_of(class: &DocumentClass, parts: serde_json::Value, links: serde_json::Value) -> Graph {
     let doc = json!({ "n": "x", "parts": parts, "links": links });
-    graph::read_with_aliases(class, "d/x.yaml", &doc, &BTreeMap::new())
+    let fields = [String::from(manifest::DEFAULT_BLOCK_FIELD)];
+    graph::read_with_aliases(class, "d/x.yaml", &doc, &fields, &BTreeMap::new())
 }
 
 fn layouts(views: &str) -> Vec<(Layout, DocumentClass)> {

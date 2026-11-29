@@ -212,7 +212,14 @@ bindings and contracts beside the architectures, and a `tool` whose `check` runs
 `error`, `valid`, `violations`) with `counts: /kpis`, and a second finding list, `warnings`, with
 the same mapping and `gate: false`. Its parts name three words that are no domain of its
 blocks, and `blocks.aliases: { group: architecture, node_pool: infrastructure, endpoints: edge }`
-says which block each stands for.
+says which block each stands for. It reads the block word from `block`, else from `kind`
+(`blocks.field: [block, kind]`), and maps each kind of cloudspec's `format.json` to its block
+(`service`, `process`, `agent`, `frontend`, `snippet` and `ess_system` to `workloads`, `volume`
+to `resources`, `human` and `remote_agent` to `actors`, and `endpoint` to `edge`, the block its
+parent `endpoints` is aliased to). A kind whose block has its own name (`scope`, `group`,
+`node_pool`, the contract blocks such as `queue`) needs no alias of its own. A document of
+cloudspec format 1 writes `block` on every part, which is read first; one of format 2
+(`cloudspec-architecture/2`) writes `kind` alone.
 
 Rules of the manifest:
 
@@ -225,7 +232,10 @@ Rules of the manifest:
   slash (a glob has no negation, and a pack may keep other files beside its documents). A
   leading `./` is no part of the match. An exclude that matches none of the files the paths
   match is named (`exclude_matches_nothing`).
-- `blocks.aliases: { <word>: <block> }` is optional: a part whose `block` is a key of the map
+- `blocks.field` is optional: the part field that carries the block word, or an ordered list of
+  them; `[block]` without it. A part's word is that of the first listed field it has as one
+  word (see "Decided: the block word field").
+- `blocks.aliases: { <word>: <block> }` is optional: a part whose block word is a key of the map
   is a part of the block its value names. It is applied once, when the graph of a document is
   read for its page; the graph carries the block and not the word written, so the style, a
   view's `blocks`, `hubs.blocks` and the grouping of the parts read the block. A value that is
@@ -722,7 +732,9 @@ What the build of wave 2 decided where this design was open or wrong. Q1 to Q8 k
 defaults.
 
 - The reader (`metaspec-core::graph`, `schema/metaspec-graph-1.schema.json`): a part's `fields`
-  are every field but `block`, a marked place read as its value; `kind` is the part's field
+  are every field but the one `blocks.field` read the block word from when that is `block` (the
+  default; a key `block` that `blocks.field` does not list stays a field, and every other listed
+  field, such as `kind`, stays too), a marked place read as its value; `kind` is the part's field
   `kind` when it is one text; `inside` or `per` is the field `contain` names. A link's id is
   `<from>-><to>:<carries>`, `?` for a missing end or name, `#<n>` appended to the n-th repeat:
   the same text orgspec's checker names a link with, so a finding's subject needs no table.
@@ -1354,6 +1366,57 @@ the private pack's directory, where the base's tool is not.
   given; the tests are named `inherit_<case>`. The acceptance has two cloudspec rows through a
   manifest of its run that extends cloudspec.
 
+## Decided: the block word field (2026-11-29)
+
+`story:part-block-field` of `epic:cloudspec-pack`: metaspec read a part's block word from the
+field `block` only, and cloudspec moves to parts that name only `kind:` (format
+`cloudspec-architecture/2`, in progress), so every part would lose its block.
+
+- `blocks.field` (`metaspec-pack/1`, optional) names the part field that carries the block word,
+  or an ordered list of them: `blocks: { path: blocks, field: [block, kind], aliases: { service:
+  workloads } }`. Without it the list is `[block]`, so a pack that does not write it keeps its
+  graphs, pages and words byte for byte. One name or a non-empty list of names without repeats,
+  each a `$defs/key`; `field: []` and a repeated name are refused by the schema
+  (`manifest_invalid` at `/blocks/field`), nowhere else. A list lets a pack read both forms while
+  its format changes (the coordinator's D70).
+- The word of a part is that of the first listed field the part has as a text, a number or a
+  boolean, read as `block` was. A part with two of them takes the first listed; a part with none
+  has no block. A listed field that holds a mapping or a list is passed over to the next (D73):
+  that is how a mapping in `block` read before, no word. An empty text counts as no value and is
+  passed over too, as an empty `by` is (D78, like D65): no view's `blocks`, `hubs.blocks` or
+  `collapse.blocks` could name the block `""`. This holds for `block` in the default list as
+  well, where `block: ""` read as the block `""` before. A word no alias and no block names stays
+  as written. The marked form `{ value, vary }` in a listed field is read by
+  `story:search-candidate-space`, not here.
+- It is applied at the one place that reads a block word, `graph::read_with_aliases`, which takes
+  the list (`Blocks::fields()`) with the alias map; `graph::read` keeps its signature and reads
+  `[block]`. The graph keeps the block, not the word, so the style, the views' `blocks`,
+  `hubs.blocks`, `collapse.blocks` and the grouping read the resolved block unchanged. A view's
+  `where` does not: it reads a field's raw word from `Part.fields`, also for a field
+  `blocks.field` lists (`where: { kind: [<word>] }` matches the word written, not the block
+  it stands for), and it keeps refusing the key `block` (D79).
+- The key `block` stays out of `Part.fields` when `block` is listed, as before; every other listed
+  field stays in `Part.fields` (and `kind` in `Part.kind`, D75), because a view's `where` and the
+  page's parts table read it. A pack that does not list `block` sees a key `block` as one more
+  field.
+- `metaspec pack words` lists the keys of `blocks.aliases` as block words, as before; the field
+  names are no words.
+- `field` is a member of `blocks`: an extending manifest that leaves out `blocks` inherits it with
+  `path`, `strip_prefix` and `aliases`; one that writes `blocks` writes all of it, without a merge.
+- metaspec reads no pack format file. cloudspec's `crates/cloudspec/format/format.json` maps a
+  part's `kind` to its block (`blocks.<block>.kinds`, and in format 2 also the map `kinds` of every
+  kind to its block); `packs/cloudspec.yaml` states the same mapping as `field: [block, kind]` and
+  aliases from each kind to its block, or to the block the pack's alias of that block names
+  (`endpoint` to `edge`, since `endpoints` is aliased to `edge`). The acceptance row
+  `field:aliases_follow_format` compares the two in shell, so they cannot drift unseen (D72). The
+  alias and field rows read a part's word through `blocks.field`, so they hold on a checkout of
+  format 1 (every part writes `block`) and of format 2 (no part writes it).
+- `fixtures/expected/<pack>/words.txt` (the output of `metaspec pack words`) and
+  `fixtures/expected/<pack>/graphs/<document path with / as ->.json` (the graph of each
+  `parts-links/1` document read with `graph::read`, pretty JSON) are committed baselines. They
+  are not rewritten by `METASPEC_BLESS`: a change of them is a change of the format.
+- `spec/`: `Pack` has the field `block_field`. The tests are named `block_field_<case>`.
+
 ## Decided: block groups (2026-11-28)
 
 `story:block-groups` of `epic:cloudspec-pack`: an architecture of a consumer that extends
@@ -1461,8 +1524,10 @@ link names are protocols and contract operations (`http`, `store.put`, `queue.en
   `where: { kind: [worker, job] }`. A part is selected when, for every field, its value is a
   scalar whose text (a string as it is, a number or a boolean as its text, a marked place by its
   value) is one of the values. A part without the field, or with a list, a mapping or null in
-  it, is not selected. Fields are those of `metaspec-graph/1` (every field but `block`); the
-  schema refuses the key `block`, which `blocks` selects by. With `blocks` both hold.
+  it, is not selected. Fields are those of `metaspec-graph/1` (every field but the one
+  `blocks.field` read the block word from when that is `block`; see "Decided: the block word
+  field"); the schema refuses the key `block`, which `blocks` selects by. With `blocks` both
+  hold.
 - A link is shown when its name is selected and both its ends are shown or are no part at all,
   as before: a part `where` leaves out is not drawn as a ghost, and a link to it is not shown.
 - Selection happens first, on the document's graph; `collapse`, `groups`, the roll-up, `hubs`,

@@ -282,9 +282,11 @@ fn inherit_without_base_pack_is_refused() {
     );
 }
 
-/// The refusal of a path of the extending pack that leaves it, and its message.
-fn leaving_extending_pack() -> (Pair, Vec<metaspec_core::Issue>) {
-    let pair = pair_copy("inherit-leave-extending");
+/// The refusal of a path of the extending pack that leaves it, and its message. `name` is the
+/// calling test's own scratch name: nextest runs each test in its own process at the same time,
+/// so two tests sharing one directory would remove each other's files.
+fn leaving_extending_pack(name: &str) -> (Pair, Vec<metaspec_core::Issue>) {
+    let pair = pair_copy(name);
     let mut manifest = read_manifest(&pair.manifest).unwrap();
     manifest.documents[0]
         .paths
@@ -299,7 +301,7 @@ fn leaving_extending_pack() -> (Pair, Vec<metaspec_core::Issue>) {
         .join(&read_manifest(&pair.manifest).unwrap().documents[0].paths[0]);
     let lamps = lamps.parent().unwrap().to_path_buf();
     std::fs::remove_dir_all(&lamps).unwrap();
-    let outside = scratch("inherit-leave-extending-outside");
+    let outside = scratch(&format!("{name}-outside"));
     copy_dir(
         &repo()
             .join("fixtures/extends")
@@ -314,22 +316,18 @@ fn leaving_extending_pack() -> (Pair, Vec<metaspec_core::Issue>) {
     (pair, errors)
 }
 
-/// The refusals of the base pack's blocks and catalogue reached through links out of it.
-fn leaving_base_pack() -> (Pair, Vec<metaspec_core::Issue>) {
+/// The refusals of the base pack's blocks and catalogue reached through links out of it, in
+/// scratch directories named after `name`, the calling test's own.
+fn leaving_base_pack(name: &str) -> (Pair, Vec<metaspec_core::Issue>) {
     let fixture = pair();
     let base = read_manifest(&fixture.base_manifest).unwrap();
     let mut errors = Vec::new();
-    for (name, section) in [
-        (
-            "inherit-leave-base-blocks",
-            base.blocks.as_ref().unwrap().path.clone(),
-        ),
-        (
-            "inherit-leave-base-kpis",
-            base.kpis.as_ref().unwrap().path.clone(),
-        ),
+    for (part, section) in [
+        ("blocks", base.blocks.as_ref().unwrap().path.clone()),
+        ("kpis", base.kpis.as_ref().unwrap().path.clone()),
     ] {
-        let pair = pair_copy(name);
+        let name = format!("{name}-{part}");
+        let pair = pair_copy(&name);
         let top = section.split('/').next().unwrap().to_string();
         std::fs::remove_dir_all(pair.base_dir.join(&top)).unwrap();
         std::os::unix::fs::symlink(fixture.base_dir.join(&top), pair.base_dir.join(&top)).unwrap();
@@ -347,7 +345,7 @@ fn leaving_base_pack() -> (Pair, Vec<metaspec_core::Issue>) {
 
 #[test]
 fn inherit_path_leaving_extending_pack_is_refused() {
-    let (_, errors) = leaving_extending_pack();
+    let (_, errors) = leaving_extending_pack("inherit-leave-extending");
     assert_eq!(
         codes(&errors),
         vec!["path_leaves_pack", "path_leaves_pack"],
@@ -357,7 +355,7 @@ fn inherit_path_leaving_extending_pack_is_refused() {
 
 #[test]
 fn inherit_path_leaving_base_pack_is_refused() {
-    let (_, errors) = leaving_base_pack();
+    let (_, errors) = leaving_base_pack("inherit-leave-base");
     assert_eq!(errors.len(), 2, "{errors:?}");
     assert!(
         errors.iter().all(|e| e.code == "path_leaves_pack"),
@@ -367,14 +365,14 @@ fn inherit_path_leaving_base_pack_is_refused() {
 
 #[test]
 fn inherit_refusal_names_the_pack() {
-    let (pair, errors) = leaving_extending_pack();
+    let (pair, errors) = leaving_extending_pack("inherit-refusal-extending");
     let own = read_manifest(&pair.manifest).unwrap().pack;
     let base = read_manifest(&pair.base_manifest).unwrap().pack;
     for e in &errors {
         assert!(e.message.contains(&format!("of the pack {own}")), "{e:?}");
         assert!(!e.message.contains(&format!("base pack {base}")), "{e:?}");
     }
-    let (_, errors) = leaving_base_pack();
+    let (_, errors) = leaving_base_pack("inherit-refusal-base");
     for e in &errors {
         assert!(
             e.message.contains(&format!("of the base pack {base}")),
@@ -537,4 +535,41 @@ fn inherit_base_pack_without_extends_warns_base_pack_unused() {
     let pack = pack.unwrap_or_else(|| panic!("refused: {:?}", report.errors));
     assert!(pack.base.is_none());
     assert_eq!(codes(&report.warnings), vec!["base_pack_unused"]);
+}
+
+/// The base manifest with `blocks.field: [zz_field_a, zz_field_b]`, written beside the pair.
+fn base_with_field(pair: &Pair, name: &str) -> PathBuf {
+    base_variant(pair, name, |v| {
+        v["blocks"]["field"] = serde_json::json!(["zz_field_a", "zz_field_b"]);
+    })
+}
+
+#[test]
+fn block_field_inherited_with_blocks() {
+    let pair = pair();
+    let base = base_with_field(&pair, "block-field-inherited");
+    let args = BaseArgs {
+        manifest: Some(&base),
+        dir: Some(&pair.base_dir),
+    };
+    let manifest = read_manifest(&pair.manifest).unwrap();
+    assert!(manifest.blocks.is_none());
+    let (_, pack) = loads(load_with(&pair, manifest, args));
+    assert_eq!(
+        pack.manifest.blocks().fields(),
+        ["zz_field_a", "zz_field_b"]
+    );
+}
+
+#[test]
+fn block_field_written_blocks_without_field_is_default() {
+    let (pair, manifest) = pair_with_own_blocks("block-field-own-blocks");
+    assert!(manifest.blocks.as_ref().unwrap().field.is_empty());
+    let base = base_with_field(&pair, "block-field-own-blocks-base");
+    let args = BaseArgs {
+        manifest: Some(&base),
+        dir: Some(&pair.base_dir),
+    };
+    let (_, pack) = loads(load_with(&pair, manifest, args));
+    assert_eq!(pack.manifest.blocks().fields(), ["block"]);
 }

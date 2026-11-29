@@ -16,6 +16,7 @@ arrange:
         directory: packs/equal-value
         blocks_path: blocks
         block_aliases: {}
+        block_field: [block]
         declares_kpis: false
         declares_documents: false
         tool_run: []
