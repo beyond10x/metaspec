@@ -760,8 +760,15 @@ fn load_inherited(
                     ),
                 ));
             }
-            if let (Some(n), crate::manifest::Layout::Nested | crate::manifest::Layout::Matrix) =
-                (view.wrap_width, view.layout)
+            // The view whose bound reaches the focus pages in `sides` does not ignore it (D324).
+            let bounds_sides = class
+                .sides_bound_view()
+                .is_some_and(|v| std::ptr::eq(v, view));
+            if let (
+                Some(n),
+                crate::manifest::Layout::Nested | crate::manifest::Layout::Matrix,
+                false,
+            ) = (view.wrap_width, view.layout, bounds_sides)
             {
                 warnings.push(Issue::new(
                     "view_wrap_width_ignored",

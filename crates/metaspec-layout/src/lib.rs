@@ -1408,6 +1408,42 @@ pub fn mark_width(n: usize) -> f64 {
     text::width(&format!("!{n}"), 10.0, true) + 10.0
 }
 
+/// Space between a box's right edge and the right end of its first mark (D255).
+const MARK_INSET: f64 = 6.0;
+/// Space between two marks of one box.
+const MARK_GAP: f64 = 3.0;
+
+/// The width the marks of the findings `ns` take on a box, from its right edge to the left end
+/// of its last mark: one mark per finding, placed from the top right corner (D255, [`attach`]).
+pub fn marks_width(ns: &[usize]) -> f64 {
+    if ns.is_empty() {
+        return 0.0;
+    }
+    MARK_INSET + ns.iter().map(|&n| mark_width(n)).sum::<f64>() + MARK_GAP * (ns.len() - 1) as f64
+}
+
+/// The marks of the findings `ns` on a box whose right edge is at `right_edge` and whose top is
+/// at `y`, right to left from its top right corner (D255).
+pub(crate) fn box_marks(ns: &[usize], findings: &[Finding], right_edge: f64, y: f64) -> Vec<Mark> {
+    let mut right = right_edge - MARK_INSET;
+    let mut marks = Vec::new();
+    for &n in ns {
+        let w = mark_width(n);
+        let f = &findings[n - 1];
+        marks.push(Mark {
+            finding: n,
+            rule: f.rule.clone(),
+            gate: f.gate,
+            subject: f.subject.clone(),
+            x: scene::round(right - w / 2.0),
+            y: scene::round(y),
+            w: scene::round(w),
+        });
+        right -= w + MARK_GAP;
+    }
+    marks
+}
+
 /// Numbers of findings by the id of their subject.
 pub type BySubject<'a> = BTreeMap<&'a str, Vec<usize>>;
 
@@ -1436,20 +1472,7 @@ fn attach(scene: &mut Scene, findings: &[Finding]) {
             continue;
         };
         b.findings = ns.clone();
-        let mut right = b.x + b.w - 6.0;
-        for &n in ns {
-            let w = mark_width(n);
-            marks.push(Mark {
-                finding: n,
-                rule: findings[n - 1].rule.clone(),
-                gate: findings[n - 1].gate,
-                subject: findings[n - 1].subject.clone(),
-                x: scene::round(right - w / 2.0),
-                y: scene::round(b.y),
-                w: scene::round(w),
-            });
-            right -= w + 3.0;
-        }
+        marks.extend(box_marks(ns, findings, b.x + b.w, b.y));
     }
     for e in &mut scene.edges {
         let ns = link_findings(&links, &e.id, &e.links);

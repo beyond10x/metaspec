@@ -2770,7 +2770,8 @@ wider than 1198 px (the widest 2646).
   first view's; the implicit view "All parts and links" has none. Without `wrap_width`, and with
   one no band reaches, the scenes are as before, byte for byte.
 - **D266.** `wrap_width` on a view of layout `nested` or `matrix` is the `pack check` warning
-  `view_wrap_width_ignored`, naming the view; the layout drops it from a matrix.
+  `view_wrap_width_ignored`, naming the view; the layout drops it from a matrix. Not on the
+  view whose bound the focus pages in `sides` keep to (D324).
 - **D271.** The heads of the parts of a matrix table wrap on the static page and in
   `MatrixTable` (no `white-space: nowrap` on them), so a table with long part names narrows; the
   cells and the heads of the blocks keep one line. A matrix scene does not change; the
@@ -2790,6 +2791,62 @@ wider than 1198 px (the widest 2646).
   reach (D292). The wants come from the render without the key and the bounds. The byte check
   of `width:default` is on the fixture packs and the committed site (D291).
   `packs/cloudspec.yaml` does not change.
+
+## Decided: focus drawings keep to the view's width (2026-11-29)
+
+`story:focus-wrap-width` of `epic:cloudspec-pack`: a consumer that extends cloudspec reported
+focus pages (layout `sides`) wider than the page, 18 of its 545 focus drawings over 1190 px (the
+widest 1283). `sides` read no `wrap_width`, though D265 gives the focus view its first view's.
+On cloudspec main f0b606e the 580 focus scenes are at most 958 px wide, 13 of them over 750.
+
+- **D317.** The layout `sides` reads the focus view's `wrap_width`: that of the class's first
+  view that is neither lanes nor cards (D248, D265), whatever that view's layout. No new key.
+  With it a focus drawing stays within the bound unless its columns alone are wider (D323).
+  Without `wrap_width`, or with one no focus drawing reaches, every focus scene is as before,
+  byte for byte.
+- **D318.** The width a drawing gets on the static page is 1190 px: the page's body is at most
+  1240 px wide with 20 px of padding on each side (1200 px), a figure has a 1 px border
+  (inside it the 1198 px frame) and 4 px of padding on each side (`figure.drawing` in
+  `crates/metaspec/src/page.rs`). 1190 is the value of `wrap_width` for a drawing that must
+  not scroll there; with 1198 a drawing still scrolls by 8 px. The page keeps its padding.
+  (D379 corrects the docs-site half.) On the docs site every scene, focus pages included, is
+  drawn by `GraphView` inside `.sa-graph__frame` (`web/ui/src/styles.css`, no padding, no
+  border), not `.sa-map__frame`. Measured on the built docs site of the fixture packs
+  (2026-11-29, headless chromium, window 1400 px, six focus pages of both packs): the frame is
+  823 px wide on every one: the doc column beside the table of contents is 855 px of the
+  1140 px row, with 16 px of padding on each side. A drawing of 823 px does not scroll there, one of 824 px does; 1190 scrolls there by
+  367 px. 1190 stays the value for the static page; on the docs site a drawing wider than
+  823 px scrolls inside its frame, and the page itself does not scroll sideways.
+- **D323.** When a focus drawing's width is over the bound, the finding lines of the card are
+  cut to the room the bound leaves, with `…`, never below the card's width without findings;
+  each line keeps as much of its text as that room holds. The full finding stays in the box's
+  hover text and in the page's findings table. The card's height and line count, the sections,
+  the boxes and the edges do not change. A scene stays wider than the bound when its columns
+  alone (the sides, the room of the labels and the card at its width without findings) are
+  wider; edge labels and side boxes are not narrowed.
+- **D378.** The floor of a cut card (D323) counts its finding marks: it is the larger of the
+  card's width without findings and the width its marks need, one mark per finding placed from
+  the top right corner (D255) plus the card's left inset (`PAD`). No mark starts left of the
+  card or of x 0. A card whose marks need more than its width without a bound is not cut and not
+  widened. The columns alone of D323 hold the card at this floor. The layout and the
+  rows read one floor: `sides::card_floor` with `marks_width` beside `attach`, and the rows read
+  it from a render whose copy gives the same views `wrap_width: 1`, where every card stands at
+  its floor; no constant is copied into the rows.
+- **D324.** `view_wrap_width_ignored` does not name the first view that is neither lanes nor
+  cards of a class with `focus.sides`, whose bound reaches its focus pages
+  (`DocumentClass::sides_bound_view`, the one view both the warning and the drawing read); a
+  later view of layout `nested` or `matrix` is named as before. The schema and spec texts that
+  say nested and matrix ignore `wrap_width` say so.
+- Tests on hand-built graphs of invented words (`crates/metaspec-layout/tests/cases/sides.rs`,
+  `sides_adversary.rs`, the scene without a bound committed as
+  `fixtures/expected/sides/wide-card.json`) and on the fixture packs' manifests for the warning
+  (`crates/metaspec-core/tests/cases/wrap_width.rs`). Rows `focus-width:*`
+  (`scripts/acceptance.d/cloudspec-focus-width.sh`) render cloudspec with three scratch copies
+  of `packs/cloudspec.yaml` that give the first view that draws focus of `architecture` and
+  `broken-architecture` `wrap_width: 1190`, `750` and `1` (the floor, D378); at 750, 9 focus
+  scenes are cut and 4 are excused by their columns; in no render does a mark of the card start
+  left of it. 750 because at 700 three scenes sit within 29 px of the floor, at
+  750 none. `packs/cloudspec.yaml` does not change.
 
 ## Open questions
 

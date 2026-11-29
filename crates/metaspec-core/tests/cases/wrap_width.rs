@@ -3,7 +3,7 @@
 //! `view_wrap_width_ignored` on a view of layout nested or matrix, which ignore it.
 
 use super::common::{codes, load_changed, packs, repo};
-use metaspec_core::manifest::{Layout, parse};
+use metaspec_core::manifest::{Focus, FocusLimit, FocusSides, Layout, View, parse};
 
 const CODE: &str = "view_wrap_width_ignored";
 
@@ -95,6 +95,90 @@ fn wrap_width_on_nested_or_matrix_is_named() {
                 !codes(&report.warnings).contains(&CODE),
                 "{name} {layout:?}: {:?}",
                 report.warnings
+            );
+        }
+    }
+}
+
+/// D324: in a class whose focus pages draw in `sides`, the first view that draws focus (D248)
+/// bounds its focus pages (D317), so its `wrap_width` is not named, whatever its layout. A later
+/// view of layout nested or matrix is named as before, and so is the first one of a class
+/// without `sides`.
+#[test]
+fn wrap_width_on_the_first_focus_view_of_a_class_with_sides_is_not_named() {
+    for (name, dir) in packs() {
+        let named = |sides: bool, first: Layout, lead: Option<Layout>| -> Vec<String> {
+            let report = load_changed(&dir, |m| {
+                let class = &mut m.documents[0];
+                let mut view = class.views.first().expect("a view").clone();
+                view.wrap = None;
+                view.hubs = None;
+                view.collapse = None;
+                view.targets = None;
+                view.cells = None;
+                view.cards = None;
+                let mut views = Vec::new();
+                if let Some(layout) = lead {
+                    views.push(View {
+                        id: String::from("zz_lead"),
+                        layout,
+                        wrap_width: None,
+                        ..view.clone()
+                    });
+                }
+                views.push(View {
+                    id: String::from("zz_first"),
+                    layout: first,
+                    wrap_width: Some(800),
+                    ..view.clone()
+                });
+                views.push(View {
+                    id: String::from("zz_later"),
+                    layout: Layout::Matrix,
+                    wrap_width: Some(700),
+                    ..view
+                });
+                class.views = views;
+                class.focus = sides.then(|| {
+                    Focus::Limit(FocusLimit {
+                        min_links: None,
+                        sides: Some(FocusSides {
+                            by: None,
+                            order: Vec::new(),
+                            label: Vec::new(),
+                            card: Vec::new(),
+                            group_over: Some(8),
+                        }),
+                        fold: Vec::new(),
+                    })
+                });
+            })
+            .0;
+            assert!(report.valid, "{name}: {:?}", report.errors);
+            let mut out: Vec<String> = report
+                .warnings
+                .iter()
+                .filter(|w| w.code == CODE)
+                .map(|w| w.subject.rsplit('/').next().unwrap_or_default().to_string())
+                .collect();
+            out.sort();
+            out
+        };
+        for first in [Layout::Nested, Layout::Matrix] {
+            assert_eq!(
+                named(true, first, None),
+                ["zz_later"],
+                "{name} {first:?}: the first view of a class with sides bounds its focus pages"
+            );
+            assert_eq!(
+                named(true, first, Some(Layout::Cards)),
+                ["zz_later"],
+                "{name} {first:?} after a cards view: the first view that draws focus"
+            );
+            assert_eq!(
+                named(false, first, None),
+                ["zz_first", "zz_later"],
+                "{name} {first:?}: without sides the first view ignores it as before"
             );
         }
     }

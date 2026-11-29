@@ -497,7 +497,9 @@ entities:
           in px of layouts rows, cards and lanes: a band (a lane) is cut into rows by the
           accumulated width of its boxes in their order, a box wider standing alone, and with
           `wrap` the earlier cut wins. The views made of the view have the same; layouts nested
-          and matrix ignore it.
+          and matrix ignore it. The focus pages of a class with `focus.sides` keep to the bound
+          of its first view that is neither lanes nor cards, whatever that view's layout: a
+          wider one has the finding lines of its card cut to the room the bound leaves.
       - name: targets
         type: Optional<metaspec.documents.Targets>
         summary: >-

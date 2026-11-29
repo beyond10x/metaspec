@@ -19,7 +19,7 @@
 use crate::scene::{self, Band, Edge, Mark, Rect, Scene, SceneBox, SceneView};
 use crate::{
     Card, LABEL_H, LINE_H, PAD, Style, ViewSpec, card, ghost_card, label_width, link_label,
-    link_title, mark_width, scene_box, text,
+    link_title, scene_box, text,
 };
 use metaspec_core::graph::{Graph, Link, Part, Sequence, step_ends};
 use metaspec_core::tool::Finding;
@@ -281,21 +281,7 @@ pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding
                     b.group = String::from(STEP_GHOST_GROUP);
                 }
                 b.findings = s.findings.clone();
-                let mut right = b.x + b.w - 6.0;
-                for &n in &s.findings {
-                    let w = mark_width(n);
-                    let f = &findings[n - 1];
-                    marks.push(Mark {
-                        finding: n,
-                        rule: f.rule.clone(),
-                        gate: f.gate,
-                        subject: f.subject.clone(),
-                        x: scene::round(right - w / 2.0),
-                        y: scene::round(b.y),
-                        w: scene::round(w),
-                    });
-                    right -= w + 3.0;
-                }
+                marks.extend(crate::box_marks(&s.findings, findings, b.x + b.w, b.y));
                 if let (Some(into), Some(prev)) = (&s.into, last.as_ref()) {
                     let points = if j == 0 {
                         [

@@ -29,10 +29,20 @@ fn graph_of(c: &DocumentClass, parts: Value, links: Value) -> Graph {
 }
 
 fn scene(c: &DocumentClass, g: &Graph, part: &str, findings: &[Finding]) -> Scene {
+    scene_within(c, g, part, findings, None)
+}
+
+fn scene_within(
+    c: &DocumentClass,
+    g: &Graph,
+    part: &str,
+    findings: &[Finding],
+    bound: Option<u32>,
+) -> Scene {
     sides::layout(
         g,
         part,
-        c.focus_sides().expect("sides"),
+        (c.focus_sides().expect("sides"), bound),
         &Style::default(),
         findings,
         "focus",
@@ -121,6 +131,64 @@ fn sides_adv_a_grouped_parts_finding_is_marked_on_its_group() {
     );
 }
 
+/// D323 on every shape of a page: callers only, callees only, both, and two finding lines. A
+/// bound 50 px under the scene's width is kept, every finding line is cut, and none else.
+#[test]
+fn sides_adv_width_keeps_to_the_bound_on_one_side_or_two() {
+    let c = class("{ by: kind }");
+    let long = |n: usize| Finding {
+        message: format!("the beam {n} reaches no further than the inner harbour wall tonight"),
+        ..finding("part:b")
+    };
+    let parts = json!({
+        "a": { "block": "beacon", "kind": "lamp" },
+        "b": { "block": "beacon", "kind": "lamp" },
+        "d": { "block": "beacon", "kind": "horn" }
+    });
+    let shapes = [
+        (
+            "callers only",
+            json!([{ "from": "a", "to": "b", "carries": "flash" }]),
+        ),
+        (
+            "callees only",
+            json!([{ "from": "b", "to": "d", "carries": "warn" }]),
+        ),
+        (
+            "both",
+            json!([
+                { "from": "a", "to": "b", "carries": "flash" },
+                { "from": "b", "to": "d", "carries": "warn" }
+            ]),
+        ),
+    ];
+    for (name, links) in shapes {
+        let g = graph_of(&c, parts.clone(), links);
+        for findings in [vec![long(1)], vec![long(1), long(2)]] {
+            let plain = scene(&c, &g, "b", &findings);
+            let bound = plain.width as u32 - 50;
+            let s = scene_within(&c, &g, "b", &findings, Some(bound));
+            assert!(
+                s.width <= f64::from(bound),
+                "{name}, {} findings: {} px over {bound}",
+                findings.len(),
+                s.width
+            );
+            let mid = s.boxes.iter().find(|b| b.id == "b").unwrap();
+            let was = plain.boxes.iter().find(|b| b.id == "b").unwrap();
+            let n = mid.lines.len();
+            assert_eq!(n, was.lines.len());
+            for (i, (line, whole)) in mid.lines.iter().zip(&was.lines).enumerate() {
+                if i + findings.len() >= n {
+                    assert!(line.ends_with('…'), "{name}: line {i} cut: {line}");
+                } else {
+                    assert_eq!(line, whole, "{name}: line {i} kept");
+                }
+            }
+        }
+    }
+}
+
 /// D225 draws one edge per link, so a neighbour with several links to the part has several edges
 /// leaving its box; their labels must not lie on top of each other.
 #[test]
@@ -154,5 +222,52 @@ fn sides_adv_labels_of_one_neighbours_edges_do_not_overlap() {
                 );
             }
         }
+    }
+}
+
+/// D323 narrows the card down to its width without findings, which has no marks; D255 puts one
+/// mark per finding at the card's top right corner. A part with five findings (numbers past 99,
+/// as in a document with many findings) and no callers: without a bound the card is as wide as
+/// its finding lines and every mark lies on it. Under a bound the card must still hold its
+/// marks: none may reach left of the card, and none may leave the drawing.
+#[test]
+fn sides_adv_width_cut_card_keeps_its_finding_marks_on_it() {
+    let c = class("{ by: kind }");
+    let g = graph_of(
+        &c,
+        json!({
+            "a": { "block": "beacon", "kind": "lamp" },
+            "b": { "block": "beacon", "kind": "lamp" },
+            "d": { "block": "beacon", "kind": "horn" }
+        }),
+        json!([{ "from": "b", "to": "d", "carries": "warn" }]),
+    );
+    let mut findings: Vec<Finding> = (0..99).map(|_| finding("part:a")).collect();
+    findings.extend((0..5).map(|k| Finding {
+        message: format!("the beam {k} reaches no further than the inner harbour wall tonight"),
+        ..finding("part:b")
+    }));
+    let on_card = |s: &Scene| -> Vec<(usize, f64, f64)> {
+        let card = s.boxes.iter().find(|b| b.id == "b").expect("the card");
+        s.marks
+            .iter()
+            .filter(|m| m.subject == "part:b")
+            .map(|m| (m.finding, m.x - m.w / 2.0 - card.x, m.x - m.w / 2.0))
+            .collect()
+    };
+    let plain = scene(&c, &g, "b", &findings);
+    assert_eq!(on_card(&plain).len(), 5);
+    for (n, from_card, _) in on_card(&plain) {
+        assert!(from_card >= 0.0, "without a bound mark {n} is on the card");
+    }
+    let s = scene_within(&c, &g, "b", &findings, Some(400));
+    assert!(s.width < plain.width, "the bound cuts the card");
+    for (n, from_card, x) in on_card(&s) {
+        assert!(
+            from_card >= 0.0 && x >= 0.0,
+            "wrap_width 400: mark {n} starts {from_card} px from the card's left edge, at x {x} \
+             in a drawing 0..{} px wide",
+            s.width
+        );
     }
 }
