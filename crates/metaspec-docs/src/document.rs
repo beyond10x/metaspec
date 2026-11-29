@@ -3,12 +3,13 @@
 //! writes it into its HTML pages; `metaspec docs build` into its generated pages.
 
 use metaspec_core::graph::{self, Graph};
-use metaspec_core::manifest::{Shape, Visibility};
+use metaspec_core::manifest::{Shape, Table, Visibility};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::{self, Check, CheckState, Finding, Subject};
 use metaspec_layout::scene::Scene;
 use metaspec_layout::{Style, ViewSpec, layout, views_of_checked};
 use serde::Serialize;
+use serde_json::Value;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Duration;
@@ -49,6 +50,11 @@ pub struct DocumentPage {
     pub findings: Vec<Row>,
     pub graph: Graph,
     pub scenes: Vec<Scene>,
+    /// On a focus page: one table per table of the class whose part field `at` holds a
+    /// non-empty list of records on the page's part, `{title, at, key, columns, rows}`. Not
+    /// written when empty, as on every document page.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub tables: Vec<Value>,
     /// The focus pages of its parts, in the order of the parts; not part of its data.
     #[serde(skip)]
     pub focus: Vec<Focus>,
@@ -193,10 +199,11 @@ pub fn build(
                     findings: rows,
                     graph,
                     scenes,
+                    tables: Vec::new(),
                     focus: Vec::new(),
                 };
                 if let (Some(min), Some(first)) = (class.focus_min_links(), views.first()) {
-                    drawn.focus = focus_pages(&drawn, first, &style, &findings, min);
+                    drawn.focus = focus_pages(&drawn, first, &style, &findings, min, &class.tables);
                 }
                 pages.push(drawn);
             }
@@ -353,14 +360,36 @@ pub fn focus_view(first: &ViewSpec, id: &str) -> ViewSpec {
     }
 }
 
+/// The tables of the focus page of `part`: per table of the class whose part field `at` holds a
+/// non-empty list of records (mappings), its data `{title, at, key, columns, rows}`, one row per
+/// record, as a record page writes it; a cell that is no text is written as the Fields column of
+/// the docs site writes it, `key value, ...` (D216).
+pub fn part_tables(tables: &[Table], part: &graph::Part) -> Vec<Value> {
+    let fields = Value::Object(part.fields.clone());
+    tables
+        .iter()
+        .filter(|t| match part.fields.get(&t.at) {
+            Some(Value::Array(items)) => !items.is_empty() && items.iter().all(Value::is_object),
+            _ => false,
+        })
+        .map(|t| {
+            crate::documents::table_data(t, &fields, &|v| {
+                crate::md::cell_with(v, &|s| s.to_string())
+            })
+        })
+        .collect()
+}
+
 /// The focus pages of a drawn document: one per part that is an end of `min` links or more, in
-/// the order of the parts. `first` is the document's first view, `findings` its check's.
+/// the order of the parts. `first` is the document's first view, `findings` its check's,
+/// `tables` the class's.
 fn focus_pages(
     doc: &DocumentPage,
     first: &ViewSpec,
     style: &Style,
     findings: &[Finding],
     min: usize,
+    tables: &[Table],
 ) -> Vec<Focus> {
     let parts: Vec<&str> = doc
         .graph
@@ -389,6 +418,10 @@ fn focus_pages(
                     ..r.clone()
                 })
                 .collect();
+            let tables = doc
+                .graph
+                .part(id)
+                .map_or_else(Vec::new, |part| part_tables(tables, part));
             Focus {
                 part: id.to_string(),
                 page: DocumentPage {
@@ -397,6 +430,7 @@ fn focus_pages(
                     findings: rows,
                     graph,
                     scenes: vec![scene],
+                    tables,
                     focus: Vec::new(),
                     pack: doc.pack.clone(),
                     title: doc.title.clone(),

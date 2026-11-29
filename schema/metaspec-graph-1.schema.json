@@ -41,7 +41,7 @@
           "to": { "type": "string" },
           "carries": { "type": "string" },
           "fields": { "description": "Every key but from, to and carries, a marked place read as its value.", "type": "object" },
-          "added_by": { "description": "The default of the pack that added the link.", "type": "string" },
+          "added_by": { "description": "The `field` of the class's `refs` entry whose value added the link (a link the document does not write in `links`); absent for a link of `links`.", "type": "string" },
           "markers": { "type": "array", "items": { "$ref": "#/$defs/marker" } }
         }
       }

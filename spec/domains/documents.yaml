@@ -137,12 +137,37 @@ types:
   - name: metaspec.documents.Table
     kind: struct
     naming:
-      summary: A table of a records/1 document class.
+      summary: >-
+        A table of a records/1 document class (`at` a key of the document), or of the focus
+        pages of a parts-links/1 class (`at` a part field: a part whose field holds a non-empty
+        list of records gets one table of them, D201).
     fields:
       - {name: title, type: String}
       - {name: at, type: String}
       - {name: key, type: Optional<String>}
       - {name: columns, type: List<String>}
+
+  - name: metaspec.documents.Ref
+    kind: struct
+    naming:
+      summary: >-
+        One entry of a parts-links/1 class's `refs`: a part field whose values name parts. Each
+        text makes a link from the part that holds it to the part named by the text before the
+        first `split` (the whole text without), a ghost end when no part has that name; its
+        `added_by` is `field` (D200).
+    fields:
+      - name: field
+        type: String
+        summary: >-
+          `<name>` (a text or a list of texts) or `<name>[].<key>` (a list of records whose key
+          holds a text); the schema metaspec-pack-1 refuses any other form.
+      - name: carries
+        type: Optional<String>
+        summary: >-
+          The sibling key whose value is the link's name; the link's fields are the record's
+          other keys.
+      - name: split
+        type: Optional<String>
 
   - name: metaspec.documents.Layout
     kind: enum
@@ -226,7 +251,13 @@ entities:
         summary: Absent for a class whose parts contain no part; else `in`, `per` or both.
       - name: tables
         type: List<metaspec.documents.Table>
-        summary: Empty for a parts-links/1 class.
+        summary: >-
+          The tables of a records/1 document's page, or of a parts-links/1 class's focus pages.
+      - name: refs
+        type: List<metaspec.documents.Ref>
+        summary: >-
+          The part fields of a parts-links/1 class whose values are links the reader adds. Empty
+          when the manifest names none, and for a records/1 class, which takes none.
       - name: focus
         type: Optional<metaspec.documents.Focus>
         summary: >-
@@ -484,7 +515,9 @@ entities:
         type: Map<String, Json>
       - name: added_by
         type: Optional<String>
-        summary: The default of the pack that added the link the document did not write.
+        summary: >-
+          The `field` of the class's `refs` entry whose value made the link; absent for a link
+          the document writes in `links`.
       - name: markers
         type: List<metaspec.documents.Marker>
     relations:

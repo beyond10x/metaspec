@@ -5,9 +5,11 @@
 //! `block`, or the fields the manifest's `blocks.field` names), `links` (a list of `{from, to,
 //! carries, ...}`), `border` (names of parts), and marked places written `{value, vary}`. The reader executes nothing and implements no rule:
 //! what it cannot read it leaves out of the graph, and the pack's tool says what is wrong. A
-//! top-level key it does not read is listed in [`Graph::unread`] by its pointer.
+//! top-level key it does not read is listed in [`Graph::unread`] by its pointer. Each value of a
+//! part field the class's `refs` names is one more link after those of `links`, its `added_by`
+//! the field.
 
-use crate::manifest::{DEFAULT_BLOCK_FIELD, DocumentClass};
+use crate::manifest::{DEFAULT_BLOCK_FIELD, DocumentClass, Ref};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -76,7 +78,8 @@ pub struct Link {
     pub carries: Option<String>,
     /// Every key but `from`, `to` and `carries`, a marked place read as its value.
     pub fields: Map<String, Value>,
-    /// The default of the pack that added the link; the generic reader adds none.
+    /// What added a link the document does not write: the `field` of the class's `refs` entry
+    /// whose value made it (see [`crate::manifest::Ref`]); none for a link of `links`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub added_by: Option<String>,
     pub markers: Vec<Marker>,
@@ -570,6 +573,63 @@ fn name_of(value: Option<&Value>) -> Option<String> {
     }
 }
 
+/// The links one entry of a class's `refs` makes from a part with `fields` (its marked places
+/// already read as their values), in the order of the field: per text that is not empty, the
+/// part it names (the text before the first `split`, the whole text without), the link's name
+/// (the sibling key `carries` of the record, or of the part for a field `<name>`) and its fields
+/// (the record's keys but `carries`; none for `<name>`). A target that is not empty after the
+/// split is kept; a value that is no text, a number or a boolean makes none.
+fn referenced(
+    r: &Ref,
+    fields: &Map<String, Value>,
+) -> Vec<(String, Option<String>, Map<String, Value>)> {
+    let target = |value: Option<&Value>| {
+        let text = name_of(value)?;
+        let to = match &r.split {
+            Some(split) => text.split(split.as_str()).next().unwrap_or("").to_string(),
+            None => text,
+        };
+        Some(to).filter(|t| !t.is_empty())
+    };
+    let carries_of =
+        |record: &Map<String, Value>| r.carries.as_ref().and_then(|key| name_of(record.get(key)));
+    let mut out = Vec::new();
+    match r.path() {
+        (name, None) => {
+            let values: Vec<&Value> = match fields.get(name) {
+                Some(Value::Array(items)) => items.iter().collect(),
+                Some(one) => vec![one],
+                None => Vec::new(),
+            };
+            for value in values {
+                if let Some(to) = target(Some(value)) {
+                    out.push((to, carries_of(fields), Map::new()));
+                }
+            }
+        }
+        (name, Some(key)) => {
+            let Some(Value::Array(items)) = fields.get(name) else {
+                return out;
+            };
+            for item in items {
+                let Value::Object(record) = item else {
+                    continue;
+                };
+                let Some(to) = target(record.get(key)) else {
+                    continue;
+                };
+                let rest: Map<String, Value> = record
+                    .iter()
+                    .filter(|(k, _)| Some(k.as_str()) != r.carries.as_deref())
+                    .map(|(k, v)| (k.clone(), v.clone()))
+                    .collect();
+                out.push((to, carries_of(record), rest));
+            }
+        }
+    }
+    out
+}
+
 /// The file stem of a path with forward slashes.
 fn stem(path: &str) -> String {
     let file = path.rsplit('/').next().unwrap_or(path);
@@ -717,6 +777,24 @@ pub(crate) fn read_found(
                 added_by: None,
                 markers,
             });
+        }
+    }
+    for part in &parts {
+        for r in &class.refs {
+            for (to, carries, fields) in referenced(r, &part.fields) {
+                let text = format!("{}->{to}:{}", part.id, carries.as_deref().unwrap_or("?"));
+                let n = seen.entry(text.clone()).or_insert(0);
+                *n += 1;
+                links.push(Link {
+                    id: if *n == 1 { text } else { format!("{text}#{n}") },
+                    from: Some(part.id.clone()),
+                    to: Some(to),
+                    carries,
+                    fields,
+                    added_by: Some(r.field.clone()),
+                    markers: Vec::new(),
+                });
+            }
         }
     }
 

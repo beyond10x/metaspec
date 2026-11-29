@@ -1,0 +1,367 @@
+{
+  "format": "metaspec-page/1",
+  "id": "chart/bay",
+  "kind": "document",
+  "front_matter": {
+    "title": "bay",
+    "sidebar_label": "bay",
+    "description": "An invented bay whose parts name, in fields of their own, the berths they call at and the tug that tows them; the quay names a berth inside it, and one call names a wreck the chart does not hold.",
+    "lede": "An invented bay whose parts name, in fields of their own, the berths they call at and the tug that tows them; the quay names a berth inside it, and one call names a wreck the chart does not hold.",
+    "kicker": "Harbor charts",
+    "source": "charts/bay.yaml"
+  },
+  "markdown": "## Check\n\nValid. The pack's tool reports 0 finding(s), 0 gated, 0 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Chart\n\nLayout `nested`: 5 parts, 7 links, 0 finding marks. 1 dashed box for names that links give and no part has.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`east_quay`](./bay/focus/east_quay.mdx) | [quay](../blocks/1-shore/quay.mdx) | – | `calls` at berth\\_d.inner, as moors\\_at |\n| [`berth_c`](./bay/focus/berth_c.mdx) | [berth](../blocks/1-shore/berth.mdx) | in `east_quay` | `within` east\\_quay |\n| [`berth_d`](./bay/focus/berth_d.mdx) | [berth](../blocks/1-shore/berth.mdx) | in `east_quay` | `within` east\\_quay |\n| [`barge`](./bay/focus/barge.mdx) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m; `towed_by` tug\\_two; `calls` at berth\\_c.inner, as moors\\_at, hours 4, window from dawn, to dusk, at berth\\_d.outer, as moors\\_at, at wreck.north, as moors\\_at |\n| [`tug_two`](./bay/focus/tug_two.mdx) | [tug](../blocks/2-craft/tug.mdx) | – | `calls` at east\\_quay, as guides |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `tug_two` | `guides` | `barge` | – |\n| `east_quay` | `moors at` | `berth_d` | `at` berth\\_d.inner |\n| `barge` | `moors at` | `berth_c` | `at` berth\\_c.inner; `hours` 4; `window` from dawn, to dusk |\n| `barge` | `moors at` | `berth_d` | `at` berth\\_d.outer |\n| `barge` | `moors at` | `wreck` | `at` wreck.north |\n| `barge` | ? | `tug_two` | – |\n| `tug_two` | `guides` | `east_quay` | `at` east\\_quay |\n\n## Marked places\n\nNone: no value of this document is marked for a search.\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "charts/bay.yaml",
+      "view": {
+        "id": "chart",
+        "title": "Chart",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 804.0,
+      "height": 161.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "east_quay",
+          "block": "quay",
+          "label": "east_quay",
+          "lines": [
+            "quay"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 268.0,
+          "h": 108.0,
+          "container": true,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/chart/bay/focus/east_quay",
+          "findings": [],
+          "title": "east_quay (block quay), shore\ncalls: [{\"at\":\"berth_d.inner\",\"as\":\"moors_at\"}]"
+        },
+        {
+          "id": "berth_c",
+          "block": "berth",
+          "label": "berth_c",
+          "lines": [
+            "berth"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 26.0,
+          "y": 65.0,
+          "w": 112.0,
+          "h": 49.0,
+          "parent": "east_quay",
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/chart/bay/focus/berth_c",
+          "findings": [],
+          "title": "berth_c (block berth), shore\nwithin: east_quay"
+        },
+        {
+          "id": "berth_d",
+          "block": "berth",
+          "label": "berth_d",
+          "lines": [
+            "berth"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 162.0,
+          "y": 65.0,
+          "w": 112.0,
+          "h": 49.0,
+          "parent": "east_quay",
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/chart/bay/focus/berth_d",
+          "findings": [],
+          "title": "berth_d (block berth), shore\nwithin: east_quay"
+        },
+        {
+          "id": "barge",
+          "block": "vessel",
+          "label": "barge",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 332.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/chart/bay/focus/barge",
+          "findings": [],
+          "title": "barge (block vessel), craft\ndraught: 2m\ntowed_by: tug_two\ncalls: [{\"at\":\"berth_c.inner\",\"as\":\"moors_at\",\"hours\":4,\"window\":{\"from\":\"dawn\",\"to\":\"dusk\"}}, {\"at\":\"berth_d.outer\",\"as\":\"moors_at\"}, {\"at\":\"wreck.north\",\"as\":\"moors_at\"}]"
+        },
+        {
+          "id": "tug_two",
+          "block": "tug",
+          "label": "tug_two",
+          "lines": [
+            "tug"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 492.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/chart/bay/focus/tug_two",
+          "findings": [],
+          "title": "tug_two (block tug), craft\ncalls: [{\"at\":\"east_quay\",\"as\":\"guides\"}]"
+        },
+        {
+          "id": "wreck",
+          "label": "wreck",
+          "lines": [
+            "no part has this name"
+          ],
+          "colour": "slate",
+          "group": "a name no part has",
+          "x": 652.0,
+          "y": 16.0,
+          "w": 136.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": true,
+          "findings": [],
+          "title": "wreck: a link names it, and no part of the document has this name"
+        }
+      ],
+      "edges": [
+        {
+          "id": "tug_two->barge:guides",
+          "from": "tug_two",
+          "to": "barge",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              492.0,
+              40.5
+            ],
+            [
+              444.0,
+              40.5
+            ]
+          ],
+          "label_at": {
+            "x": 443.4,
+            "y": 68.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "tug_two->barge:guides"
+        },
+        {
+          "id": "east_quay->berth_d:moors_at",
+          "from": "east_quay",
+          "to": "berth_d",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              218.0,
+              59.0
+            ],
+            [
+              218.0,
+              65.0
+            ]
+          ],
+          "label_at": {
+            "x": 187.4,
+            "y": 127.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "added_by": "calls[].at",
+          "findings": [],
+          "title": "east_quay->berth_d:moors_at\nadded by calls[].at\nat: berth_d.inner"
+        },
+        {
+          "id": "barge->berth_c:moors_at",
+          "from": "barge",
+          "to": "berth_c",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              332.0,
+              49.5
+            ],
+            [
+              138.0,
+              80.5
+            ]
+          ],
+          "label_at": {
+            "x": 204.4,
+            "y": 56.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "added_by": "calls[].at",
+          "findings": [],
+          "title": "barge->berth_c:moors_at\nadded by calls[].at\nat: berth_c.inner\nhours: 4\nwindow: {\"from\":\"dawn\",\"to\":\"dusk\"}"
+        },
+        {
+          "id": "barge->berth_d:moors_at",
+          "from": "barge",
+          "to": "berth_d",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              332.0,
+              56.6
+            ],
+            [
+              274.0,
+              73.4
+            ]
+          ],
+          "label_at": {
+            "x": 281.1,
+            "y": 73.5,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "added_by": "calls[].at",
+          "findings": [],
+          "title": "barge->berth_d:moors_at\nadded by calls[].at\nat: berth_d.outer"
+        },
+        {
+          "id": "barge->wreck:moors_at",
+          "from": "barge",
+          "to": "wreck",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              444.0,
+              40.5
+            ],
+            [
+              652.0,
+              40.5
+            ]
+          ],
+          "label_at": {
+            "x": 517.4,
+            "y": 68.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "added_by": "calls[].at",
+          "findings": [],
+          "title": "barge->wreck:moors_at\nadded by calls[].at\nat: wreck.north"
+        },
+        {
+          "id": "barge->tug_two:?",
+          "from": "barge",
+          "to": "tug_two",
+          "label": "?",
+          "points": [
+            [
+              444.0,
+              40.5
+            ],
+            [
+              492.0,
+              40.5
+            ]
+          ],
+          "label_at": {
+            "x": 457.8,
+            "y": 31.5,
+            "w": 20.4,
+            "h": 18.0
+          },
+          "added_by": "towed_by",
+          "findings": [],
+          "title": "barge->tug_two:?\nadded by towed_by"
+        },
+        {
+          "id": "tug_two->east_quay:guides",
+          "from": "tug_two",
+          "to": "east_quay",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              492.0,
+              44.7
+            ],
+            [
+              284.0,
+              60.1
+            ]
+          ],
+          "label_at": {
+            "x": 363.4,
+            "y": 127.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "added_by": "calls[].at",
+          "findings": [],
+          "title": "tug_two->east_quay:guides\nadded by calls[].at\nat: east_quay"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "quay",
+            "berth"
+          ]
+        },
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel",
+            "tug"
+          ]
+        },
+        {
+          "label": "a name no part has",
+          "colour": "slate",
+          "blocks": []
+        }
+      ]
+    }
+  }
+}

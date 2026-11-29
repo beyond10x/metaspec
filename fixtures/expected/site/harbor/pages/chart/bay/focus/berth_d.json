@@ -1,0 +1,170 @@
+{
+  "format": "metaspec-page/1",
+  "id": "chart/bay/focus/berth_d",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on berth_d",
+    "description": "berth_d of bay: 2 parts one link away and 2 links among them.",
+    "kicker": "Harbor charts",
+    "source": "charts/bay.yaml"
+  },
+  "markdown": "The part `berth_d` of [bay](../../bay.mdx), 2 parts one link away from it in either direction, and 2 links among them, in the layout of the document's first view, Chart. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of berth\\_d\n\nLayout `nested`: 3 parts, 2 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`east_quay`](./east_quay.mdx) | [quay](../../../blocks/1-shore/quay.mdx) | – | `calls` at berth\\_d.inner, as moors\\_at |\n| [`berth_d`](./berth_d.mdx) | [berth](../../../blocks/1-shore/berth.mdx) | in `east_quay` | `within` east\\_quay |\n| [`barge`](./barge.mdx) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `draught` 2m; `towed_by` tug\\_two; `calls` at berth\\_c.inner, as moors\\_at, hours 4, window from dawn, to dusk, at berth\\_d.outer, as moors\\_at, at wreck.north, as moors\\_at |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `east_quay` | `moors at` | `berth_d` | `at` berth\\_d.inner |\n| `barge` | `moors at` | `berth_d` | `at` berth\\_d.outer |\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "charts/bay.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of berth_d",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 324.0,
+      "height": 161.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "east_quay",
+          "block": "quay",
+          "label": "east_quay",
+          "lines": [
+            "quay"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 132.0,
+          "h": 108.0,
+          "container": true,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/chart/bay/focus/east_quay",
+          "findings": [],
+          "title": "east_quay (block quay), shore\ncalls: [{\"at\":\"berth_d.inner\",\"as\":\"moors_at\"}]"
+        },
+        {
+          "id": "berth_d",
+          "block": "berth",
+          "label": "berth_d",
+          "lines": [
+            "berth"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 26.0,
+          "y": 65.0,
+          "w": 112.0,
+          "h": 49.0,
+          "parent": "east_quay",
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/chart/bay/focus/berth_d",
+          "findings": [],
+          "title": "berth_d (block berth), shore\nwithin: east_quay"
+        },
+        {
+          "id": "barge",
+          "block": "vessel",
+          "label": "barge",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 196.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/chart/bay/focus/barge",
+          "findings": [],
+          "title": "barge (block vessel), craft\ndraught: 2m\ntowed_by: tug_two\ncalls: [{\"at\":\"berth_c.inner\",\"as\":\"moors_at\",\"hours\":4,\"window\":{\"from\":\"dawn\",\"to\":\"dusk\"}}, {\"at\":\"berth_d.outer\",\"as\":\"moors_at\"}, {\"at\":\"wreck.north\",\"as\":\"moors_at\"}]"
+        }
+      ],
+      "edges": [
+        {
+          "id": "east_quay->berth_d:moors_at",
+          "from": "east_quay",
+          "to": "berth_d",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              82.0,
+              59.0
+            ],
+            [
+              82.0,
+              65.0
+            ]
+          ],
+          "label_at": {
+            "x": 51.4,
+            "y": 127.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "added_by": "calls[].at",
+          "findings": [],
+          "title": "east_quay->berth_d:moors_at\nadded by calls[].at\nat: berth_d.inner"
+        },
+        {
+          "id": "barge->berth_d:moors_at",
+          "from": "barge",
+          "to": "berth_d",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              196.0,
+              56.6
+            ],
+            [
+              138.0,
+              73.4
+            ]
+          ],
+          "label_at": {
+            "x": 145.0,
+            "y": 73.5,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "added_by": "calls[].at",
+          "findings": [],
+          "title": "barge->berth_d:moors_at\nadded by calls[].at\nat: berth_d.outer"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "quay",
+            "berth"
+          ]
+        },
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel"
+          ]
+        }
+      ]
+    }
+  }
+}

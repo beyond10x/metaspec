@@ -216,7 +216,7 @@ fn contain_takes_in_per_or_both() {
 }
 
 #[test]
-fn a_records_class_takes_no_views_and_a_graph_class_no_tables() {
+fn a_records_class_takes_no_views_and_a_graph_class_takes_tables_of_its_focus_pages() {
     let records = format!(
         "{}documents:\n  - {{ class: c, title: C, paths: [d/*.yaml], shape: records/1, name: n, views: [{{ id: v, title: V, layout: rows }}] }}\n",
         minimal()
@@ -226,7 +226,8 @@ fn a_records_class_takes_no_views_and_a_graph_class_no_tables() {
         "{}documents:\n  - {{ class: c, title: C, paths: [d/*.yaml], shape: parts-links/1, name: n, tables: [{{ title: T, at: x, columns: [a] }}] }}\n",
         minimal()
     );
-    assert!(parse(&graph).is_err());
+    // D201 (story:part-structured-fields): `at` names a part field of the focus page.
+    assert!(parse(&graph).is_ok());
 }
 
 #[test]

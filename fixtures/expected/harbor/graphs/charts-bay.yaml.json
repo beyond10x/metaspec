@@ -1,0 +1,175 @@
+{
+  "format": "metaspec-graph/1",
+  "document": "charts/bay.yaml",
+  "class": "chart",
+  "name": "bay",
+  "parts": [
+    {
+      "id": "east_quay",
+      "block": "quay",
+      "fields": {
+        "calls": [
+          {
+            "at": "berth_d.inner",
+            "as": "moors_at"
+          }
+        ]
+      },
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "berth_c",
+      "block": "berth",
+      "fields": {
+        "within": "east_quay"
+      },
+      "inside": "east_quay",
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "berth_d",
+      "block": "berth",
+      "fields": {
+        "within": "east_quay"
+      },
+      "inside": "east_quay",
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "barge",
+      "block": "vessel",
+      "fields": {
+        "draught": "2m",
+        "towed_by": "tug_two",
+        "calls": [
+          {
+            "at": "berth_c.inner",
+            "as": "moors_at",
+            "hours": 4,
+            "window": {
+              "from": "dawn",
+              "to": "dusk"
+            }
+          },
+          {
+            "at": "berth_d.outer",
+            "as": "moors_at"
+          },
+          {
+            "at": "wreck.north",
+            "as": "moors_at"
+          }
+        ]
+      },
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "tug_two",
+      "block": "tug",
+      "fields": {
+        "calls": [
+          {
+            "at": "east_quay",
+            "as": "guides"
+          }
+        ]
+      },
+      "on_border": false,
+      "markers": []
+    }
+  ],
+  "links": [
+    {
+      "id": "tug_two->barge:guides",
+      "from": "tug_two",
+      "to": "barge",
+      "carries": "guides",
+      "fields": {},
+      "markers": []
+    },
+    {
+      "id": "east_quay->berth_d:moors_at",
+      "from": "east_quay",
+      "to": "berth_d",
+      "carries": "moors_at",
+      "fields": {
+        "at": "berth_d.inner"
+      },
+      "added_by": "calls[].at",
+      "markers": []
+    },
+    {
+      "id": "barge->berth_c:moors_at",
+      "from": "barge",
+      "to": "berth_c",
+      "carries": "moors_at",
+      "fields": {
+        "at": "berth_c.inner",
+        "hours": 4,
+        "window": {
+          "from": "dawn",
+          "to": "dusk"
+        }
+      },
+      "added_by": "calls[].at",
+      "markers": []
+    },
+    {
+      "id": "barge->berth_d:moors_at",
+      "from": "barge",
+      "to": "berth_d",
+      "carries": "moors_at",
+      "fields": {
+        "at": "berth_d.outer"
+      },
+      "added_by": "calls[].at",
+      "markers": []
+    },
+    {
+      "id": "barge->wreck:moors_at",
+      "from": "barge",
+      "to": "wreck",
+      "carries": "moors_at",
+      "fields": {
+        "at": "wreck.north"
+      },
+      "added_by": "calls[].at",
+      "markers": []
+    },
+    {
+      "id": "barge->tug_two:?",
+      "from": "barge",
+      "to": "tug_two",
+      "fields": {},
+      "added_by": "towed_by",
+      "markers": []
+    },
+    {
+      "id": "tug_two->east_quay:guides",
+      "from": "tug_two",
+      "to": "east_quay",
+      "carries": "guides",
+      "fields": {
+        "at": "east_quay"
+      },
+      "added_by": "calls[].at",
+      "markers": []
+    }
+  ],
+  "groups": [
+    {
+      "id": "east_quay",
+      "contain": "in",
+      "members": [
+        "berth_c",
+        "berth_d"
+      ]
+    }
+  ],
+  "border": [],
+  "markers": []
+}

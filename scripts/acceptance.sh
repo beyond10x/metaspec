@@ -54,7 +54,8 @@
 # did not run, `not_run`), and every finding whose subject
 # names a part or a link of the document (a key of `parts`, or `<from>-><to>:<carries>` of
 # `links`, read with yq) is drawn in a scene, and each graph has the parts and links cloudspec
-# counts. The page of architectures/journeys.yaml shows the warnings of its check and the rules
+# counts (the links without `added_by`: a link the class's `refs` add is no link of cloudspec,
+# D202). The page of architectures/journeys.yaml shows the warnings of its check and the rules
 # it did not run, none gated, and stays valid. Every part of architectures/groups.yaml, node-pools.yaml and l4-media.yaml
 # whose block word (read through `blocks.field`: `block` in cloudspec format 1, `kind` in format
 # 2) is a key of `blocks.aliases` in packs/cloudspec.yaml has the aliased block in
@@ -371,7 +372,7 @@ rule_rows agenticspec cases "$work/agentic-cases.rows" "agenticspec sim check --
 # findings `cloudspec check --json --batch --binding-beside` reports (`violations` and `warnings`) on a part or a link of
 # the document itself (a key of `parts`, or `<from>-><to>:<carries>` of `links`) are, rule and
 # subject, the findings the page draws in a scene; then whether the page's graph has as many parts and links as cloudspec counts
-# (`parts`, `links` of its answer). Prints `<file> <named equal> 1 <counts equal> 1`.
+# (`parts`, `links` of its answer), the links without `added_by` (D202). Prints `<file> <named equal> 1 <counts equal> 1`.
 named() {
   out=$1 class=$2
   shift 2
@@ -387,7 +388,7 @@ named() {
     mine=$(jq -r '[.findings[] | select(.subject != "document") | select(.drawn_in | length > 0)
           | .rule + " " + (.subject | if startswith("link:") then .[5:] | sub(":[?]$"; ":") else sub("^part:"; "") end)] | sort | join(",")' "$work/page-data.tmp")
     if [ "$mine" = "$theirs" ]; then same=1; else same=0; echo "acceptance: $f: drawn [$mine], cloudspec on its parts and links [$theirs]" >&2; fi
-    drawn=$(jq -r '"\(.graph.parts | length) \(.graph.links | length)"' "$work/page-data.tmp")
+    drawn=$(jq -r '"\(.graph.parts | length) \([.graph.links[] | select(.added_by == null)] | length)"' "$work/page-data.tmp")
     counted=$(jq -r '.[0] | "\(.parts) \(.links)"' "$work/answer.tmp")
     if [ "$drawn" = "$counted" ]; then whole=1; else whole=0; echo "acceptance: $f: parts and links drawn [$drawn], cloudspec [$counted]" >&2; fi
     echo "$f $same 1 $whole 1"
