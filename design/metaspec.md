@@ -2019,9 +2019,9 @@ targets as columns, the link name in the cell.
   id, block, block in the pack's words, colour, group, findings, hover text, `collapsed` as on a
   box), `cells` (caller, target, names, the ids of the links, findings, and `count` only when a
   rolled-up link is in it), `links` (the listed links, `count` and `links` for a rolled-up one)
-  and `marks` (each finding the matrix marks with its rule and gate). A later region-level matrix
-  of link counts (story:region-overview) writes `count` in every cell; nothing else of the form
-  changes for it.
+  and `marks` (each finding the matrix marks with its rule and gate). The region-level matrix of
+  link counts (`cells: count`, "Decided: matrix counts") writes `count` in every cell and adds
+  `shade` and `total`.
 - A finding on a part is marked on its head or listed row, a finding on a link in its cell (a
   rolled-up link: the findings of the links it stands for) or on its listed row. A finding on a
   name no part has (kept by `unknown: keep`) is marked on the listed rows of the links naming it,
@@ -2036,6 +2036,45 @@ targets as columns, the link name in the cell.
   `targets: { in_degree: 2 }`; the orchard's finding on a link into its target is marked in its
   cell, and the harbor plans without a target list every part and link. The tests are named
   `matrix_<case>`. A scene, page and site without a matrix keeps its bytes.
+
+## Decided: matrix counts (2026-11-29)
+
+`story:region-matrix-counts`, split from story:region-overview (D231): a region-level picture of
+how much talks to what needs every cell counted, the diagonal included, and a total. D236 to D238.
+
+- A view of layout `matrix` may say `cells: count` (`metaspec-pack/1`, the version unchanged; the
+  only word). On another layout `metaspec pack check` warns `view_cells_not_matrix` and the layout
+  ignores it. The views made of the view (`<id>/<region>`, `<id>/<box id>`) and a focus page's
+  view of a document whose first view that is not lanes has it count the same.
+- Every cell carries `count`, the number of the document's links it stands for (a rolled-up link
+  by the links it stands for), and `shade`, `ceil(4 * count / max)` with `max` the largest count
+  of the matrix's cells: 1 to 4.
+- A collapsed region or group with links inside it (`Region.links`: between two of its parts, or
+  a part and the region) is a column and a row, whatever `targets` says, and its diagonal cell
+  holds those links: their names, ids and findings, so a finding on such a link is marked there.
+- Links with an end no part has stay listed below the matrix. `Matrix.total` is the cell counts
+  plus the listed links, a rolled-up one by its count: with no selection, every link of the
+  document.
+- `metaspec-scene/1` gains `Cell.shade` and `Matrix.total`, both written only with `cells:
+  count`. A view without `cells` draws as before, byte for byte: no diagonal cell, `count` only
+  on a rolled-up cell, the same CSS, caption and sentence.
+- The static page writes the count before the names in the cell, the shade as the cell's class
+  `shade-<n>` (its CSS is in the head of a page with a counted matrix only), says the total in
+  the view's sentence, and its caption says a cell holds the number. The docs site's sentence
+  (`matrix_sentence`) says the same; `MatrixTable` draws the count, the class
+  `sa-matrix__shade-<n>` and the total below the table. The count is written, so the shade
+  carries nothing alone.
+- `packs/cloudspec.yaml` gains the view `regions` on both drawn classes (`collapse: all`,
+  `targets: { in_degree: 1 }`, `cells: count`), after its other views, so the default scene of a
+  page stays the first. The acceptance rows `overview:matrix-total` (the total against the file
+  and against the links drawn), `overview:matrix-drawn`, `overview:matrix-cells` (each
+  off-diagonal cell against the file's links per pair of outermost holders, D247),
+  `overview:matrix-diagonal` and `overview:matrix-shade`
+  (`scripts/acceptance.d/cloudspec-overview.sh`) read their wants from cloudspec's files with yq.
+- No new fixture pack (D238): the tests run on hand-built graphs (`matrix_counts_<case>` in
+  metaspec-layout and metaspec-core) and on a manifest derived in scratch from each fixture
+  manifest (the binary's `matrix_counts` module); there a part's `in` field also makes a link to
+  its region through `refs`, because no fixture document links two parts of one region.
 
 ## Decided: focus pages (2026-11-29)
 
@@ -2406,8 +2445,8 @@ pack's words are the manifest's text.
   its hover text; other findings mark nothing in a lanes scene. `wrap` cuts a lane into rows of
   at most `wrap` boxes, each row's band titled `(k/m)` after the lane's title; the edge across a
   row break runs from the bottom of one box to the top of the next. A lanes view keeps no
-  selection, `hubs`, `collapse` or `targets`. It is drawn only for a document with sequences,
-  counts for no part or link the declared views must show (so the implicit view of every part
+  selection, `hubs`, `collapse`, `targets` or `cells`. It is drawn only for a document with
+  sequences, counts for no part or link the declared views must show (so the implicit view of every part
   follows a class whose only view is lanes), and a focus page draws in the first view that is
   not lanes. The scene is an ordinary `metaspec-scene/1` scene (layout `lanes`; its box ids may
   repeat); the static page, the docs site and the UI draw it unchanged, straight because its

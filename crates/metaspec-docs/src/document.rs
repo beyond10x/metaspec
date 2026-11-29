@@ -342,8 +342,8 @@ pub fn neighbourhood(graph: &Graph, id: &str) -> Graph {
 }
 
 /// The view of a focus page: the layout of the document's first view that is not lanes, `first`
-/// (its rows, wrap and matrix targets), with no selection, no hubs and no collapse, so it draws
-/// every part and link of the neighbourhood.
+/// (its rows, wrap, matrix targets and cells), with no selection, no hubs and no collapse, so it
+/// draws every part and link of the neighbourhood.
 pub fn focus_view(first: &ViewSpec, id: &str) -> ViewSpec {
     ViewSpec {
         id: String::from(FOCUS_VIEW),
@@ -361,6 +361,7 @@ pub fn focus_view(first: &ViewSpec, id: &str) -> ViewSpec {
         of: None,
         wrap: first.wrap,
         targets: first.targets.clone(),
+        cells: first.cells,
         implicit: false,
         bind: None,
     }

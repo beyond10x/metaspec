@@ -215,6 +215,9 @@ pub struct ViewSpec {
     /// For layout `matrix`: its columns; none takes the parts with at least
     /// [`manifest::MATRIX_IN_DEGREE`] incoming links shown. The views made of a view share it.
     pub targets: Option<Targets>,
+    /// For layout `matrix`: `count` counts every cell and the links inside each collapsed
+    /// region or group. The views made of a view share it.
+    pub cells: Option<manifest::Cells>,
     pub implicit: bool,
     /// For layout `lanes`: how a finding binds to a sequence, the class's `sequences.findings`
     /// ([`views_of`] sets it); none binds no finding.
@@ -235,8 +238,8 @@ impl ViewSpec {
 impl From<&View> for ViewSpec {
     /// A view of layout `matrix` keeps no `hubs` and no `wrap`: a matrix draws no badge and no
     /// band, and `metaspec pack check` warns of them (`view_hubs_matrix`, `view_wrap_matrix`).
-    /// A view of layout `lanes` keeps no selection, `hubs`, `collapse` or `targets`: it draws the
-    /// paths of the sequences, and nothing else.
+    /// A view of layout `lanes` keeps no selection, `hubs`, `collapse`, `targets` or `cells`: it
+    /// draws the paths of the sequences, and nothing else.
     fn from(view: &View) -> ViewSpec {
         let matrix = view.layout == Layout::Matrix;
         let lanes = view.layout == Layout::Lanes;
@@ -267,6 +270,7 @@ impl From<&View> for ViewSpec {
             of: None,
             wrap: view.wrap.filter(|_| !matrix),
             targets: view.targets.clone().filter(|_| kept(true)),
+            cells: view.cells.filter(|_| kept(true)),
             implicit: false,
             bind: None,
         }
@@ -390,6 +394,7 @@ pub fn views_of_checked(
             of: None,
             wrap: None,
             targets: None,
+            cells: None,
             implicit: true,
             bind: None,
         });

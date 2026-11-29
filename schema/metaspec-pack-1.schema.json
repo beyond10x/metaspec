@@ -474,6 +474,10 @@
                   "parts": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
                 }
               },
+              "cells": {
+                "description": "For layout matrix: `count` writes in every cell the number of links it stands for and shades it by that number, `ceil(4 * count / max)` with max the largest count, in four steps; a collapsed region or group with links inside it is a row and a column, and its diagonal cell counts them; the matrix says its total, the cell counts plus the links listed below it. Without `cells` a cell holds the link names alone. The views made of this view count the same. On another layout `metaspec pack check` warns `view_cells_not_matrix`.",
+                "enum": ["count"]
+              },
               "rows": {
                 "description": "For layout rows: a part's row is the layer of its block (`layer`, the default) or the row of its block's family (`family`).",
                 "enum": ["layer", "family"]

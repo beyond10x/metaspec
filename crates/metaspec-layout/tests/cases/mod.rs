@@ -8,6 +8,8 @@ mod hubs;
 mod lanes;
 mod matrix;
 mod matrix_adversary;
+mod matrix_counts;
+mod matrix_counts_adversary;
 mod palette;
 mod part_fields_adversary;
 mod regions;

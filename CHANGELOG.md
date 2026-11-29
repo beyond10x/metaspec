@@ -32,6 +32,18 @@
   gain `unread:sequences`. Their wants are in cloudspec's own words, never read from the manifest
   under test (D245). No committed fixture page, scene or site file changes.
 
+- A matrix view counts the links between regions and groups (`story:region-matrix-counts`, D236
+  to D238). A view of layout `matrix` in `metaspec-pack/1` (the version unchanged) may say
+  `cells: count`: every cell carries `count` and `shade` (1 to 4, `ceil(4 * count / max)`), a
+  collapsed region or group with links inside it is a row and a column whose diagonal cell counts
+  them, and the matrix carries `total`, the cell counts plus the links listed below it.
+  `metaspec-scene/1` gains the optional `Cell.shade` and `Matrix.total`. The static page, the docs
+  site's sentence and `MatrixTable` draw the count, the shade and the total; a view without
+  `cells` draws as before, byte for byte. `cells` on another layout is the `pack check` warning
+  `view_cells_not_matrix`. `packs/cloudspec.yaml` gains the view `regions` on both drawn classes,
+  with the acceptance rows `overview:matrix-*` (`scripts/acceptance.d/cloudspec-overview.sh`).
+  No committed fixture page, scene or site changes.
+
 ## 0.2.0 (2026-11-29)
 
 - Structured part fields are drawn (`story:part-structured-fields`, D200 to D202, D213 to

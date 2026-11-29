@@ -36,6 +36,7 @@ fn view(wrap: Option<usize>) -> ViewSpec {
         of: None,
         wrap,
         targets: None,
+        cells: None,
         implicit: false,
         bind: None,
     }

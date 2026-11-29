@@ -58,6 +58,12 @@ documents:
         title: Journeys
         layout: lanes
         wrap: 8
+      - id: regions
+        title: Links between regions
+        layout: matrix
+        collapse: all
+        targets: { in_degree: 1 }
+        cells: count
     tables:
       - { title: Provides, at: provides, columns: [contract, port, via, guarantees] }
       - { title: Routes, at: routes, columns: [model, upstream, upstream_model] }
@@ -84,6 +90,12 @@ documents:
         title: Journeys
         layout: lanes
         wrap: 8
+      - id: regions
+        title: Links between regions
+        layout: matrix
+        collapse: all
+        targets: { in_degree: 1 }
+        cells: count
     tables:
       - { title: Provides, at: provides, columns: [contract, port, via, guarantees] }
       - { title: Routes, at: routes, columns: [model, upstream, upstream_model] }
