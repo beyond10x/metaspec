@@ -39,6 +39,20 @@
 #   contracts:group_colours            the colours of the groups of that table (its layers, the
 #                                      contract layer among them), against the number of groups:
 #                                      one colour each.
+#   contracts:also                     the contract blocks of that table that are no file under the
+#                                      contracts path, against the stems (without .contract) of
+#                                      cloudspec's architectures/*.contract.yaml; none of
+#                                      architectures/broken/ (story:contract-files-beside, D207).
+#   contracts:planned                  planned_blocks of `pack check`, against the block words of
+#                                      cloudspec's KPI catalogues that are no domain of
+#                                      blocks/system.yaml (after its last dot) and no contract file
+#                                      (D208).
+#   contracts:kpi-contract-rows        the rows of that table for the catalogue's block words that
+#                                      are contract files, in the group of the contract layer with
+#                                      that group's colour, against those words.
+#
+# A contract file is a YAML file under the contracts path or a file
+# architectures/*.contract.yaml of cloudspec; the words of the contract rows above read both.
 #
 # The lists (page, part, word, external, group) of the parts drawn in a block the pack does not
 # have are $work/contracts/unknown-<architectures|fixtures>.tsv.
@@ -48,10 +62,16 @@ mkdir -p "$cb_out"
 cb_path=$(yq -r '.blocks.contracts.path // ""' "$root/packs/cloudspec.yaml")
 if [ -n "$cb_path" ] && [ -d "$cloud/$cb_path" ]; then
   (cd "$cloud/$cb_path" && find . \( -name '*.yaml' -o -name '*.yml' \) ! -name '.*' -type f) |
-    sed 's|.*/||; s/\.ya\{0,1\}ml$//' | sort -u | jq -R . | jq -s . > "$cb_out/contracts.data"
+    sed 's|.*/||; s/\.ya\{0,1\}ml$//' | sort -u | jq -R . | jq -s . > "$cb_out/contracts-path.data"
 else
-  echo '[]' > "$cb_out/contracts.data"
+  echo '[]' > "$cb_out/contracts-path.data"
 fi
+# cloudspec's contract files beside its architectures (`architectures/*.contract.yaml`, not
+# `architectures/broken/`), each named by its stem without `.contract`: read from the checkout,
+# not from the manifest's `also`.
+find "$cloud/architectures" -maxdepth 1 -name '*.contract.yaml' ! -name '.*' -type f 2> /dev/null |
+  sed 's|.*/||; s/\.contract\.yaml$//' | sort -u | jq -R . | jq -s . > "$cb_out/contracts-beside.data"
+jq -s 'add | unique' "$cb_out/contracts-path.data" "$cb_out/contracts-beside.data" > "$cb_out/contracts.data"
 jq -s '.[0] as $f | .[1] as $c | .[2] as $p
   | [($f.kinds // {} | keys[]), ($f.blocks // {} | keys[]),
      ($f.blocks // {} | .[] | (.kinds // {}) | keys[]), $c[], ($p.layers[].blocks[])] | unique' \
@@ -158,3 +178,41 @@ if [ -n "$cb_site" ] && [ "$(jq '.presentation.blocks | length' "$cb_site")" -gt
 fi
 row cloudspec contracts:unknown_colour "$cb_slate" 0 "blocks of cloudspec's site in the colour of a block the pack does not have (${cb_unknown:-none}, from a probe)"
 row cloudspec contracts:group_colours "$cb_colours" "$cb_groups" "colours of the groups of cloudspec's site, one per group"
+
+# The contract files beside the architectures and the KPI rows of contract blocks
+# (story:contract-files-beside). The wants are read from cloudspec's checkout: the files
+# architectures/*.contract.yaml, the stems under the contracts path, the domains of
+# blocks/system.yaml (the name after the last dot) and the block words of the KPI catalogues.
+yq -o=json '[.domains[] | split(".") | .[-1]] | unique' "$cloud/blocks/system.yaml" > "$cb_out/blocks.data"
+for cb_cat in $(yq -r '[.kpis.path] | flatten | .[]' "$root/packs/cloudspec.yaml"); do
+  yq -o=json '[.kpis[].block | select(type == "!!str")]' "$cloud/$cb_cat"
+done | jq -s 'add // [] | unique' > "$cb_out/kpi-blocks.data"
+yq -o=json -I=0 '.blocks.contracts.layer // {}' "$root/packs/cloudspec.yaml" |
+  jq -r 'if .number == null then "" else "\(.number) \(.name)" end' > "$cb_out/contract-group.txt"
+cb_group=$(cat "$cb_out/contract-group.txt")
+cb_also_want=$(jq -rs '(.[0] - .[1]) | sort | join(",") | if . == "" then "none" else . end' \
+  "$cb_out/contracts-beside.data" "$cb_out/contracts-path.data")
+cb_broken=$(find "$cloud/architectures/broken" -name '*.contract.yaml' -type f 2> /dev/null |
+  sed 's|.*/||; s/\.contract\.yaml$//' | sort -u | jq -R . | jq -s -c .)
+cb_also=- cb_also_broken=- cb_rows=-
+if [ -n "$cb_site" ]; then
+  cb_also=$(jq -r --slurpfile p "$cb_out/contracts-path.data" \
+    '[.presentation.blocks | to_entries[] | select(.value.route == null and .value.group != "planned") | .key] - $p[0]
+     | sort | join(",") | if . == "" then "none" else . end' "$cb_site")
+  cb_also_broken=$(jq -r --argjson b "${cb_broken:-[]}" --slurpfile c "$cb_out/contracts.data" \
+    '[.presentation.blocks | to_entries[] | select(.value.route == null and .value.group != "planned") | .key
+      | select(. as $k | ($b | index([$k])) != null and ($c[0] | index([$k])) == null)] | length' "$cb_site")
+  cb_rows=$(jq -r --slurpfile k "$cb_out/kpi-blocks.data" --slurpfile c "$cb_out/contracts.data" \
+    --slurpfile bl "$cb_out/blocks.data" --arg g "$cb_group" '
+    ([.presentation.groups[] | select(.label == $g) | .colour][0]) as $colour
+    | .presentation.blocks as $rows
+    | [($k[0] - $bl[0])[] | select(. as $w | ($c[0] | index([$w])) != null)
+       | select($rows[.].group == $g and $colour != null and $rows[.].colour == $colour)] | length' "$cb_site")
+fi
+cb_planned_want=$(jq -rs '.[0] - .[1] - .[2] | length' "$cb_out/kpi-blocks.data" "$cb_out/blocks.data" "$cb_out/contracts.data")
+cb_rows_want=$(jq -rs '.[2] as $c | [(.[0] - .[1])[] | select(. as $w | ($c | index([$w])) != null)] | length' \
+  "$cb_out/kpi-blocks.data" "$cb_out/blocks.data" "$cb_out/contracts.data")
+echo "contracts: also $cb_also, of architectures/broken/ $cb_also_broken; planned want $(jq -rcs '.[0] - .[1] - .[2]' "$cb_out/kpi-blocks.data" "$cb_out/blocks.data" "$cb_out/contracts.data")"
+row cloudspec contracts:also "$cb_also" "$cb_also_want" "contract blocks of cloudspec's site that are no file under ${cb_path:-the contracts path} = architectures/*.contract.yaml (${cb_also_broken} of architectures/broken/)"
+row cloudspec contracts:planned "$(jq -r '.counts.planned_blocks // "-"' "$work/cloudspec.json")" "$cb_planned_want" "planned_blocks of pack check = block words of the KPI catalogue that are no block of blocks/system.yaml and no contract file"
+row cloudspec contracts:kpi-contract-rows "$cb_rows" "$cb_rows_want" "rows of cloudspec's site for the contract words of the KPI catalogue in the group ${cb_group:-none} with its colour"

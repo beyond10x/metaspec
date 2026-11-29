@@ -9,6 +9,7 @@ mod contain_edges;
 mod containment;
 mod contract_blocks;
 mod contract_blocks_adversary;
+mod contract_files_beside_adversary;
 mod exclude_edges;
 mod fixtures;
 mod graph;

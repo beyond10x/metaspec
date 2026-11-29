@@ -90,12 +90,19 @@ pub struct Blocks {
     pub contracts: Option<Contracts>,
 }
 
-/// `blocks.contracts`: a directory of the pack whose YAML files are its contracts, and the layer
-/// their blocks are drawn in.
+/// `blocks.contracts`: a directory of the pack whose YAML files are its contracts, the globs of
+/// contract files that lie elsewhere in the pack, and the layer their blocks are drawn in.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Contracts {
     pub path: String,
+    /// Globs relative to the pack: every `.yaml` or `.yml` file one matches is a contract too,
+    /// named after its stem without `strip`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<String>,
+    /// The end taken off the stem of a file `also` matches, when the stem ends with it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub strip: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub layer: Option<ContractLayer>,
 }

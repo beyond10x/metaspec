@@ -175,6 +175,11 @@ impl<'a> Model<'a> {
         self.pack.blocks.iter().find(|b| b.name == name)
     }
 
+    /// The contract block of that name: it has no page.
+    pub fn contract(&self, name: &str) -> Option<&'a Block> {
+        self.pack.contracts.iter().find(|b| b.name == name)
+    }
+
     /// The block a qualified name of the model belongs to.
     pub fn block_of(&self, name: &str) -> Option<&'a Block> {
         let domains: BTreeSet<String> = self.pack.blocks.iter().map(|b| b.domain.clone()).collect();

@@ -50,6 +50,18 @@
           "required": ["path"],
           "properties": {
             "path": { "$ref": "#/$defs/path" },
+            "also": {
+              "description": "Globs relative to the pack of contract files that lie outside path, beside the documents; * does not cross a slash. Every .yaml or .yml file a glob matches is a contract, named after its stem without strip, under the same rules as the files under path. A glob that matches a file outside the pack, through a symbolic link, refuses the pack (path_leaves_pack).",
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/path" }
+            },
+            "strip": {
+              "description": "The end taken off the stem of a file also matches, when the stem ends with it, to name its contract.",
+              "type": "string",
+              "minLength": 1
+            },
             "layer": {
               "description": "The layer of every contract block, as a layer directory of the blocks names one (<number>-<name>).",
               "type": "object",

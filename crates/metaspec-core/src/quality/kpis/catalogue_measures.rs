@@ -81,10 +81,16 @@ fn measure(id: &str, input: &Input<'_>) -> Outcome {
             )
         }
         PLANNED => {
+            // A row's block is known when it names a block or a contract block (D208, D212).
+            let known: BTreeSet<&str> = blocks
+                .iter()
+                .copied()
+                .chain(pack.contracts.iter().map(|b| b.name.as_str()))
+                .collect();
             let behind: Vec<Behind> = rows
                 .iter()
                 .enumerate()
-                .filter(|(_, row)| block_of(row).is_some_and(|b| !blocks.contains(&b)))
+                .filter(|(_, row)| block_of(row).is_some_and(|b| !known.contains(b)))
                 .map(|(index, row)| Behind::new("kpi", id_of(row, index)))
                 .collect();
             Outcome::count(behind.len(), behind)

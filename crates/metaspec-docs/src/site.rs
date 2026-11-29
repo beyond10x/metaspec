@@ -512,9 +512,14 @@ fn build_pack(
 ) -> PackBuilt {
     let model = Model::new(pack);
     let kpis = kpis::read(pack);
+    // A KPI row's block is planned when it is neither a block nor a contract block.
     let mut planned: Vec<String> = Vec::new();
     for k in &kpis {
-        if !k.block.is_empty() && model.by_name(&k.block).is_none() && !planned.contains(&k.block) {
+        if !k.block.is_empty()
+            && model.by_name(&k.block).is_none()
+            && model.contract(&k.block).is_none()
+            && !planned.contains(&k.block)
+        {
             planned.push(k.block.clone());
         }
     }

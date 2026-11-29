@@ -26,7 +26,7 @@
         "layers": { "$ref": "#/$defs/count" },
         "kpis": { "$ref": "#/$defs/count" },
         "planned_blocks": {
-          "description": "Blocks the KPI catalogue names that the blocks do not have yet.",
+          "description": "Blocks the KPI catalogue names that are neither a block nor a contract block (blocks.contracts) of the pack: not declared yet.",
           "$ref": "#/$defs/count"
         },
         "document_classes": { "$ref": "#/$defs/count" },
