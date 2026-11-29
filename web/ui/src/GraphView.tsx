@@ -1,6 +1,7 @@
 import {useId, useRef, type ReactNode} from 'react';
 import {viewKey} from './anchor.js';
 import {Icon} from './Icon.js';
+import {MatrixTable} from './MatrixTable.js';
 import {useScrollRegion} from './scroll.js';
 import type {Presentation, Scene} from './types.js';
 
@@ -38,12 +39,20 @@ function polyline(points: [number, number][]): string {
 }
 
 /**
+ * A view of a document (metaspec-scene/1): a drawing, or for layout matrix a table
+ * ({@link MatrixTable}).
+ */
+export function GraphView({data, presentation}: {data: Scene; presentation?: Presentation}): ReactNode {
+  return data.matrix ? <MatrixTable data={data} presentation={presentation} /> : <Drawing data={data} presentation={presentation} />;
+}
+
+/**
  * A laid-out view of a document (metaspec-scene/1) drawn as SVG in the page, at its own size: the
  * drawing scrolls sideways in its box rather than shrinking its text. Each box and edge names its
  * identifiers on hover; a finding is a numbered mark (filled: gated; outlined: not gated) that
  * links to its row in the list of findings; the legend says what each colour and icon stands for.
  */
-export function GraphView({data, presentation}: {data: Scene; presentation?: Presentation}): ReactNode {
+function Drawing({data, presentation}: {data: Scene; presentation?: Presentation}): ReactNode {
   const scene = data;
   const frame = useRef<HTMLDivElement>(null);
   const region = useScrollRegion(frame, `${scene.view.title}, drawing`);

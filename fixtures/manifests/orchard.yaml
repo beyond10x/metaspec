@@ -24,6 +24,10 @@ documents:
         title: Work
         layout: rows
         hubs: { in_degree: 3 }
+      - id: reach
+        title: Callers by targets
+        layout: matrix
+        targets: { in_degree: 2 }
   - class: variety
     title: Varieties
     paths: [varieties/*.yaml]

@@ -51,8 +51,11 @@ afterEach(cleanup);
 
 let regionsDrawn = 0;
 let groupsDrawn = 0;
+let matricesDrawn = 0;
 
 afterAll(() => {
+  // The fixture site holds a matrix view in each pack, so the test of the tables checks something.
+  expect(matricesDrawn).toBeGreaterThan(1);
   // The fixture site holds collapsed regions, so the test of their links checks something.
   expect(regionsDrawn).toBeGreaterThan(1);
   // The fixture site holds groups (the harbor view fleets), so the test of their boxes checks something.
@@ -126,6 +129,28 @@ describe.each(packs)('pack %s', (pack) => {
       for (const [key, scene] of drawings) {
         const {container} = render(<ui.GraphView data={scene} presentation={site.presentation} />);
         const where = `${relative(root, file)} ${key}`;
+        if (scene.matrix) {
+          // A matrix is a table: a column head per target, a row head per caller, a cell per
+          // caller and target with its link names; every finding mark links to a finding row.
+          const m = scene.matrix;
+          expect(container.querySelector(`[id="view-${ui.viewKey(scene.view.id)}"]`), where).not.toBeNull();
+          expect(container.querySelector('svg.sa-scene'), where).toBeNull();
+          expect(container.querySelectorAll('th[scope="col"]').length, where).toBe(m.targets.length);
+          expect(container.querySelectorAll('th[scope="row"]').length, where).toBe(m.callers.length);
+          const cells = container.querySelectorAll('td.sa-matrix__cell');
+          expect(cells.length, where).toBe(m.cells.length);
+          m.cells.forEach((c, i) => {
+            for (const name of c.names) expect(cells[i].textContent, `${where} ${c.caller} ${c.target}`).toContain(name);
+            for (const n of c.findings) expect(cells[i].querySelector(`a[href="#finding-${n}"]`), `${where} ${n}`).not.toBeNull();
+          });
+          for (const l of m.links) expect(container.textContent, `${where} ${l.id}`).toContain(l.id);
+          for (const a of container.querySelectorAll('a[href^="#finding-"]')) {
+            const target = a.getAttribute('href')!.slice(1);
+            expect(list?.querySelector(`#${target}`), `${where} ${target}`).not.toBeNull();
+          }
+          matricesDrawn += 1;
+          continue;
+        }
         expect(container.querySelectorAll('g.sa-scene__badge').length, where).toBe(scene.badges?.length ?? 0);
         expect(container.querySelectorAll('g.sa-scene__box--hub').length, where).toBe(scene.boxes.filter((b) => b.hub).length);
         expect(container.querySelector(`[id="view-${ui.viewKey(scene.view.id)}"]`), where).not.toBeNull();

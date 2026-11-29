@@ -30,13 +30,132 @@ pub struct Scene {
     pub marks: Vec<Mark>,
     /// What each colour and icon of the scene stands for.
     pub legend: Vec<LegendEntry>,
+    /// For the layout `matrix`: the targets, callers and cells, and what lies outside them. A
+    /// matrix has no coordinates: its width and height are 0 and it has no rows, boxes, edges,
+    /// badges or marks. Absent for every other layout.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub matrix: Option<Matrix>,
+}
+
+impl Scene {
+    /// The numbers of the findings the scene marks: on a box, an edge or a badge, or in a
+    /// matrix on a head, in a cell or on a listed link.
+    pub fn marked(&self) -> std::collections::BTreeSet<usize> {
+        let mut out: std::collections::BTreeSet<usize> =
+            self.marks.iter().map(|m| m.finding).collect();
+        if let Some(m) = &self.matrix {
+            out.extend(m.marks.iter().map(|m| m.finding));
+        }
+        out
+    }
+}
+
+/// A view of layout `matrix`: the targets as columns, the parts that link to one of them as
+/// rows, the names of the links from a row to a column in its cell; the parts and links that
+/// are in none of them listed, so the view hides nothing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Matrix {
+    /// The columns: each shown part with at least `in_degree` incoming links shown, and each
+    /// part `targets.parts` names; the heads of one block next to each other, the blocks in
+    /// the order of their first part, the parts in the document's order.
+    pub targets: Vec<Head>,
+    /// The rows: each shown part that links to a target, ordered as the columns.
+    pub callers: Vec<Head>,
+    /// The cells that hold a link, row by row, each row in the order of the columns.
+    pub cells: Vec<Cell>,
+    /// The shown parts that are neither a target nor a caller, in the document's order.
+    pub parts: Vec<Head>,
+    /// The shown links in no cell, in the document's order: a link to a part that is no target,
+    /// and a link from or to a name no part has.
+    pub links: Vec<Listed>,
+    /// One entry per finding the matrix marks, by its number: where it is marked is in the
+    /// `findings` of the heads, cells and links.
+    pub marks: Vec<MatrixMark>,
+}
+
+/// A finding a matrix marks: its number, readable without colour, its rule, gate and subject.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MatrixMark {
+    /// The number of the finding in the document's list, from 1.
+    pub finding: usize,
+    pub rule: String,
+    pub gate: bool,
+    /// `part:<id>` or `link:<id>`.
+    pub subject: String,
+}
+
+/// A part of a matrix: a column's or a row's head, or a part listed below it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Head {
+    /// The part's id, or the id of a collapsed region's or a group's box.
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block: Option<String>,
+    /// The block in the pack's words, `no block` for none: the heads are grouped by it.
+    pub block_label: String,
+    /// A colour of metaspec's palette.
+    pub colour: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+    /// What the colour stands for in words: the family or the layer.
+    pub group: String,
+    /// The numbers of the findings about this part.
+    pub findings: Vec<usize>,
+    /// The text shown on hover: the identifiers and the fields.
+    pub title: String,
+    /// A collapsed region or a group, as on a box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collapsed: Option<Collapsed>,
+}
+
+/// The links from one caller to one target.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Cell {
+    /// The id of the row's head.
+    pub caller: String,
+    /// The id of the column's head.
+    pub target: String,
+    /// The link names in the pack's words, sorted, each once; a rolled-up link's name ends
+    /// `×<n>` when it stands for n links, two or more.
+    pub names: Vec<String>,
+    /// The ids of the document's links the cell stands for.
+    pub links: Vec<String>,
+    /// The numbers of the findings about these links.
+    pub findings: Vec<usize>,
+    /// The number of the document's links the cell stands for, when one of its links is
+    /// rolled up (from or to a collapsed region or a group). Absent otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count: Option<usize>,
+}
+
+/// A link of a matrix in no cell, listed below it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Listed {
+    /// The link's id.
+    pub id: String,
+    pub from: String,
+    pub to: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carries: Option<String>,
+    /// The link's name in the pack's words, `×<n>` after it for a rolled-up link of n links.
+    pub label: String,
+    /// The numbers of the findings about this link.
+    pub findings: Vec<usize>,
+    /// The text shown on hover.
+    pub title: String,
+    /// For a rolled-up link: the number of links it stands for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count: Option<usize>,
+    /// For a rolled-up link: the ids of the links it stands for.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SceneView {
     pub id: String,
     pub title: String,
-    /// `rows` or `nested`.
+    /// `rows`, `nested` or `matrix`.
     pub layout: String,
     /// Whether metaspec added the view because the declared views leave a part or link out.
     pub implicit: bool,

@@ -3,6 +3,8 @@ mod contain_edges;
 mod groups;
 mod groups_adversary;
 mod hubs;
+mod matrix;
+mod matrix_adversary;
 mod palette;
 mod regions;
 mod regions_hubs;

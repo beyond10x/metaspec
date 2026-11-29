@@ -400,8 +400,9 @@ in agenticspec.
 - A block in no family is drawn with the colour of its layer, and metaspec says so in
   `metaspec pack check`. No block is ever "other".
 - A view of a document class says which blocks and which link names it shows and how it is laid
-  out: `rows` (a part's row is its block's layer or its family's row) or `nested` (a part is
-  drawn inside the part that contains it). A view may draw hubs apart (`hubs`): each hub once,
+  out: `rows` (a part's row is its block's layer or its family's row), `nested` (a part is
+  drawn inside the part that contains it) or `matrix` (a table of callers by targets, see
+  "Decided: matrix view"). A view may draw hubs apart (`hubs`): each hub once,
   each link to it a badge on its caller. A view may collapse regions (`collapse`): each
   collapsed region one box, with a view of its own parts.
 - Words: a pack may rename a block or a link name for display (`vocabulary`). The identifier
@@ -1491,6 +1492,62 @@ link names are protocols and contract operations (`http`, `store.put`, `queue.en
   (`carries: [moor*]`, `where: { basin: [north] }`) draws the two moorings of the north basin,
   leaves out the guiding link between two of its parts, and is empty on the other plans. A view
   without `where` and without a pattern keeps its scenes, pages and sites byte for byte.
+
+## Decided: matrix view (2026-11-28)
+
+`story:matrix-view` of `epic:cloudspec-pack`: for document classes where a node-link drawing
+fails (many links into few targets), the consumer asked (V3) for a matrix: callers as rows,
+targets as columns, the link name in the cell.
+
+- A view may say `layout: matrix` (`metaspec-pack/1`) and `targets: { in_degree: <n>, parts:
+  [<id>] }`, one key or both, `in_degree` 1 or more. The targets are the shown parts with at least
+  `in_degree` incoming links shown, and the parts `parts` names; without `targets` a matrix takes
+  `in_degree: 3`. A name `parts` gives that no shown part has is no target.
+- The columns are the targets; the rows the shown parts with a link to one of them (a target that
+  calls a target is both); a cell holds the names of the links from its row to its column, in the
+  pack's words, sorted, each once. Rows and columns are grouped by block: the blocks in the order
+  of their first part, the parts of a block in the document's order.
+- Every shown part that is no row and no column, and every shown link in no cell (to a part that
+  is no target, from or to a name no part has), is listed below the matrix, so the view hides
+  nothing. A link from a name no part has counts toward `in_degree`, as for `hubs`, and is listed.
+- Selection comes first: `blocks`, `carries` and `where` choose the parts and links, then
+  `collapse` and the roll-up, then the matrix. A collapsed region's or a group's box is a part of
+  the folded graph like any other, so it is a row, a column or a listed part: its head links the
+  view of its parts and says how many parts it stands for. A rolled-up link counts once toward
+  `in_degree` (as for a hub), its name in a cell is `<name> ×<n>` from two links on, and the cell
+  says how many of the document's links it stands for (`count`). The roll-up already makes these
+  names and counts; the matrix only reads them.
+- `hubs` and `wrap` do not apply: a matrix draws no badge and no band. The layout drops them from
+  the view's spec, so a matrix with hubs has no view `<id>/edges`; `metaspec pack check` warns
+  `view_hubs_matrix` and `view_wrap_matrix`. With hubs dropped, a block in `hubs.blocks` and in
+  `collapse.groups` makes its group (no `view_group_hub`), and hub parts count as members of a
+  group of the block `edges` (`view_region_edges`). `targets` on a view of layout `rows` or
+  `nested` is `view_targets_not_matrix`. `rows` (layer or family) and `per` draw nothing in a matrix.
+- The views made of a view are copies of its spec (`..spec.clone()`): the view `<id>/<region>`
+  or `<id>/<box id>` of a matrix is a matrix of the region's or group's parts, with the same
+  `targets`.
+- `metaspec-scene/1` gains `matrix` (written only for layout `matrix`; such a scene has width and
+  height 0 and no rows, boxes, edges, badges or marks): `targets`, `callers` and `parts` (heads:
+  id, block, block in the pack's words, colour, group, findings, hover text, `collapsed` as on a
+  box), `cells` (caller, target, names, the ids of the links, findings, and `count` only when a
+  rolled-up link is in it), `links` (the listed links, `count` and `links` for a rolled-up one)
+  and `marks` (each finding the matrix marks with its rule and gate). A later region-level matrix
+  of link counts (story:region-overview) writes `count` in every cell; nothing else of the form
+  changes for it.
+- A finding on a part is marked on its head or listed row, a finding on a link in its cell (a
+  rolled-up link: the findings of the links it stands for) or on its listed row. A finding on a
+  name no part has (kept by `unknown: keep`) is marked on the listed rows of the links naming it,
+  since the matrix draws no dashed box. Its row in the list of findings says the matrix draws it
+  (`Scene::marked`).
+- The static page draws a matrix as a table in a wrapper that scrolls both ways: the column heads
+  stick to its top, the row heads to its left; a header row of blocks spans each block's columns,
+  and one row of a block's name opens each block's rows. A finding is a numbered mark that links
+  its row. The parts and links outside follow in two tables. The CSS of a matrix is in the head of
+  a page that has one only. The docs site draws the same table in `GraphView`.
+- The fixtures: the harbor view `berths` and the orchard view `reach`, each `layout: matrix` and
+  `targets: { in_degree: 2 }`; the orchard's finding on a link into its target is marked in its
+  cell, and the harbor plans without a target list every part and link. The tests are named
+  `matrix_<case>`. A scene, page and site without a matrix keeps its bytes.
 
 ## Open questions
 

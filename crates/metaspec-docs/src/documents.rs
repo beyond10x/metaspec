@@ -292,6 +292,46 @@ pub fn group_sentence(groups: usize) -> String {
     )
 }
 
+/// What a matrix says of its heads that stand for a collapsed region or a group: `boxes` of them.
+pub fn matrix_collapsed_sentence(boxes: usize) -> String {
+    format!(
+        "{} collapsed: {} one head that stands for its parts, its links are rolled up by far end and name with a count, and the head links the view of its parts.",
+        plural(boxes, "region or group", "regions or groups"),
+        if boxes == 1 { "it is" } else { "each is" }
+    )
+}
+
+/// What a view of layout matrix says of what it shows.
+fn matrix_sentence(m: &metaspec_layout::scene::Matrix) -> String {
+    let heads = || m.targets.iter().chain(&m.callers).chain(&m.parts);
+    let in_cells: usize = m.cells.iter().map(|c| c.links.len()).sum();
+    let marks: usize = heads()
+        .map(|h| h.findings.len())
+        .chain(m.cells.iter().map(|c| c.findings.len()))
+        .chain(m.links.iter().map(|l| l.findings.len()))
+        .sum();
+    let mut meta = format!(
+        "Layout {}: {} as columns, {} as rows, {} in {}, {}. {} and {} outside the matrix are listed below it.",
+        code("matrix"),
+        plural(m.targets.len(), "target", "targets"),
+        plural(m.callers.len(), "caller", "callers"),
+        plural(in_cells, "link", "links"),
+        plural(m.cells.len(), "cell", "cells"),
+        plural(marks, "finding mark", "finding marks"),
+        plural(m.parts.len(), "part", "parts"),
+        plural(m.links.len(), "link", "links")
+    );
+    let collapsed = heads()
+        .filter(|h| h.collapsed.is_some())
+        .map(|h| &h.id)
+        .collect::<BTreeSet<_>>()
+        .len();
+    if collapsed > 0 {
+        let _ = write!(meta, " {}", matrix_collapsed_sentence(collapsed));
+    }
+    meta
+}
+
 fn document_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage) -> Page {
     let id = d.page.clone();
     let mut p = Page::new(id.clone(), "document");
@@ -329,6 +369,15 @@ fn document_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage) -> Page {
             .get(n + 1)
             .filter(|e| e.view.edges_of.as_deref() == Some(scene.view.id.as_str()));
         let _ = writeln!(s, "## {}\n", text(&scene.view.title));
+        if let Some(m) = &scene.matrix {
+            let _ = writeln!(s, "{}\n", matrix_sentence(m));
+            s.push_str(&p.component(
+                "GraphView",
+                &format!("scene-{}", n + 1),
+                serde_json::to_value(scene).unwrap_or(Value::Null),
+            ));
+            continue;
+        }
         let boxes = scene.boxes.iter().filter(|b| !b.ghost).count();
         let ghosts = scene.boxes.len() - boxes;
         let mut meta = format!(
