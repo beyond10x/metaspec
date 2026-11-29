@@ -1,0 +1,2 @@
+args: [forecast, --runs, "4", --each]
+limit: 4

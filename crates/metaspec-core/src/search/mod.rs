@@ -12,7 +12,11 @@
 //! [`rng`]: its random stream.
 //!
 //! [`simulate`]: the score of one document with the KPI values of the pack's simulation.
+//!
+//! [`batch`]: the candidates of a search scored in groups, one run per verb, when the manifest
+//! declares a `batch`.
 
+pub mod batch;
 pub mod result;
 pub mod rng;
 pub mod run;
