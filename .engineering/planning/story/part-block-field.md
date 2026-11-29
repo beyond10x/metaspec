@@ -50,7 +50,7 @@ scope:
   path: scripts/acceptance.sh
 - confidence: cited
   path: spec/domains/packs.yaml
-revision: 14
+revision: 15
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-29T00:08:16Z", actor: "human:operator", revision: 12}
 - {from: "proposed", to: "active", at: "2026-11-29T00:08:16Z", actor: "human:operator", revision: 13}
@@ -390,3 +390,17 @@ main. None is gated on format 2. Each row has one pass condition, and the run ex
   and that is a pass): over the architecture files of the checkout, a part whose word is no alias
   key and no block of `pack check --json` keeps that word as its block on the page; the two counts
   are equal (0 and 0 is a pass).
+
+## Consumer notice (not sent)
+
+Not sent: the consumer's session is on the operator's stop list for messages (2026-11-29). It
+wrote that on `cloudspec-architecture/2` (cloudspec e48329b, parts with `kind` and no `block`)
+metaspec 1a68fe9 reads only `block`, so `blocks.aliases` and `collapse: {blocks: [architecture]}`
+match nothing. To send when messages are allowed:
+
+- metaspec 1a68fe9 predates this story. Main since 729324d reads the block word from the first of
+  `blocks.field`, and `packs/cloudspec.yaml` names `field: [block, kind]`.
+- On cloudspec e48329b the acceptance rows read: aliases aliased 47, kept 4; aliased_on_page 36,
+  kept_on_page 3; groups-graph 40 (unit run of story:cloudspec-runs, 2026-11-29).
+- A pack of its own on format /2 names `blocks.field: [block, kind]` (or `[kind]`) in its manifest;
+  aliases then apply to the `kind` word.

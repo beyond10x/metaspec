@@ -2,26 +2,31 @@
 format: aep.planning-md/3
 id: story:cloudspec-simulate
 kind: story
-status: draft
+status: implemented
 title: packs/cloudspec.yaml declares simulate, with a batch of 144
 summary: cloudspec's simulate verb (cloudspec main 90e1939) declared in the manifest with seed, profile, exit mapping, batch limit 144 and the KPI directions; one acceptance row on a public architecture.
 relations:
 - decomposes: epic:cloudspec-pack
-- depends_on: story:cloudspec-runs
 - depends_on: story:search-simulate-adapter
 - depends_on: story:search-batch-scoring
 - depends_on: story:search-score
 - informed_by: dependency-blocker:cloudspec-run-verbs
 scope:
-- confidence: inferred
+- confidence: cited
   path: CHANGELOG.md
 - confidence: cited
+  path: design/metaspec.md
+- confidence: cited
   path: packs/cloudspec.yaml
-- confidence: inferred
+- confidence: cited
   path: scripts/acceptance.d/cloudspec-simulate.sh
 - confidence: cited
   path: scripts/acceptance.sh
-revision: 4
+revision: 9
+transitions:
+- {from: "draft", to: "proposed", at: "2026-11-29T09:50:07Z", actor: "human:operator", revision: 6}
+- {from: "proposed", to: "active", at: "2026-11-29T09:50:07Z", actor: "human:operator", revision: 7}
+- {from: "active", to: "implemented", at: "2026-11-29T11:35:40Z", actor: "human:operator", revision: 9, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # packs/cloudspec.yaml declares simulate, with a batch of 144
 
@@ -124,3 +129,22 @@ run on a checkout of cloudspec main 90e1939 or later and on the first valid arch
    from `runs` (story:search-batch-scoring).
 
 The rows run outside `task check` (they need the checkout), as the other real-checkout rows do.
+
+## Amendments (2026-11-29, goal-first order of epic:cloudspec-pack)
+
+Accepted after a read-only run of cloudspec main 74a1185 through metaspec 6a0a112. Where these
+lines and the text above differ, these lines hold.
+
+- D166: this story no longer depends on story:cloudspec-runs. That story waits for cloudspec to
+  add a public architecture with a marked place. This story owns only the `simulate` entry and
+  the `kpis` section of `packs/cloudspec.yaml`; the `check` batch stays story:cloudspec-runs's.
+- D167: `<profile>` is `architectures/journeys.load.yaml`, cloudspec's only public load profile,
+  and the architecture of the rows is `architectures/journeys.yaml`. Other architectures refuse
+  that profile (`load_unknown_journey`), which is correct on cloudspec's side.
+- D168: the `kpis` section names `kpis/catalogue.yaml`, which has 93 rows (6 simulated, 87
+  checked). `metaspec pack check` then counts 93 KPIs. The rule counts of `check --json` that
+  are rows of the catalogue are read as KPIs with their row's direction, and those that are not
+  are listed in the manifest's `counts` (story:pack-kpi-catalogues).
+- D169: acceptance row 4 batches `journeys.yaml` twice and the first of `architectures/broken/`.
+  Row 5 (`search-same`) moves to story:cloudspec-runs, since search needs a marked place.
+- Row 1 adds: `metaspec pack check` counts 93 KPIs.
