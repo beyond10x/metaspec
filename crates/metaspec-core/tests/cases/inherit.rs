@@ -166,7 +166,10 @@ fn inherit_kpis() {
         serde_yaml_ng::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
     let mut manifest = read_manifest(&pair.manifest).unwrap();
     manifest.kpis = Some(Kpis {
-        path: format!("kpis/{}", file.file_name().unwrap().to_string_lossy()),
+        path: vec![format!(
+            "kpis/{}",
+            file.file_name().unwrap().to_string_lossy()
+        )],
         fields: Default::default(),
         directions: None,
     });
@@ -325,7 +328,7 @@ fn leaving_base_pack(name: &str) -> (Pair, Vec<metaspec_core::Issue>) {
     let mut errors = Vec::new();
     for (part, section) in [
         ("blocks", base.blocks.as_ref().unwrap().path.clone()),
-        ("kpis", base.kpis.as_ref().unwrap().path.clone()),
+        ("kpis", base.kpis.as_ref().unwrap().first().to_string()),
     ] {
         let name = format!("{name}-{part}");
         let pair = pair_copy(&name);
@@ -510,7 +513,7 @@ fn inherit_base_that_extends_refuses_only_an_inheriting_manifest() {
         .unwrap()
         .file_name();
     manifest.kpis = Some(Kpis {
-        path: format!("kpis/{}", own_kpis.to_string_lossy()),
+        path: vec![format!("kpis/{}", own_kpis.to_string_lossy())],
         fields: Default::default(),
         directions: None,
     });

@@ -24,20 +24,20 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 /// The marked document of a fixture pack, as `fixtures/expected/space/<name>.json` names it.
-fn marked(name: &str) -> String {
+pub(super) fn marked(name: &str) -> String {
     let path = repo().join(format!("fixtures/expected/space/{name}.json"));
     let space: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     space["document"].as_str().unwrap().to_string()
 }
 
 /// The simulate adapter of a fixture pack's stub, `fixtures/search/simulate-<name>.yaml`.
-fn adapter_of(name: &str) -> SimulateAdapter {
+pub(super) fn adapter_of(name: &str) -> SimulateAdapter {
     let path = repo().join(format!("fixtures/search/simulate-{name}.yaml"));
     serde_yaml_ng::from_str(&std::fs::read_to_string(&path).unwrap())
         .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-fn stub(file: &str) -> String {
+pub(super) fn stub(file: &str) -> String {
     repo()
         .join("fixtures/search")
         .join(file)
@@ -83,21 +83,21 @@ fn slow_stub() -> String {
     names[0].clone()
 }
 
-fn trusted(pack: &Pack, tag: &str) -> PathBuf {
+pub(super) fn trusted(pack: &Pack, tag: &str) -> PathBuf {
     let state = scratch(&format!("search-simulate-{tag}"));
     tool::trust(&state, &pack.root, pack.manifest.tool.as_ref().unwrap()).unwrap();
     state
 }
 
 /// The KPI values a stub answers: by id, and per part by part and id.
-type Answer = (
+pub(super) type Answer = (
     BTreeMap<String, Number>,
     BTreeMap<String, BTreeMap<String, Number>>,
 );
 
 /// What the stub answers for `file`, read apart from metaspec through the pointers of the
 /// stub's adapter.
-fn stub_answer(name: &str, root: &Path, file: &str) -> Answer {
+pub(super) fn stub_answer(name: &str, root: &Path, file: &str) -> Answer {
     let a = adapter_of(name);
     let out = std::process::Command::new("sh")
         .arg(stub(&format!("stub-simulate-{name}.sh")))

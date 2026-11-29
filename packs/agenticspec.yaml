@@ -11,9 +11,25 @@ blocks:
   strip_prefix: agentic.
 
 kpis:
-  path: kpis/catalogue.yaml
+  path: [kpis/catalogue.yaml, fields/coding/kpis.yaml]
   fields: { measure: kind, modes: modes }
   directions: { higher: [higher], lower: [lower] }
+
+counts:
+  - tasks_arrived
+  - tasks_started
+  - firings
+  - firings_started
+  - jobs
+  - posts
+  - steps
+  - reviews
+  - reviews_rejected
+  - questions_forwarded
+  - tokens_input
+  - tokens_output
+  - tokens_cache_read
+  - tokens_cache_write
 
 documents:
   - class: architecture

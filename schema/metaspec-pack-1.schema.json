@@ -46,12 +46,18 @@
       }
     },
     "kpis": {
-      "description": "The KPI catalogue. A manifest that extends a pack and leaves it out inherits the base pack's.",
+      "description": "The KPI catalogues. A manifest that extends a pack and leaves it out inherits the base pack's, and with it the base's counts when it declares no counts either.",
       "type": "object",
       "additionalProperties": false,
       "required": ["path"],
       "properties": {
-        "path": { "$ref": "#/$defs/path" },
+        "path": {
+          "description": "The KPI catalogue, or an ordered list of them without repeats. The rows of every catalogue are the pack's KPIs, in the order of the list; fields and directions apply to each.",
+          "oneOf": [
+            { "$ref": "#/$defs/path" },
+            { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/path" } }
+          ]
+        },
         "fields": {
           "description": "The pack's names of the neutral KPI fields. Default: measure and modes.",
           "type": "object",
@@ -72,6 +78,12 @@
           }
         }
       }
+    },
+    "counts": {
+      "description": "The ids the pack's tools answer among their KPI values that are no KPI: a load or a flow count, without a direction. Such an id enters no score, from the check or the simulation, and its values per part go with it. An id that is also a row of a KPI catalogue is warned about (count_is_kpi). Not tool.verbs.check.counts, which points at the findings per rule of a check's answer. A manifest that extends a pack and declares neither kpis nor counts inherits the base pack's.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "\\S" }
     },
     "documents": {
       "type": "array",

@@ -876,7 +876,7 @@ pub fn planned_page(ctx: &Ctx) -> Page {
         "Blocks the KPI catalogue measures before the blocks declare them.",
     );
     if let Some(k) = &ctx.pack.manifest.kpis {
-        ctx.source_in(&mut p, ctx.pack.kpis_root(), &k.path);
+        ctx.source_in(&mut p, ctx.pack.kpis_root(), k.first());
     }
     let mut s = String::from(ctx.banner());
     if ctx.planned.is_empty() {

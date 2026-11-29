@@ -32,7 +32,8 @@ pub fn score(
 
 /// The score of a check joined with the simulation of the same document. A score whose check
 /// did not run is returned as it is. A simulation that answered gives each KPI its source: the
-/// simulated values, with their values per part, replace or join the check's. One that did not
+/// simulated values, with their values per part, replace or join the check's; an id the manifest
+/// lists in `counts` is left out with its values per part ([`score::is_count`]). One that did not
 /// answer gives the score its state and message, keeps the check's validity, gated count and
 /// findings, and takes away the KPI values.
 pub fn join(pack: &Pack, mut checked: Score, simulation: Simulation) -> Score {
@@ -62,7 +63,11 @@ pub fn join(pack: &Pack, mut checked: Score, simulation: Simulation) -> Score {
             (k.id.clone(), k)
         })
         .collect();
-    for (id, value) in &values.kpis {
+    for (id, value) in values
+        .kpis
+        .iter()
+        .filter(|(id, _)| !score::is_count(pack, id))
+    {
         let mut k = score::kpi(pack, id, value);
         k.source = Some(Source::Simulate);
         let parts: BTreeMap<String, serde_json::Number> = values

@@ -11,6 +11,8 @@ mod inherit;
 mod inherit_adversary;
 mod manifest;
 mod matrix_adversary;
+mod pack_kpi_catalogues;
+mod pack_kpi_catalogues_adversary;
 mod quality;
 mod search_batch;
 mod search_batch_adversary;
