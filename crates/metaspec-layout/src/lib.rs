@@ -213,6 +213,9 @@ pub struct ViewSpec {
     /// For layout `matrix`: its columns; none takes the parts with at least
     /// [`manifest::MATRIX_IN_DEGREE`] incoming links shown. The views made of a view share it.
     pub targets: Option<Targets>,
+    /// For layout `matrix`: `count` counts every cell and the links inside each collapsed
+    /// region or group. The views made of a view share it.
+    pub cells: Option<manifest::Cells>,
     pub implicit: bool,
 }
 
@@ -248,6 +251,7 @@ impl From<&View> for ViewSpec {
             of: None,
             wrap: view.wrap.filter(|_| !matrix),
             targets: view.targets.clone(),
+            cells: view.cells,
             implicit: false,
         }
     }
@@ -357,6 +361,7 @@ pub fn views_of_checked(
             of: None,
             wrap: None,
             targets: None,
+            cells: None,
             implicit: true,
         });
     }

@@ -58,6 +58,33 @@ table.matrix .marked{outline:2px solid var(--finding);outline-offset:-2px}
 table.matrix .inside{color:var(--muted);font-size:12px;font-weight:400}
 ";
 
+/// The CSS of the shades of a matrix with `cells: count`, after [`MATRIX_CSS`] in the head of a
+/// page that has such a matrix only, so a page of a matrix without counts stays as it was. The
+/// count is written in the cell, so the shade is not the only carrier of it.
+const SHADE_CSS: &str = "\
+table.matrix .count{font-size:15px}
+table.matrix td.shade-1{background:color-mix(in srgb,var(--link) 8%,var(--bg))}
+table.matrix td.shade-2{background:color-mix(in srgb,var(--link) 16%,var(--bg))}
+table.matrix td.shade-3{background:color-mix(in srgb,var(--link) 26%,var(--bg))}
+table.matrix td.shade-4{background:color-mix(in srgb,var(--link) 36%,var(--bg))}
+";
+
+/// The CSS a page of `scenes` adds: [`MATRIX_CSS`] when one is a matrix, then [`SHADE_CSS`]
+/// when one is a matrix with `cells: count`.
+fn matrix_css(scenes: &[Scene]) -> String {
+    let mut out = String::new();
+    if scenes.iter().any(|s| s.matrix.is_some()) {
+        out.push_str(MATRIX_CSS);
+    }
+    if scenes
+        .iter()
+        .any(|s| s.matrix.as_ref().is_some_and(|m| m.total.is_some()))
+    {
+        out.push_str(SHADE_CSS);
+    }
+    out
+}
+
 /// The head of every page: the title, the palette of both themes and the CSS, inline.
 pub(crate) fn head(title: &str) -> String {
     head_with(title, "")
@@ -165,6 +192,10 @@ fn matrix_meta(m: &Matrix) -> String {
             collapsed,
         ));
     }
+    if let Some(total) = m.total {
+        meta.push(' ');
+        meta.push_str(&metaspec_docs::documents::matrix_count_sentence(total));
+    }
     meta
 }
 
@@ -173,9 +204,14 @@ fn matrix(h: &mut String, title: &str, m: &Matrix) {
     if m.targets.is_empty() {
         h.push_str("<p class=\"note\">No part is a target in this view, so the matrix is empty; its parts and links are listed below.</p>\n");
     } else {
+        let cell = if m.total.is_some() {
+            "the number of the links from its row to its column, shaded by it, and their names"
+        } else {
+            "the names of the links from its row to its column"
+        };
         let _ = write!(
             h,
-            "<div class=\"matrix-wrap\" role=\"region\" aria-label=\"{}: matrix\" tabindex=\"0\"><table class=\"matrix\"><caption>Rows: the parts that link to a target; columns: the targets; a cell: the names of the links from its row to its column.</caption>\n<thead><tr><td class=\"corner\" rowspan=\"2\"></td>",
+            "<div class=\"matrix-wrap\" role=\"region\" aria-label=\"{}: matrix\" tabindex=\"0\"><table class=\"matrix\"><caption>Rows: the parts that link to a target; columns: the targets; a cell: {cell}.</caption>\n<thead><tr><td class=\"corner\" rowspan=\"2\"></td>",
             esc(title)
         );
         for (first, n) in block_runs(&m.targets) {
@@ -224,9 +260,17 @@ fn matrix(h: &mut String, title: &str, m: &Matrix) {
                     {
                         Some(cell) => {
                             let names: Vec<String> = cell.names.iter().map(|n| esc(n)).collect();
+                            // `cells: count`: the shade in the class, the count before the names.
+                            let (shade, count) = match (cell.shade, cell.count) {
+                                (Some(s), Some(n)) => (
+                                    format!(" shade-{s}"),
+                                    format!("<strong class=\"count\">{n}</strong><br>"),
+                                ),
+                                _ => (String::new(), String::new()),
+                            };
                             let _ = write!(
                                 h,
-                                "<td class=\"cell{}\" title=\"{}\">{}{}</td>",
+                                "<td class=\"cell{shade}{}\" title=\"{}\">{count}{}{}</td>",
                                 if cell.findings.is_empty() {
                                     ""
                                 } else {
@@ -522,14 +566,9 @@ fn end(h: &mut String, p: &DocumentPage) {
 
 /// The page of one document.
 pub fn document(p: &DocumentPage) -> String {
-    let extra = if p.scenes.iter().any(|s| s.matrix.is_some()) {
-        MATRIX_CSS
-    } else {
-        ""
-    };
     let mut h = head_with(
         &format!("{} · {} · {}", p.name, p.class_title, p.title),
-        extra,
+        &matrix_css(&p.scenes),
     );
     h.push_str("<body>\n<header>\n");
     let _ = writeln!(
@@ -645,14 +684,9 @@ pub(crate) fn rel_file(from: &str, to: &str) -> String {
 /// with a focus page links it.
 pub fn focus(doc: &DocumentPage, f: &Focus) -> String {
     let p = &f.page;
-    let extra = if p.scenes.iter().any(|s| s.matrix.is_some()) {
-        MATRIX_CSS
-    } else {
-        ""
-    };
     let mut h = head_with(
         &format!("{} · {} · {} · {}", f.part, p.name, p.class_title, p.title),
-        extra,
+        &matrix_css(&p.scenes),
     );
     h.push_str("<body>\n<header>\n");
     let _ = writeln!(

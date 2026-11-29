@@ -189,6 +189,14 @@ types:
         type: List<String>
         summary: The ids of parts that are targets; when given, one or more.
 
+  - name: metaspec.documents.Cells
+    kind: enum
+    naming:
+      summary: >-
+        The view's `cells`, for layout matrix: `count`, every cell says how many links it stands
+        for and is shaded by that count, `ceil(4 * count / max)`, max the largest count.
+    variants: [count]
+
   - name: metaspec.documents.RowsBy
     kind: enum
     variants: [layer, family]
@@ -347,6 +355,13 @@ entities:
           For layout matrix only: its columns; absent takes the parts with at least 3 incoming
           links shown. A matrix ignores `hubs` and `wrap`; the views made of the view are
           matrices with the same targets.
+      - name: cells
+        type: Optional<metaspec.documents.Cells>
+        summary: >-
+          For layout matrix only: `count` counts every cell, shades it by its count, puts the
+          links inside each collapsed region or group in its diagonal cell and gives the matrix
+          a total; absent keeps the names alone. The views made of the view count the same;
+          on another layout `metaspec pack check` warns view_cells_not_matrix.
       - {name: implicit, type: Boolean}
     lifecycle:
       initial: Loaded

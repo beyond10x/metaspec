@@ -758,6 +758,16 @@ fn load_inherited(
                     ),
                 ));
             }
+            if view.cells.is_some() && !matrix {
+                warnings.push(Issue::new(
+                    "view_cells_not_matrix",
+                    format!("view:{}/{}", class.class, view.id),
+                    format!(
+                        "cells apply to layout matrix; layout {} ignores them",
+                        view.layout.as_str()
+                    ),
+                ));
+            }
             if let (Some(collapse), Some(found)) = (&view.collapse, documents.last()) {
                 collapse_warnings(&manifest, class, view, collapse, found, &mut warnings);
             }

@@ -384,6 +384,19 @@ pub struct View {
     /// [`MATRIX_IN_DEGREE`] incoming links shown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub targets: Option<Targets>,
+    /// For layout `matrix`: what a cell holds besides the link names. `count`: the number of
+    /// links of every cell, a shade by it, the links inside each collapsed region or group in
+    /// its diagonal cell and the matrix's total. None keeps the names alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cells: Option<Cells>,
+}
+
+/// `cells` of a view of layout `matrix`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Cells {
+    /// Every cell counts the links it stands for.
+    Count,
 }
 
 /// The `in_degree` of the targets of a view of layout `matrix` without `targets`.

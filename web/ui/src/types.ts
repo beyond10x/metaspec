@@ -236,8 +236,10 @@ export interface MatrixCell {
   names: string[];
   links: string[];
   findings: number[];
-  /** The number of links the cell stands for, when one of its links is rolled up. */
+  /** The number of links the cell stands for: in every cell of a view with `cells: count`, else when one of its links is rolled up. */
   count?: number;
+  /** With `cells: count`: 1 to 4, ceil(4 * count / max), max the largest count of the matrix. */
+  shade?: number;
 }
 
 /** A link of a matrix in no cell, listed below it. */
@@ -261,6 +263,8 @@ export interface Matrix {
   parts: MatrixHead[];
   links: MatrixLink[];
   marks: {finding: number; rule: string; gate: boolean; subject: string}[];
+  /** With `cells: count`: the cell counts plus the links listed below the matrix. */
+  total?: number;
 }
 
 /** A laid-out view of a document, metaspec-scene/1. */

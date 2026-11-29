@@ -53,7 +53,9 @@ function HeadText({matrix, head, marks}: {matrix: Matrix; head: MatrixHead; mark
  * parts that link to one of them as rows, both grouped by block, the names of the links from a row
  * to a column in its cell; the headers stay in sight while the table scrolls. A finding is a
  * numbered mark in its cell or head that links to its row in the list of findings. The parts and
- * links in no row, column or cell are listed below the table, so the view hides nothing.
+ * links in no row, column or cell are listed below the table, so the view hides nothing. With
+ * `cells: count` each cell writes its count before the names and carries its shade, and the matrix
+ * says its total below the table.
  */
 export function MatrixTable({data, presentation}: {data: Scene; presentation?: Presentation}): ReactNode {
   const scene = data;
@@ -68,7 +70,9 @@ export function MatrixTable({data, presentation}: {data: Scene; presentation?: P
         // The frame scrolls both ways, so the heads stay in sight; it is always a focusable region.
         <div className="sa-table sa-matrix__frame" tabIndex={0} role="region" aria-label={`${scene.view.title}, matrix`}>
           <table className="sa-matrix__table">
-            <caption>Rows: the parts that link to a target; columns: the targets; a cell: the names of the links from its row to its column.</caption>
+            <caption>
+              {`Rows: the parts that link to a target; columns: the targets; a cell: ${m.total !== undefined ? 'the number of the links from its row to its column, shaded by it, and their names' : 'the names of the links from its row to its column'}.`}
+            </caption>
             <thead>
               <tr>
                 <td className="sa-matrix__corner" rowSpan={2} />
@@ -104,8 +108,20 @@ export function MatrixTable({data, presentation}: {data: Scene; presentation?: P
                       {m.targets.map((t) => {
                         const x = cell(c.id, t.id);
                         if (!x) return <td key={t.id} />;
+                        // `cells: count`: the shade in the class, the count before the names.
+                        const counted = x.shade !== undefined && x.count !== undefined;
                         return (
-                          <td key={t.id} className={`sa-matrix__cell${x.findings.length > 0 ? ' sa-matrix--marked' : ''}`} title={x.links.join('\n')}>
+                          <td
+                            key={t.id}
+                            className={`sa-matrix__cell${counted ? ` sa-matrix__shade-${x.shade}` : ''}${x.findings.length > 0 ? ' sa-matrix--marked' : ''}`}
+                            title={x.links.join('\n')}
+                          >
+                            {counted && (
+                              <>
+                                <strong className="sa-matrix__count">{x.count}</strong>
+                                <br />
+                              </>
+                            )}
                             {x.names.map((name, i) => (
                               <span key={name}>
                                 {i > 0 && <br />}
@@ -123,6 +139,11 @@ export function MatrixTable({data, presentation}: {data: Scene; presentation?: P
             })}
           </table>
         </div>
+      )}
+      {m.total !== undefined && (
+        <p className="sa-matrix__total">
+          {`${m.total} ${m.total === 1 ? 'link' : 'links'} in total, in the cells and listed below; a collapsed region or group with links inside it counts them in its diagonal cell.`}
+        </p>
       )}
       {m.parts.length > 0 && (
         <div className="sa-table">

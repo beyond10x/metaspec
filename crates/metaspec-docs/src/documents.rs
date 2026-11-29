@@ -423,6 +423,15 @@ pub fn matrix_collapsed_sentence(boxes: usize) -> String {
     )
 }
 
+/// What a matrix with `cells: count` says of its cells: their counts and shades, the diagonal
+/// cells and its `total`.
+pub fn matrix_count_sentence(total: usize) -> String {
+    format!(
+        "Every cell counts the links it stands for and is shaded by that count in four steps up to the fullest cell; a collapsed region or group with links inside it is a row and a column, and its diagonal cell counts them. {} in total, in the cells and listed below.",
+        plural(total, "link", "links")
+    )
+}
+
 /// What a view of layout matrix says of what it shows.
 fn matrix_sentence(m: &metaspec_layout::scene::Matrix) -> String {
     let heads = || m.targets.iter().chain(&m.callers).chain(&m.parts);
@@ -450,6 +459,9 @@ fn matrix_sentence(m: &metaspec_layout::scene::Matrix) -> String {
         .len();
     if collapsed > 0 {
         let _ = write!(meta, " {}", matrix_collapsed_sentence(collapsed));
+    }
+    if let Some(total) = m.total {
+        let _ = write!(meta, " {}", matrix_count_sentence(total));
     }
     meta
 }

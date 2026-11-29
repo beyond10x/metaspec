@@ -11,6 +11,8 @@ mod focus;
 mod focus_adversary;
 mod kpi_catalogues_adversary;
 mod matrix_adversary;
+mod matrix_counts;
+mod matrix_counts_adversary;
 mod part_fields;
 mod search_beam_adversary;
 mod search_page;

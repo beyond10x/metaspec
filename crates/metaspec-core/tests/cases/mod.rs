@@ -18,6 +18,7 @@ mod inherit;
 mod inherit_adversary;
 mod manifest;
 mod matrix_adversary;
+mod matrix_counts;
 mod pack_kpi_catalogues;
 mod pack_kpi_catalogues_adversary;
 mod part_fields;
