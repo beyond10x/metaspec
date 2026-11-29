@@ -182,9 +182,11 @@ pub fn rel(from: &str, to: &str) -> String {
         parts
     };
     let to_parts: Vec<&str> = to.split('/').collect();
+    // The last part of `to` is a page, never a directory: `plan/cove` from
+    // `plan/cove/focus/<part>` is `../../cove.mdx`.
     let common = from_dir
         .iter()
-        .zip(&to_parts)
+        .zip(&to_parts[..to_parts.len() - 1])
         .take_while(|(a, b)| a == b)
         .count();
     let mut out = String::new();

@@ -122,6 +122,18 @@ types:
           without it, with a list or mapping in it, or with an empty text is in the box
           `<block>=`, titled `<block> (no <by>)`.
 
+  - name: metaspec.documents.Focus
+    kind: struct
+    naming:
+      summary: >-
+        The focus pages a parts-links/1 class writes: without the manifest's `focus` (or with
+        `true`) one per part, with `{min_links: <n>}` one per part that is an end of n links of
+        the document or more (1 or more; schema metaspec-pack-1).
+    fields:
+      - name: min_links
+        type: Integer
+        summary: The fewest links a part is an end of for its focus page; 0 for every part.
+
   - name: metaspec.documents.Table
     kind: struct
     naming:
@@ -209,6 +221,13 @@ entities:
       - name: tables
         type: List<metaspec.documents.Table>
         summary: Empty for a parts-links/1 class.
+      - name: focus
+        type: Optional<metaspec.documents.Focus>
+        summary: >-
+          The focus pages of a parts-links/1 class, one per part of a document: the part, every
+          part one link away and the links among them, drawn in the layout of the document's
+          first view. Absent for a class that writes none (the manifest's `focus: false`) and
+          for a records/1 class.
       - name: expect
         type: Optional<metaspec.documents.Expect>
         summary: >-

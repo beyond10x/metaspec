@@ -15,7 +15,7 @@
     },
     "kind": {
       "description": "What the page shows.",
-      "enum": ["pack", "layer-map", "block", "planned", "kpis", "class", "document", "record", "rules"]
+      "enum": ["pack", "layer-map", "block", "planned", "kpis", "class", "document", "focus", "record", "rules"]
     },
     "front_matter": {
       "description": "The front matter of the MDX page, in order. Fields the docs site reads: title, sidebar_label, description, lede, kicker, source (a path of the pack), source_url (where that file is read), hide_table_of_contents.",

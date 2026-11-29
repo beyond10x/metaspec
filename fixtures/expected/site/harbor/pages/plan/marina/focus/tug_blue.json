@@ -1,0 +1,113 @@
+{
+  "format": "metaspec-page/1",
+  "id": "plan/marina/focus/tug_blue",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on tug_blue",
+    "description": "tug_blue of marina: 1 part one link away and 1 link among them.",
+    "kicker": "Harbor plans",
+    "source": "harbors/marina.yaml"
+  },
+  "markdown": "The part `tug_blue` of [marina](../../marina.mdx), 1 part one link away from it in either direction, and 1 link among them, in the layout of the document's first view, Layout. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of tug\\_blue\n\nLayout `nested`: 2 parts, 1 link, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`sloop`](./sloop.mdx) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `basin` north; `draught` 2m |\n| [`tug_blue`](./tug_blue.mdx) | [tug](../../../blocks/2-craft/tug.mdx) | – | `basin` north |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `tug_blue` | `guides` | `sloop` | – |\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/marina.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of tug_blue",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 304.0,
+      "height": 102.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "sloop",
+          "block": "vessel",
+          "label": "sloop",
+          "lines": [
+            "vessel"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/marina/focus/sloop",
+          "findings": [],
+          "title": "sloop (block vessel), craft\nbasin: north\ndraught: 2m"
+        },
+        {
+          "id": "tug_blue",
+          "block": "tug",
+          "label": "tug_blue",
+          "lines": [
+            "tug"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 176.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/marina/focus/tug_blue",
+          "findings": [],
+          "title": "tug_blue (block tug), craft\nbasin: north"
+        }
+      ],
+      "edges": [
+        {
+          "id": "tug_blue->sloop:guides",
+          "from": "tug_blue",
+          "to": "sloop",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              176.0,
+              40.5
+            ],
+            [
+              128.0,
+              40.5
+            ]
+          ],
+          "label_at": {
+            "x": 127.4,
+            "y": 68.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "tug_blue->sloop:guides"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel",
+            "tug"
+          ]
+        }
+      ]
+    }
+  }
+}

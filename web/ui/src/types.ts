@@ -157,6 +157,8 @@ export interface SceneBox extends Rect {
    * when the view splits the block by a field, `by`.
    */
   collapsed?: {parts: number; view: string; findings: number[]; members?: string[]; by?: {field: string; value: string}};
+  /** The route of the part's focus page, which its box opens; absent for a ghost, a collapsed region or a group. */
+  focus?: string;
   findings: number[];
   title: string;
 }

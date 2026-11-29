@@ -1,0 +1,123 @@
+{
+  "format": "metaspec-page/1",
+  "id": "plan/lagoon/focus/ferry_berth",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on ferry_berth",
+    "description": "ferry_berth of lagoon: 1 part one link away and 1 link among them.",
+    "kicker": "Harbor plans",
+    "source": "harbors/lagoon.yaml"
+  },
+  "markdown": "The part `ferry_berth` of [lagoon](../../lagoon.mdx), 1 part one link away from it in either direction, and 1 link among them, in the layout of the document's first view, Layout. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of ferry\\_berth\n\nLayout `nested`: 2 parts, 1 link, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`ferry`](./ferry.mdx) (on the border) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| [`ferry_berth`](./ferry_berth.mdx) | [berth](../../../blocks/1-shore/berth.mdx) | in `east_quay`, per `ferry` | `within` east\\_quay; `one_per` ferry |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `ferry` | `moors at` | `ferry_berth` | – |\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/lagoon.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of ferry_berth",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 170.0,
+      "height": 191.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "ferry",
+          "block": "vessel",
+          "label": "ferry",
+          "lines": [
+            "vessel",
+            "on the border"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 138.0,
+          "h": 138.0,
+          "container": true,
+          "on_border": true,
+          "ghost": false,
+          "focus": "/harbor/plan/lagoon/focus/ferry",
+          "findings": [],
+          "title": "ferry (block vessel), craft\ndraught: 2m"
+        },
+        {
+          "id": "ferry_berth",
+          "block": "berth",
+          "label": "ferry_berth",
+          "lines": [
+            "berth",
+            "in east_quay"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 26.0,
+          "y": 80.0,
+          "w": 118.0,
+          "h": 64.0,
+          "parent": "ferry",
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/lagoon/focus/ferry_berth",
+          "findings": [],
+          "title": "ferry_berth (block berth), shore\nwithin: east_quay\none_per: ferry"
+        }
+      ],
+      "edges": [
+        {
+          "id": "ferry->ferry_berth:moors_at",
+          "from": "ferry",
+          "to": "ferry_berth",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              85.0,
+              74.0
+            ],
+            [
+              85.0,
+              80.0
+            ]
+          ],
+          "label_at": {
+            "x": 54.4,
+            "y": 157.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "ferry->ferry_berth:moors_at"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel"
+          ]
+        },
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "berth"
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -2,9 +2,9 @@
 //! as drawings, its check, its parts and links as tables, its marked places), one page per
 //! `records/1` document with the tables the manifest names, the rules page, and the pack page.
 
-use crate::document::{DocumentPage, check_sentence, file_stem, page_names, state_word};
+use crate::document::{DocumentPage, Focus, check_sentence, file_stem, page_names, state_word};
 use crate::md::{cell, code, plural, text};
-use crate::site::{Ctx, Item, Page, category, rel};
+use crate::site::{Ctx, Item, Page, category, rel, route_of};
 use metaspec_core::graph::Marker;
 use metaspec_core::manifest::{DocumentClass, Shape};
 use metaspec_core::pack::Document;
@@ -27,10 +27,15 @@ pub fn pages(ctx: &Ctx) -> (Vec<Page>, Vec<Item>) {
     {
         let dir = ctx.class_dir(&class.class);
         let mut class_pages = Vec::new();
+        // The focus pages stay out of the sidebar: each document page links its own.
+        let mut focus_pages = Vec::new();
         match class.shape {
             Shape::PartsLinks => {
                 for d in &drawn.pages {
                     class_pages.push(document_page(ctx, class, d));
+                    for f in &d.focus {
+                        focus_pages.push(focus_page(ctx, class, d, f));
+                    }
                 }
             }
             Shape::Records => {
@@ -54,8 +59,104 @@ pub fn pages(ctx: &Ctx) -> (Vec<Page>, Vec<Item>) {
         ));
         pages.push(index);
         pages.extend(class_pages);
+        pages.extend(focus_pages);
     }
     (pages, items)
+}
+
+/// A scene of the document `d` or of one of its focus pages with each part's box linked to the
+/// route of the part's focus page.
+fn with_focus(
+    ctx: &Ctx,
+    d: &DocumentPage,
+    scene: &metaspec_layout::scene::Scene,
+) -> metaspec_layout::scene::Scene {
+    let mut out = scene.clone();
+    out.link_focus(&|id| {
+        d.focus
+            .iter()
+            .find(|f| f.part == id)
+            .map(|f| route_of(&ctx.base, &f.page.page))
+    });
+    out
+}
+
+/// The focus page of one part of a drawn document: the part, every part one link away and the
+/// links among them in one drawing, the findings about them, and their tables.
+fn focus_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage, f: &Focus) -> Page {
+    let fp = &f.page;
+    let id = fp.page.clone();
+    let mut p = Page::new(id.clone(), "focus");
+    let near = fp.graph.parts.iter().filter(|x| x.id != f.part).count();
+    let links = fp.graph.links.len();
+    p.set("title", format!("Focus on {}", f.part));
+    p.set(
+        "description",
+        format!(
+            "{} of {}: {} one link away and {} among them.",
+            f.part,
+            d.name,
+            plural(near, "part", "parts"),
+            plural(links, "link", "links")
+        ),
+    );
+    p.set("kicker", class.title.clone());
+    ctx.source(&mut p, &d.document);
+    let mut s = String::from(ctx.banner());
+    let first = d.scenes.first().map_or("", |x| x.view.title.as_str());
+    let _ = writeln!(
+        s,
+        "The part {} of [{}]({}), {} one link away from it in either direction, and {} among them, in the layout of the document's first view, {}. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n",
+        code(&f.part),
+        text(&d.name),
+        rel(&id, &d.page),
+        plural(near, "part", "parts"),
+        plural(links, "link", "links"),
+        text(first)
+    );
+    for (n, scene) in fp.scenes.iter().enumerate() {
+        let _ = writeln!(s, "## {}\n", text(&scene.view.title));
+        let meta = match &scene.matrix {
+            Some(m) => matrix_sentence(m),
+            None => scene_meta(scene),
+        };
+        let _ = writeln!(s, "{meta}\n");
+        s.push_str(&p.component(
+            "GraphView",
+            &format!("scene-{}", n + 1),
+            serde_json::to_value(with_focus(ctx, d, scene)).unwrap_or(Value::Null),
+        ));
+    }
+    s.push_str("## Findings\n\n");
+    if fp.findings.is_empty() {
+        s.push_str("None.\n\n");
+    } else {
+        let views: Vec<Value> = fp
+            .scenes
+            .iter()
+            .map(|sc| json!({"id": sc.view.id, "title": sc.view.title}))
+            .collect();
+        s.push_str(&p.component(
+            "FindingsList",
+            "findings",
+            json!({"findings": fp.findings, "views": views}),
+        ));
+    }
+    parts_section(
+        ctx,
+        &id,
+        &fp.graph,
+        &|part| {
+            d.focus
+                .iter()
+                .find(|x| x.part == part)
+                .map(|x| rel(&id, &x.page.page))
+        },
+        &mut s,
+    );
+    links_section(ctx, &fp.graph, &mut s);
+    p.markdown = s;
+    p
 }
 
 fn title_of(p: &Page) -> String {
@@ -332,6 +433,148 @@ fn matrix_sentence(m: &metaspec_layout::scene::Matrix) -> String {
     meta
 }
 
+/// What a drawn view shows, in one paragraph: its layout, parts, links and finding marks,
+/// and its dashed boxes, hubs, regions and groups.
+fn scene_meta(scene: &metaspec_layout::scene::Scene) -> String {
+    let boxes = scene.boxes.iter().filter(|b| !b.ghost).count();
+    let ghosts = scene.boxes.len() - boxes;
+    let mut meta = format!(
+        "Layout {}: {}, {}, {}.",
+        code(&scene.view.layout),
+        plural(boxes, "part", "parts"),
+        plural(scene.edges.len(), "link", "links"),
+        plural(scene.marks.len(), "finding mark", "finding marks")
+    );
+    if ghosts > 0 {
+        let _ = write!(
+            meta,
+            " {} for names that links give and no part has.",
+            plural(ghosts, "dashed box", "dashed boxes")
+        );
+    }
+    if scene.view.implicit {
+        meta.push_str(
+            " metaspec adds this view because the views of the class leave a part or link out.",
+        );
+    }
+    if !scene.badges.is_empty() {
+        let hubs = scene.boxes.iter().filter(|b| b.hub).count();
+        let _ = write!(meta, " {}", hub_sentence(scene.badges.len(), hubs));
+    }
+    let groups = scene
+        .boxes
+        .iter()
+        .filter(|b| b.collapsed.as_ref().is_some_and(|c| !c.members.is_empty()))
+        .count();
+    let regions = scene.boxes.iter().filter(|b| b.collapsed.is_some()).count() - groups;
+    if regions > 0 {
+        let _ = write!(meta, " {}", region_sentence(regions));
+    }
+    if groups > 0 {
+        let _ = write!(meta, " {}", group_sentence(groups));
+    }
+    meta
+}
+
+/// A part's id in the table of parts: a link to `target` when it has one.
+fn part_cell(id: &str, target: Option<String>) -> String {
+    match target {
+        Some(target) => format!("[{}]({target})", code(id)),
+        None => code(id),
+    }
+}
+
+/// The section of the parts of `graph` on the page `id`; `link` gives the page a part's id
+/// links to, if any.
+fn parts_section(
+    ctx: &Ctx,
+    id: &str,
+    graph: &metaspec_core::graph::Graph,
+    link: &dyn Fn(&str) -> Option<String>,
+    s: &mut String,
+) {
+    s.push_str("## Parts\n\n");
+    if graph.parts.is_empty() {
+        s.push_str("None.\n\n");
+    } else {
+        s.push_str("| part | block | contained | fields |\n|---|---|---|---|\n");
+        for part in &graph.parts {
+            let block = match &part.block {
+                Some(b) => match ctx.block_target(b) {
+                    Some((target, anchor)) => format!(
+                        "[{}]({}{})",
+                        text(&ctx.style.word(b)),
+                        rel(id, &target),
+                        anchor.map(|a| format!("#{a}")).unwrap_or_default()
+                    ),
+                    None => format!("{} (no block of the pack)", code(b)),
+                },
+                None => String::from("–"),
+            };
+            let contained = match (&part.inside, &part.per) {
+                (Some(i), Some(per)) => format!("in {}, per {}", code(i), code(per)),
+                (Some(i), None) => format!("in {}", code(i)),
+                (None, Some(per)) => format!("per {}", code(per)),
+                (None, None) => String::from("–"),
+            };
+            let fields: Vec<String> = part
+                .fields
+                .iter()
+                .map(|(k, v)| format!("{} {}", code(k), cell(v)))
+                .collect();
+            let _ = writeln!(
+                s,
+                "| {}{} | {block} | {contained} | {} |",
+                part_cell(&part.id, link(&part.id)),
+                if part.on_border {
+                    " (on the border)"
+                } else {
+                    ""
+                },
+                if fields.is_empty() {
+                    String::from("–")
+                } else {
+                    fields.join("; ")
+                }
+            );
+        }
+        s.push('\n');
+    }
+}
+
+/// The section of the links of `graph`.
+fn links_section(ctx: &Ctx, graph: &metaspec_core::graph::Graph, s: &mut String) {
+    s.push_str("## Links\n\n");
+    if graph.links.is_empty() {
+        s.push_str("None.\n\n");
+    } else {
+        s.push_str("| from | carries | to | fields |\n|---|---|---|---|\n");
+        for l in &graph.links {
+            let name = |v: &Option<String>| v.as_deref().map_or(String::from("?"), code);
+            let fields: Vec<String> = l
+                .fields
+                .iter()
+                .map(|(k, v)| format!("{} {}", code(k), cell(v)))
+                .collect();
+            let _ = writeln!(
+                s,
+                "| {} | {} | {} | {} |",
+                name(&l.from),
+                l.carries
+                    .as_deref()
+                    .map_or(String::from("?"), |c| code(&ctx.style.word(c))),
+                name(&l.to),
+                if fields.is_empty() {
+                    String::from("–")
+                } else {
+                    fields.join("; ")
+                }
+            );
+        }
+        s.push('\n');
+    }
+}
+
 fn document_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage) -> Page {
     let id = d.page.clone();
     let mut p = Page::new(id.clone(), "document");
@@ -374,47 +617,11 @@ fn document_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage) -> Page {
             s.push_str(&p.component(
                 "GraphView",
                 &format!("scene-{}", n + 1),
-                serde_json::to_value(scene).unwrap_or(Value::Null),
+                serde_json::to_value(with_focus(ctx, d, scene)).unwrap_or(Value::Null),
             ));
             continue;
         }
-        let boxes = scene.boxes.iter().filter(|b| !b.ghost).count();
-        let ghosts = scene.boxes.len() - boxes;
-        let mut meta = format!(
-            "Layout {}: {}, {}, {}.",
-            code(&scene.view.layout),
-            plural(boxes, "part", "parts"),
-            plural(scene.edges.len(), "link", "links"),
-            plural(scene.marks.len(), "finding mark", "finding marks")
-        );
-        if ghosts > 0 {
-            let _ = write!(
-                meta,
-                " {} for names that links give and no part has.",
-                plural(ghosts, "dashed box", "dashed boxes")
-            );
-        }
-        if scene.view.implicit {
-            meta.push_str(
-                " metaspec adds this view because the views of the class leave a part or link out.",
-            );
-        }
-        if !scene.badges.is_empty() {
-            let hubs = scene.boxes.iter().filter(|b| b.hub).count();
-            let _ = write!(meta, " {}", hub_sentence(scene.badges.len(), hubs));
-        }
-        let groups = scene
-            .boxes
-            .iter()
-            .filter(|b| b.collapsed.as_ref().is_some_and(|c| !c.members.is_empty()))
-            .count();
-        let regions = scene.boxes.iter().filter(|b| b.collapsed.is_some()).count() - groups;
-        if regions > 0 {
-            let _ = write!(meta, " {}", region_sentence(regions));
-        }
-        if groups > 0 {
-            let _ = write!(meta, " {}", group_sentence(groups));
-        }
+        let meta = scene_meta(scene);
         match edges {
             Some(edges) => {
                 skip.insert(n + 1);
@@ -425,7 +632,7 @@ fn document_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage) -> Page {
                 s.push_str(&p.component(
                     "GraphSwitch",
                     &format!("scene-{}", n + 1),
-                    json!({ "views": [scene, edges] }),
+                    json!({ "views": [with_focus(ctx, d, scene), with_focus(ctx, d, edges)] }),
                 ));
             }
             None => {
@@ -433,7 +640,7 @@ fn document_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage) -> Page {
                 s.push_str(&p.component(
                     "GraphView",
                     &format!("scene-{}", n + 1),
-                    serde_json::to_value(scene).unwrap_or(Value::Null),
+                    serde_json::to_value(with_focus(ctx, d, scene)).unwrap_or(Value::Null),
                 ));
             }
         }
@@ -459,83 +666,20 @@ fn document_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage) -> Page {
         kpi_values(ctx, &id, kpis, &mut s);
     }
 
-    s.push_str("## Parts\n\n");
-    if d.graph.parts.is_empty() {
-        s.push_str("None.\n\n");
-    } else {
-        s.push_str("| part | block | contained | fields |\n|---|---|---|---|\n");
-        for part in &d.graph.parts {
-            let block = match &part.block {
-                Some(b) => match ctx.block_target(b) {
-                    Some((target, anchor)) => format!(
-                        "[{}]({}{})",
-                        text(&ctx.style.word(b)),
-                        rel(&id, &target),
-                        anchor.map(|a| format!("#{a}")).unwrap_or_default()
-                    ),
-                    None => format!("{} (no block of the pack)", code(b)),
-                },
-                None => String::from("–"),
-            };
-            let contained = match (&part.inside, &part.per) {
-                (Some(i), Some(per)) => format!("in {}, per {}", code(i), code(per)),
-                (Some(i), None) => format!("in {}", code(i)),
-                (None, Some(per)) => format!("per {}", code(per)),
-                (None, None) => String::from("–"),
-            };
-            let fields: Vec<String> = part
-                .fields
+    parts_section(
+        ctx,
+        &id,
+        &d.graph,
+        &|part| {
+            d.focus
                 .iter()
-                .map(|(k, v)| format!("{} {}", code(k), cell(v)))
-                .collect();
-            let _ = writeln!(
-                s,
-                "| {}{} | {block} | {contained} | {} |",
-                code(&part.id),
-                if part.on_border {
-                    " (on the border)"
-                } else {
-                    ""
-                },
-                if fields.is_empty() {
-                    String::from("–")
-                } else {
-                    fields.join("; ")
-                }
-            );
-        }
-        s.push('\n');
-    }
+                .find(|f| f.part == part)
+                .map(|f| rel(&id, &f.page.page))
+        },
+        &mut s,
+    );
 
-    s.push_str("## Links\n\n");
-    if d.graph.links.is_empty() {
-        s.push_str("None.\n\n");
-    } else {
-        s.push_str("| from | carries | to | fields |\n|---|---|---|---|\n");
-        for l in &d.graph.links {
-            let name = |v: &Option<String>| v.as_deref().map_or(String::from("?"), code);
-            let fields: Vec<String> = l
-                .fields
-                .iter()
-                .map(|(k, v)| format!("{} {}", code(k), cell(v)))
-                .collect();
-            let _ = writeln!(
-                s,
-                "| {} | {} | {} | {} |",
-                name(&l.from),
-                l.carries
-                    .as_deref()
-                    .map_or(String::from("?"), |c| code(&ctx.style.word(c))),
-                name(&l.to),
-                if fields.is_empty() {
-                    String::from("–")
-                } else {
-                    fields.join("; ")
-                }
-            );
-        }
-        s.push('\n');
-    }
+    links_section(ctx, &d.graph, &mut s);
 
     if !d.graph.border.is_empty() {
         s.push_str("## Border\n\n");

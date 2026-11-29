@@ -416,8 +416,14 @@ fn main() -> ExitCode {
                         .filter(|c| c.shape == metaspec_core::manifest::Shape::PartsLinks)
                         .map(|c| c.documents)
                         .sum();
+                    let focus: usize = rendered
+                        .classes
+                        .iter()
+                        .flat_map(|c| &c.pages)
+                        .map(|p| p.focus.len())
+                        .sum();
                     println!(
-                        "render: {} page(s) for {documents} drawn document(s), and index.html",
+                        "render: {} page(s) for {documents} drawn document(s), {focus} focus page(s), and index.html",
                         lines.len()
                     );
                     if quality.is_empty() {

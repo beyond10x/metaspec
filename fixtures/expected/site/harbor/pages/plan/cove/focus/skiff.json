@@ -1,0 +1,214 @@
+{
+  "format": "metaspec-page/1",
+  "id": "plan/cove/focus/skiff",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on skiff",
+    "description": "skiff of cove: 3 parts one link away and 3 links among them.",
+    "kicker": "Harbor plans",
+    "source": "harbors/cove.yaml"
+  },
+  "markdown": "The part `skiff` of [cove](../../cove.mdx), 3 parts one link away from it in either direction, and 3 links among them, in the layout of the document's first view, Layout. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of skiff\n\nLayout `nested`: 4 parts, 3 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`berth_a`](./berth_a.mdx) | [berth](../../../blocks/1-shore/berth.mdx) | in `north_quay` | `within` north\\_quay |\n| [`berth_b`](./berth_b.mdx) | [berth](../../../blocks/1-shore/berth.mdx) | in `north_quay` | `within` north\\_quay |\n| [`skiff`](./skiff.mdx) (on the border) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `draught` 1m |\n| [`tug_one`](./tug_one.mdx) | [tug](../../../blocks/2-craft/tug.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `skiff` | `moors at` | `berth_a` | – |\n| `skiff` | `moors at` | `berth_b` | – |\n| `tug_one` | `guides` | `skiff` | – |\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/cove.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of skiff",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 624.0,
+      "height": 117.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "berth_a",
+          "block": "berth",
+          "label": "berth_a",
+          "lines": [
+            "berth"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/cove/focus/berth_a",
+          "findings": [],
+          "title": "berth_a (block berth), shore\nwithin: north_quay"
+        },
+        {
+          "id": "berth_b",
+          "block": "berth",
+          "label": "berth_b",
+          "lines": [
+            "berth"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 176.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/cove/focus/berth_b",
+          "findings": [],
+          "title": "berth_b (block berth), shore\nwithin: north_quay"
+        },
+        {
+          "id": "skiff",
+          "block": "vessel",
+          "label": "skiff",
+          "lines": [
+            "vessel",
+            "on the border"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 336.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 64.0,
+          "container": false,
+          "on_border": true,
+          "ghost": false,
+          "focus": "/harbor/plan/cove/focus/skiff",
+          "findings": [],
+          "title": "skiff (block vessel), craft\ndraught: 1m"
+        },
+        {
+          "id": "tug_one",
+          "block": "tug",
+          "label": "tug_one",
+          "lines": [
+            "tug"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 496.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/cove/focus/tug_one",
+          "findings": [],
+          "title": "tug_one (block tug), craft"
+        }
+      ],
+      "edges": [
+        {
+          "id": "skiff->berth_a:moors_at",
+          "from": "skiff",
+          "to": "berth_a",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              336.0,
+              46.7
+            ],
+            [
+              128.0,
+              41.8
+            ]
+          ],
+          "label_at": {
+            "x": 201.4,
+            "y": 83.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "skiff->berth_a:moors_at"
+        },
+        {
+          "id": "skiff->berth_b:moors_at",
+          "from": "skiff",
+          "to": "berth_b",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              336.0,
+              45.4
+            ],
+            [
+              288.0,
+              43.1
+            ]
+          ],
+          "label_at": {
+            "x": 281.4,
+            "y": 83.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "skiff->berth_b:moors_at"
+        },
+        {
+          "id": "tug_one->skiff:guides",
+          "from": "tug_one",
+          "to": "skiff",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              496.0,
+              43.1
+            ],
+            [
+              448.0,
+              45.4
+            ]
+          ],
+          "label_at": {
+            "x": 447.4,
+            "y": 83.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "tug_one->skiff:guides"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "berth"
+          ]
+        },
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel",
+            "tug"
+          ]
+        }
+      ]
+    }
+  }
+}

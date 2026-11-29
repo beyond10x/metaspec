@@ -1,12 +1,12 @@
 //! The HTML of the pages `metaspec render` writes: self-contained (CSS and SVG inline, no font,
 //! no script, no request), both themes by `prefers-color-scheme`, readable without colour.
 
-use crate::render::{DocumentPage, Rendered, state_word};
+use crate::render::{DocumentPage, Focus, Rendered, state_word};
 use metaspec_core::manifest::Shape;
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::CheckState;
 use metaspec_docs::document::check_sentence;
-use metaspec_layout::scene::{Head, LegendEntry, Matrix};
+use metaspec_layout::scene::{Head, LegendEntry, Matrix, Scene};
 use metaspec_layout::text::{esc, value};
 use metaspec_layout::{icons, palette, svg};
 use std::fmt::Write as _;
@@ -330,6 +330,195 @@ fn legend(h: &mut String, legend: &[LegendEntry]) {
     h.push_str("</ul>\n</section>\n");
 }
 
+/// The section of one view: its title, what it shows, the drawing or matrix, the legend.
+fn view(h: &mut String, s: &Scene) {
+    let _ = writeln!(
+        h,
+        "<section class=\"view\" id=\"view-{id}\" aria-labelledby=\"view-{id}-h\"><h2 id=\"view-{id}-h\">{}</h2>",
+        esc(&s.view.title),
+        id = esc(&svg::view_key(&s.view.id))
+    );
+    if let Some(m) = &s.matrix {
+        let _ = writeln!(h, "<p class=\"meta\">{}</p>", esc(&matrix_meta(m)));
+        matrix(h, &s.view.title, m);
+        legend(h, &s.legend);
+        return;
+    }
+    let edges = s.edges.len();
+    let boxes = s.boxes.iter().filter(|b| !b.ghost).count();
+    let ghosts = s.boxes.len() - boxes;
+    let mut meta = format!(
+        "Layout {}: {boxes} part(s), {edges} link(s), {} finding mark(s).",
+        s.view.layout,
+        s.marks.len()
+    );
+    if ghosts > 0 {
+        meta.push_str(&format!(
+            " {ghosts} dashed box(es) for names that links give and no part has."
+        ));
+    }
+    if s.view.implicit {
+        meta.push_str(
+            " metaspec adds this view because the views of the class leave a part or link out.",
+        );
+    }
+    if !s.badges.is_empty() {
+        let hubs = s.boxes.iter().filter(|b| b.hub).count();
+        meta.push_str(&format!(
+            " {} more link(s) go to {hubs} hub(s), each hub drawn once; each such link is drawn as a badge on its caller, and the view {}/edges draws it as an edge.",
+            s.badges.len(),
+            s.view.id
+        ));
+    }
+    let groups = s
+        .boxes
+        .iter()
+        .filter(|b| b.collapsed.as_ref().is_some_and(|c| !c.members.is_empty()))
+        .count();
+    let regions = s.boxes.iter().filter(|b| b.collapsed.is_some()).count() - groups;
+    if regions > 0 {
+        meta.push(' ');
+        meta.push_str(&metaspec_docs::documents::region_sentence(regions));
+    }
+    if groups > 0 {
+        meta.push(' ');
+        meta.push_str(&metaspec_docs::documents::group_sentence(groups));
+    }
+    let _ = writeln!(h, "<p class=\"meta\">{}</p>", esc(&meta));
+    // The SVG prefix is the view's key (`svg::view_key`: every byte outside `[A-Za-z0-9_/-]`
+    // escaped as `~xx`, so no two views share it and it holds no whitespace) with `/` as `.`,
+    // which no key holds: the ids of `<id>/edges` and `<id>/<box>` meet no declared view's.
+    let _ = writeln!(
+        h,
+        "<figure class=\"drawing\">{}</figure>",
+        svg::svg(s, &svg::view_prefix(&s.view.id))
+    );
+    legend(h, &s.legend);
+}
+
+/// The list of findings, each with the views that mark it.
+fn findings(h: &mut String, p: &DocumentPage) {
+    h.push_str("<section id=\"findings\" aria-labelledby=\"findings-h\"><h2 id=\"findings-h\">Findings</h2>\n");
+    if p.findings.is_empty() {
+        h.push_str("<p>None.</p>\n");
+    } else {
+        h.push_str("<div class=\"table-wrap\"><table><thead><tr><th>#</th><th>Rule</th><th>Gate</th><th>Subject</th><th>Message</th><th>Drawn in</th></tr></thead><tbody>\n");
+        for f in &p.findings {
+            let drawn = if f.drawn_in.is_empty() {
+                if f.subject == "document" {
+                    String::from("the whole document")
+                } else {
+                    String::from("not drawn: no part or link of this id")
+                }
+            } else {
+                f.drawn_in
+                    .iter()
+                    .map(|v| {
+                        let title = p
+                            .scenes
+                            .iter()
+                            .find(|s| &s.view.id == v)
+                            .map_or(v.as_str(), |s| s.view.title.as_str());
+                        format!(
+                            "<a href=\"#view-{}\">{}</a>",
+                            esc(&svg::view_key(v)),
+                            esc(title)
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
+            let _ = writeln!(
+                h,
+                "<tr id=\"finding-{n}\"><td><span class=\"badge{}\">!{n}</span></td><td><code>{}</code></td><td>{}</td><td><code>{}</code></td><td>{}</td><td>{drawn}</td></tr>",
+                if f.gate { "" } else { " note" },
+                esc(&f.rule),
+                if f.gate { "gate" } else { "not gated" },
+                esc(&f.subject),
+                esc(&f.message),
+                n = f.n
+            );
+        }
+        h.push_str("</tbody></table></div>\n");
+    }
+    h.push_str("</section>\n");
+}
+
+/// A part's id in the table of parts: a link to `href` when it has one.
+fn part_id(id: &str, href: Option<&str>) -> String {
+    match href {
+        Some(href) => format!("<a href=\"{}\"><code>{}</code></a>", esc(href), esc(id)),
+        None => format!("<code>{}</code>", esc(id)),
+    }
+}
+
+/// The table of parts; `link` gives the page a part's id links to, if any.
+fn parts(h: &mut String, p: &DocumentPage, link: &dyn Fn(&str) -> Option<String>) {
+    h.push_str("<section id=\"parts\" aria-labelledby=\"parts-h\"><h2 id=\"parts-h\">Parts</h2><div class=\"table-wrap\"><table><thead><tr><th>Part</th><th>Block</th><th>Contained</th><th>Fields</th></tr></thead><tbody>\n");
+    for part in &p.graph.parts {
+        let contained = match (&part.inside, &part.per) {
+            (Some(i), Some(per)) => format!("in {i}, per {per}"),
+            (Some(i), None) => format!("in {i}"),
+            (None, Some(per)) => format!("per {per}"),
+            (None, None) => String::new(),
+        };
+        let fields: Vec<String> = part
+            .fields
+            .iter()
+            .map(|(k, v)| format!("{k}: {}", value(v)))
+            .collect();
+        let _ = writeln!(
+            h,
+            "<tr><td>{}{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
+            part_id(&part.id, link(&part.id).as_deref()),
+            if part.on_border {
+                " (on the border)"
+            } else {
+                ""
+            },
+            esc(part.block.as_deref().unwrap_or("")),
+            esc(&contained),
+            esc(&fields.join("; "))
+        );
+    }
+    h.push_str("</tbody></table></div></section>\n");
+}
+
+/// The table of links.
+fn links(h: &mut String, p: &DocumentPage) {
+    h.push_str("<section id=\"links\" aria-labelledby=\"links-h\"><h2 id=\"links-h\">Links</h2><div class=\"table-wrap\"><table><thead><tr><th>Link</th><th>From</th><th>To</th><th>Carries</th><th>Fields</th></tr></thead><tbody>\n");
+    for link in &p.graph.links {
+        let fields: Vec<String> = link
+            .fields
+            .iter()
+            .map(|(k, v)| format!("{k}: {}", value(v)))
+            .collect();
+        let _ = writeln!(
+            h,
+            "<tr><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
+            esc(&link.id),
+            esc(link.from.as_deref().unwrap_or("")),
+            esc(link.to.as_deref().unwrap_or("")),
+            esc(link.carries.as_deref().unwrap_or("")),
+            esc(&fields.join("; "))
+        );
+    }
+    h.push_str("</tbody></table></div></section>\n");
+}
+
+/// The end of a page: its data element and the closing tags.
+fn end(h: &mut String, p: &DocumentPage) {
+    h.push_str("</main>\n");
+    let data = serde_json::to_string(p)
+        .unwrap_or_default()
+        .replace('<', "\\u003c");
+    let _ = writeln!(
+        h,
+        "<script type=\"application/json\" id=\"metaspec-data\">{data}</script>"
+    );
+    h.push_str("</body>\n</html>\n");
+}
+
 /// The page of one document.
 pub fn document(p: &DocumentPage) -> String {
     let extra = if p.scenes.iter().any(|s| s.matrix.is_some()) {
@@ -378,162 +567,19 @@ pub fn document(p: &DocumentPage) -> String {
     h.push_str("<li><a href=\"#findings\">Findings</a></li><li><a href=\"#parts\">Parts</a></li><li><a href=\"#links\">Links</a></li></ul></nav>\n");
 
     for s in &p.scenes {
-        let _ = writeln!(
-            h,
-            "<section class=\"view\" id=\"view-{id}\" aria-labelledby=\"view-{id}-h\"><h2 id=\"view-{id}-h\">{}</h2>",
-            esc(&s.view.title),
-            id = esc(&svg::view_key(&s.view.id))
-        );
-        if let Some(m) = &s.matrix {
-            let _ = writeln!(h, "<p class=\"meta\">{}</p>", esc(&matrix_meta(m)));
-            matrix(&mut h, &s.view.title, m);
-            legend(&mut h, &s.legend);
-            continue;
-        }
-        let edges = s.edges.len();
-        let boxes = s.boxes.iter().filter(|b| !b.ghost).count();
-        let ghosts = s.boxes.len() - boxes;
-        let mut meta = format!(
-            "Layout {}: {boxes} part(s), {edges} link(s), {} finding mark(s).",
-            s.view.layout,
-            s.marks.len()
-        );
-        if ghosts > 0 {
-            meta.push_str(&format!(
-                " {ghosts} dashed box(es) for names that links give and no part has."
-            ));
-        }
-        if s.view.implicit {
-            meta.push_str(
-                " metaspec adds this view because the views of the class leave a part or link out.",
-            );
-        }
-        if !s.badges.is_empty() {
-            let hubs = s.boxes.iter().filter(|b| b.hub).count();
-            meta.push_str(&format!(
-                " {} more link(s) go to {hubs} hub(s), each hub drawn once; each such link is drawn as a badge on its caller, and the view {}/edges draws it as an edge.",
-                s.badges.len(),
-                s.view.id
-            ));
-        }
-        let groups = s
-            .boxes
-            .iter()
-            .filter(|b| b.collapsed.as_ref().is_some_and(|c| !c.members.is_empty()))
-            .count();
-        let regions = s.boxes.iter().filter(|b| b.collapsed.is_some()).count() - groups;
-        if regions > 0 {
-            meta.push(' ');
-            meta.push_str(&metaspec_docs::documents::region_sentence(regions));
-        }
-        if groups > 0 {
-            meta.push(' ');
-            meta.push_str(&metaspec_docs::documents::group_sentence(groups));
-        }
-        let _ = writeln!(h, "<p class=\"meta\">{}</p>", esc(&meta));
-        // The SVG prefix is the view's key (`svg::view_key`: every byte outside `[A-Za-z0-9_/-]`
-        // escaped as `~xx`, so no two views share it and it holds no whitespace) with `/` as `.`,
-        // which no key holds: the ids of `<id>/edges` and `<id>/<box>` meet no declared view's.
-        let _ = writeln!(
-            h,
-            "<figure class=\"drawing\">{}</figure>",
-            svg::svg(s, &svg::view_prefix(&s.view.id))
-        );
-        legend(&mut h, &s.legend);
+        view(&mut h, s);
     }
 
-    h.push_str("<section id=\"findings\" aria-labelledby=\"findings-h\"><h2 id=\"findings-h\">Findings</h2>\n");
-    if p.findings.is_empty() {
-        h.push_str("<p>None.</p>\n");
-    } else {
-        h.push_str("<div class=\"table-wrap\"><table><thead><tr><th>#</th><th>Rule</th><th>Gate</th><th>Subject</th><th>Message</th><th>Drawn in</th></tr></thead><tbody>\n");
-        for f in &p.findings {
-            let drawn = if f.drawn_in.is_empty() {
-                if f.subject == "document" {
-                    String::from("the whole document")
-                } else {
-                    String::from("not drawn: no part or link of this id")
-                }
-            } else {
-                f.drawn_in
-                    .iter()
-                    .map(|v| {
-                        let title = p
-                            .scenes
-                            .iter()
-                            .find(|s| &s.view.id == v)
-                            .map_or(v.as_str(), |s| s.view.title.as_str());
-                        format!(
-                            "<a href=\"#view-{}\">{}</a>",
-                            esc(&svg::view_key(v)),
-                            esc(title)
-                        )
-                    })
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            };
-            let _ = writeln!(
-                h,
-                "<tr id=\"finding-{n}\"><td><span class=\"badge{}\">!{n}</span></td><td><code>{}</code></td><td>{}</td><td><code>{}</code></td><td>{}</td><td>{drawn}</td></tr>",
-                if f.gate { "" } else { " note" },
-                esc(&f.rule),
-                if f.gate { "gate" } else { "not gated" },
-                esc(&f.subject),
-                esc(&f.message),
-                n = f.n
-            );
-        }
-        h.push_str("</tbody></table></div>\n");
-    }
-    h.push_str("</section>\n");
+    findings(&mut h, p);
 
-    h.push_str("<section id=\"parts\" aria-labelledby=\"parts-h\"><h2 id=\"parts-h\">Parts</h2><div class=\"table-wrap\"><table><thead><tr><th>Part</th><th>Block</th><th>Contained</th><th>Fields</th></tr></thead><tbody>\n");
-    for part in &p.graph.parts {
-        let contained = match (&part.inside, &part.per) {
-            (Some(i), Some(per)) => format!("in {i}, per {per}"),
-            (Some(i), None) => format!("in {i}"),
-            (None, Some(per)) => format!("per {per}"),
-            (None, None) => String::new(),
-        };
-        let fields: Vec<String> = part
-            .fields
+    parts(&mut h, p, &|id| {
+        p.focus
             .iter()
-            .map(|(k, v)| format!("{k}: {}", value(v)))
-            .collect();
-        let _ = writeln!(
-            h,
-            "<tr><td><code>{}</code>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
-            esc(&part.id),
-            if part.on_border {
-                " (on the border)"
-            } else {
-                ""
-            },
-            esc(part.block.as_deref().unwrap_or("")),
-            esc(&contained),
-            esc(&fields.join("; "))
-        );
-    }
-    h.push_str("</tbody></table></div></section>\n");
+            .find(|f| f.part == id)
+            .map(|f| rel_file(&p.page, &f.page.page))
+    });
 
-    h.push_str("<section id=\"links\" aria-labelledby=\"links-h\"><h2 id=\"links-h\">Links</h2><div class=\"table-wrap\"><table><thead><tr><th>Link</th><th>From</th><th>To</th><th>Carries</th><th>Fields</th></tr></thead><tbody>\n");
-    for link in &p.graph.links {
-        let fields: Vec<String> = link
-            .fields
-            .iter()
-            .map(|(k, v)| format!("{k}: {}", value(v)))
-            .collect();
-        let _ = writeln!(
-            h,
-            "<tr><td><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
-            esc(&link.id),
-            esc(link.from.as_deref().unwrap_or("")),
-            esc(link.to.as_deref().unwrap_or("")),
-            esc(link.carries.as_deref().unwrap_or("")),
-            esc(&fields.join("; "))
-        );
-    }
-    h.push_str("</tbody></table></div></section>\n");
+    links(&mut h, p);
 
     let mut marked: Vec<(String, String, String)> = Vec::new();
     for part in &p.graph.parts {
@@ -571,15 +617,84 @@ pub fn document(p: &DocumentPage) -> String {
         h.push_str("</tbody></table></div></section>\n");
     }
 
-    h.push_str("</main>\n");
-    let data = serde_json::to_string(p)
-        .unwrap_or_default()
-        .replace('<', "\\u003c");
+    end(&mut h, p);
+    h
+}
+
+/// The path from the page file `from` to the page file `to`, both relative to the output
+/// directory.
+pub(crate) fn rel_file(from: &str, to: &str) -> String {
+    let mut dir: Vec<&str> = from.split('/').collect();
+    dir.pop();
+    let to: Vec<&str> = to.split('/').collect();
+    let common = dir
+        .iter()
+        .zip(&to[..to.len() - 1])
+        .take_while(|(a, b)| a == b)
+        .count();
+    format!(
+        "{}{}",
+        "../".repeat(dir.len() - common),
+        to[common..].join("/")
+    )
+}
+
+/// The focus page `f` of a part of the document `doc`: the part, every part one link away and
+/// the links among them in one drawing, the findings about them, and their tables; each part
+/// with a focus page links it.
+pub fn focus(doc: &DocumentPage, f: &Focus) -> String {
+    let p = &f.page;
+    let extra = if p.scenes.iter().any(|s| s.matrix.is_some()) {
+        MATRIX_CSS
+    } else {
+        ""
+    };
+    let mut h = head_with(
+        &format!("{} · {} · {} · {}", f.part, p.name, p.class_title, p.title),
+        extra,
+    );
+    h.push_str("<body>\n<header>\n");
     let _ = writeln!(
         h,
-        "<script type=\"application/json\" id=\"metaspec-data\">{data}</script>"
+        "<p class=\"crumbs\"><a href=\"{}\">{}</a> / {} / <a href=\"{}\">{}</a></p>",
+        esc(&rel_file(&p.page, "index.html")),
+        esc(&p.title),
+        esc(&p.class_title),
+        esc(&rel_file(&p.page, &doc.page)),
+        esc(&p.name)
     );
-    h.push_str("</body>\n</html>\n");
+    if p.visibility == "private" {
+        h.push_str("<p><span class=\"private\">private pack: not for publication</span></p>\n");
+    }
+    let _ = writeln!(
+        h,
+        "<h1>Focus on <code>{}</code></h1>\n<p class=\"path\"><code>{}</code></p>\n</header>\n<main>",
+        esc(&f.part),
+        esc(&p.document)
+    );
+    let near = p.graph.parts.iter().filter(|x| x.id != f.part).count();
+    let first = doc.scenes.first().map_or("", |s| s.view.title.as_str());
+    let _ = writeln!(
+        h,
+        "<p class=\"note\">{}</p>",
+        esc(&format!(
+            "The part {}, the {near} part(s) one link away from it in either direction, and the {} link(s) among them, in the layout of the document's first view, {first}. The findings are those of the document's check about these parts and links, numbered as on the document's page.",
+            f.part,
+            p.graph.links.len()
+        ))
+    );
+    for s in &p.scenes {
+        view(&mut h, s);
+    }
+    findings(&mut h, p);
+    parts(&mut h, p, &|id| {
+        doc.focus
+            .iter()
+            .find(|x| x.part == id)
+            .map(|x| rel_file(&p.page, &x.page.page))
+    });
+    links(&mut h, p);
+    end(&mut h, p);
     h
 }
 

@@ -1,0 +1,65 @@
+{
+  "format": "metaspec-page/1",
+  "id": "plan/reef/focus/outer_quay",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on outer_quay",
+    "description": "outer_quay of reef: 0 parts one link away and 0 links among them.",
+    "kicker": "Harbor plans",
+    "source": "harbors/reef.yaml"
+  },
+  "markdown": "The part `outer_quay` of [reef](../../reef.mdx), 0 parts one link away from it in either direction, and 0 links among them, in the layout of the document's first view, Layout. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of outer\\_quay\n\nLayout `nested`: 1 part, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`outer_quay`](./outer_quay.mdx) | [quay](../../../blocks/1-shore/quay.mdx) | – | – |\n\n## Links\n\nNone.\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/reef.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of outer_quay",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 150.0,
+      "height": 81.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "outer_quay",
+          "block": "quay",
+          "label": "outer_quay",
+          "lines": [
+            "quay"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 118.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/reef/focus/outer_quay",
+          "findings": [],
+          "title": "outer_quay (block quay), shore"
+        }
+      ],
+      "edges": [],
+      "marks": [],
+      "legend": [
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "quay"
+          ]
+        }
+      ]
+    }
+  }
+}

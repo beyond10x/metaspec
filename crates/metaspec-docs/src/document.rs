@@ -5,9 +5,9 @@
 use metaspec_core::graph::{self, Graph};
 use metaspec_core::manifest::{Shape, Visibility};
 use metaspec_core::pack::Pack;
-use metaspec_core::tool::{self, Check, CheckState, Subject};
+use metaspec_core::tool::{self, Check, CheckState, Finding, Subject};
 use metaspec_layout::scene::Scene;
-use metaspec_layout::{Style, layout, views_of_checked};
+use metaspec_layout::{Style, ViewSpec, layout, views_of_checked};
 use serde::Serialize;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -46,7 +46,25 @@ pub struct DocumentPage {
     pub findings: Vec<Row>,
     pub graph: Graph,
     pub scenes: Vec<Scene>,
+    /// The focus pages of its parts, in the order of the parts; not part of its data.
+    #[serde(skip)]
+    pub focus: Vec<Focus>,
 }
+
+/// The focus page of one part of a document: the part, every part one link away in either
+/// direction and the links among them, drawn in the layout of the document's first view.
+#[derive(Debug, Clone)]
+pub struct Focus {
+    /// The part's id.
+    pub part: String,
+    /// The page's data, `metaspec-document/1`: the graph of the neighbourhood, its one scene
+    /// (the view [`FOCUS_VIEW`]), and the findings that scene marks, numbered as on the
+    /// document's page. Its `page` is `<document's page>/focus/<name>`.
+    pub page: DocumentPage,
+}
+
+/// The id of the one view of a focus page.
+pub const FOCUS_VIEW: &str = "focus";
 
 /// One document class with the pages of its drawn documents.
 pub struct ClassIndex {
@@ -133,7 +151,8 @@ pub fn build(
                 );
                 let check = tool::check(pack, &document.path, Some(&graph), state, deadline);
                 let findings = check.findings().to_vec();
-                let scenes: Vec<Scene> = views_of_checked(class, &graph, &findings)
+                let views = views_of_checked(class, &graph, &findings);
+                let scenes: Vec<Scene> = views
                     .iter()
                     .map(|view| layout(&graph, view, &style, &findings))
                     .collect();
@@ -156,7 +175,7 @@ pub fn build(
                             .collect(),
                     })
                     .collect();
-                pages.push(DocumentPage {
+                let mut drawn = DocumentPage {
                     format: FORMAT,
                     pack: pack.manifest.pack.clone(),
                     title: pack.manifest.title.clone(),
@@ -170,7 +189,12 @@ pub fn build(
                     findings: rows,
                     graph,
                     scenes,
-                });
+                    focus: Vec::new(),
+                };
+                if let (Some(min), Some(first)) = (class.focus_min_links(), views.first()) {
+                    drawn.focus = focus_pages(&drawn, first, &style, &findings, min);
+                }
+                pages.push(drawn);
             }
         }
         classes.push(ClassIndex {
@@ -182,6 +206,205 @@ pub fn build(
         });
     }
     Drawn { classes }
+}
+
+/// The most bytes of a focus page's file name before `-<n>`: far below the 255 of a file system.
+pub const FOCUS_NAME_MAX: usize = 100;
+
+/// The names the docs site takes for the index of a directory, in any case: `index`, `readme`,
+/// and `focus`, the name of the directory the focus pages lie in.
+const FOCUS_NAME_RESERVED: &[&str] = &["index", "readme", "focus"];
+
+/// The file names of the focus pages of the parts `ids`, in their order: each id with every
+/// character but letters, digits, `-` and `_` as `-`, a leading `_` as `-` (the docs site builds
+/// no file whose name starts with `_`), cut to [`FOCUS_NAME_MAX`] bytes; `-<n>` appended to a
+/// name another one has already (ignoring case, as some disks do) and to `index`, `readme` and
+/// `focus` in any case (a page of that name would stand for its directory on the docs site).
+pub fn focus_names(ids: &[&str]) -> Vec<String> {
+    let mut taken: BTreeSet<String> = BTreeSet::new();
+    let mut out = Vec::new();
+    for id in ids {
+        let mut stem: String = id
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                    c
+                } else {
+                    '-'
+                }
+            })
+            .collect();
+        // Every character is ASCII now, so a cut at a byte is a cut at a character.
+        stem.truncate(FOCUS_NAME_MAX);
+        if let Some(rest) = stem.strip_prefix('_') {
+            stem = format!("-{rest}");
+        }
+        if stem.is_empty() {
+            stem = String::from("-");
+        }
+        let reserved = FOCUS_NAME_RESERVED.contains(&stem.to_ascii_lowercase().as_str());
+        let mut name = stem.clone();
+        let mut n = 1;
+        while taken.contains(&name.to_ascii_lowercase()) || reserved && n == 1 {
+            n += 1;
+            name = format!("{stem}-{n}");
+        }
+        taken.insert(name.to_ascii_lowercase());
+        out.push(name);
+    }
+    out
+}
+
+/// The number of links of `graph` with the part `id` at one end.
+pub fn links_of(graph: &Graph, id: &str) -> usize {
+    graph
+        .links
+        .iter()
+        .filter(|l| l.from.as_deref() == Some(id) || l.to.as_deref() == Some(id))
+        .count()
+}
+
+/// The neighbourhood of the part `id`: the part, every part one link away in either direction,
+/// and the links of `graph` between two of them, each in the document's order. A link to a name
+/// no part has brings no part. The containment groups and the border keep what lies inside;
+/// the marked places of the document stay on its page.
+pub fn neighbourhood(graph: &Graph, id: &str) -> Graph {
+    let parts: BTreeSet<&str> = graph.parts.iter().map(|p| p.id.as_str()).collect();
+    let mut near: BTreeSet<&str> = BTreeSet::from([id]);
+    for l in &graph.links {
+        if let (Some(from), Some(to)) = (l.from.as_deref(), l.to.as_deref()) {
+            if from == id && parts.contains(to) {
+                near.insert(to);
+            }
+            if to == id && parts.contains(from) {
+                near.insert(from);
+            }
+        }
+    }
+    let inside = |end: &Option<String>| end.as_deref().is_some_and(|n| near.contains(n));
+    Graph {
+        format: graph.format.clone(),
+        document: graph.document.clone(),
+        class: graph.class.clone(),
+        name: graph.name.clone(),
+        parts: graph
+            .parts
+            .iter()
+            .filter(|p| near.contains(p.id.as_str()))
+            .cloned()
+            .collect(),
+        links: graph
+            .links
+            .iter()
+            .filter(|l| inside(&l.from) && inside(&l.to))
+            .cloned()
+            .collect(),
+        groups: graph
+            .groups
+            .iter()
+            .filter(|g| near.contains(g.id.as_str()))
+            .map(|g| graph::Group {
+                members: g
+                    .members
+                    .iter()
+                    .filter(|m| near.contains(m.as_str()))
+                    .cloned()
+                    .collect(),
+                ..g.clone()
+            })
+            .filter(|g| !g.members.is_empty())
+            .collect(),
+        border: graph
+            .border
+            .iter()
+            .filter(|b| near.contains(b.as_str()))
+            .cloned()
+            .collect(),
+        markers: Vec::new(),
+    }
+}
+
+/// The view of a focus page: the layout of the document's first view `first` (its rows, wrap
+/// and matrix targets), with no selection, no hubs and no collapse, so it draws every part and
+/// link of the neighbourhood.
+pub fn focus_view(first: &ViewSpec, id: &str) -> ViewSpec {
+    ViewSpec {
+        id: String::from(FOCUS_VIEW),
+        title: format!("Neighbourhood of {id}"),
+        layout: first.layout,
+        rows: first.rows,
+        blocks: Vec::new(),
+        carries: Vec::new(),
+        r#where: Default::default(),
+        hubs: None,
+        collapse: None,
+        region: None,
+        group: None,
+        apart: None,
+        of: None,
+        wrap: first.wrap,
+        targets: first.targets.clone(),
+        implicit: false,
+    }
+}
+
+/// The focus pages of a drawn document: one per part that is an end of `min` links or more, in
+/// the order of the parts. `first` is the document's first view, `findings` its check's.
+fn focus_pages(
+    doc: &DocumentPage,
+    first: &ViewSpec,
+    style: &Style,
+    findings: &[Finding],
+    min: usize,
+) -> Vec<Focus> {
+    let parts: Vec<&str> = doc
+        .graph
+        .parts
+        .iter()
+        .map(|p| p.id.as_str())
+        .filter(|id| links_of(&doc.graph, id) >= min)
+        .collect();
+    let names = focus_names(&parts);
+    parts
+        .into_iter()
+        .zip(names)
+        .map(|(id, name)| {
+            let graph = neighbourhood(&doc.graph, id);
+            let scene = layout(&graph, &focus_view(first, id), style, findings);
+            let marked = scene.marked();
+            let rows = doc
+                .findings
+                .iter()
+                .filter(|r| {
+                    marked.contains(&r.n)
+                        && !matches!(findings[r.n - 1].subject(), Subject::Document)
+                })
+                .map(|r| Row {
+                    drawn_in: vec![String::from(FOCUS_VIEW)],
+                    ..r.clone()
+                })
+                .collect();
+            Focus {
+                part: id.to_string(),
+                page: DocumentPage {
+                    page: format!("{}/focus/{name}", doc.page),
+                    check: doc.check.clone(),
+                    findings: rows,
+                    graph,
+                    scenes: vec![scene],
+                    focus: Vec::new(),
+                    pack: doc.pack.clone(),
+                    title: doc.title.clone(),
+                    class: doc.class.clone(),
+                    class_title: doc.class_title.clone(),
+                    document: doc.document.clone(),
+                    name: doc.name.clone(),
+                    format: doc.format,
+                    visibility: doc.visibility,
+                },
+            }
+        })
+        .collect()
 }
 
 /// The state of a check in one word, as the terminal and the pages say it.

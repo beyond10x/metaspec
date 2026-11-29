@@ -1,0 +1,69 @@
+{
+  "format": "metaspec-page/1",
+  "id": "layout/hillside/focus/upper",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on upper",
+    "description": "upper of hillside: 0 parts one link away and 0 links among them.",
+    "kicker": "Orchard layouts",
+    "source": "orchards/hillside.yaml"
+  },
+  "markdown": ":::warning[Private pack]\n\nThis page is of a private pack. It is not for publication.\n\n:::\n\nThe part `upper` of [hillside](../../hillside.mdx), 0 parts one link away from it in either direction, and 0 links among them, in the layout of the document's first view, Work. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of upper\n\nLayout `rows`: 1 part, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`upper`](./upper.mdx) | [grove](../../../blocks/1-soil/grove.mdx) | – | – |\n\n## Links\n\nNone.\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "orchards/hillside.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of upper",
+        "layout": "rows",
+        "implicit": false
+      },
+      "width": 144.0,
+      "height": 109.0,
+      "rows": [
+        {
+          "title": "1 soil",
+          "y": 12.0,
+          "h": 77.0
+        }
+      ],
+      "boxes": [
+        {
+          "id": "upper",
+          "block": "grove",
+          "label": "upper",
+          "lines": [
+            "grove"
+          ],
+          "colour": "violet",
+          "group": "1 soil",
+          "x": 16.0,
+          "y": 36.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/orchard/layout/hillside/focus/upper",
+          "findings": [],
+          "title": "upper (block grove), 1 soil"
+        }
+      ],
+      "edges": [],
+      "marks": [],
+      "legend": [
+        {
+          "label": "1 soil",
+          "colour": "violet",
+          "blocks": [
+            "grove"
+          ]
+        }
+      ]
+    }
+  }
+}

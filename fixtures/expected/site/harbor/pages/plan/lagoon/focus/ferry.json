@@ -1,0 +1,170 @@
+{
+  "format": "metaspec-page/1",
+  "id": "plan/lagoon/focus/ferry",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on ferry",
+    "description": "ferry of lagoon: 2 parts one link away and 2 links among them.",
+    "kicker": "Harbor plans",
+    "source": "harbors/lagoon.yaml"
+  },
+  "markdown": "The part `ferry` of [lagoon](../../lagoon.mdx), 2 parts one link away from it in either direction, and 2 links among them, in the layout of the document's first view, Layout. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of ferry\n\nLayout `nested`: 3 parts, 2 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`ferry`](./ferry.mdx) (on the border) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| [`ferry_berth`](./ferry_berth.mdx) | [berth](../../../blocks/1-shore/berth.mdx) | in `east_quay`, per `ferry` | `within` east\\_quay; `one_per` ferry |\n| [`escort`](./escort.mdx) | [tug](../../../blocks/2-craft/tug.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `ferry` | `moors at` | `ferry_berth` | – |\n| `escort` | `guides` | `ferry` | – |\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/lagoon.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of ferry",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 330.0,
+      "height": 191.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "ferry",
+          "block": "vessel",
+          "label": "ferry",
+          "lines": [
+            "vessel",
+            "on the border"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 138.0,
+          "h": 138.0,
+          "container": true,
+          "on_border": true,
+          "ghost": false,
+          "focus": "/harbor/plan/lagoon/focus/ferry",
+          "findings": [],
+          "title": "ferry (block vessel), craft\ndraught: 2m"
+        },
+        {
+          "id": "ferry_berth",
+          "block": "berth",
+          "label": "ferry_berth",
+          "lines": [
+            "berth",
+            "in east_quay"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 26.0,
+          "y": 80.0,
+          "w": 118.0,
+          "h": 64.0,
+          "parent": "ferry",
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/lagoon/focus/ferry_berth",
+          "findings": [],
+          "title": "ferry_berth (block berth), shore\nwithin: east_quay\none_per: ferry"
+        },
+        {
+          "id": "escort",
+          "block": "tug",
+          "label": "escort",
+          "lines": [
+            "tug"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 202.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/lagoon/focus/escort",
+          "findings": [],
+          "title": "escort (block tug), craft"
+        }
+      ],
+      "edges": [
+        {
+          "id": "ferry->ferry_berth:moors_at",
+          "from": "ferry",
+          "to": "ferry_berth",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              85.0,
+              74.0
+            ],
+            [
+              85.0,
+              80.0
+            ]
+          ],
+          "label_at": {
+            "x": 54.4,
+            "y": 157.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "ferry->ferry_berth:moors_at"
+        },
+        {
+          "id": "escort->ferry:guides",
+          "from": "escort",
+          "to": "ferry",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              202.0,
+              54.9
+            ],
+            [
+              154.0,
+              67.3
+            ]
+          ],
+          "label_at": {
+            "x": 160.6,
+            "y": 70.2,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "escort->ferry:guides"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel",
+            "tug"
+          ]
+        },
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "berth"
+          ]
+        }
+      ]
+    }
+  }
+}

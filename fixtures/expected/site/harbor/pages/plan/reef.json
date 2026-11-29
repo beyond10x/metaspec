@@ -10,7 +10,7 @@
     "kicker": "Harbor plans",
     "source": "harbors/reef.yaml"
   },
-  "markdown": "## Check\n\nNot valid. The pack's tool reports 3 finding(s), 2 gated, 1 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 2 parts, 1 link, 2 finding marks. 1 dashed box for names that links give and no part has.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 3 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 2 parts, 2 links, 2 finding marks. 1 dashed box for names that links give and no part has. 1 region drawn collapsed: it is one box with the number of parts inside, the links across its border are rolled up by far end and name with a count, and the box links the view of the region and its parts.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Quays folded: region outer\\_quay\n\nLayout `rows`: 2 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 3 parts, 2 links, 2 finding marks. 1 dashed box for names that links give and no part has.\n\n<GraphView data={page.data[\"scene-5\"]} presentation={site.presentation} />\n\n## Craft in rows of three\n\nLayout `rows`: 3 parts, 2 links, 2 finding marks. 1 dashed box for names that links give and no part has.\n\n<GraphView data={page.data[\"scene-6\"]} presentation={site.presentation} />\n\n## Moorings of the north basin\n\nLayout `rows`: 0 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-7\"]} presentation={site.presentation} />\n\n## Callers by targets\n\nLayout `matrix`: 0 targets as columns, 0 callers as rows, 0 links in 0 cells, 2 finding marks. 3 parts and 2 links outside the matrix are listed below it.\n\n<GraphView data={page.data[\"scene-8\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| `outer_quay` | [quay](../blocks/1-shore/quay.mdx) | – | – |\n| `ketch` (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| `pilot` | [tug](../blocks/2-craft/tug.mdx) | in `outer_quay` | `within` outer\\_quay |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `ketch` | `moors at` | `berth_x` | – |\n| `pilot` | `guides` | `ketch` | – |\n\n## Border\n\nThe parts on the border of the document: `ketch`, `sandbar`.\n\n## Marked places\n\nNone: no value of this document is marked for a search.\n\n",
+  "markdown": "## Check\n\nNot valid. The pack's tool reports 3 finding(s), 2 gated, 1 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 2 parts, 1 link, 2 finding marks. 1 dashed box for names that links give and no part has.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 3 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 2 parts, 2 links, 2 finding marks. 1 dashed box for names that links give and no part has. 1 region drawn collapsed: it is one box with the number of parts inside, the links across its border are rolled up by far end and name with a count, and the box links the view of the region and its parts.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Quays folded: region outer\\_quay\n\nLayout `rows`: 2 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 3 parts, 2 links, 2 finding marks. 1 dashed box for names that links give and no part has.\n\n<GraphView data={page.data[\"scene-5\"]} presentation={site.presentation} />\n\n## Craft in rows of three\n\nLayout `rows`: 3 parts, 2 links, 2 finding marks. 1 dashed box for names that links give and no part has.\n\n<GraphView data={page.data[\"scene-6\"]} presentation={site.presentation} />\n\n## Moorings of the north basin\n\nLayout `rows`: 0 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-7\"]} presentation={site.presentation} />\n\n## Callers by targets\n\nLayout `matrix`: 0 targets as columns, 0 callers as rows, 0 links in 0 cells, 2 finding marks. 3 parts and 2 links outside the matrix are listed below it.\n\n<GraphView data={page.data[\"scene-8\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`outer_quay`](./reef/focus/outer_quay.mdx) | [quay](../blocks/1-shore/quay.mdx) | – | – |\n| [`ketch`](./reef/focus/ketch.mdx) (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| [`pilot`](./reef/focus/pilot.mdx) | [tug](../blocks/2-craft/tug.mdx) | in `outer_quay` | `within` outer\\_quay |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `ketch` | `moors at` | `berth_x` | – |\n| `pilot` | `guides` | `ketch` | – |\n\n## Border\n\nThe parts on the border of the document: `ketch`, `sandbar`.\n\n## Marked places\n\nNone: no value of this document is marked for a search.\n\n",
   "components": [
     "FindingsList",
     "GraphView"
@@ -46,6 +46,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/outer_quay",
           "findings": [],
           "title": "outer_quay (block quay), shore"
         },
@@ -67,6 +68,7 @@
           "container": false,
           "on_border": true,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/ketch",
           "findings": [
             2
           ],
@@ -206,6 +208,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/pilot",
           "findings": [],
           "title": "pilot (block tug), craft\nwithin: outer_quay"
         },
@@ -227,6 +230,7 @@
           "container": false,
           "on_border": true,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/ketch",
           "findings": [
             2
           ],
@@ -249,6 +253,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/outer_quay",
           "findings": [],
           "title": "outer_quay (block quay), shore"
         }
@@ -362,6 +367,7 @@
           "container": false,
           "on_border": true,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/ketch",
           "findings": [
             2
           ],
@@ -579,6 +585,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/outer_quay",
           "findings": [],
           "title": "outer_quay (block quay), shore"
         },
@@ -600,6 +607,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/pilot",
           "findings": [],
           "title": "pilot (block tug), craft\nwithin: outer_quay"
         }
@@ -672,6 +680,7 @@
           "container": false,
           "on_border": true,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/ketch",
           "findings": [
             2
           ],
@@ -695,6 +704,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/pilot",
           "findings": [],
           "title": "pilot (block tug), craft\nwithin: outer_quay"
         },
@@ -715,6 +725,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/outer_quay",
           "findings": [],
           "title": "outer_quay (block quay), shore"
         },
@@ -907,6 +918,7 @@
           "container": false,
           "on_border": true,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/ketch",
           "findings": [
             2
           ],
@@ -930,6 +942,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/pilot",
           "findings": [],
           "title": "pilot (block tug), craft\nwithin: outer_quay"
         },
@@ -950,6 +963,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/reef/focus/outer_quay",
           "findings": [],
           "title": "outer_quay (block quay), shore"
         },

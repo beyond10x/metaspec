@@ -11,7 +11,7 @@ use metaspec_core::pack::Pack;
 use std::path::Path;
 use std::time::Duration;
 
-pub use metaspec_docs::document::{DocumentPage, Drawn as Rendered, state_word};
+pub use metaspec_docs::document::{DocumentPage, Drawn as Rendered, Focus, state_word};
 
 /// Builds the pages of a loaded pack: reads every document of a `parts-links/1` class, runs
 /// the tool's check where the pack is trusted, and lays out each view. A page's file is
@@ -22,6 +22,36 @@ pub fn build(pack: &Pack, state: Option<&Path>, deadline: Duration) -> Rendered 
     for class in &mut rendered.classes {
         for p in &mut class.pages {
             p.page = format!("{}.html", p.page);
+            for f in &mut p.focus {
+                f.page.page = format!("{}.html", f.page.page);
+            }
+            // Each part's box links the part's focus page, on the document page and on each
+            // focus page, by its path from the page that draws it.
+            let files: Vec<(String, String)> = p
+                .focus
+                .iter()
+                .map(|f| (f.part.clone(), f.page.page.clone()))
+                .collect();
+            let address = |from: &str| {
+                let from = from.to_string();
+                let files = files.clone();
+                move |id: &str| {
+                    files
+                        .iter()
+                        .find(|(part, _)| part == id)
+                        .map(|(_, file)| page::rel_file(&from, file))
+                }
+            };
+            let on_page = address(&p.page);
+            for s in &mut p.scenes {
+                s.link_focus(&on_page);
+            }
+            for f in &mut p.focus {
+                let on_focus = address(&f.page.page);
+                for s in &mut f.page.scenes {
+                    s.link_focus(&on_focus);
+                }
+            }
         }
     }
     rendered
@@ -51,6 +81,24 @@ pub fn write(pack: &Pack, rendered: &Rendered, out: &Path) -> Result<Vec<String>
             }
             std::fs::write(&path, page::document(p))
                 .map_err(|e| format!("{} cannot be written: {e}", path.display()))?;
+            // The focus pages of an earlier render of this document go first: a part that is
+            // gone, or a class that now writes fewer or none, leaves no page behind.
+            let focus = out.join(format!("{}/focus", p.page.trim_end_matches(".html")));
+            match std::fs::remove_dir_all(&focus) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                    return Err(format!("{} cannot be removed: {e}", focus.display()));
+                }
+                _ => {}
+            }
+            for f in &p.focus {
+                let path = out.join(&f.page.page);
+                if let Some(dir) = path.parent() {
+                    std::fs::create_dir_all(dir)
+                        .map_err(|e| format!("{} cannot be made: {e}", dir.display()))?;
+                }
+                std::fs::write(&path, page::focus(p, f))
+                    .map_err(|e| format!("{} cannot be written: {e}", path.display()))?;
+            }
             let drawn = p.findings.iter().filter(|f| !f.drawn_in.is_empty()).count();
             lines.push(format!(
                 "{} {}: {} view(s), check {}, {} finding(s), {} drawn",
