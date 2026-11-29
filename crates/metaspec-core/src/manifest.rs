@@ -465,6 +465,12 @@ pub struct View {
     /// more (the schema holds the bound). `nested` ignores it; `matrix` too.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wrap: Option<usize>,
+    /// For layouts `rows`, `cards` and `lanes`: a band (a lane) is cut into rows by the width of
+    /// its boxes, in their order, each row at most this many px wide; a box wider than that
+    /// stands alone in its row. With `wrap` the earlier cut wins. `nested` and `matrix` ignore
+    /// it (`view_wrap_width_ignored`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wrap_width: Option<u32>,
     /// For layout `matrix`: the parts drawn as its columns. None takes the parts with at least
     /// [`MATRIX_IN_DEGREE`] incoming links shown.
     #[serde(default, skip_serializing_if = "Option::is_none")]

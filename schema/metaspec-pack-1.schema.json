@@ -496,6 +496,11 @@
                 "type": "integer",
                 "minimum": 2
               },
+              "wrap_width": {
+                "description": "For layouts rows, cards and lanes: a band (a lane of lanes) is cut into rows by the accumulated width of its boxes, in the order `wrap` keeps, so that each row is at most `wrap_width` px wide with the scene's margins and the gaps between its boxes (in layout rows also its row of labels: the labels of the links inside it and from the row above); a box wider than that stands alone in its row. Each row of a band that wrapped is titled `<title> (<k>/<m>)`, as with `wrap`. With both keys a row ends at the earlier cut. The views made of this view wrap the same. Without it the scenes are as before. Layouts nested and matrix ignore it (`metaspec pack check` warns `view_wrap_width_ignored`).",
+                "type": "integer",
+                "minimum": 1
+              },
               "blocks": { "type": "array", "items": { "$ref": "#/$defs/key" } },
               "carries": {
                 "description": "The link names the view shows; without it every link. An entry is a link name, or a prefix pattern: text that ends in `*` and holds no other `*`, which selects every link whose name starts with the text before the `*` (`store.*`). A link is shown when its name is selected and both its ends are shown or are no part at all. Selection happens before collapse, roll-up and wrap; the views made of the view select the same.",

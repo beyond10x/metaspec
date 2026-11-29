@@ -99,6 +99,23 @@
   [protocol, carries], card: [kind, in, replicas] } }` on both drawn classes. New acceptance rows
   `sides:*` (`scripts/acceptance.d/cloudspec-sides.sh`), wants in cloudspec's own words. No
   committed fixture page, scene or site file changes.
+- Views wrap to a width (`story:view-wrap-width`, D265 to D267, D271, D290 to D292).
+  `metaspec-pack/1`, the version unchanged: a view may say `wrap_width: <px>` (an integer of 1
+  or more) beside `wrap`.
+  A band of `rows` or `cards`, or a lane of `lanes`, is cut into rows by the accumulated width
+  of its boxes with the layout's margins and gaps, in today's order, each row titled `(k/m)`; with
+  both keys the earlier cut wins; a box wider than the bound stands alone. In `rows` the cut also
+  counts the labels of a row's label row (the links inside the row and from the row above, D290),
+  and a row or row of labels that the sweeps spread past the bound is pulled in from the right;
+  a band title wider than the bound stays as wide. The heads' `code` of a matrix in `MatrixTable`
+  no longer keeps `white-space: nowrap` either. Without the key
+  every scene keeps its bytes. On a view of layout `nested` or `matrix` `metaspec pack check`
+  warns `view_wrap_width_ignored` (`metaspec-pack-check/1` names it). The heads of the parts of a
+  matrix table wrap on the static page and in `MatrixTable`; the cells and block heads keep one
+  line. The committed static pages of the fixture packs that hold a matrix table change in that
+  CSS only; no scene and no site file changes. New acceptance rows `width:*`
+  (`scripts/acceptance.d/cloudspec-width.sh`) on scratch copies of `packs/cloudspec.yaml` with
+  `wrap_width: 1198` on its `rows`, `cards` and `lanes` views, and 400 on its `cards` and `lanes`.
 
 ## 0.2.0 (2026-11-29)
 

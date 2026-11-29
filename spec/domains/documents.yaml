@@ -466,6 +466,14 @@ entities:
           most boxes in one row, a band of more cut into rows in the order of its boxes. The
           views made of the view have the same; layouts nested and matrix ignore it, and layout
           lanes cuts each lane the same.
+      - name: wrap_width
+        type: Optional<Integer>
+        summary: >-
+          Absent for a view whose bands are cut by `wrap` alone; else 1 or more, the widest row
+          in px of layouts rows, cards and lanes: a band (a lane) is cut into rows by the
+          accumulated width of its boxes in their order, a box wider standing alone, and with
+          `wrap` the earlier cut wins. The views made of the view have the same; layouts nested
+          and matrix ignore it.
       - name: targets
         type: Optional<metaspec.documents.Targets>
         summary: >-

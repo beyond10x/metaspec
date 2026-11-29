@@ -2565,6 +2565,47 @@ pack's words are the manifest's text.
   test, so a manifest that reads another key turns them red (D245, 2026-11-29); `unread:*` read
   `journeys` as a known key.
 
+## Decided: wrap by width (2026-11-29)
+
+`story:view-wrap-width` of `epic:cloudspec-pack`: a consumer that extends cloudspec reported
+cards and lanes scenes wider than the 1198 px frame of the docs site, and `wrap: <n>` cuts by box
+count, which trades width for height. On cloudspec main 7a52ba1, 9 of 234 `rows` scenes were
+wider than 1198 px (the widest 2646).
+
+- **D265.** A view may say `wrap_width: <px>`, an integer of 1 or more (`metaspec-pack/1`),
+  beside `wrap`. A band of `rows` or `cards`, or a lane of `lanes`, is cut into rows by the
+  accumulated width of its boxes, in the order `wrap` cuts (`rows`: the node order before the
+  sweeps; `cards`: the band's order; `lanes`: the path): a row ends before the box that would
+  make it, with the layout's margins and the gaps between its boxes (in `lanes` the room of each
+  connector and its label), wider than the bound. Each row of a band that wrapped is titled
+  `(k/m)` as `wrap` titles it. With both keys the earlier cut wins. A box wider than the bound
+  stands alone in its row. In `rows` the sweeps may spread a row or a row of labels past the
+  bound; such a row is pulled in from the right, its order and gaps kept, as far as the left
+  margin allows. The views made of a view have its `wrap_width`, as the focus view has its
+  first view's; the implicit view "All parts and links" has none. Without `wrap_width`, and with
+  one no band reaches, the scenes are as before, byte for byte.
+- **D266.** `wrap_width` on a view of layout `nested` or `matrix` is the `pack check` warning
+  `view_wrap_width_ignored`, naming the view; the layout drops it from a matrix.
+- **D271.** The heads of the parts of a matrix table wrap on the static page and in
+  `MatrixTable` (no `white-space: nowrap` on them), so a table with long part names narrows; the
+  cells and the heads of the blocks keep one line. A matrix scene does not change; the
+  committed fixture pages that hold a matrix table change in their CSS only.
+- **D290.** With `wrap_width` a scene stays within the bound unless one box, one label or one
+  title is itself wider. In `rows` the cut counts the label row above a row too: the labels of
+  the links inside the row and of those from the row just above it, with 10 px between two
+  labels and the margins; a row ends before the box that would make its boxes or that label row
+  wider than the bound. The labels of longer links (between rows further apart) and the gaps
+  their routes pass are not counted. A band's title is not cut: a title (with its `(k/m)`)
+  wider than the bound makes the scene that wide, whatever the cut; counting it in the span
+  would only stand every box alone.
+- **D267.** No new fixture pack: the tests draw hand-built graphs of invented words. Rows
+  `width:*` (`scripts/acceptance.d/cloudspec-width.sh`) render cloudspec with scratch copies of
+  `packs/cloudspec.yaml`: one gives its `rows`, `cards` and `lanes` views `wrap_width: 1198`, one
+  its `cards` and `lanes` views `wrap_width: 400`, a bound cloudspec's cards and lanes scenes
+  reach (D292). The wants come from the render without the key and the bounds. The byte check
+  of `width:default` is on the fixture packs and the committed site (D291).
+  `packs/cloudspec.yaml` does not change.
+
 ## Open questions
 
 Each with the default this design takes.

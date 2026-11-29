@@ -9,7 +9,8 @@
 //! edge of two points, labelled as [`link_label`] labels its link ([`Graph::steps_of`]); a step
 //! that names no link is a `?` edge to a dashed box. A finding bound to the lane marks the first
 //! box of its part there, and only there, with its reason as a line and in the hover text. With
-//! `wrap: <n>` a lane is cut into rows of at most `n` boxes, each row titled `(k/m)` after the
+//! `wrap: <n>` a lane is cut into rows of at most `n` boxes, and with `wrap_width: <px>` into rows
+//! at most that wide (a box wider stands alone), each row titled `(k/m)` after the
 //! lane's title; the edge across a row break runs from the bottom of a box to the top of the
 //! next.
 //!
@@ -173,7 +174,6 @@ fn reason_line(reason: &str) -> String {
 
 pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding]) -> Scene {
     let bind = view.bind.as_ref();
-    let per_row = view.wrap.filter(|&n| n > 0).unwrap_or(usize::MAX);
     let mut taken: BTreeSet<usize> = BTreeSet::new();
     let mut rows: Vec<Band> = Vec::new();
     let mut boxes: Vec<SceneBox> = Vec::new();
@@ -232,10 +232,24 @@ pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding
             plural(links, "link", "links"),
             plural(bound.len(), "finding", "findings")
         ));
+        // The room before the box `j` in a row it does not start: its connector, or a gap.
+        let before = |j: usize| match &lane[j].into {
+            Some(i) => GAP.max(label_width(&i.label, &[]) + 2.0 * LABEL_PAD),
+            None => GAP,
+        };
+        // A row of the boxes `a..=b`: its margins, the boxes and the room between them.
+        let span = |_: Option<usize>, a: usize, b: usize| {
+            2.0 * (MARGIN + 4.0)
+                + lane[a..=b].iter().map(|s| s.card.w).sum::<f64>()
+                + (a + 1..=b).map(before).sum::<f64>()
+        };
         let chunks: Vec<&[Stop<'_>]> = if lane.is_empty() {
             vec![&lane[..]]
         } else {
-            lane.chunks(per_row.min(lane.len())).collect()
+            crate::cut_rows(lane.len(), view.wrap, view.wrap_width, span)
+                .into_iter()
+                .map(|r| &lane[r])
+                .collect()
         };
         let m = chunks.len();
         // The box drawn last, for the edge into the first box of the next row.

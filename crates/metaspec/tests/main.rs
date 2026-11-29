@@ -16,6 +16,7 @@ mod lanes;
 mod matrix_adversary;
 mod matrix_counts;
 mod matrix_counts_adversary;
+mod matrix_heads;
 mod part_fields;
 mod search_beam_adversary;
 mod search_page;
