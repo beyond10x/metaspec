@@ -366,7 +366,7 @@ export interface ResultData {
   time_limit_seconds?: number;
   /** The strategy of the search; absent means enumerate. */
   strategy?: 'enumerate' | 'hill_climb' | 'beam';
-  /** The width of a beam search. */
+  /** The width of a beam search: present when `strategy` is `beam` and only then. */
   beam_width?: number;
   runs: number;
   /** The best variant as metaspec recorded it; absent when the result has none. */
