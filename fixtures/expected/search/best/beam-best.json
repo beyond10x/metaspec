@@ -1,0 +1,147 @@
+{
+  "format": "metaspec-result/1",
+  "pack": "harbor",
+  "document": "harbors/inlet.yaml",
+  "digest": "sha256:04631ed88e0e502896fc678bcf6163def8f5c4075892c277205937941733c61b",
+  "verb": "search",
+  "baseline": {
+    "score": {
+      "format": "metaspec-score/1",
+      "pack": "harbor",
+      "document": "harbors/inlet.yaml",
+      "state": "ran",
+      "valid": true,
+      "gated": 0,
+      "findings": {
+        "format": "metaspec-findings/1",
+        "valid": true,
+        "findings": [],
+        "kpis": {
+          "vessel_unmoored_count": 2
+        }
+      },
+      "kpis": [
+        {
+          "id": "vessel_unmoored_count",
+          "value": 2,
+          "direction": "lower",
+          "gate": true
+        }
+      ]
+    }
+  },
+  "seed": null,
+  "budget": 50,
+  "deadline_seconds": 30,
+  "time_limit_seconds": 300,
+  "runs": 3,
+  "variants": [
+    {
+      "id": "v1",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:barge",
+            "path": "draught",
+            "value": "2m"
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "harbor",
+        "document": "harbors/inlet.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "vessel_unmoored_count": 1
+          }
+        },
+        "kpis": [
+          {
+            "id": "vessel_unmoored_count",
+            "value": 1,
+            "direction": "lower",
+            "gate": true
+          }
+        ],
+        "verdicts": {
+          "vessel_unmoored_count": "better"
+        },
+        "feasible": true
+      }
+    },
+    {
+      "id": "v2",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:barge",
+            "path": "draught",
+            "value": "4m"
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "harbor",
+        "document": "harbors/inlet.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "vessel_unmoored_count": 3
+          }
+        },
+        "kpis": [
+          {
+            "id": "vessel_unmoored_count",
+            "value": 3,
+            "direction": "lower",
+            "gate": true
+          }
+        ],
+        "verdicts": {
+          "vessel_unmoored_count": "worse"
+        },
+        "gate_failed": [
+          "vessel_unmoored_count"
+        ],
+        "feasible": false
+      }
+    }
+  ],
+  "trace": [
+    {
+      "eval": 1,
+      "variant": "v1"
+    },
+    {
+      "eval": 2,
+      "variant": "v2"
+    }
+  ],
+  "stop": {
+    "reason": "exhausted",
+    "evaluated": 2
+  },
+  "best": "v1",
+  "front": [
+    "v1"
+  ],
+  "strategy": "beam",
+  "beam_width": 2
+}

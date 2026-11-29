@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- The result page draws the front and the best variant (`story:search-result-best`):
+  `ResultSections` lists the `front` of a `metaspec-result/1` as its own block above the table of
+  variants, its member `baseline` as the baseline row (the document as written) and each variant
+  with a link to its row and its edits; a click on such a link clears the search and the state
+  filter of the table, so the row it names is drawn and reached (D148); the table gains the column "front and best", where each
+  variant of the front carries the mark "front" and the variant `best` names the mark "best"
+  (a word with an accessible name, `role="img"`, not a colour alone). A variant whose score
+  records `feasible` false reads "not feasible" there and is never marked, also when the result
+  names it. The facts name `strategy` and `beam_width` when the result has them. The component
+  reads `front`, `best` and `feasible` and computes no order. `ResultData` of `web/ui` gains
+  `strategy`, `beam_width`, `best` and `front`, and `ScoreData` `gate_failed` and `feasible`, as
+  the schemas define them; no schema changes. Hand-written results
+  `fixtures/expected/search/best/beam-best.json` and `baseline-front.json`, each read by
+  `search::result::read` in the gate (`search_order_the_hand_written_results_of_the_result_page_are_read`,
+  D150); tests `web/ui/test/result-front.test.tsx` and `result-front-adversary.test.tsx`.
 - Beam search (`story:search-beam`): `metaspec search ... --strategy beam [--beam-width N]`
   (at least 1, default 4; `metaspec_core::search::beam::beam_search`). Each round scores the
   neighbours of every member of the beam not scored yet, in ascending point order and each once,

@@ -333,6 +333,10 @@ export interface ScoreData {
   findings?: {format: string; valid: boolean; findings: {rule: string; gate: boolean; subject: string; message: string}[]};
   kpis?: ScoreKpi[];
   verdicts?: Record<string, Verdict>;
+  /** Only in a variant's score whose check ran and that fails a gate: the KPI ids it fails. */
+  gate_failed?: string[];
+  /** In every variant's score: whether the candidate is feasible, as metaspec computed it. */
+  feasible?: boolean;
 }
 
 /** One edit of a patch, metaspec-patch/1: tagged by `op`. */
@@ -360,7 +364,15 @@ export interface ResultData {
   budget: number;
   deadline_seconds: number;
   time_limit_seconds?: number;
+  /** The strategy of the search; absent means enumerate. */
+  strategy?: 'enumerate' | 'hill_climb' | 'beam';
+  /** The width of a beam search. */
+  beam_width?: number;
   runs: number;
+  /** The best variant as metaspec recorded it; absent when the result has none. */
+  best?: string;
+  /** The front as metaspec recorded it, in evaluation order: variant ids, or `baseline`. */
+  front?: string[];
   variants: {id: string; edits: {format: string; edits: Edit[]}; score: ScoreData}[];
   trace: {eval: number; variant: string}[];
   stop: {reason: 'deadline' | 'budget' | 'no_better_neighbour' | 'exhausted'; evaluated: number};
