@@ -3,6 +3,7 @@ import {viewKey} from './anchor.js';
 import {route} from './config.js';
 import {Icon} from './Icon.js';
 import {MatrixTable} from './MatrixTable.js';
+import {fit, markWidth as markW} from './text.js';
 import {useScrollRegion} from './scroll.js';
 import type {Presentation, Scene} from './types.js';
 
@@ -176,12 +177,16 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
                 if (h.findings.length > 0) classes.push('sa-scene__badge--marked');
                 const marks = h.findings.reduce((sum, n) => sum + markWidth(`link:${h.id}`, n) + 3, 0);
                 const r = h.at;
+                // A badge cut to its caller's box draws its label with `…` and its title begins with the
+                // whole label, as on the static page (D313, D326).
+                const room = r.w - h.findings.reduce((sum, n) => sum + markW(n) + 3, 0) - 14;
+                const label = fit(h.label, Math.max(room, 0), 11, false);
                 return (
                   <g key={`${h.id}-${i}`} className={classes.join(' ')} id={`${p}-h${i}`} data-id={h.id}>
-                    <title>{h.title}</title>
+                    <title>{label === h.label ? h.title : `${h.label}\n${h.title}`}</title>
                     <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
                     <text className="sa-scene__edge-label" x={px(r.x + marks + (r.w - marks) / 2)} y={px(r.y + 13)} textAnchor="middle">
-                      {h.label}
+                      {label}
                     </text>
                   </g>
                 );

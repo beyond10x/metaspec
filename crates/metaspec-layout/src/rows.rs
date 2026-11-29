@@ -23,8 +23,8 @@
 
 use crate::scene::{self, Band, Edge, Rect, Scene, SceneBox, SceneView};
 use crate::{
-    Card, Elision, PAD, Selection, Style, ViewSpec, badges_h, card, ghost_card, grow, label_width,
-    scene_box,
+    Card, Elision, PAD, Selection, Style, ViewSpec, badges_h, badges_least_w, card, ghost_card,
+    grow, label_width, scene_box,
 };
 use metaspec_core::graph::Graph;
 use metaspec_core::manifest::RowsBy;
@@ -174,8 +174,9 @@ pub fn layout(
             let w = crate::text::width(&child_label(graph, style, k, &part.id), 11.0, false)
                 + 16.0
                 + 2.0 * PAD;
-            let widest = elision.widths(&parts[k].id).into_iter().fold(0.0, f64::max);
-            c.w = c.w.max(w.ceil()).max((widest + 4.0 * PAD).ceil());
+            // A part inside its host has the host's room less its own padding (D325).
+            let least = badges_least_w(&elision.widths(&parts[k].id), 2.0 * PAD);
+            c.w = c.w.max(w.ceil()).max(least);
         }
         for &k in &children {
             c.h += child_h(elision, &parts[k].id, c.w) + CHILD_GAP;

@@ -7,7 +7,7 @@
     "layout": "rows",
     "implicit": false
   },
-  "width": 460.0,
+  "width": 437.0,
   "height": 459.0,
   "rows": [
     {
@@ -37,9 +37,9 @@
       ],
       "colour": "green",
       "group": "2 hands",
-      "x": 16.5,
+      "x": 16.0,
       "y": 62.0,
-      "w": 169.0,
+      "w": 122.0,
       "h": 160.0,
       "container": true,
       "on_border": false,
@@ -54,9 +54,9 @@
       "lines": [],
       "colour": "green",
       "group": "2 hands",
-      "x": 26.5,
+      "x": 26.0,
       "y": 168.0,
-      "w": 149.0,
+      "w": 102.0,
       "h": 46.0,
       "parent": "picker",
       "container": false,
@@ -74,7 +74,7 @@
       ],
       "colour": "violet",
       "group": "1 soil",
-      "x": 44.0,
+      "x": 21.0,
       "y": 276.0,
       "w": 112.0,
       "h": 49.0,
@@ -93,7 +93,7 @@
       ],
       "colour": "violet",
       "group": "1 soil",
-      "x": 188.0,
+      "x": 165.0,
       "y": 276.0,
       "w": 112.0,
       "h": 49.0,
@@ -112,7 +112,7 @@
       ],
       "colour": "violet",
       "group": "1 soil",
-      "x": 332.0,
+      "x": 309.0,
       "y": 276.0,
       "w": 112.0,
       "h": 49.0,
@@ -132,7 +132,7 @@
       ],
       "colour": "teal",
       "group": "3 yield",
-      "x": 32.0,
+      "x": 21.0,
       "y": 371.0,
       "w": 112.0,
       "h": 64.0,
@@ -155,20 +155,20 @@
       "label": "tends",
       "points": [
         [
-          101.0,
+          77.0,
           222.0
         ],
         [
-          100.0,
+          77.0,
           239.0
         ],
         [
-          100.0,
+          77.0,
           276.0
         ]
       ],
       "label_at": {
-        "x": 78.0,
+        "x": 55.0,
         "y": 230.0,
         "w": 43.9,
         "h": 18.0
@@ -184,20 +184,20 @@
       "label": "fills",
       "points": [
         [
-          92.0,
+          68.0,
           62.0
         ],
         [
-          101.0,
+          77.0,
           25.0
         ],
         [
-          110.0,
+          86.0,
           62.0
         ]
       ],
       "label_at": {
-        "x": 72.3,
+        "x": 48.3,
         "y": 16.0,
         "w": 57.3,
         "h": 18.0
@@ -216,9 +216,9 @@
       "carries": "hauls_to",
       "label": "→ crop · hauls_to",
       "at": {
-        "x": 36.5,
+        "x": 36.0,
         "y": 190.0,
-        "w": 129.0,
+        "w": 82.0,
         "h": 18.0
       },
       "findings": [
@@ -233,9 +233,9 @@
       "carries": "hauls_to",
       "label": "→ crop · hauls_to",
       "at": {
-        "x": 26.5,
+        "x": 26.0,
         "y": 124.0,
-        "w": 106.0,
+        "w": 102.0,
         "h": 18.0
       },
       "findings": [],
@@ -248,7 +248,7 @@
       "carries": "tends",
       "label": "→ crop · tends",
       "at": {
-        "x": 26.5,
+        "x": 26.0,
         "y": 146.0,
         "w": 91.0,
         "h": 18.0
@@ -263,7 +263,7 @@
       "rule": "harvest_unhauled",
       "gate": false,
       "subject": "part:crop",
-      "x": 128.2,
+      "x": 117.2,
       "y": 371.0,
       "w": 19.6
     },
@@ -272,7 +272,7 @@
       "rule": "fill_over_capacity",
       "gate": false,
       "subject": "link:picker->basket:fills",
-      "x": 85.1,
+      "x": 61.1,
       "y": 25.0,
       "w": 19.6
     },
@@ -281,7 +281,7 @@
       "rule": "harvest_unhauled",
       "gate": false,
       "subject": "link:basket->crop:hauls_to",
-      "x": 49.3,
+      "x": 48.8,
       "y": 199.0,
       "w": 19.6
     }

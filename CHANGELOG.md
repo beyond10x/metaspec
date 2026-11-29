@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- A badge never widens its box with its label (`story:badge-width`, D313, D314, D325, D326). The
+  badges of a view with hubs wrap in the width their caller's box has without them; a badge
+  wider than that is cut to it, its label drawn with `…` and its `<title>` beginning with the
+  whole label. A cut badge is never narrower than the marks of its findings, its padding and `…`
+  (D325); a box too narrow for that grows to hold it, and only to that. The scene keeps the whole
+  label in `label`; `metaspec-scene/1` is unchanged. The docs site (`GraphView` of `web/ui`)
+  draws a badge as the static page does (D326), with `web/ui/src/text.ts`, a port of
+  `text::width` and `text::fit`; `fixtures/text/fit.json` holds the cases a Rust test and a
+  vitest both check. `Elision::widths` returns `BadgeW` (`w`, `min`); new `text::fit`,
+  `badge_w`, `badge_min` and `badges_least_w`. Without hubs every scene and page is as before,
+  byte for byte. New acceptance rows `badge:boxes`, `badge:host-pool` and `badge:inside`
+  (`scripts/acceptance.d/cloudspec-badge-width.sh`).
+
 - A search with a reference ranks by distance (`story:reference-ranking`, D282, D283, D307,
   D308). With `--reference`, the `front`, `best` and the moves of `hill_climb` and `beam` compare
   two feasible candidates by dominance over their `distance`: over the figures both compared

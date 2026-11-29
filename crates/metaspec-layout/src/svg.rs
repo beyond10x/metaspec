@@ -4,7 +4,7 @@
 //! its row in the page's list.
 
 use crate::scene::Scene;
-use crate::text::{esc, px};
+use crate::text::{esc, fit, px};
 use crate::{ICON, LABEL_H, LINE_H, PAD, icons, mark_width};
 use std::fmt::Write as _;
 
@@ -322,20 +322,28 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
         for (i, b) in scene.badges.iter().enumerate() {
             let marks: f64 = b.findings.iter().map(|&n| mark_width(n) + 3.0).sum();
             let r = &b.at;
+            // A badge cut to its caller's box (D313) draws its label with an ellipsis, and its
+            // title begins with the whole label; its pill holds its marks and `…` (D325).
+            let label = fit(&b.label, (r.w - marks - 14.0).max(0.0), 11.0, false);
+            let title = if label == b.label {
+                b.title.clone()
+            } else {
+                format!("{}\n{}", b.label, b.title)
+            };
             let _ = write!(
                 out,
                 "<g class=\"hublink{}\" id=\"{}-h{i}\" data-id=\"{}\"><title>{}</title><rect class=\"pill\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"9\"/><text class=\"edge-label\" x=\"{}\" y=\"{}\" text-anchor=\"middle\">{}</text></g>",
                 if b.findings.is_empty() { "" } else { " marked" },
                 esc(prefix),
                 esc(&b.id),
-                esc(&b.title),
+                esc(&title),
                 px(r.x),
                 px(r.y),
                 px(r.w),
                 px(r.h),
                 px(r.x + marks + (r.w - marks) / 2.0),
                 px(r.y + 13.0),
-                esc(&b.label)
+                esc(&label)
             );
         }
         out.push_str("</g>");
