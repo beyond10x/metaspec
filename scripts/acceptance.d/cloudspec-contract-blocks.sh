@@ -2,7 +2,9 @@
 # (story:contract-blocks), sourced by scripts/acceptance.sh after its wave rows (it uses row,
 # page_data, $metaspec, $work, $root and $cloud, $work/cloudspec.json of `metaspec pack check`,
 # the pages of cloudspec under $work/pages-cloudspec, and the trust file of the run that
-# acceptance.sh exports as XDG_STATE_HOME, where the tool of cloudspec is trusted and built).
+# acceptance.sh exports as XDG_STATE_HOME, where the tool of cloudspec is trusted and built). The
+# manifests of this file's own runs (the fixtures, the probe) are trusted and drawn in a state
+# directory of their own, $work/contracts/state, so the run's trust of packs/cloudspec.yaml stays.
 #
 # packs/cloudspec.yaml names cloudspec's contracts in `blocks.contracts` (path contracts, layer 1
 # contracts): a part whose kind is the stem of a file there is drawn in a block for it. A part is
@@ -113,8 +115,13 @@ yq '.pack = "acceptance-cloudspec-fixtures" | .visibility = "private" | del(.too
       "shape": "parts-links/1", "name": "architecture", "contain": {"in": "in", "per": "per"},
       "views": [{"id": "architecture", "title": "Architecture", "layout": "rows"}]}]' \
   "$root/packs/cloudspec.yaml" > "$cb_out/fixtures.yaml"
-"$metaspec" trust --manifest "$cb_out/fixtures.yaml" --pack "$cloud" > /dev/null 2>&1 || true
-if "$metaspec" render --manifest "$cb_out/fixtures.yaml" --pack "$cloud" --out "$cb_out/pages-fixtures" > "$cb_out/pages-fixtures.log" 2>&1; then
+# The manifest of the fixtures is no manifest of the pack: its tool differs (no `classes`), so it
+# is trusted, and drawn, in a state directory of its own. Trusted in the run's state directory it
+# would replace the trust of packs/cloudspec.yaml for the same checkout, which the row files after
+# this one (cloudspec-simulate.sh) run under. The probe below is drawn there too.
+cb_state=$cb_out/state
+XDG_STATE_HOME=$cb_state "$metaspec" trust --manifest "$cb_out/fixtures.yaml" --pack "$cloud" > /dev/null 2>&1 || true
+if XDG_STATE_HOME=$cb_state "$metaspec" render --manifest "$cb_out/fixtures.yaml" --pack "$cloud" --out "$cb_out/pages-fixtures" > "$cb_out/pages-fixtures.log" 2>&1; then
   cb_rows fixtures_ "cloudspec's fixtures" "$cb_out/unknown-fixtures.tsv" "$cb_out"/pages-fixtures/fixture/*.html
 else
   echo "acceptance: render of cloudspec's fixtures failed ($cb_out/pages-fixtures.log)" >&2
@@ -133,7 +140,7 @@ yq '{"format": .format, "pack": "acceptance-probe", "title": "Probe", "visibilit
      "documents": [.documents[] | select(.class == "architecture") | del(.exclude) | .paths = ["architectures/*.yaml"]]}' \
   "$root/packs/cloudspec.yaml" > "$cb_out/probe.yaml"
 cb_unknown=
-if "$metaspec" render --manifest "$cb_out/probe.yaml" --pack "$cb_probe" --base-pack "$cloud" --out "$cb_out/pages-probe" > "$cb_out/pages-probe.log" 2>&1 \
+if XDG_STATE_HOME=$cb_state "$metaspec" render --manifest "$cb_out/probe.yaml" --pack "$cb_probe" --base-pack "$cloud" --out "$cb_out/pages-probe" > "$cb_out/pages-probe.log" 2>&1 \
   && [ -f "$cb_out/pages-probe/architecture/zz_probe.html" ]; then
   cb_unknown=$(page_data "$cb_out/pages-probe/architecture/zz_probe.html" |
     jq -r '[.scenes[].boxes[] | select(.id == "zz_part" and .group == "block the pack does not have") | .colour][0] // empty')
