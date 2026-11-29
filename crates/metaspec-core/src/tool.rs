@@ -9,7 +9,7 @@
 //! resolves inside its tool root. The tool answers in the pack's own format;
 //! the manifest's adapter maps that answer (`crate::adapter`).
 
-use crate::adapter::{self, Exit, Mapped};
+use crate::adapter::{self, Exit, Mapped, Simulated};
 use crate::graph::Graph;
 use crate::manifest::Tool;
 use crate::pack::Pack;
@@ -368,36 +368,11 @@ pub fn check(
     let Some(spec) = &tool.verbs.check else {
         return Check::without(CheckState::NoCheck, "the manifest declares no verb check");
     };
-    if !state.is_some_and(|s| trusted(s, &pack.root, tool)) {
-        return Check::without(
-            CheckState::NotTrusted,
-            "the pack's tool is not trusted; metaspec trust trusts it",
-        );
-    }
-    let root = pack.tool_root();
-    // A program inside the pack (its path has a slash) is run only where it resolves inside its
-    // tool root, links followed: the pack's own directory, or the base pack's for an inherited
-    // tool.
-    if let Some(program) = tool.run.first().filter(|p| p.contains('/'))
-        && let Ok(resolved) = root.join(program).canonicalize()
-        && !resolved.starts_with(root)
-    {
-        let which = match &pack.base {
-            Some(base) if base.inherited.tool => format!("the base pack {}", base.pack),
-            _ => format!("the pack {}", pack.manifest.pack),
-        };
-        return Check::without(
-            CheckState::Failed,
-            format!("{program} resolves to a place outside {which}; it is not run"),
-        );
-    }
-    let mut args: Vec<&str> = spec.args.iter().map(String::as_str).collect();
-    // An inherited tool runs in the base pack's directory; the document is the extending
-    // pack's, so it is named by its whole path.
-    let whole =
-        (root != pack.root).then(|| pack.root.join(document).to_string_lossy().into_owned());
-    args.push(whole.as_deref().unwrap_or(document));
-    match run(root, &tool.run, &args, deadline) {
+    let answer = match launch(pack, tool, &spec.args, document, state, deadline) {
+        Ok(answer) => answer,
+        Err((state, why)) => return Check::without(state, why),
+    };
+    match answer {
         Answer::Exited(exit) => match adapter::check(spec, &exit, graph) {
             Mapped::Findings(result) => Check {
                 state: CheckState::Ran,
@@ -416,4 +391,106 @@ pub fn check(
         ),
         Answer::Failed(why) => Check::without(CheckState::Failed, why),
     }
+}
+
+/// The simulation of one document: its state as a check's, why it did not answer, and the KPI
+/// values it answered.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Simulation {
+    pub state: CheckState,
+    pub message: Option<String>,
+    pub values: Option<adapter::Values>,
+}
+
+impl Simulation {
+    fn without(state: CheckState, message: impl Into<String>) -> Simulation {
+        Simulation {
+            state,
+            message: Some(message.into()),
+            values: None,
+        }
+    }
+}
+
+/// Simulates one document of a loaded pack with the pack's tool, when the manifest declares the
+/// verb `simulate` and the user trusts the tool, as [`check`] runs it: runs `<tool.run> <args>
+/// <document>` and reads the KPI values of the answer with the manifest's simulate adapter.
+pub fn simulate(
+    pack: &Pack,
+    document: &str,
+    state: Option<&Path>,
+    deadline: Duration,
+) -> Simulation {
+    let Some(tool) = &pack.manifest.tool else {
+        return Simulation::without(CheckState::NoTool, "the manifest names no tool");
+    };
+    let Some(spec) = &tool.verbs.simulate else {
+        return Simulation::without(CheckState::Failed, "the manifest declares no verb simulate");
+    };
+    let answer = match launch(pack, tool, &spec.args, document, state, deadline) {
+        Ok(answer) => answer,
+        Err((state, why)) => return Simulation::without(state, why),
+    };
+    match answer {
+        Answer::Exited(exit) => match adapter::simulate(spec, &exit) {
+            Simulated::Values(values) => Simulation {
+                state: CheckState::Ran,
+                message: None,
+                values: Some(values),
+            },
+            Simulated::Refused(error) => Simulation::without(CheckState::Refused, error),
+            Simulated::Failed(why) => Simulation::without(CheckState::Failed, why),
+        },
+        Answer::TimedOut(after) => Simulation::without(
+            CheckState::TimedOut,
+            format!(
+                "the simulation ran over its deadline of {} s and was killed",
+                after.as_secs_f64()
+            ),
+        ),
+        Answer::Failed(why) => Simulation::without(CheckState::Failed, why),
+    }
+}
+
+/// Runs the pack's tool for one verb with its arguments `verb_args` and the document, or the
+/// state and message of what stops it first: a tool that is not trusted, or a program that
+/// resolves outside its tool root.
+fn launch(
+    pack: &Pack,
+    tool: &Tool,
+    verb_args: &[String],
+    document: &str,
+    state: Option<&Path>,
+    deadline: Duration,
+) -> Result<Answer, (CheckState, String)> {
+    if !state.is_some_and(|s| trusted(s, &pack.root, tool)) {
+        return Err((
+            CheckState::NotTrusted,
+            String::from("the pack's tool is not trusted; metaspec trust trusts it"),
+        ));
+    }
+    let root = pack.tool_root();
+    // A program inside the pack (its path has a slash) is run only where it resolves inside its
+    // tool root, links followed: the pack's own directory, or the base pack's for an inherited
+    // tool.
+    if let Some(program) = tool.run.first().filter(|p| p.contains('/'))
+        && let Ok(resolved) = root.join(program).canonicalize()
+        && !resolved.starts_with(root)
+    {
+        let which = match &pack.base {
+            Some(base) if base.inherited.tool => format!("the base pack {}", base.pack),
+            _ => format!("the pack {}", pack.manifest.pack),
+        };
+        return Err((
+            CheckState::Failed,
+            format!("{program} resolves to a place outside {which}; it is not run"),
+        ));
+    }
+    let mut args: Vec<&str> = verb_args.iter().map(String::as_str).collect();
+    // An inherited tool runs in the base pack's directory; the document is the extending
+    // pack's, so it is named by its whole path.
+    let whole =
+        (root != pack.root).then(|| pack.root.join(document).to_string_lossy().into_owned());
+    args.push(whole.as_deref().unwrap_or(document));
+    Ok(run(root, &tool.run, &args, deadline))
 }

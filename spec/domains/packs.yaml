@@ -217,6 +217,51 @@ types:
         type: List<metaspec.packs.FindingList>
         summary: The lists of findings, in the order they are shown.
 
+  - name: metaspec.packs.KpiMap
+    kind: struct
+    naming:
+      summary: >-
+        A mapping from a KPI id to its value in a simulation's answer; an entry whose value is
+        no number fails the run.
+    fields:
+      - name: at
+        type: metaspec.packs.Pointer
+        summary: The mapping, relative to the result.
+      - name: value
+        type: metaspec.packs.Pointer
+        summary: The number inside an object entry; a number entry is read as it is.
+
+  - name: metaspec.packs.SimulateAdapter
+    kind: struct
+    naming:
+      summary: >-
+        How metaspec simulates one document with the pack's tool and reads the KPI values of
+        the answer: run and `at` as for the check adapter; the exit code decides first, an exit
+        outside `exit` fails the run (a text at `error` its message), and with an exit in it a
+        text at `error` refuses the document. The simulated values
+        join the check's, a KPI id both answered taking the simulated value; validity and
+        findings still come from the check.
+    fields:
+      - name: args
+        type: List<String>
+        summary: The arguments after `tool.run`, such as a profile and a fixed seed; the document's path is appended.
+      - name: exit
+        type: Optional<List<Integer>>
+        summary: The exit codes that come with an answer; absent, 0 alone.
+      - name: at
+        type: metaspec.packs.Pointer
+        summary: Where the document's result is in the answer; every other pointer is relative to it.
+      - {name: error, type: Optional<metaspec.packs.Pointer>}
+      - name: valid
+        type: Optional<metaspec.packs.Test>
+        summary: Whether the simulation took the document; false refuses the run.
+      - name: kpis
+        type: metaspec.packs.KpiMap
+        summary: The KPI values of the document as simulated; left out of the answer, the run failed.
+      - name: per_part
+        type: Optional<metaspec.packs.KpiMap>
+        summary: A mapping from a part name to the KPI values of that part.
+
 entities:
   - name: metaspec.packs.Pack
     naming:
@@ -286,6 +331,11 @@ entities:
       - name: check_adapter
         type: Optional<metaspec.packs.CheckAdapter>
         summary: The adapter of `tool.verbs.check`; present exactly when `check` is a verb of the tool.
+      - name: simulate_adapter
+        type: Optional<metaspec.packs.SimulateAdapter>
+        summary: >-
+          The adapter of `tool.verbs.simulate`; present exactly when `simulate` is a verb of the
+          tool, and then `check` is one too.
       - name: tool_digest
         type: Optional<metaspec.packs.ToolDigest>
         summary: >-
@@ -299,6 +349,11 @@ entities:
     invariants:
       - {any: [{exists: {in: tool_verbs, as: v, that: v == check}}, not defined(check_adapter)]}
       - {any: [{not: {exists: {in: tool_verbs, as: v, that: v == check}}}, defined(check_adapter)]}
+      - {any: [{exists: {in: tool_verbs, as: v, that: v == simulate}}, not defined(simulate_adapter)]}
+      - {any: [{not: {exists: {in: tool_verbs, as: v, that: v == simulate}}}, defined(simulate_adapter)]}
+      - any:
+          - {not: {exists: {in: tool_verbs, as: v, that: v == simulate}}}
+          - {exists: {in: tool_verbs, as: v, that: v == check}}
       - {any: [{not: {exists: {in: tool_verbs, as: v, that: v == apply}}}, level == L5]}
       - any:
           - {exists: {in: tool_verbs, as: v, that: v == apply}}

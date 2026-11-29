@@ -2,6 +2,69 @@
 
 ## Unreleased
 
+- The simulate adapter: `schema/metaspec-pack-1.schema.json` gains the optional verb
+  `tool.verbs.simulate` (`$defs/simulate_adapter`, with `$defs/kpi_map`); the format stays
+  `metaspec-pack/1`, and a manifest with `simulate` has `check`. metaspec runs `<tool.run> <args>
+  <document>` in the pack directory, stdin closed, under the deadline of a run, and reads stdout
+  as JSON: `args`, `exit`, `at`, `error` and `valid` as in the check adapter, except that the exit
+  code decides first: an exit outside `exit` is a failed run, with the text at `error` as its
+  message when the answer has one, and only with an exit in `exit` does that text refuse the
+  document (`valid` false refuses it too). `kpis: { at, value }` is a mapping from a KPI id to a
+  number, read as it is, or to an object with the number at `value` (required in the answer),
+  `per_part: { at, value }` a mapping from a part name to such a mapping. A value that is no
+  number fails the run. A value per part of a KPI id the simulation answered no value of the
+  document for is dropped.
+  A pack tool for this verb takes one document path as its last argument, fixed arguments in
+  `args` (a profile inside the pack, a fixed seed), answers JSON on stdout by the KPI ids of the
+  pack catalogue (an id the catalogue does not list is reported with direction none, not
+  refused) and is deterministic for one document. A manifest with `simulate` is level L4; the
+  digest `metaspec trust` records covers the verb, so a pack that adds it asks for trust again.
+  `metaspec score ... --simulate` takes the KPI values from the simulation as well: it runs after
+  the check answered, a KPI id both answered takes the simulated value, validity and findings
+  still come from the check. `metaspec search ... --simulate` scores the baseline and every
+  candidate so, one `check` run and one `simulate` run each in `runs`; without the flag a search
+  never runs `simulate`. A simulation that did not answer leaves the score in its state
+  (`timed_out`, `refused`, `failed`) with the check's validity, gated count and findings and no
+  KPI values; a candidate so is never ordered against the baseline. A manifest without
+  `simulate` refuses the flag with exit 1. `schema/metaspec-score-1.schema.json` gains the
+  optional `source` (`check` or `simulate`) and `per_part` (part name to number) of each KPI, and
+  takes the check's validity, gated count and findings, all three or none, beside the states
+  `timed_out`, `refused` and `failed`; the format stays `metaspec-score/1`.
+  `metaspec_core::search::simulate` (`score`, `join`), `metaspec_core::tool::simulate`,
+  `metaspec_core::adapter::simulate`, `Options::simulate`. `packs/agenticspec.yaml` declares
+  `simulate` as `agenticspec sim score` (agenticspec main d34ea91 or later; exit 0 answered, 3
+  refused, 1 and 2 failed), and `scripts/acceptance.d/search-simulate.sh` checks its KPI values.
+  Stubs: `fixtures/search/stub-simulate-<pack>.sh`, `stub-simulate-slow-harbor.sh` and the
+  adapters `fixtures/search/simulate-<pack>.yaml`.
+- `metaspec docs build ... --result <FILE>` (repeatable, one per document) gives the build a
+  search result, `metaspec-result/1`, validated as `metaspec search` writes it. It must name a
+  pack of the site, a `parts-links/1` document of that pack, and the digest of the document as
+  read, and each of its scores (the baseline's and every variant's) must name that pack and
+  document; a result for another pack or document, an invalid result, a score of another pack or
+  document, a digest that differs or a second result of one document refuses the build with
+  exit 1, naming the file. The page of that
+  document draws the section "Run" also when the manifest declares neither `simulate` nor
+  `search`; its `ResultSections` data is `{result, units, written}`: the result as given, the
+  unit of the catalogue row of each KPI it names, and the value as written of each marked place.
+  `ResultSections` draws the baseline (state, validity, gated findings, KPI values with unit and
+  direction), the seed, the budget, the number of tool runs, why the search stopped in one
+  sentence per `stop.reason`, and one row per variant: id, its edits as lines
+  (`<subject> <path>: <as written> -> <value>`), state, validity, gated findings and KPI values
+  with the verdict the result records (better, worse, same, not ordered); it computes no
+  comparison. A variant whose check did not run shows its state and its message, no values.
+  A KPI value is an integer as is, else 4 significant digits with trailing zeros cut; the empty
+  KPI id is named `(empty id)`; a KPI id that names a member of a JavaScript object's prototype
+  (`constructor`, `__proto__`) is a plain id. Rows sort by each column, a variant without a value
+  last in both directions, and the search, the state filter and the order are kept in the
+  address; a state of the address that no variant has is dropped. `ResultData` of `web/ui` follows `metaspec-result/1`. `task check:docs` gives each
+  fixture pack's recorded result `fixtures/expected/search/<pack>.json`, and the committed site
+  holds them; the hand-written results of `fixtures/expected/search/page/` are one result with
+  a better, a worse and a failed variant and one result per stop reason.
+  `metaspec_core::search::result::digest` is the digest a result names, used by the search and
+  the docs build. The tests of the committed site and `scripts/acceptance.sh` give the build the
+  same recorded results. The two tests of the pack words with a field alias each use a scratch
+  directory of their own; they shared one, and nextest runs them at once. The two bad-usage tests
+  of `docs build` and `score` take scratch names of their own test.
 - `metaspec search <NAME | --manifest FILE> --pack <DIR> <DOCUMENT> [--strategy enumerate]
   [--budget N] [--time-limit SECONDS] [--deadline SECONDS] [--seed N] [--out FILE]` searches the
   marked values of one `parts-links/1` document and writes `metaspec-result/1` to `--out` or

@@ -107,10 +107,12 @@ pub fn verb_gaps(manifest: &Manifest) -> Vec<Gap> {
 }
 
 /// The verbs a manifest can declare. A verb added to [`Verbs`] breaks this literal, and
-/// [`OFFERED_VERBS`] takes it with its level.
+/// [`OFFERED_VERBS`] takes it with its level. `simulate` (L4) is left out of both for now: a
+/// manifest without it is not yet given a gap of kind `verb` for it.
 pub fn declarable_verbs() -> Vec<&'static str> {
     Verbs {
         check: Some(CheckAdapter::default()),
+        simulate: None,
     }
     .names()
 }

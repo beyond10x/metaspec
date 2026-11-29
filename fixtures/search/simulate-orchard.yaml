@@ -1,0 +1,4 @@
+args: [season, --length, long]
+error: /problem
+kpis: { at: /yield }
+per_part: { at: /by_station }

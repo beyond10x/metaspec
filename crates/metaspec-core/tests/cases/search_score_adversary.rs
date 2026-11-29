@@ -125,6 +125,8 @@ fn kpi(id: &str, value: Number, direction: Direction) -> KpiScore {
         value,
         direction,
         gate: false,
+        source: None,
+        per_part: None,
     }
 }
 

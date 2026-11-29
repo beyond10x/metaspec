@@ -214,6 +214,9 @@ pub struct Ctx<'a> {
     pub class_dirs: BTreeMap<String, String>,
     /// The route of the pack's pages in the site, `/<pack>`.
     pub base: String,
+    /// The search results given for the pack's documents, `metaspec-result/1` each, at most
+    /// one per document.
+    pub results: Vec<&'a Value>,
 }
 
 impl Ctx<'_> {
@@ -499,7 +502,13 @@ fn check_summary(drawn: &Drawn) -> Value {
 
 /// Builds the pages of one pack, routed below `base` (`/<pack>`). The tool's `check` runs for a
 /// trusted pack only (`state` is the state directory with the trust file).
-fn build_pack(pack: &Pack, state: Option<&Path>, deadline: Duration, base: &str) -> PackBuilt {
+fn build_pack(
+    pack: &Pack,
+    results: &[Value],
+    state: Option<&Path>,
+    deadline: Duration,
+    base: &str,
+) -> PackBuilt {
     let model = Model::new(pack);
     let kpis = kpis::read(pack);
     let mut planned: Vec<String> = Vec::new();
@@ -536,6 +545,10 @@ fn build_pack(pack: &Pack, state: Option<&Path>, deadline: Duration, base: &str)
         drawn,
         class_dirs,
         base: base.to_string(),
+        results: results
+            .iter()
+            .filter(|r| r["pack"].as_str() == Some(pack.manifest.pack.as_str()))
+            .collect(),
     };
 
     let mut pages: Vec<Page> = Vec::new();
@@ -682,7 +695,14 @@ fn index_page(entries: &[Value]) -> String {
 /// Builds every file of one docs site over the loaded packs: per pack its pages under
 /// `<pack>/` (routed below `/<pack>`), the site's list of packs `index.json`, its page
 /// `_index/index.mdx` and `palette.css`. The packs are ordered by name. Refuses two packs of one name.
-pub fn build(packs: &[&Pack], state: Option<&Path>, deadline: Duration) -> Result<Built, String> {
+/// `results` are search results, `metaspec-result/1` each, read and checked by the caller: each
+/// is drawn on the page of the document it names.
+pub fn build(
+    packs: &[&Pack],
+    results: &[Value],
+    state: Option<&Path>,
+    deadline: Duration,
+) -> Result<Built, String> {
     let mut sorted: Vec<&Pack> = packs.to_vec();
     sorted.sort_by(|a, b| a.manifest.pack.cmp(&b.manifest.pack));
     if let Some(w) = sorted
@@ -698,7 +718,7 @@ pub fn build(packs: &[&Pack], state: Option<&Path>, deadline: Duration) -> Resul
     let mut entries = Vec::new();
     for pack in sorted {
         let name = pack.manifest.pack.clone();
-        let one = build_pack(pack, state, deadline, &format!("/{name}"));
+        let one = build_pack(pack, results, state, deadline, &format!("/{name}"));
         for (path, text) in one.files {
             built.files.insert(format!("{name}/{path}"), text);
         }

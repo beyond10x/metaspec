@@ -7,9 +7,12 @@ mod block_field_adversary;
 mod focus;
 mod focus_adversary;
 mod matrix_adversary;
+mod search_page;
+mod search_page_adversary;
 mod search_run;
 mod search_score;
 mod search_score_adversary;
+mod search_simulate;
 
 use serde_json::Value;
 use std::ffi::{OsStr, OsString};
@@ -668,9 +671,37 @@ fn committed_site() -> PathBuf {
     repo().join("fixtures/expected/site")
 }
 
+/// `--result fixtures/expected/search/<pack>.json` for each of the packs with a recorded search
+/// result, as task check:docs gives them to the build of the committed site.
+fn recorded_results(packs: &[PathBuf]) -> Vec<OsString> {
+    let mut args = Vec::new();
+    for dir in packs {
+        let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+        let result = repo().join(format!("fixtures/expected/search/{name}.json"));
+        if result.is_file() {
+            args.push(OsString::from("--result"));
+            args.push(result.into_os_string());
+        }
+    }
+    args
+}
+
 #[test]
 fn docs_build_of_both_trusted_fixture_packs_writes_the_committed_site() {
-    let out = site_of("both");
+    let state = trusted_state("both");
+    let out = scratch("docs-both");
+    let results: Vec<String> = recorded_results(&packs())
+        .into_iter()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    let extra: Vec<&str> = results.iter().map(String::as_str).collect();
+    let run = docs(&state, &packs(), &out, &extra);
+    assert_eq!(
+        run.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&run.stderr)
+    );
     let expected = committed_site();
     let bless = std::env::var("METASPEC_BLESS").as_deref() == Ok("1");
     if bless {
@@ -708,6 +739,7 @@ fn the_one_pack_form_writes_that_pack_as_the_site_of_two_packs_holds_it() {
     let mut args: Vec<OsString> = vec!["docs".into(), "build".into()];
     args.extend(pack_args(dir));
     args.extend(["--out".into(), out.clone().into_os_string()]);
+    args.extend(recorded_results(std::slice::from_ref(dir)));
     let run = metaspec_with(&state, &args);
     assert_eq!(
         run.status.code(),
@@ -1478,8 +1510,8 @@ fn exclude_is_named_on_the_page_of_its_class() {
 
 #[test]
 fn docs_build_refuses_bad_pack_arguments_and_two_packs_of_one_name_with_2() {
-    let state = scratch("docs-state-usage");
-    let out = scratch("docs-usage");
+    let state = scratch("docs-state-bad-pack-arguments");
+    let out = scratch("docs-bad-pack-arguments");
     let dir = &packs()[0];
     let plain: Vec<OsString> = vec![
         "docs".into(),
@@ -3370,8 +3402,10 @@ fn words_with(dir: &Path, manifest: &Path) -> (Option<i32>, String) {
 }
 
 /// For each fixture pack: the words with `field: zz_field_a` and the alias `zz_word_a` of the
-/// pack's first block.
-fn words_with_field_alias() -> Vec<(PathBuf, String)> {
+/// pack's first block. `scratch_name` is the calling test's own scratch name: nextest runs each
+/// test in its own process at the same time, so two tests sharing one directory would remove
+/// each other's files.
+fn words_with_field_alias(scratch_name: &str) -> Vec<(PathBuf, String)> {
     packs()
         .into_iter()
         .map(|dir| {
@@ -3382,7 +3416,7 @@ fn words_with_field_alias() -> Vec<(PathBuf, String)> {
                 .expect("a block word")
                 .to_string();
             let name = dir.file_name().unwrap().to_string_lossy().into_owned();
-            let manifest = manifest_with_blocks(&dir, &format!("block-field-words-{name}"), |b| {
+            let manifest = manifest_with_blocks(&dir, &format!("{scratch_name}-{name}"), |b| {
                 b["field"] = Value::from("zz_field_a");
                 b["aliases"] = serde_json::json!({ "zz_word_a": first });
             });
@@ -3395,7 +3429,7 @@ fn words_with_field_alias() -> Vec<(PathBuf, String)> {
 
 #[test]
 fn block_field_pack_words_lists_the_alias_keys() {
-    for (dir, text) in words_with_field_alias() {
+    for (dir, text) in words_with_field_alias("block-field-words-alias-keys") {
         assert!(
             text.lines().any(|l| l == "block zz_word_a"),
             "{}: {text}",
@@ -3406,7 +3440,7 @@ fn block_field_pack_words_lists_the_alias_keys() {
 
 #[test]
 fn block_field_pack_words_does_not_list_the_field_name() {
-    for (dir, text) in words_with_field_alias() {
+    for (dir, text) in words_with_field_alias("block-field-words-no-field-name") {
         assert!(
             !text.lines().any(|l| l.contains("zz_field_a")),
             "{}: {text}",

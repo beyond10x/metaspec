@@ -1,18 +1,50 @@
 //! `metaspec score`: the score of one document of a pack (`metaspec-score/1`,
-//! `metaspec_core::search::score`), printed as JSON or as text.
+//! `metaspec_core::search::score`, with `--simulate` `metaspec_core::search::simulate`), printed
+//! as JSON or as text.
 
 use crate::render::state_word;
+use clap::Args;
 use metaspec_core::pack::Pack;
-use metaspec_core::search::score::{self, Direction, Score};
+use metaspec_core::search::score::{self, Direction, Score, Source};
+use metaspec_core::search::simulate;
 use metaspec_core::tool::{self, CheckState};
 use std::process::ExitCode;
 use std::time::Duration;
 
+/// The flags of `metaspec score` beside the pack, the document, --json and --deadline.
+#[derive(Args)]
+pub struct Flags {
+    /// Take the KPI values from the pack's simulation (tool.verbs.simulate) as well: it runs
+    /// after the check answered, under the same deadline, and a KPI both answered takes the
+    /// simulated value. Validity and findings still come from the check. Each KPI names its
+    /// source. A manifest without a simulate adapter refuses the flag with exit 1.
+    #[arg(long)]
+    pub simulate: bool,
+}
+
 /// Scores `document` of a loaded pack and prints the score. Exit 0 when the document is scored,
-/// 1 when the check did not answer, 2 when the document is refused.
-pub fn run(pack: &Pack, document: &str, json: bool, deadline: Duration) -> ExitCode {
+/// 1 when the check (or the simulation) did not answer or `simulate` is asked of a manifest
+/// without a simulate adapter, 2 when the document is refused.
+pub fn run(pack: &Pack, document: &str, json: bool, deadline: Duration, flags: &Flags) -> ExitCode {
     let state = tool::state_dir();
-    let s = match score::score(pack, document, state.as_deref(), deadline) {
+    let declared = pack
+        .manifest
+        .tool
+        .as_ref()
+        .is_some_and(|t| t.verbs.simulate.is_some());
+    if flags.simulate && !declared {
+        eprintln!(
+            "metaspec: the manifest of {} declares no simulate adapter; --simulate takes the KPI values from the pack's simulation",
+            pack.manifest.pack
+        );
+        return ExitCode::from(1);
+    }
+    let scored = if flags.simulate {
+        simulate::score(pack, document, state.as_deref(), deadline)
+    } else {
+        score::score(pack, document, state.as_deref(), deadline)
+    };
+    let s = match scored {
         Ok(s) => s,
         Err(why) => {
             eprintln!("metaspec: {why}");
@@ -38,14 +70,20 @@ pub fn run(pack: &Pack, document: &str, json: bool, deadline: Duration) -> ExitC
 }
 
 /// The score as text: one line with the state of the check and, when it ran, the validity and
-/// the gated findings; then one line per KPI value, `kpi <id> <value> <direction>`, with ` gate`
-/// for a KPI whose row gates.
+/// the gated findings; with a simulation that did not answer, one line with its state; then one
+/// line per KPI value, `kpi <id> <value> <direction>`, with ` gate` for a KPI whose row gates
+/// and ` simulate` for a simulated value.
 pub fn text(s: &Score) -> String {
+    let check = if s.findings.is_some() {
+        CheckState::Ran
+    } else {
+        s.state
+    };
     let head = format!(
         "score: {} {}: check {}",
         s.pack,
         s.document,
-        state_word(s.state)
+        state_word(check)
     );
     let Some(findings) = &s.findings else {
         return format!("{head}: {}\n", s.message.as_deref().unwrap_or(""));
@@ -56,6 +94,13 @@ pub fn text(s: &Score) -> String {
         s.gated.unwrap_or(0),
         findings.findings.len()
     );
+    if s.state != CheckState::Ran {
+        out.push_str(&format!(
+            "simulate {}: {}\n",
+            state_word(s.state),
+            s.message.as_deref().unwrap_or("")
+        ));
+    }
     for k in s.kpis.iter().flatten() {
         let direction = match k.direction {
             Direction::Higher => "higher",
@@ -65,6 +110,9 @@ pub fn text(s: &Score) -> String {
         out.push_str(&format!("kpi {} {} {direction}", k.id, k.value));
         if k.gate {
             out.push_str(" gate");
+        }
+        if k.source == Some(Source::Simulate) {
+            out.push_str(" simulate");
         }
         out.push('\n');
     }
