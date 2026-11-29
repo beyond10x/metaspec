@@ -279,6 +279,12 @@
         "batch": {
           "description": "How metaspec checks many documents in one run, in a search only. Left out: one run per document.",
           "$ref": "#/$defs/batch"
+        },
+        "ignore": {
+          "description": "Top-level members of the result that metaspec leaves unread on purpose, such as echoes of the input. Every other member outside the first segment of the adapter's pointers (valid, error, counts, kpis, findings[].at, not_run.at) is a finding `unread_member` about the document that does not gate.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
         }
       }
     },
@@ -526,6 +532,12 @@
             }
           ]
         },
+        "ignore": {
+          "description": "For a parts-links/1 class: top-level keys of a document that metaspec leaves unread on purpose. Every other top-level key but format, summary, parts, links, border and the key `name` names, that holds no marked place, is a finding `unread_key` about the document that does not gate, when the tool ran.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
         "tables": {
           "type": "array",
           "items": {
@@ -544,7 +556,7 @@
       "allOf": [
         {
           "if": { "properties": { "shape": { "const": "records/1" } } },
-          "then": { "not": { "anyOf": [{ "required": ["contain"] }, { "required": ["views"] }, { "required": ["focus"] }] } }
+          "then": { "not": { "anyOf": [{ "required": ["contain"] }, { "required": ["views"] }, { "required": ["focus"] }, { "required": ["ignore"] }] } }
         },
         {
           "if": { "properties": { "shape": { "const": "parts-links/1" } } },

@@ -4,7 +4,8 @@
 //! A `parts-links/1` document has `parts` (a mapping from a name to a part with a field
 //! `block`, or the fields the manifest's `blocks.field` names), `links` (a list of `{from, to,
 //! carries, ...}`), `border` (names of parts), and marked places written `{value, vary}`. The reader executes nothing and implements no rule:
-//! what it cannot read it leaves out of the graph, and the pack's tool says what is wrong.
+//! what it cannot read it leaves out of the graph, and the pack's tool says what is wrong. A
+//! top-level key it does not read is listed in [`Graph::unread`] by its pointer.
 
 use crate::manifest::{DEFAULT_BLOCK_FIELD, DocumentClass};
 use serde::{Deserialize, Serialize};
@@ -33,6 +34,12 @@ pub struct Graph {
     pub border: Vec<String>,
     /// Marked places outside the parts and links, by their path in the document.
     pub markers: Vec<Marker>,
+    /// The JSON pointer of each top-level key of the document that metaspec does not read, in
+    /// document order: every key but `format`, `summary`, `parts`, `links`, `border`, the key
+    /// the class names and the keys of the class's `ignore`, that holds no marker. The check
+    /// turns each into a finding `unread_key` that does not gate.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unread: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -743,12 +750,21 @@ pub(crate) fn read_found(
         markers: Vec::new(),
         found: &mut found,
     };
+    let mut unread = Vec::new();
     if let Value::Object(map) = doc {
         for (key, value) in map {
             if matches!(key.as_str(), "parts" | "links") {
                 continue;
             }
-            walk.unmark(value, key, &pointer_to("", key));
+            let pointer = pointer_to("", key);
+            let before = walk.markers.len();
+            walk.unmark(value, key, &pointer);
+            let known = matches!(key.as_str(), "format" | "summary" | "border")
+                || *key == class.name
+                || class.ignore.contains(key);
+            if !known && walk.markers.len() == before {
+                unread.push(pointer);
+            }
         }
     }
     let markers = walk.markers;
@@ -763,6 +779,7 @@ pub(crate) fn read_found(
         groups,
         border,
         markers,
+        unread,
     };
     (graph, found)
 }

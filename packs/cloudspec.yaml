@@ -97,6 +97,7 @@ tool:
           subject: { id: "{/subject}", link_when_contains: "->", unknown: document }
       not_run: { at: /not_run, message: "Not run: no binding lies beside the architecture." }
       batch: { args: [check, --json, --batch, --binding-beside], limit: 256, at: /results }
+      ignore: [file, architecture, contract, parts, links, binding, load]
     simulate:
       args: [simulate, --load, architectures/journeys.load.yaml, --seed, "1"]
       exit: [0, 1]

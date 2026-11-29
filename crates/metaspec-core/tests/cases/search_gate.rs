@@ -145,7 +145,8 @@ fn marked(name: &str) -> String {
 }
 
 /// A fixture pack whose check is `sh fixtures/search/stub-check-gate.sh <name>`, read by a
-/// neutral adapter: the answer's `valid`, its `kpis` and no finding.
+/// neutral adapter: the answer's `valid`, its `kpis` and no finding (its empty `findings` list
+/// is ignored, so no `unread_member` finding names it).
 fn with_gate_stub(name: &str, dir: &Path) -> Pack {
     let stub = repo().join("fixtures/search/stub-check-gate.sh");
     let check: CheckAdapter = serde_json::from_value(json!({
@@ -153,6 +154,7 @@ fn with_gate_stub(name: &str, dir: &Path) -> Pack {
         "error": "/error",
         "valid": { "at": "/valid" },
         "kpis": "/kpis",
+        "ignore": ["findings"],
     }))
     .expect("a check adapter");
     let (report, pack) = load_changed(dir, |m| {

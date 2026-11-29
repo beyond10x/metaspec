@@ -1,7 +1,20 @@
 {
   "format": "metaspec-findings/1",
   "valid": true,
-  "findings": [],
+  "findings": [
+    {
+      "rule": "unread_key",
+      "gate": false,
+      "subject": "document",
+      "message": "/type: metaspec does not read this key of the document."
+    },
+    {
+      "rule": "unread_key",
+      "gate": false,
+      "subject": "document",
+      "message": "/origin: metaspec does not read this key of the document."
+    }
+  ],
   "counts": {
     "accountable_not_position": 0,
     "agent_without_accountable_human": 0,

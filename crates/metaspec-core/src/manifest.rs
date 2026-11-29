@@ -249,6 +249,10 @@ pub struct DocumentClass {
     /// [`DocumentClass::focus_min_links`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub focus: Option<Focus>,
+    /// Top-level keys of a `parts-links/1` document that metaspec leaves unread on purpose: no
+    /// finding `unread_key` names them (see [`crate::graph::Graph::unread`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ignore: Vec<String>,
 }
 
 impl DocumentClass {
@@ -625,6 +629,17 @@ pub struct CheckAdapter {
     /// How the tool checks many documents in one run; a search uses it when declared.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub batch: Option<Batch>,
+    /// Top-level members of the result that metaspec leaves unread on purpose. Any other member
+    /// outside the first segment of the adapter's pointers (`valid`, `error`, `counts`, `kpis`,
+    /// `findings[].at`, `not_run.at`) is a finding `unread_member` that does not gate.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ignore: Vec<String>,
+    /// Set by [`CheckAdapter::for_class`] when the class has an entry in `classes`: the answer
+    /// is then about the document the entry's arguments name, so no member of it is an
+    /// `unread_member` of the document checked. Not part of the manifest, nor of the trust
+    /// digest.
+    #[serde(skip)]
+    pub classed: bool,
 }
 
 impl CheckAdapter {
@@ -634,10 +649,12 @@ impl CheckAdapter {
     }
 
     /// The adapter a document of the class `class` is checked with: this one, with `args` and
-    /// `at` of its entry in `classes` when it has one (an entry without `at` keeps `at`).
+    /// `at` of its entry in `classes` when it has one (an entry without `at` keeps `at`), and
+    /// then `classed`.
     pub fn for_class(&self, class: &str) -> CheckAdapter {
         let mut adapter = self.clone();
         if let Some(entry) = self.classes.get(class) {
+            adapter.classed = true;
             adapter.args = entry.args.clone();
             if let Some(at) = &entry.at {
                 adapter.at = at.clone();

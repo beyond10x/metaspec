@@ -325,6 +325,7 @@ pub fn neighbourhood(graph: &Graph, id: &str) -> Graph {
             .cloned()
             .collect(),
         markers: Vec::new(),
+        unread: Vec::new(),
     }
 }
 
