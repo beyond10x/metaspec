@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:focus-pages
 kind: story
-status: active
+status: implemented
 title: 'Focus on one part: its neighbourhood only'
 summary: One page per part with its one-hop neighbourhood, linked from the document page.
 relations:
@@ -56,10 +56,11 @@ scope:
   path: scripts/acceptance.sh
 - confidence: inferred
   path: spec/domains/documents.yaml
-revision: 26
+revision: 28
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T13:54:28Z", actor: "human:operator", revision: 2}
 - {from: "proposed", to: "active", at: "2026-11-28T13:54:29Z", actor: "human:operator", revision: 3}
+- {from: "active", to: "implemented", at: "2026-11-29T01:22:54Z", actor: "human:operator", revision: 28, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # Focus on one part: its neighbourhood only
 
@@ -89,3 +90,16 @@ neighbours and the links among them, each part on the document page links to its
 the added links, whose goldens are updated in the same change.
 
 It lands after story:band-wrap (D61, the consumer's gaps first): both edit `crates/metaspec-core/src/manifest.rs`, `crates/metaspec-layout/src/lib.rs`, `schema/metaspec-pack-1.schema.json`, `spec/domains/documents.yaml`, `fixtures/manifests/harbor.yaml` and the harbor goldens.
+
+## Consumer notice (not sent)
+
+Not sent: the consumer's session is stopped on the operator's order (2026-11-28); a message would
+start it again. To send when it runs, once this story is on main (<sha>):
+
+- story:focus-pages is on metaspec main at <sha>.
+- Each document gets one focus page per part: the part, every part one link away and the links
+  among them, in the layout of the class's first view without its selection, hubs and collapse.
+- Each part in the Parts table and each box of a part in the drawings links its focus page; region
+  and group boxes keep their drill-down link.
+- `focus: false` turns them off; `focus: { min_links: n }` writes them only for parts with at
+  least n links.
