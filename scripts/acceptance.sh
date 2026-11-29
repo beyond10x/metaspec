@@ -73,8 +73,9 @@
 # pages, and the site has its page /. The parity of the generated agenticspec site with its own
 # pages is printed as a summary (scripts/parity.sh).
 #
-# Then the rows of every story of the quality initiative: each scripts/acceptance.d/*.sh, in name
-# order, sourced after the rows above; reports land under target/acceptance/quality/.
+# Then the rows of every story with a row file of its own (the quality initiative, the shared
+# search): each scripts/acceptance.d/*.sh, in name order, sourced after the rows above; reports
+# land under target/acceptance/quality/ and, for `metaspec score`, target/acceptance/score/.
 #
 # Then runs scripts/check-vocabulary.sh with all five packs.
 #
@@ -672,9 +673,10 @@ fi
 grep -E '^(green|missing|expected-missing) ' "$work/parity.log" > "$work/parity.items" || true
 
 # --- row files ---
-# Every scripts/acceptance.d/*.sh, in name order, sourced here: one file per story of the quality
-# initiative, named after it. A row file may use row, of, check, documents, $metaspec, $work,
-# $root, $org, $agentic and $cloud, and writes its reports under $work/quality/.
+# Every scripts/acceptance.d/*.sh, in name order, sourced here: one file per story with rows of
+# its own, named after it. A row file may use row, of, check, documents, $metaspec, $work,
+# $root, $org, $agentic and $cloud, and writes its reports under $work/quality/ (search-score.sh:
+# $work/score/).
 for rows_file in "$root"/scripts/acceptance.d/*.sh; do
   [ -f "$rows_file" ] || continue
   . "$rows_file"

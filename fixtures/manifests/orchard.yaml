@@ -11,6 +11,7 @@ blocks:
 kpis:
   path: kpis/catalogue.yaml
   fields: { measure: sort, modes: seasons }
+  directions: { higher: [higher], lower: [lower] }
 
 documents:
   - class: layout

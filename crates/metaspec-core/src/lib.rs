@@ -12,6 +12,7 @@ pub mod pack;
 pub mod paths;
 pub mod quality;
 pub mod report;
+pub mod search;
 pub mod tool;
 pub mod words;
 

@@ -56,7 +56,7 @@ scope:
   path: web/ui/src/GraphView.tsx
 - confidence: inferred
   path: web/ui/test/pages.test.tsx
-revision: 13
+revision: 14
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T20:23:26Z", actor: "human:operator", revision: 10}
 - {from: "proposed", to: "active", at: "2026-11-28T20:23:26Z", actor: "human:operator", revision: 11}
@@ -334,7 +334,7 @@ repository's 60 s and 120 s bounds.
 Not sent: the consumer's session is stopped on the operator's order (2026-11-28); a message would
 start it again. To send when it runs, once this story is on main:
 
-- Gaps G6 and G7 (story:block-groups) are on metaspec main at <sha>.
+- Gaps G6 and G7 (story:block-groups) are on metaspec main at 6438d4f.
 - In a view: `collapse: { blocks: [...], groups: [{ block: <block>, by: <field> }, { block: <block> }] }`.
   Parts of the block that sit in no region become one box per block, or one box per value of
   `by`, with the count and the member names; links roll up with a count; each box opens a

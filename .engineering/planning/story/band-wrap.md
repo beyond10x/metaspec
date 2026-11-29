@@ -41,7 +41,7 @@ scope:
   path: schema/metaspec-pack-1.schema.json
 - confidence: cited
   path: spec/domains/documents.yaml
-revision: 12
+revision: 13
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T20:23:26Z", actor: "human:operator", revision: 9}
 - {from: "proposed", to: "active", at: "2026-11-28T20:23:26Z", actor: "human:operator", revision: 10}
@@ -211,7 +211,7 @@ Not sent: the consumer's session is stopped on the operator's order (2026-11-28)
 start it again. To send when it runs, once this story is on main (with the notice held in
 story:block-groups):
 
-- Gap G8 (story:band-wrap) is on metaspec main at <sha>.
+- Gap G8 (story:band-wrap) is on metaspec main at a55d4ea.
 - `wrap: <n>` on a `rows` view cuts each band into rows of at most n boxes; a band that wraps is
   titled `<title> (k/m)`. Drill-down views (`<view>/<region>`, `<view>/<group>`) and
   `<view>/edges` take it from their view.

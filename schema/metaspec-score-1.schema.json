@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/beyond10x/metaspec/schema/metaspec-score-1.schema.json",
+  "title": "metaspec-score/1",
+  "description": "The score of one document of a pack (`metaspec score --json`): the state of the check the pack's own tool ran on it and, when it ran, its validity, the number of gated findings, the findings and each KPI value the check answered with the direction and the gate of its row in the pack's KPI catalogue. Every value comes from the tool, read by the adapter of the manifest; the direction is the catalogue row's word mapped through the manifest's `kpis.directions`. Produced by metaspec only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "pack", "document", "state"],
+  "properties": {
+    "format": { "const": "metaspec-score/1" },
+    "pack": { "type": "string", "minLength": 1 },
+    "document": { "description": "The path of the document relative to the pack.", "type": "string", "minLength": 1 },
+    "state": {
+      "description": "The state of the check, as a page shows it. ran: the tool answered. no_tool, no_check: the manifest names no tool or no verb check. not_trusted: the user has not trusted this tool section (metaspec trust). timed_out: the run went over its deadline and was killed. refused: the answer holds the text the adapter's error points at. failed: not started, or an answer the adapter cannot read.",
+      "enum": ["ran", "no_tool", "no_check", "not_trusted", "timed_out", "refused", "failed"]
+    },
+    "message": { "description": "Why the check did not run or answer; only when the state is not ran.", "type": "string" },
+    "valid": { "description": "Whether the tool found the document valid.", "type": "boolean" },
+    "gated": { "description": "The number of gated findings.", "type": "integer", "minimum": 0 },
+    "findings": {
+      "description": "The tool's answer as the adapter read it, metaspec-findings/1.",
+      "type": "object",
+      "required": ["format", "valid", "findings"],
+      "properties": { "format": { "const": "metaspec-findings/1" } }
+    },
+    "kpis": {
+      "description": "One entry per KPI value the check answered, in the order of the KPI ids.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/kpi" }
+    }
+  },
+  "if": { "properties": { "state": { "const": "ran" } } },
+  "then": {
+    "required": ["valid", "gated", "findings", "kpis"],
+    "not": { "required": ["message"] }
+  },
+  "else": {
+    "required": ["message"],
+    "properties": { "valid": false, "gated": false, "findings": false, "kpis": false }
+  },
+  "$defs": {
+    "kpi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "value", "direction", "gate"],
+      "properties": {
+        "id": { "description": "The KPI id as the tool answered it; any key the findings take, the empty one included.", "type": "string" },
+        "value": { "type": "number" },
+        "direction": {
+          "description": "Which way the value is better: the `direction` of the catalogue row of the id, a word of the manifest's kpis.directions.higher or .lower (without kpis.directions: higher_is_better or lower_is_better). none: the catalogue has no row of the id, or its word is in neither list.",
+          "enum": ["higher", "lower", "none"]
+        },
+        "gate": { "description": "The `gate` of the catalogue row of the id; false without a row. Shown, not tested.", "type": "boolean" }
+      }
+    }
+  }
+}

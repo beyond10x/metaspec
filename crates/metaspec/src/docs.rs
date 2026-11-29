@@ -19,17 +19,22 @@ fn kinds(kinds: &BTreeMap<&'static str, usize>) -> String {
 /// Builds the site of the loaded packs and writes it to `out`, or with `check` compares it with
 /// `out` byte for byte. Exit 0: written, or equal. Exit 1: a file cannot be written, or a file
 /// differs. Exit 2: two packs of one name.
-pub fn build(packs: &[Pack], out: &Path, check: bool, deadline: f64, started: Instant) -> ExitCode {
+pub fn build(
+    packs: &[Pack],
+    out: &Path,
+    check: bool,
+    deadline: Duration,
+    started: Instant,
+) -> ExitCode {
     let state = tool::state_dir();
     let refs: Vec<&Pack> = packs.iter().collect();
-    let built =
-        match metaspec_docs::build(&refs, state.as_deref(), Duration::from_secs_f64(deadline)) {
-            Ok(built) => built,
-            Err(why) => {
-                eprintln!("metaspec: {why}");
-                return ExitCode::from(2);
-            }
-        };
+    let built = match metaspec_docs::build(&refs, state.as_deref(), deadline) {
+        Ok(built) => built,
+        Err(why) => {
+            eprintln!("metaspec: {why}");
+            return ExitCode::from(2);
+        }
+    };
     for (name, pack_kinds) in &built.packs {
         println!(
             "docs: {name}: {} pages ({})",

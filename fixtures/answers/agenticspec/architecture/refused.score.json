@@ -1,0 +1,46 @@
+{
+  "format": "metaspec-score/1",
+  "pack": "agenticspec",
+  "document": "architectures/refused.yaml",
+  "state": "ran",
+  "valid": false,
+  "gated": 2,
+  "findings": {
+    "format": "metaspec-findings/1",
+    "valid": false,
+    "findings": [
+      {
+        "rule": "agent_without_model_path",
+        "gate": true,
+        "subject": "part:worker",
+        "message": "an agent with no model_call path to a model"
+      },
+      {
+        "rule": "unknown_link_parts",
+        "gate": true,
+        "subject": "link:lead->ghost:prompt",
+        "message": "link 1 names a part that does not exist"
+      }
+    ],
+    "counts": {
+      "acts_for_without_part": 0,
+      "agent_without_model_path": 1,
+      "border_without_part": 0,
+      "egress_without_part": 0,
+      "invalid_concurrency": 0,
+      "invalid_schedule": 0,
+      "per_without_part": 0,
+      "question_without_answerer": 0,
+      "review_without_reviewer": 0,
+      "swarm_needs_agent": 0,
+      "trigger_source_not_trigger": 0,
+      "trigger_target_not_agent": 0,
+      "trigger_without_source": 0,
+      "unknown_blocks": 0,
+      "unknown_carries": 0,
+      "unknown_link_parts": 1,
+      "unreachable_parts": 0
+    }
+  },
+  "kpis": []
+}

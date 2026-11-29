@@ -168,6 +168,7 @@ fn inherit_kpis() {
     manifest.kpis = Some(Kpis {
         path: format!("kpis/{}", file.file_name().unwrap().to_string_lossy()),
         fields: Default::default(),
+        directions: None,
     });
     let (report, pack) = loads(load_with(&pair, manifest, base_args(&pair)));
     assert_eq!(&Value::Array(pack.kpis.clone()), &catalogue["kpis"]);
@@ -511,6 +512,7 @@ fn inherit_base_that_extends_refuses_only_an_inheriting_manifest() {
     manifest.kpis = Some(Kpis {
         path: format!("kpis/{}", own_kpis.to_string_lossy()),
         fields: Default::default(),
+        directions: None,
     });
     manifest.tool = base.tool.clone();
     let (report, pack) = loads(load_with(&pair, manifest, args));

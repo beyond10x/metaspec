@@ -60,6 +60,16 @@
             "measure": { "$ref": "#/$defs/key" },
             "modes": { "$ref": "#/$defs/key" }
           }
+        },
+        "directions": {
+          "description": "The pack's words of a catalogue row's `direction`: those of a value that is better when higher, and those of one better when lower. Each word holds a character other than whitespace. A word in neither list is no direction; a word in both refuses the manifest. Absent: higher_is_better and lower_is_better, the words of metaspec's catalogue.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["higher", "lower"],
+          "properties": {
+            "higher": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "\\S" } },
+            "lower": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "\\S" } }
+          }
         }
       }
     },

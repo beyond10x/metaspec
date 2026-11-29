@@ -13,7 +13,6 @@ use metaspec_core::quality::report::{self, QualityReport, Question};
 use metaspec_core::{Issue, tool};
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::Duration;
 
 #[derive(Subcommand)]
 pub enum QualityCommand {
@@ -63,10 +62,10 @@ pub enum QualityCommand {
 /// is printed. Exit 0 when printed, 1 when the pack, metaspec's catalogue or the registry is
 /// refused, 2 on bad usage.
 fn measure(question: Question, pack: &PackArgs, json: bool, deadline: f64) -> ExitCode {
-    if !(deadline.is_finite() && deadline > 0.0) {
-        eprintln!("metaspec: --deadline takes a number of seconds above 0");
-        return ExitCode::from(2);
-    }
+    let deadline = match crate::deadline(deadline) {
+        Ok(deadline) => deadline,
+        Err(code) => return code,
+    };
     let (report, loaded) = match pack.load() {
         Ok(loaded) => loaded,
         Err(why) => return crate::usage(why),
@@ -86,7 +85,7 @@ fn measure(question: Question, pack: &PackArgs, json: bool, deadline: f64) -> Ex
         Err(issues) => return refused(issues),
     };
     let state = tool::state_dir();
-    let input = Input::new(&loaded, state.as_deref(), Duration::from_secs_f64(deadline));
+    let input = Input::new(&loaded, state.as_deref(), deadline);
     let report: QualityReport = match registry::run(question, &catalogue, &input) {
         Ok(report) => report,
         Err(issues) => return refused(issues),
