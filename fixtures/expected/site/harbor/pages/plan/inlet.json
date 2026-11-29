@@ -973,7 +973,11 @@
         "stop": {
           "reason": "exhausted",
           "evaluated": 2
-        }
+        },
+        "front": [
+          "baseline",
+          "v1"
+        ]
       },
       "units": {
         "berth_idle_share": "share",

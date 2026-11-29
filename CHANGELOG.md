@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- The order of candidates (`story:search-dominance`, option A of `decision-blocker:kpi-order`):
+  dominance. `metaspec_core::search::order::{dominates, better, front, rank}`: a candidate
+  dominates another when every KPI with a direction is at least as good and one is better:
+  its verdicts against it have no `worse` and at least one `better`, and it answers every
+  KPI the other answers with a direction (a missing value cannot show it is no worse, as
+  in the gate test; any other `not_ordered` KPI is left out); a feasible candidate beats an
+  infeasible one, and infeasible ones rank by state `ran`, then fewer gated findings, then
+  fewer failed gates; the front is the feasible candidates no other is better than, in list
+  order. `schema/metaspec-result-1.schema.json` gains the optional `best` (a variant id),
+  `front` (variant ids or `baseline`, unique), `strategy` (`enumerate`, `hill_climb`, `beam`;
+  absent means `enumerate`) and `beam_width` (an integer of at least 1); the format stays
+  `metaspec-result/1`. `search::run` writes `front` and `best` once at the end of a search, and
+  `search::result::validate` (so `read` and `write`) refuses a `front` or `best` that differs from
+  `order::rank` in a result that records either, with the gate test of each variant computed
+  afresh rather than read from it. `spec/domains/runs.yaml` types the run members `best` and
+  `front` as references to variants. The recorded results `fixtures/expected/search/<pack>.json`,
+  `fixtures/expected/search/gate/<pack>-search.json` and the docs site `fixtures/expected/site`
+  are re-recorded with `front` (and `best` where there is one).
 - The gate test of a KPI value (`story:search-gate`): the original document is the floor. A
   variant whose check ran fails the gate of a KPI with `gate` true when its verdict against the
   baseline is `worse`, or when the baseline answered the KPI with a direction and the variant does
