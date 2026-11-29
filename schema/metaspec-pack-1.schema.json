@@ -217,6 +217,10 @@
               }
             }
           }
+        },
+        "batch": {
+          "description": "How metaspec checks many documents in one run, in a search only. Left out: one run per document.",
+          "$ref": "#/$defs/batch"
         }
       }
     },
@@ -257,6 +261,33 @@
         "per_part": {
           "description": "The KPI values per part: a mapping from a part name of the document to a mapping like the one at `kpis`. Left out of the answer: none.",
           "$ref": "#/$defs/kpi_map"
+        },
+        "batch": {
+          "description": "How metaspec simulates many documents in one run, in a search only. Left out: one run per document.",
+          "$ref": "#/$defs/batch"
+        }
+      }
+    },
+    "batch": {
+      "description": "How metaspec runs the tool of a verb on many documents in one run, in a search only: `<tool.run> <args> <path-1> ... <path-n>` with 1 to `limit` document paths as the last arguments, stdin closed, the pack directory as working directory. The answer holds at `at` a list of exactly one entry per path, in the order of the paths, each entry in the shape the answer of one document has at the adapter's own `at`. Every other pointer of the adapter (`valid`, `findings`, `counts`, `kpis`, `per_part`, `error`) is then relative to one entry; the adapter's own `args` and `at` are not used. An entry with a text at the adapter's `error` refuses that document alone; for `simulate`, whose exit code decides first, that equals the answer of one run of the document only when the exit code with which the tool refuses one document is listed in the adapter's `exit` (for `check` a text at `error` refuses one run whatever its exit code). An exit code outside the adapter's `exit`, no list at `at` or a list of another length fails the whole run. The tool answers each document as it answers it alone, whatever the order or the number of documents.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["limit"],
+      "properties": {
+        "args": {
+          "description": "The arguments after tool.run; the documents' paths are appended.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "limit": {
+          "description": "The most documents of one run. Past the length of a command line a whole batch fails.",
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 1000
+        },
+        "at": {
+          "description": "Where the list of results is in the answer. Default: the whole answer.",
+          "$ref": "#/$defs/pointer"
         }
       }
     },

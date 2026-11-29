@@ -1,4 +1,5 @@
 args: [forecast, --runs, "4"]
+exit: [0, 2]
 at: /0
 error: /refusal
 kpis: { at: /forecast, value: /mean }

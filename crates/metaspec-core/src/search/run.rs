@@ -12,6 +12,7 @@ use crate::graph;
 use crate::manifest::{DocumentClass, Shape};
 use crate::pack::Pack;
 use crate::paths::{relative_inside, resolved_inside, shown};
+use crate::search::batch;
 use crate::search::result::{self, Baseline, Patch, SearchResult, Step, Stop, Variant, Verb};
 use crate::search::rng::{Rng, Sample};
 use crate::search::score::{self, Score};
@@ -112,11 +113,11 @@ impl Default for Options {
 
 /// A search in progress over one document.
 pub struct Run<'a> {
-    pack: &'a Pack,
-    state: &'a Path,
+    pub(crate) pack: &'a Pack,
+    pub(crate) state: &'a Path,
     class: &'a DocumentClass,
     /// The path of the document inside the pack.
-    document: String,
+    pub(crate) document: String,
     /// The document as read.
     original: Value,
     /// `sha256:` and the digest of the document as read.
@@ -254,7 +255,7 @@ impl<'a> Run<'a> {
 
     /// The deadline of the next tool run, the smaller of the run deadline and the time left,
     /// and whether it is the time left; none when no time is left.
-    fn next_deadline(&self) -> Option<(Duration, bool)> {
+    pub(crate) fn next_deadline(&self) -> Option<(Duration, bool)> {
         let limit = Duration::from_secs(self.options.time_limit_seconds);
         let left = limit.saturating_sub(self.started.elapsed());
         if left.is_zero() {
@@ -274,49 +275,137 @@ impl<'a> Run<'a> {
     /// run killed at the time left sets `deadline_hit` and says so in a fixed message, without
     /// the fraction of time it had.
     fn check(&mut self, file: &str, doc: &Value, deadline: Duration, limited: bool) -> Score {
+        let checked = self.check_only(file, doc, deadline, limited);
+        if !self.options.simulate || checked.state != CheckState::Ran {
+            return checked;
+        }
+        self.simulate_after(file, checked)
+    }
+
+    /// The document `doc` as metaspec draws it, for the subjects of the check's findings.
+    fn graph_of(&self, doc: &Value) -> graph::Graph {
         let blocks = self.pack.manifest.blocks();
-        let graph = graph::read_with_aliases(
+        graph::read_with_aliases(
             self.class,
             &self.document,
             doc,
             &blocks.fields(),
             &blocks.aliases,
-        );
-        let mut check = tool::check(self.pack, file, Some(&graph), Some(self.state), deadline);
-        self.runs += 1;
-        if limited && check.state == CheckState::TimedOut {
+        )
+    }
+
+    /// Sets `deadline_hit` and the fixed message of `verb` when a run killed at the time left
+    /// was cut by the time limit.
+    fn cut(&mut self, limited: bool, state: CheckState, message: &mut Option<String>, verb: &str) {
+        if limited && state == CheckState::TimedOut {
             self.deadline_hit = true;
-            check.message = Some(format!(
-                "the check was killed at the time limit of {} s",
+            *message = Some(format!(
+                "the {verb} was killed at the time limit of {} s",
                 self.options.time_limit_seconds
             ));
         }
-        let checked = score::of_check(self.pack, &self.document, check);
-        if !self.options.simulate || checked.state != CheckState::Ran {
-            return checked;
+    }
+
+    /// One `check` run of `file`, scored as the document of the search, without a simulation.
+    pub(crate) fn check_only(
+        &mut self,
+        file: &str,
+        doc: &Value,
+        deadline: Duration,
+        limited: bool,
+    ) -> Score {
+        let graph = self.graph_of(doc);
+        let mut check = tool::check(self.pack, file, Some(&graph), Some(self.state), deadline);
+        self.runs += 1;
+        self.cut(limited, check.state, &mut check.message, "check");
+        score::of_check(self.pack, &self.document, check)
+    }
+
+    /// One `check` run of a batch of files, each with its document, scored as the document of
+    /// the search, in their order ([`tool::check_batch`]).
+    pub(crate) fn check_batch(
+        &mut self,
+        files: &[(&str, &Value)],
+        deadline: Duration,
+        limited: bool,
+    ) -> Vec<Score> {
+        let graphs: Vec<graph::Graph> = files.iter().map(|(_, doc)| self.graph_of(doc)).collect();
+        let documents: Vec<(&str, Option<&graph::Graph>)> = files
+            .iter()
+            .zip(&graphs)
+            .map(|((file, _), graph)| (*file, Some(graph)))
+            .collect();
+        let checks = tool::check_batch(self.pack, &documents, Some(self.state), deadline);
+        self.runs += 1;
+        checks
+            .into_iter()
+            .map(|mut check| {
+                self.cut(limited, check.state, &mut check.message, "check");
+                score::of_check(self.pack, &self.document, check)
+            })
+            .collect()
+    }
+
+    /// The simulation of a document whose check answered when the time limit has no time left.
+    fn too_late(&mut self) -> Simulation {
+        self.deadline_hit = true;
+        Simulation {
+            state: CheckState::TimedOut,
+            message: Some(format!(
+                "the time limit of {} s passed before the simulation ran",
+                self.options.time_limit_seconds
+            )),
+            values: None,
         }
+    }
+
+    /// One `simulate` run of `file`, whose check answered `checked`, under the deadline left,
+    /// joined to the check ([`simulate::join`]).
+    pub(crate) fn simulate_after(&mut self, file: &str, checked: Score) -> Score {
         let Some((deadline, limited)) = self.next_deadline() else {
-            self.deadline_hit = true;
-            let simulation = Simulation {
-                state: CheckState::TimedOut,
-                message: Some(format!(
-                    "the time limit of {} s passed before the simulation ran",
-                    self.options.time_limit_seconds
-                )),
-                values: None,
-            };
+            let simulation = self.too_late();
             return simulate::join(self.pack, checked, simulation);
         };
         let mut simulation = tool::simulate(self.pack, file, Some(self.state), deadline);
         self.runs += 1;
-        if limited && simulation.state == CheckState::TimedOut {
-            self.deadline_hit = true;
-            simulation.message = Some(format!(
-                "the simulation was killed at the time limit of {} s",
-                self.options.time_limit_seconds
-            ));
-        }
+        self.cut(
+            limited,
+            simulation.state,
+            &mut simulation.message,
+            "simulation",
+        );
         simulate::join(self.pack, checked, simulation)
+    }
+
+    /// One `simulate` run of a batch of files whose checks answered, each with its check's
+    /// score, under the deadline left, each joined to its check, in their order
+    /// ([`tool::simulate_batch`]).
+    pub(crate) fn simulate_batch(&mut self, files: Vec<(&str, Score)>) -> Vec<Score> {
+        let Some((deadline, limited)) = self.next_deadline() else {
+            return files
+                .into_iter()
+                .map(|(_, checked)| {
+                    let simulation = self.too_late();
+                    simulate::join(self.pack, checked, simulation)
+                })
+                .collect();
+        };
+        let paths: Vec<&str> = files.iter().map(|(file, _)| *file).collect();
+        let simulations = tool::simulate_batch(self.pack, &paths, Some(self.state), deadline);
+        self.runs += 1;
+        files
+            .into_iter()
+            .zip(simulations)
+            .map(|((_, checked), mut simulation)| {
+                self.cut(
+                    limited,
+                    simulation.state,
+                    &mut simulation.message,
+                    "simulation",
+                );
+                simulate::join(self.pack, checked, simulation)
+            })
+            .collect()
     }
 
     /// The score of the original document, the first run of a search.
@@ -370,7 +459,15 @@ impl<'a> Run<'a> {
 /// the budget is used or the time limit passed, so when less budget remains than there are
 /// points, the first points up to the budget are scored. A point past the last of the space is
 /// passed over. A candidate whose run timed out, was refused or failed is scored in that state.
+///
+/// When the manifest declares a `batch` for a verb the search runs, the points are scored in
+/// groups instead ([`batch::score_points`]): one batch run per verb scores up to its `limit`
+/// candidates.
 pub fn score_points(run: &mut Run, points: &[u64]) -> Vec<Scored> {
+    let size = batch::group_size(run);
+    if size > 1 {
+        return batch::score_points(run, points, size);
+    }
     let mut out = Vec::new();
     for &point in points {
         if run.deadline_hit || run.scored >= run.options.budget {
@@ -409,7 +506,8 @@ pub fn score_points(run: &mut Run, points: &[u64]) -> Vec<Scored> {
 }
 
 /// Bounded enumeration of `document` (a path inside the pack), refused as [`Run::start`]
-/// refuses: the baseline, then one point per step. When the candidates fit the budget, the
+/// refuses: the baseline, then one point per step, or with a declared `batch` the points of one
+/// group per step, never more than the budget left. When the candidates fit the budget, the
 /// points from 1 up in odometer order and no draw; when there are more of them than the budget,
 /// the points of a [`Sample`] of the run's stream, one draw per point. After each step
 /// [`stop_reason`] decides whether the search goes on. Every scored candidate is a variant; no
@@ -427,6 +525,7 @@ pub fn enumerate(
     let baseline = run.baseline();
     let mut scored = Vec::new();
     let mut odometer = 1..=candidates;
+    let step = batch::group_size(&run) as u64;
     let reason = loop {
         let at = |n: u64| usize::try_from(n).unwrap_or(usize::MAX);
         let unscored = run.unscored();
@@ -439,12 +538,19 @@ pub fn enumerate(
         ) {
             break reason;
         }
-        let point = match &mut sample {
-            Some(s) => s.next(&mut run.rng),
-            None => odometer.next(),
-        }
-        .expect("a point is left while points are unscored");
-        scored.extend(score_points(&mut run, &[point]));
+        let step = step
+            .min(options.budget.saturating_sub(run.scored))
+            .min(unscored);
+        let points: Vec<u64> = (0..step)
+            .map(|_| {
+                match &mut sample {
+                    Some(s) => s.next(&mut run.rng),
+                    None => odometer.next(),
+                }
+                .expect("a point is left while points are unscored")
+            })
+            .collect();
+        scored.extend(score_points(&mut run, &points));
     };
     Ok(run.result(baseline, scored, reason))
 }

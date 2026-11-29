@@ -1,0 +1,3 @@
+args: [survey, --all]
+limit: 4
+at: /surveys
