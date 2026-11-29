@@ -42,11 +42,11 @@
       "type": "array",
       "uniqueItems": true,
       "items": {
-        "enum": ["LayerMap", "BlockHeader", "Lifecycle", "KpiCatalogue", "GraphView", "GraphSwitch", "FindingsList", "RecordTable", "ResultSections"]
+        "enum": ["LayerMap", "BlockHeader", "Lifecycle", "KpiCatalogue", "GraphView", "GraphSwitch", "FindingsList", "RecordTable", "ResultSections", "PageLinks"]
       }
     },
     "data": {
-      "description": "The data of the components by key. A GraphView's data is a metaspec-scene/1; a GraphSwitch's is `{views: [scene, scene]}`, a view with hubs and its view `<id>/edges`, drawn as one view with a switch; a KpiCatalogue's holds metaspec-kpis/1 rows; a ResultSections' is null when no search result was given for the document, else `{result, units, written}`: the metaspec-result/1 given with `metaspec docs build --result`, the unit of the catalogue row of each KPI it names, and the value as written of each marked place of the document (`{subject, path, value}`).",
+      "description": "The data of the components by key. A GraphView's data is a metaspec-scene/1; a GraphSwitch's is `{views: [scene, scene]}`, a view with hubs and its view `<id>/edges`, drawn as one view with a switch; a KpiCatalogue's holds metaspec-kpis/1 rows; a ResultSections' is null when no search result was given for the document, else `{result, units, written}`: the metaspec-result/1 given with `metaspec docs build --result`, the unit of the catalogue row of each KPI it names, and the value as written of each marked place of the document (`{subject, path, value}`). A PageLinks' data is `{links: [{title, href}]}`, links to pages outside the pack (D327): under the key `links` on the pack page and on a document or record page, under `links-<n>` in the cell of the n-th document of a class's index.",
       "type": "object"
     }
   }

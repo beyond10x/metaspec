@@ -17,6 +17,7 @@ arrange:
         blocks_path: blocks
         block_aliases: {}
         block_field: [block]
+        links: []
         declares_kpis: false
         declares_documents: false
         tool_run: []

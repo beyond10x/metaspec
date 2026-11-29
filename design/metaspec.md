@@ -750,7 +750,7 @@ one variant incomparable with it, no best) are its test data.
 
 The components are a package, `@beyond10x/metaspec-ui`: `LayerMap`, `BlockHeader`, `Lifecycle`,
 `KpiCatalogue`, `GraphView` (draws a `metaspec-scene/1` as SVG in the page, no frame),
-`FindingsList`, `RecordTable`, `ResultSections`. They take data and a presentation table and
+`FindingsList`, `RecordTable`, `ResultSections`, `PageLinks`. They take data and a presentation table and
 know no pack.
 
 ## Studio
@@ -2790,6 +2790,58 @@ wider than 1198 px (the widest 2646).
   reach (D292). The wants come from the render without the key and the bounds. The byte check
   of `width:default` is on the fixture packs and the committed site (D291).
   `packs/cloudspec.yaml` does not change.
+
+## Decided: links outside the pack (2026-11-29)
+
+`story:document-links`: a consumer that extends cloudspec needs one link per document from the
+metaspec page to a page of its own for the same document. The static page had no way to link
+outside the pack: the pack's `summary` is escaped text, `source_url` is drawn on the docs site
+only, and a document class had no link key.
+
+- **D327.** A manifest may name `links: [{ title, href }]` (`metaspec-pack/1`, `$defs/link`) at
+  its root, drawn on the pack's index (the static `index.html` and the docs site's pack page),
+  and on a document class, drawn on each document page of the class and beside the document in
+  the index (a column "Outside the pack" on the static index, "outside the pack" in the class's
+  index on the docs site; a `records/1` class's links on its record pages and its index on the
+  docs site, which the static page does not draw). `title` is text, escaped like every text.
+  Like `documents`, `links` is never inherited through `extends`.
+- **D330.** In a class's `href`, `{document}` stands for the document's id as its page path
+  names it (D377) and `{path}` for its path inside the pack (relative to the pack directory)
+  without `.yaml`: `cluster-a/env-1.yaml` gives `env-1` and `cluster-a/env-1`, so
+  `drawings/{path}/index.html` works (D376). `{path}` is URL-encoded per segment (every byte but
+  `A-Z a-z 0-9 - . _ ~` as `%XX`) and `/` kept; only `.yaml` is cut. No other placeholder:
+  another `{` or `}` in a class's `href`, or any in a root `href`, refuses the pack.
+- **D328.** An `href` is an absolute `https://` or `http://` URL (either case) or a relative
+  reference (a path, `?…` or `#…`, whose first segment holds no `:`). Any other scheme
+  (`javascript:`, `data:`, `file:`), a leading `//`, a space, a control character or a backslash
+  refuses the pack: `pack check` errors `link_href_refused`, the message naming the key
+  (`at /documents/<c>/links/<i>/href`). The link is drawn with `rel="noopener"`: on the static
+  page as an anchor in a `<nav aria-label="Outside the pack">` of the header and in the index
+  row, on the docs site by the component `PageLinks` (`{links: [{title, href}]}` under the
+  page's key `links`, or `links-<n>` in the cell of the n-th document of a class's index). A
+  relative `href` leads from the output root wherever it is drawn (D376). A document page's data
+  (`metaspec-document/1`) carries the put-in links as `links`, each `href` as the manifest
+  writes it with the placeholders put in, a relative one still relative to the output root.
+- **D329.** A pack without `links` draws every page byte for byte as before: no column, no
+  component, no key in the data. The fixture pack orchard names root links (one title holding
+  `<b>`, one relative `href`) and class links on both its classes; harbor names none.
+- **D376.** A relative `href` of a link (no scheme, starting with none of `/`, `#` and `?`), at
+  the root or on a class, is relative to the pack's static output root, where `index.html` lies.
+  Each renderer puts the page's way to that root before it: the static index (at the root) writes
+  it unchanged; a static document page `<class>/<doc>.html` puts `../` before it once per
+  directory level of its page path. On the docs site every page of the pack (the pack page, a
+  class's index, a document or record page) puts the pack's route base before it, `/<pack>/`
+  (the `base` the site already gives the pack's routes, the route of its pack page), so the class
+  index `/<pack>/<class dir>` and the document `/<pack>/<class dir>/<doc>` lead to the same
+  target. An `href` starting with `/`, `#` or `?`, and an absolute `http(s)://` URL, is drawn as
+  written. The fixture's drawing link is `drawings/{path}/index.html` (it was written relative to
+  the document page, `../drawings/…`, which led elsewhere from the index row).
+- **D377.** `{document}` is the document's id as its page path names it: the last segment of the
+  page name that `page_names` (`metaspec-docs`) gives, the one function that names the page
+  (`file_stem`: each character outside `A-Z a-z 0-9 - _` becomes `-`; `-2`, `-3`, … for a
+  repeat; `index.yaml` gives `index-2`, since `index` is the class index's), URL-encoded like a
+  segment of `{path}`. `v1.2.yaml` gives `v1-2`. The link of a record page takes the id of its
+  page the same way.
 
 ## Open questions
 

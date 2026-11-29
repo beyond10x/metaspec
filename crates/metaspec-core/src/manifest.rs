@@ -57,6 +57,10 @@ pub struct Manifest {
     pub tool: Option<Tool>,
     #[serde(default)]
     pub presentation: Option<Presentation>,
+    /// Links to pages outside the pack, drawn on the pack's index (D327). Not written when
+    /// empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<crate::links::Link>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -277,6 +281,11 @@ pub struct DocumentClass {
     /// `unread_key`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sequences: Option<Sequences>,
+    /// Links to pages outside the pack, drawn on each document page of the class and beside the
+    /// document in the index; `{document}` and `{path}` are put in (D327, D330). Not written
+    /// when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<crate::links::Link>,
 }
 
 /// `sequences` of a `parts-links/1` class: the top-level key `at` of a document holds a list of
