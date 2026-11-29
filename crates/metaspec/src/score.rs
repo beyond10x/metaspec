@@ -20,11 +20,19 @@ pub struct Flags {
     /// source. A manifest without a simulate adapter refuses the flag with exit 1.
     #[arg(long)]
     pub simulate: bool,
+    /// With --simulate: a measured file inside the pack, relative to it, that the simulation is
+    /// compared with by the pack's compare (tool.verbs.compare) after it answered. The score
+    /// holds the distance of each figure the compare answered; a compare that ended outside its
+    /// exit codes leaves the score failed. Refused without --simulate (exit 2), without a compare
+    /// adapter (exit 1) and outside the pack (exit 2).
+    #[arg(long, value_name = "FILE", requires = "simulate")]
+    pub reference: Option<String>,
 }
 
 /// Scores `document` of a loaded pack and prints the score. Exit 0 when the document is scored,
-/// 1 when the check (or the simulation) did not answer or `simulate` is asked of a manifest
-/// without a simulate adapter, 2 when the document is refused.
+/// 1 when the check (or the simulation, or the compare) did not answer, or `simulate` or
+/// `reference` is asked of a manifest without its adapter, 2 when the document or the reference
+/// is refused.
 pub fn run(pack: &Pack, document: &str, json: bool, deadline: Duration, flags: &Flags) -> ExitCode {
     let state = tool::state_dir();
     let declared = pack
@@ -39,8 +47,26 @@ pub fn run(pack: &Pack, document: &str, json: bool, deadline: Duration, flags: &
         );
         return ExitCode::from(1);
     }
+    let compares = pack
+        .manifest
+        .tool
+        .as_ref()
+        .is_some_and(|t| t.verbs.compare.is_some());
+    if flags.reference.is_some() && !compares {
+        eprintln!(
+            "metaspec: the manifest of {} declares no compare adapter; --reference compares the simulation with the reference through the pack's compare",
+            pack.manifest.pack
+        );
+        return ExitCode::from(1);
+    }
     let scored = if flags.simulate {
-        simulate::score(pack, document, state.as_deref(), deadline)
+        simulate::score_with(
+            pack,
+            document,
+            flags.reference.as_deref(),
+            state.as_deref(),
+            deadline,
+        )
     } else {
         score::score(pack, document, state.as_deref(), deadline)
     };
@@ -74,7 +100,9 @@ pub fn run(pack: &Pack, document: &str, json: bool, deadline: Duration, flags: &
 /// line per KPI value, `kpi <id> <value> <direction>`, with ` gate` for a KPI whose row gates
 /// and ` simulate` for a simulated value; then one line per figure, `figure <id> of <axis>
 /// <subject> <value> <direction>` (its written name, [`score::Key::name`]), with ` gate` for a
-/// figure whose row gates.
+/// figure whose row gates; then one line per figure of the compare with a reference, `distance
+/// <group> [<subject>] <id> <distance> <verdict>`, `not comparable` in place of the distance and
+/// `: <reason>` after the verdict for a figure the tool did not compare.
 pub fn text(s: &Score) -> String {
     let check = if s.findings.is_some() {
         CheckState::Ran
@@ -128,6 +156,22 @@ pub fn text(s: &Score) -> String {
         ));
         if f.gate {
             out.push_str(" gate");
+        }
+        out.push('\n');
+    }
+    for d in s.distance.iter().flatten() {
+        let of = d
+            .subject
+            .as_deref()
+            .map_or(String::new(), |s| format!(" {s}"));
+        out.push_str(&format!("distance {}{of} {}", d.group, d.id));
+        match &d.distance {
+            Some(distance) => out.push_str(&format!(" {distance}")),
+            None => out.push_str(" not comparable"),
+        }
+        out.push_str(&format!(" {}", d.verdict));
+        if let Some(reason) = &d.reason {
+            out.push_str(&format!(": {reason}"));
         }
         out.push('\n');
     }

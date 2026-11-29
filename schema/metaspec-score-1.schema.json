@@ -34,6 +34,11 @@
       "minItems": 1,
       "items": { "$ref": "#/$defs/figure" }
     },
+    "distance": {
+      "description": "Only in a score with the simulation and a reference (metaspec score --simulate --reference, metaspec search --simulate --reference) whose compare answered: one entry per figure the pack's compare answered (tool.verbs.compare), in the order of group, subject and KPI id. A comparable figure has the measured and the simulated number, their difference as the tool answered it and the distance, its absolute value, lower is better. A figure the tool did not compare has none of these four and the tool's reason. The verdict is the tool's text; metaspec has no tolerance of its own.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/distance" }
+    },
     "verdicts": {
       "description": "Only in the score of a variant of metaspec-result/1 whose check ran: the verdict per KPI and per figure, by its written name (see figures; a KPI id without a space or ~ as it is), of this score against the baseline's, one per KPI id and figure of either score, computed by metaspec (search::score::compare). better, worse or same in the KPI's direction; not_ordered for direction none, a KPI in one score only, or two different directions. The baseline's score has none.",
       "type": "object",
@@ -70,7 +75,7 @@
   },
   "else": {
     "required": ["message"],
-    "properties": { "kpis": false, "figures": false, "verdicts": false, "gate_failed": false, "feasible": { "const": false } },
+    "properties": { "kpis": false, "figures": false, "distance": false, "verdicts": false, "gate_failed": false, "feasible": { "const": false } },
     "if": { "properties": { "state": { "enum": ["timed_out", "refused", "failed"] } } },
     "then": {
       "description": "A score with the simulation (metaspec score --simulate, metaspec search --simulate) whose check ran and whose simulation did not answer: the state and message are the simulation's, and the validity, gated count and findings of the check are kept, all three or none.",
@@ -85,6 +90,27 @@
     }
   },
   "$defs": {
+    "distance": {
+      "description": "One figure of the compare of a simulation with a reference.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["group", "id", "verdict"],
+      "properties": {
+        "group": { "description": "The group, a word of the compare adapter's `groups` in the manifest.", "type": "string", "minLength": 1 },
+        "subject": { "description": "The subject's name as the tool answered it; absent in a group read without subjects.", "type": "string" },
+        "id": { "description": "The KPI id as the tool answered it.", "type": "string" },
+        "measured": { "type": "number" },
+        "simulated": { "type": "number" },
+        "difference": { "description": "Simulated less measured, as the tool answered it.", "type": "number" },
+        "distance": { "description": "The absolute value of the difference; lower is better.", "type": "number", "minimum": 0 },
+        "unit": { "description": "The unit as the tool answered it.", "type": "string" },
+        "verdict": { "description": "The tool's verdict, as data.", "type": "string" },
+        "reason": { "description": "Why the tool did not compare the figure.", "type": "string" }
+      },
+      "if": { "required": ["difference"] },
+      "then": { "required": ["measured", "simulated", "distance"], "not": { "required": ["reason"] } },
+      "else": { "properties": { "measured": false, "simulated": false, "distance": false } }
+    },
     "figure": {
       "description": "One KPI value the simulation answered for a subject of an axis.",
       "type": "object",

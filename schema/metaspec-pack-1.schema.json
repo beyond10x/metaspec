@@ -138,9 +138,10 @@
           "additionalProperties": false,
           "properties": {
             "check": { "$ref": "#/$defs/check_adapter" },
-            "simulate": { "$ref": "#/$defs/simulate_adapter" }
+            "simulate": { "$ref": "#/$defs/simulate_adapter" },
+            "compare": { "$ref": "#/$defs/compare_adapter" }
           },
-          "dependentRequired": { "simulate": ["check"] }
+          "dependentRequired": { "simulate": ["check"], "compare": ["simulate"] }
         }
       }
     },
@@ -354,6 +355,48 @@
           "description": "How metaspec simulates many documents in one run, in a search only. Left out: one run per document.",
           "$ref": "#/$defs/batch"
         }
+      }
+    },
+    "compare_adapter": {
+      "description": "How metaspec compares the simulation of one document with a reference, a measured file inside the pack (`metaspec score --simulate --reference`, `metaspec search --simulate --reference`): it runs `<tool.run> <args>` in the pack directory, stdin closed, under the deadline of a run, after the simulation answered, and reads stdout as JSON. The arguments are complete: no document is appended; in each argument `{reference}` is replaced by the path of the reference and `{simulated}` by the path of a file holding the answer of the document's simulation (stdout of its run, or its entry of a batch), written by metaspec in a scratch directory of its own. An exit code outside `exit` fails the run, and the score with it. The answer holds per group a mapping from a KPI id to an entry, or with `per_subject` from a subject to such a mapping; every other pointer is relative to one entry. An entry with a number at `difference` is comparable and has numbers at `measured` and `simulated`; its distance is the absolute value of the difference. An entry without one is not comparable, with the text at `reason`. The verdict is the tool's text at `verdict`; metaspec has no tolerance of its own. A manifest with `compare` has `simulate`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["groups", "verdict", "difference", "measured", "simulated"],
+      "properties": {
+        "args": {
+          "description": "The arguments after tool.run, complete, with the placeholders {reference} and {simulated}.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "exit": {
+          "description": "The exit codes that come with an answer. Default: [0].",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "integer", "minimum": 0, "maximum": 255 }
+        },
+        "groups": {
+          "description": "The groups of figures in the answer, by a word of the manifest, the `group` of each distance of the score.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/key" },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["at"],
+            "properties": {
+              "at": { "description": "Where the group's mapping is in the answer. Left out of the answer: no figure of the group.", "$ref": "#/$defs/pointer" },
+              "per_subject": { "description": "Whether the mapping is by subject first, then by KPI id. Default: by KPI id.", "type": "boolean" },
+              "verdict": { "description": "The verdict of an entry of the group that has no text at the adapter's `verdict`: a word of the manifest for figures the tool lists apart without a verdict of their own. Without it such an entry fails the run.", "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "verdict": { "description": "The tool's verdict text inside an entry.", "$ref": "#/$defs/pointer" },
+        "difference": { "description": "The number simulated less measured inside an entry; without it the entry is not comparable.", "$ref": "#/$defs/pointer" },
+        "measured": { "description": "The measured number inside an entry.", "$ref": "#/$defs/pointer" },
+        "simulated": { "description": "The simulated number inside an entry.", "$ref": "#/$defs/pointer" },
+        "unit": { "description": "The unit text inside an entry.", "$ref": "#/$defs/pointer" },
+        "reason": { "description": "The text inside an entry that says why it is not comparable.", "$ref": "#/$defs/pointer" }
       }
     },
     "batch": {

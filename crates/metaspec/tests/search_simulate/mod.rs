@@ -6,7 +6,7 @@
 //! own. What a test expects of a KPI value it reads from the stub's own answer. No word of a pack
 //! is written here.
 
-use super::{manifest_of, metaspec_with, packs, repo, schema, scratch, trust_with};
+use super::{copy, manifest_of, metaspec_with, packs, repo, schema, scratch, trust_with};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -340,5 +340,223 @@ fn search_simulate_cli_score_text_prints_one_line_per_figure() {
             .map(String::from)
             .collect();
         assert_eq!(got, want, "{name}: {stdout}");
+    }
+}
+
+// --- a reference (tool.verbs.compare) ---
+
+/// The path of the reference inside a copy of a pack.
+const SHEET: &str = "zz-measured/sheet.txt";
+
+/// A copy of the fixture pack under `at`, with a reference sheet of the compare stub
+/// (`fixtures/search/stub-compare-distance.sh`): the first KPI the simulate stub answers for the
+/// marked document, measured as simulated, and an id it does not answer; and a stub manifest
+/// whose compare adapter is `fixtures/search/compare-distance.yaml` with the stub before its
+/// arguments.
+fn with_reference(dir: &Path, at: &Path) -> (PathBuf, PathBuf) {
+    let name = name_of(dir);
+    let copied = at.join("pack").join(&name);
+    copy(dir, &copied);
+    let document = marked(dir);
+    let (id, value) = stub_values(dir, &document).into_iter().next().unwrap();
+    let sheet = format!("whole - {id} {value} zz-unit\nwhole - zz_not_answered 1 zz-unit\n");
+    std::fs::create_dir_all(copied.join("zz-measured")).unwrap();
+    std::fs::write(copied.join(SHEET), sheet).unwrap();
+    let manifest = stub_manifest(dir, at);
+    let text = std::fs::read_to_string(&manifest).unwrap();
+    let mut m: Value = serde_yaml_ng::from_str(&text).unwrap();
+    let mut compare: Value = serde_yaml_ng::from_str(
+        &std::fs::read_to_string(repo().join("fixtures/search/compare-distance.yaml")).unwrap(),
+    )
+    .unwrap();
+    let mut args = vec![json!(stub("stub-compare-distance.sh"))];
+    args.extend(compare["args"].as_array().cloned().unwrap_or_default());
+    compare["args"] = json!(args);
+    m["tool"]["verbs"]["compare"] = compare;
+    std::fs::write(&manifest, serde_yaml_ng::to_string(&m).unwrap()).unwrap();
+    (copied, manifest)
+}
+
+#[test]
+fn search_reference_cli_score_prints_the_distance_of_each_figure_as_json_and_as_text() {
+    for dir in packs() {
+        let name = name_of(&dir);
+        let at = scratch(&format!("search-reference-score-{name}"));
+        let state = at.join("state");
+        let (pack, manifest) = with_reference(&dir, &at);
+        assert_eq!(trust_with(&state, &pack, &manifest).status.code(), Some(0));
+        let document = marked(&dir);
+        let flags = ["--simulate", "--reference", SHEET];
+        let out = run(
+            &state,
+            "score",
+            &manifest,
+            &pack,
+            &document,
+            &[&flags[..], &["--json"]].concat(),
+        );
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{name}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let score = json_of(&out);
+        assert_eq!(
+            schema("metaspec-score-1.schema.json", &score),
+            Vec::<String>::new(),
+            "{name}"
+        );
+        let (id, _) = stub_values(&dir, &document).into_iter().next().unwrap();
+        assert_eq!(
+            score["distance"],
+            json!([
+                {"group": "whole", "id": id, "measured": score["distance"][0]["measured"],
+                 "simulated": score["distance"][0]["measured"], "difference": 0, "distance": 0,
+                 "unit": "zz-unit", "verdict": "near"},
+                {"group": "whole", "id": "zz_not_answered", "verdict": "unknown",
+                 "reason": "the answer holds no zz_not_answered"}
+            ]),
+            "{name}"
+        );
+        let text = run(&state, "score", &manifest, &pack, &document, &flags);
+        assert_eq!(text.status.code(), Some(0), "{name}");
+        let stdout = String::from_utf8_lossy(&text.stdout);
+        let got: Vec<&str> = stdout
+            .lines()
+            .filter(|l| l.starts_with("distance "))
+            .collect();
+        assert_eq!(
+            got,
+            vec![
+                format!("distance whole {id} 0 near"),
+                String::from(
+                    "distance whole zz_not_answered not comparable unknown: the answer holds no zz_not_answered"
+                ),
+            ],
+            "{name}: {stdout}"
+        );
+    }
+}
+
+#[test]
+fn search_reference_cli_search_writes_the_distance_of_every_candidate_with_a_compare_run_each() {
+    for dir in packs() {
+        let name = name_of(&dir);
+        let at = scratch(&format!("search-reference-search-{name}"));
+        let state = at.join("state");
+        let (pack, manifest) = with_reference(&dir, &at);
+        assert_eq!(trust_with(&state, &pack, &manifest).status.code(), Some(0));
+        let document = marked(&dir);
+        let out = at.join("result.json");
+        let ran = run(
+            &state,
+            "search",
+            &manifest,
+            &pack,
+            &document,
+            &[
+                "--simulate",
+                "--reference",
+                SHEET,
+                "--out",
+                out.to_str().unwrap(),
+            ],
+        );
+        assert_eq!(
+            ran.status.code(),
+            Some(0),
+            "{name}: {}",
+            String::from_utf8_lossy(&ran.stderr)
+        );
+        let result: Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
+        assert_eq!(
+            schema("metaspec-result-1.schema.json", &result),
+            Vec::<String>::new(),
+            "{name}"
+        );
+        let variants = result["variants"].as_array().unwrap();
+        assert!(!variants.is_empty(), "{name}");
+        assert_eq!(
+            result["runs"],
+            3 * (variants.len() + 1),
+            "{name}: a check, a simulate and a compare run per scored document"
+        );
+        for score in std::iter::once(&result["baseline"]["score"])
+            .chain(variants.iter().map(|v| &v["score"]))
+        {
+            assert_eq!(
+                schema("metaspec-score-1.schema.json", score),
+                Vec::<String>::new(),
+                "{name}"
+            );
+            assert_eq!(
+                score["distance"].as_array().map(Vec::len),
+                Some(2),
+                "{name}: {score}"
+            );
+        }
+    }
+}
+
+/// A case of a refused `--reference`: what it is, the state directory, the manifest, the flags and
+/// the exit of `score` and of `search`.
+type Refusal<'a> = (&'a str, &'a Path, &'a Path, Vec<&'a str>, i32, i32);
+
+#[test]
+fn search_reference_cli_refuses_the_flag_without_simulate_a_compare_adapter_or_a_file_inside() {
+    for dir in packs() {
+        let name = name_of(&dir);
+        let at = scratch(&format!("search-reference-refused-{name}"));
+        let state = at.join("state");
+        let (pack, manifest) = with_reference(&dir, &at);
+        assert_eq!(trust_with(&state, &pack, &manifest).status.code(), Some(0));
+        let document = marked(&dir);
+        let plain = at.join("plain");
+        std::fs::create_dir_all(&plain).unwrap();
+        let without = stub_manifest(&dir, &plain);
+        let plain_state = at.join("plain-state");
+        assert_eq!(
+            trust_with(&plain_state, &pack, &without).status.code(),
+            Some(0)
+        );
+        let cases: [Refusal; 3] = [
+            (
+                "without --simulate",
+                &state,
+                &manifest,
+                vec!["--reference", SHEET],
+                2,
+                2,
+            ),
+            (
+                "without compare",
+                &plain_state,
+                &without,
+                vec!["--simulate", "--reference", SHEET],
+                1,
+                1,
+            ),
+            (
+                "outside the pack",
+                &state,
+                &manifest,
+                vec!["--simulate", "--reference", "../zz.txt"],
+                2,
+                1,
+            ),
+        ];
+        for (what, state, manifest, flags, score_code, search_code) in cases {
+            for (verb, code) in [("score", score_code), ("search", search_code)] {
+                let out = run(state, verb, manifest, &pack, &document, &flags);
+                assert_eq!(
+                    out.status.code(),
+                    Some(code),
+                    "{name} {verb} {what}: {}",
+                    String::from_utf8_lossy(&out.stderr)
+                );
+                assert!(out.stdout.is_empty(), "{name} {verb} {what}");
+            }
+        }
     }
 }

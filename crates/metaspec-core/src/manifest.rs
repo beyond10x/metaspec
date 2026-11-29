@@ -672,6 +672,9 @@ pub struct Verbs {
     /// The schema holds that a manifest with `simulate` has `check`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub simulate: Option<SimulateAdapter>,
+    /// The schema holds that a manifest with `compare` has `simulate`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub compare: Option<CompareAdapter>,
 }
 
 impl Verbs {
@@ -683,6 +686,9 @@ impl Verbs {
         }
         if self.simulate.is_some() {
             names.push("simulate");
+        }
+        if self.compare.is_some() {
+            names.push("compare");
         }
         names
     }
@@ -767,6 +773,75 @@ pub struct KpiMap {
     /// A JSON pointer to the number inside an object entry; a number entry is read as it is.
     #[serde(default)]
     pub value: String,
+}
+
+/// The placeholder of a [`CompareAdapter`]'s arguments that stands for the reference, the path
+/// `--reference` names inside the pack.
+pub const REFERENCE_PLACEHOLDER: &str = "{reference}";
+
+/// The placeholder of a [`CompareAdapter`]'s arguments that stands for a file holding the answer
+/// of the document's simulation, written by metaspec in a scratch directory of its own.
+pub const SIMULATED_PLACEHOLDER: &str = "{simulated}";
+
+/// How metaspec runs the tool to compare the simulation of one document with a reference (a
+/// measured file inside the pack) and reads the distance of each figure from its answer.
+///
+/// metaspec runs `<tool.run> <args>` in the pack directory, the arguments complete: no document
+/// is appended, and each [`REFERENCE_PLACEHOLDER`] and [`SIMULATED_PLACEHOLDER`] in an argument
+/// is replaced. It reads stdout as JSON. An exit outside `exit` fails the run. The answer holds
+/// per group a mapping from a KPI id to an entry (or, with `per_subject`, from a subject to such
+/// a mapping); every other pointer is relative to one entry. An entry with a number at
+/// `difference` is comparable and needs numbers at `measured` and `simulated`; one without is
+/// not comparable, with the text at `reason`. The verdict is the tool's text at `verdict`:
+/// metaspec has no tolerance of its own.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CompareAdapter {
+    /// The arguments after `tool.run`, complete, with the placeholders.
+    #[serde(default)]
+    pub args: Vec<String>,
+    /// The exit codes that come with an answer. Default: 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exit: Option<Vec<i32>>,
+    /// The groups of figures in the answer, by a word of the manifest.
+    pub groups: BTreeMap<String, CompareGroup>,
+    /// A JSON pointer to the tool's verdict text inside an entry.
+    pub verdict: String,
+    /// A JSON pointer to the number simulated less measured inside an entry.
+    pub difference: String,
+    /// A JSON pointer to the measured number inside an entry.
+    pub measured: String,
+    /// A JSON pointer to the simulated number inside an entry.
+    pub simulated: String,
+    /// A JSON pointer to the unit text inside an entry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+    /// A JSON pointer to the text that says why an entry is not comparable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+impl CompareAdapter {
+    /// The exit codes that come with an answer.
+    pub fn exit_codes(&self) -> Vec<i32> {
+        self.exit.clone().unwrap_or_else(|| vec![0])
+    }
+}
+
+/// One group of figures in the answer of a compare.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CompareGroup {
+    /// A JSON pointer to the group's mapping in the answer.
+    pub at: String,
+    /// Whether the mapping is by subject first, then by KPI id; else by KPI id.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub per_subject: bool,
+    /// The verdict of an entry of the group that has no text at the adapter's `verdict`: a word
+    /// of the manifest for figures the tool lists apart, without a verdict of their own. Without
+    /// it such an entry fails the run.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verdict: Option<String>,
 }
 
 /// How metaspec runs the tool to check one document and reads its answer.

@@ -84,7 +84,7 @@ pub fn stop_reason(
 }
 
 /// The bounds and the seed of a search.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Options {
     /// The number of candidates the search may score, at least 1.
     pub budget: u64,
@@ -97,6 +97,10 @@ pub struct Options {
     /// Whether each document is scored with the KPI values of the pack's simulation
     /// ([`crate::search::simulate`]): one `check` run and one `simulate` run each.
     pub simulate: bool,
+    /// With [`Options::simulate`], a path inside the pack the simulation of each document is
+    /// compared with by the pack's compare ([`crate::search::simulate::with_distance`]): one
+    /// `compare` run more for each document whose simulation answered.
+    pub reference: Option<String>,
 }
 
 impl Default for Options {
@@ -107,6 +111,7 @@ impl Default for Options {
             deadline_seconds: DEADLINE_SECONDS,
             seed: 0,
             simulate: false,
+            reference: None,
         }
     }
 }
@@ -180,6 +185,15 @@ impl<'a> Run<'a> {
                 pack.manifest.pack
             ));
         }
+        let reference = match &options.reference {
+            None => None,
+            Some(_) if !options.simulate => {
+                return Err(String::from(
+                    "--reference compares the simulation of each candidate; it needs --simulate",
+                ));
+            }
+            Some(reference) => Some(simulate::reference_of(pack, reference)?),
+        };
         let Some(state) = state.filter(|s| tool::trusted(s, &pack.root, tool)) else {
             return Err(format!(
                 "the tool of {} is not trusted; metaspec trust trusts it",
@@ -229,7 +243,10 @@ impl<'a> Run<'a> {
             original: original.clone(),
             digest: result::digest(&bytes),
             space,
-            options: *options,
+            options: Options {
+                reference,
+                ..options.clone()
+            },
             started: Instant::now(),
             runs: 0,
             scored: 0,
@@ -359,11 +376,13 @@ impl<'a> Run<'a> {
                 self.options.time_limit_seconds
             )),
             values: None,
+            answer: None,
         }
     }
 
     /// One `simulate` run of `file`, whose check answered `checked`, under the deadline left,
-    /// joined to the check ([`simulate::join`]).
+    /// joined to the check ([`simulate::join`]), then with a reference its compare
+    /// ([`Run::compare_after`]).
     pub(crate) fn simulate_after(&mut self, file: &str, checked: Score) -> Score {
         let Some((deadline, limited)) = self.next_deadline() else {
             let simulation = self.too_late();
@@ -377,12 +396,14 @@ impl<'a> Run<'a> {
             &mut simulation.message,
             "simulation",
         );
-        simulate::join(self.pack, checked, simulation)
+        let answer = simulation.answer.take();
+        let joined = simulate::join(self.pack, checked, simulation);
+        self.compare_after(file, joined, answer)
     }
 
     /// One `simulate` run of a batch of files whose checks answered, each with its check's
     /// score, under the deadline left, each joined to its check, in their order
-    /// ([`tool::simulate_batch`]).
+    /// ([`tool::simulate_batch`]), then with a reference each compared ([`Run::compare_after`]).
     pub(crate) fn simulate_batch(&mut self, files: Vec<(&str, Score)>) -> Vec<Score> {
         let Some((deadline, limited)) = self.next_deadline() else {
             return files
@@ -399,16 +420,83 @@ impl<'a> Run<'a> {
         files
             .into_iter()
             .zip(simulations)
-            .map(|((_, checked), mut simulation)| {
+            .map(|((file, checked), mut simulation)| {
                 self.cut(
                     limited,
                     simulation.state,
                     &mut simulation.message,
                     "simulation",
                 );
-                simulate::join(self.pack, checked, simulation)
+                let answer = simulation.answer.take();
+                let joined = simulate::join(self.pack, checked, simulation);
+                self.compare_after(file, joined, answer)
             })
             .collect()
+    }
+
+    /// With a reference, one `compare` run of the simulation of `file` whose answer is `answer`
+    /// under the deadline left, joined to its score ([`simulate::with_distance`]); the answer is
+    /// written into the candidate's directory, or for the original document into a scratch
+    /// directory of the state directory. Without a reference, or when the score did not run, the
+    /// score as it is. When the time limit leaves no time, the score is `timed_out`.
+    fn compare_after(&mut self, file: &str, joined: Score, answer: Option<Vec<u8>>) -> Score {
+        let Some(reference) = self.options.reference.clone() else {
+            return joined;
+        };
+        let Some(answer) = answer.filter(|_| joined.state == CheckState::Ran) else {
+            return joined;
+        };
+        let comparison = match self.next_deadline() {
+            None => {
+                self.deadline_hit = true;
+                tool::Comparison {
+                    state: CheckState::TimedOut,
+                    message: Some(format!(
+                        "the time limit of {} s passed before the compare ran",
+                        self.options.time_limit_seconds
+                    )),
+                    distances: None,
+                }
+            }
+            Some((deadline, limited)) => {
+                let own = Path::new(file)
+                    .is_absolute()
+                    .then(|| Path::new(file).parent())
+                    .flatten();
+                let scratch = match own {
+                    Some(_) => None,
+                    None => simulate::Scratch::new(self.state).ok(),
+                };
+                let dir = own.or(scratch.as_ref().map(simulate::Scratch::path));
+                let mut comparison = match dir {
+                    Some(dir) => tool::compare(
+                        self.pack,
+                        &reference,
+                        &answer,
+                        dir,
+                        Some(self.state),
+                        deadline,
+                    ),
+                    None => tool::Comparison {
+                        state: CheckState::Failed,
+                        message: Some(format!(
+                            "a scratch directory cannot be made in {}",
+                            self.state.display()
+                        )),
+                        distances: None,
+                    },
+                };
+                self.runs += 1;
+                self.cut(
+                    limited,
+                    comparison.state,
+                    &mut comparison.message,
+                    "compare",
+                );
+                comparison
+            }
+        };
+        simulate::with_distance(joined, comparison)
     }
 
     /// The score of the original document, the first run of a search.

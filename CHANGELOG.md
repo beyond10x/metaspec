@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+- A score measures its distance from a measured reference (`story:reference-distance`, D277 to
+  D281). `metaspec-pack/1`, the version unchanged: a tool may declare the verb `compare`
+  (`$defs/compare_adapter`; a manifest with it has `simulate`): complete `args` with the
+  placeholders `{reference}` and `{simulated}` and no document appended, both replaced in one
+  pass (a placeholder inside the reference's path stays), `exit`, `groups: { <group>: { at,
+  per_subject?, verdict? } }` and the pointers `verdict`, `difference`, `measured`, `simulated`,
+  `unit?` and `reason?` inside an entry; a group's `verdict` is the word for its entries with no
+  verdict of their own (figures a tool lists apart), without it such an entry fails the run.
+  `metaspec score --simulate` and `metaspec search --simulate` take `--reference <FILE>`, a file
+  inside the pack (refused without `--simulate`, exit 2; without a compare adapter, exit 1;
+  outside the pack, exit 2 in `score` and exit 1 in `search`): after the simulation of a document
+  answered, metaspec writes the value at the simulate adapter's `at`, as JSON and the same alone
+  or in a batch, into a file of a scratch directory of its own (the candidate's directory, else
+  `<state>/compare/<pid>-<n>/`) and runs the compare. `metaspec-score/1`, the version unchanged,
+  gains the optional `distance`, one `{group, subject?, id, measured, simulated, difference,
+  distance, unit?, verdict}` per figure the compare answered, `subject` only in a group with
+  subjects, `distance` the absolute value of `difference`, lower is better; a figure the tool did
+  not compare has its `verdict` and `reason` and no numbers. The verdict and the tolerance are the
+  tool's. A compare that ends
+  outside `exit` leaves that document `failed`, the others keep their scores. Without
+  `--reference` no compare runs and the output is as before, byte for byte. `metaspec score`
+  prints one line `distance <group> [<subject>] <id> <distance | not comparable> <verdict>` per
+  figure. `spec/domains/packs.yaml` lists the verb. `packs/cloudspec.yaml` declares `compare` as
+  `cloudspec compare --measured {reference} --simulated {simulated} --tolerance
+  fixtures/measured/journeys.tolerance.yaml --json` with the groups `overall`, `journey`, `part`
+  and `route`, and the figures cloudspec lists under `/no_kpi` as `overall_no_kpi`,
+  `journey_no_kpi`, `part_no_kpi` and `route_no_kpi` with the verdict `no_kpi` (its tool section
+  changes, so trust it again). New stub
+  `fixtures/search/stub-compare-distance.sh` with its adapter `fixtures/search/compare-distance.yaml`
+  and acceptance rows `compare:*` (`scripts/acceptance.d/cloudspec-compare.sh`).
 - A score carries the figures of a simulation per subject (`story:keyed-figures`, D272 to
   D276). `metaspec-pack/1`, the version unchanged: the simulate adapter may name
   `subjects: { <axis>: { at, value? } }`, one pointer per axis, the axis a key word of the manifest

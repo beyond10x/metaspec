@@ -520,6 +520,43 @@ by the KPI ids of the pack's catalogue (an id the catalogue does not list gets t
 `simulate` has `check` (the schema requires it) and is L4; the digest `metaspec trust` records
 covers the verb, so a pack that adds it asks for trust again.
 
+`compare` (L4 beside `simulate`, `story:reference-distance`, D277 to D281) compares the
+simulation of a document with a reference, a measured file inside the pack. It runs only with
+`--reference` (`score --simulate`, `search --simulate`), after the simulation of a document
+answered: metaspec writes that answer into a file `simulated-<n>.json` of a scratch directory of
+its own and runs `<tool.run> <args>` with no document appended. The answer is the value at the
+simulate adapter's `at`, written as JSON, the same whether the simulation ran alone or in a batch
+(for a batch, its entry): a compare reads one document's simulation, never the whole stdout of a
+run (D303). The scratch directory is the candidate's directory in a search, else
+`<state>/compare/<pid>-<n>/` under metaspec's state directory, made new for the run and removed
+after it (D302). In each argument `{reference}` stands for the reference's path and `{simulated}`
+for that file, both replaced in one pass from left to right: a placeholder inside a value put in
+(a reference named `{simulated}.yaml`) stays as it is (D304). An exit outside `exit` fails the
+run, and the document's score is `failed` with the check's validity and findings and without KPI
+values, as a simulation that did not answer leaves it (D280); the other candidates keep their
+scores. `groups: { <group>: { at, per_subject?, verdict? } }` reads per group, a word of the
+manifest, a mapping from a KPI id to an entry, or with `per_subject` from a subject to such a
+mapping; `verdict`, `difference`, `measured`, `simulated`, `unit` and `reason` point inside an
+entry. A group's own `verdict` is the word for an entry with no text at the adapter's `verdict`:
+a tool may list figures apart, without a verdict of their own (cloudspec's figures with no KPI
+yet); without the word such an entry fails the run (D305). Each entry is one element of the
+score's `distance`: `group`, `subject` only when the group has subjects (a group without them has
+no `subject`, not a null one), `id`, `verdict`, and for an entry with a number at `difference`
+also `measured`, `simulated`, `difference` and `distance`. `distance` is `|difference|`, lower is
+better, an integer while the difference is one. An entry without a number at `difference` is not
+comparable: it keeps the tool's `verdict` and `reason` and has no numbers (D302). Every figure of
+the tool's answer is in `distance`, those listed apart included (D305). The verdict and the
+tolerance are the tool's data: metaspec has no tolerance of its own (D279), and a figure the tool
+did not compare is listed with its reason and has no distance to rank. A reference that leaves the
+pack or names no file is refused as a document is; `--reference` needs `--simulate` and a
+manifest with `compare`. The exit codes (D302): `--reference` without `--simulate` is bad usage,
+exit 2, in `score` and `search`; a manifest without `compare` refuses it, exit 1; a reference
+outside the pack is exit 2 in `score` (bad usage, as a document outside it) and exit 1 in `search`
+(its run refuses it as it refuses a pack). Without it no compare runs and a score or a search is
+as before, byte for byte (D278). A manifest with `compare` has
+`simulate` (the schema requires it); the digest covers the verb. Ranking by distance is
+`story:reference-ranking`'s, not this one's.
+
 `batch` is an optional part of the `check` adapter and of the `simulate` adapter, for a tool whose
 start costs more than a document (`story:search-batch-scoring`, built): `{ args, limit, at }`. `args` follow `tool.run` for a batch run (the single-document
 `args` are not used); `limit` is the most documents of one run, an integer from 2 to 1000 (the schema and
@@ -577,12 +614,15 @@ nothing itself: validity, findings and KPI values are the tool's answers, read t
 adapters above.
 
 - `metaspec score <NAME | --manifest FILE> --pack <DIR> <DOCUMENT> [--json] [--deadline SECONDS]
-  [--simulate]` scores one document (a path inside the pack; one that leaves it is bad usage,
+  [--simulate [--reference FILE]]` scores one document (a path inside the pack; one that leaves it is bad usage,
   exit 2): the `check` of the pack's tool, run only for a trusted pack, as `render` runs it. It
   prints `metaspec-score/1`. With `--simulate` the KPI values come from the simulation as well: it
   runs after the check answered, a KPI id both answered takes the simulated value (`source:
   simulate`), validity and findings stay the check's. A manifest without `simulate` refuses the
-  flag, exit 1. Exit 0 when scored, 1 when the pack is refused or the tool did not answer (its
+  flag, exit 1. With `--reference` the simulation is then compared with that file by the pack's
+  `compare` and the score holds `distance` (above); `--reference` without `--simulate` and a
+  reference that leaves the pack are bad usage, exit 2, and a manifest without `compare` refuses
+  the flag, exit 1. Exit 0 when scored, 1 when the pack is refused or the tool did not answer (its
   state printed), 2 on bad usage.
 - The direction of a KPI is the catalogue row's `direction` word read through the manifest's
   `kpis.directions` (without it the words are `higher_is_better` and `lower_is_better`, those of
@@ -593,13 +633,16 @@ adapters above.
   as f64.
 - `metaspec search <NAME | --manifest FILE> --pack <DIR> <DOCUMENT>
   [--strategy enumerate|hill_climb|beam] [--beam-width N] [--budget N] [--time-limit SECONDS]
-  [--deadline SECONDS] [--seed N] [--simulate] [--out FILE]` searches the marked values of one
+  [--deadline SECONDS] [--seed N] [--simulate [--reference FILE]] [--out FILE]` searches the marked values of one
   `parts-links/1` document and writes `metaspec-result/1`, to `--out` or stdout, validated first.
   `--strategy` takes `enumerate` (the default), `hill_climb` and `beam`; `--beam-width` (at least
   1, default 4) is read by `beam` only: given with another strategy, the default `enumerate`
   included, it is refused with exit 2 and one line naming the flag and the strategy. It scores the original document (the baseline), then the candidates of the
   document's space, each by one `check` run of the tool on the candidate (and with `--simulate` one
-  `simulate` run too; without the flag a search never runs `simulate`). The original is not
+  `simulate` run too; without the flag a search never runs `simulate`). With `--reference` each document whose
+  simulation answered is compared with the reference too, one `compare` run each, and its score
+  holds `distance`; `--reference` without `--simulate` is bad usage, exit 2, and a reference
+  outside the pack, or a manifest without `compare`, is refused with exit 1. The original is not
   changed. Every scored candidate is a variant with its `set_field` edits and its score with
   verdicts against the baseline. A refused, failed or timed-out candidate is listed in its
   state and does not stop the search. Exit 0 when a result is written, 1 when the pack is refused,
@@ -873,7 +916,22 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   `subjects` read `route` at `/per_route` and `session` at `/per_session` as figures
   (`story:keyed-figures`, cloudspec main 5e3fefd or later); the shipped profile declares no
   requests and no sessions, so only a profile that does (`fixtures/simulate/routes.load.yaml`,
-  `sessions.load.yaml`, through a manifest of the run) answers them (D275). A violation whose
+  `sessions.load.yaml`, through a manifest of the run) answers them (D275). Its `compare`
+  (`story:reference-distance`, cloudspec main 5e3fefd or later) runs `cloudspec compare --measured
+  {reference} --simulated {simulated} --tolerance fixtures/measured/journeys.tolerance.yaml --json`
+  (`cloudspec-compare/1`, exit 0 within, 1 some outside) and reads `overall` at `/overall` and the
+  groups `journey`, `part` and `route` per subject at `/journeys`, `/parts` and `/routes`. Figures
+  measured that no KPI takes up yet (a snapshot's `no_field` with a value) cloudspec lists apart
+  under `/no_kpi`, `{overall: {<figure>: {value, unit, reason}}, journeys|parts|routes:
+  {<subject>: {<figure>: ...}}}`, without a verdict; the manifest reads them as four groups
+  `overall_no_kpi`, `journey_no_kpi`, `part_no_kpi` and `route_no_kpi` with the group verdict
+  `no_kpi`, each not comparable with cloudspec's reason (D305). Four groups, not one: a subject
+  can be a part and a route at once (`search`), and one group would give two entries one key. The
+  committed snapshot `fixtures/measured/journeys.measured/2026-11-20T1700Z.yaml` names its binding
+  and load itself; against it the baseline of `architectures/journeys.yaml` has 7 figures within,
+  0 outside, 3 not comparable and none listed apart; the row `compare:no-kpi` adds two `no_field`
+  values to a copy of it. Gap: the tolerance file is fixed in the arguments, one for every
+  reference. A violation whose
   subject names no part and no link of the document (a border, a contract, a parity scope, the
   architecture itself) is a finding on the document, its message led by the subject.
   `architectures/` also holds bindings (`*.binding.yaml`), contracts (`*.contract.yaml`) and

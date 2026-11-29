@@ -53,7 +53,7 @@ types:
     kind: enum
     naming:
       summary: A verb of the pack's tool, mapped by the manifest under `tool.verbs`.
-    variants: [graph, check, simulate, search, apply]
+    variants: [graph, check, simulate, compare, search, apply]
 
   - name: metaspec.packs.AdoptionLevel
     kind: enum

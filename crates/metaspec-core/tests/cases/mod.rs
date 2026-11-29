@@ -37,6 +37,8 @@ mod search_gate;
 mod search_gate_adversary;
 mod search_order;
 mod search_order_adversary;
+mod search_reference;
+mod search_reference_adversary;
 mod search_result;
 mod search_result_adversary;
 mod search_result_beam_width_adversary;
