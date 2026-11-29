@@ -10,7 +10,7 @@
     "kicker": "Harbor plans",
     "source": "harbors/cove.yaml"
   },
-  "markdown": "## Check\n\nValid. The pack's tool reports 0 finding(s), 0 gated, 0 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 4 parts, 2 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 5 parts, 1 link, 0 finding marks.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 3 parts, 2 links, 0 finding marks. 1 region drawn collapsed: it is one box with the number of parts inside, the links across its border are rolled up by far end and name with a count, and the box links the view of the region and its parts.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Quays folded: region north\\_quay\n\nLayout `rows`: 3 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 5 parts, 3 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-5\"]} presentation={site.presentation} />\n\n## Craft in rows of three\n\nLayout `rows`: 5 parts, 3 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-6\"]} presentation={site.presentation} />\n\n## Moorings of the north basin\n\nLayout `rows`: 0 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-7\"]} presentation={site.presentation} />\n\n## Callers by targets\n\nLayout `matrix`: 0 targets as columns, 0 callers as rows, 0 links in 0 cells, 0 finding marks. 5 parts and 3 links outside the matrix are listed below it.\n\n<GraphView data={page.data[\"scene-8\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## KPIs\n\n4 KPIs the pack's tool measured on the document as written, with what the [KPI catalogue](../kpis.mdx) says of each.\n\n| KPI | value | unit | what it measures |\n|---|---|---|---|\n| [`berth_idle_share`](../blocks/1-shore/berth.mdx#kpis) | 0.5 | share | Share of the day a berth holds no vessel. |\n| [`vessel_unmoored_count`](../blocks/2-craft/vessel.mdx#kpis) | 0 | count | Vessels in the harbor that are moored at no berth. |\n| [`crane_lift_rate`](../blocks/planned.mdx#crane) | 0 | count | Loads a crane lifts per hour. The crane block is planned. |\n| `pilot_boardings` | 2 | – | not in the KPI catalogue |\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| `north_quay` | [quay](../blocks/1-shore/quay.mdx) | – | – |\n| `berth_a` | [berth](../blocks/1-shore/berth.mdx) | in `north_quay` | `within` north\\_quay |\n| `berth_b` | [berth](../blocks/1-shore/berth.mdx) | in `north_quay` | `within` north\\_quay |\n| `skiff` (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 1m |\n| `tug_one` | [tug](../blocks/2-craft/tug.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `skiff` | `moors at` | `berth_a` | – |\n| `skiff` | `moors at` | `berth_b` | – |\n| `tug_one` | `guides` | `skiff` | – |\n\n## Border\n\nThe parts on the border of the document: `skiff`.\n\n## Marked places\n\nNone: no value of this document is marked for a search.\n\n",
+  "markdown": "## Check\n\nValid. The pack's tool reports 0 finding(s), 0 gated, 0 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 4 parts, 2 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 5 parts, 1 link, 0 finding marks.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 3 parts, 2 links, 0 finding marks. 1 region drawn collapsed: it is one box with the number of parts inside, the links across its border are rolled up by far end and name with a count, and the box links the view of the region and its parts.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Quays folded: region north\\_quay\n\nLayout `rows`: 3 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 5 parts, 3 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-5\"]} presentation={site.presentation} />\n\n## Craft in rows of three\n\nLayout `rows`: 5 parts, 3 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-6\"]} presentation={site.presentation} />\n\n## Moorings of the north basin\n\nLayout `rows`: 0 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-7\"]} presentation={site.presentation} />\n\n## Callers by targets\n\nLayout `matrix`: 0 targets as columns, 0 callers as rows, 0 links in 0 cells, 0 finding marks. 5 parts and 3 links outside the matrix are listed below it.\n\n<GraphView data={page.data[\"scene-8\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## KPIs\n\n4 KPIs the pack's tool measured on the document as written, with what the [KPI catalogue](../kpis.mdx) says of each.\n\n| KPI | value | unit | what it measures |\n|---|---|---|---|\n| [`berth_idle_share`](../blocks/1-shore/berth.mdx#kpis) | 0.5 | share | Share of the day a berth holds no vessel. |\n| [`vessel_unmoored_count`](../blocks/2-craft/vessel.mdx#kpis) | 0 | count | Vessels in the harbor that are moored at no berth. |\n| [`crane_lift_rate`](../blocks/planned.mdx#crane) | 0 | count | Loads a crane lifts per hour. The crane block is planned. |\n| `pilot_boardings` | 2 | – | not in the KPI catalogue |\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`north_quay`](./cove/focus/north_quay.mdx) | [quay](../blocks/1-shore/quay.mdx) | – | – |\n| [`berth_a`](./cove/focus/berth_a.mdx) | [berth](../blocks/1-shore/berth.mdx) | in `north_quay` | `within` north\\_quay |\n| [`berth_b`](./cove/focus/berth_b.mdx) | [berth](../blocks/1-shore/berth.mdx) | in `north_quay` | `within` north\\_quay |\n| [`skiff`](./cove/focus/skiff.mdx) (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 1m |\n| [`tug_one`](./cove/focus/tug_one.mdx) | [tug](../blocks/2-craft/tug.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `skiff` | `moors at` | `berth_a` | – |\n| `skiff` | `moors at` | `berth_b` | – |\n| `tug_one` | `guides` | `skiff` | – |\n\n## Border\n\nThe parts on the border of the document: `skiff`.\n\n## Marked places\n\nNone: no value of this document is marked for a search.\n\n",
   "components": [
     "GraphView"
   ],
@@ -45,6 +45,7 @@
           "container": true,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/north_quay",
           "findings": [],
           "title": "north_quay (block quay), shore"
         },
@@ -66,6 +67,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/berth_a",
           "findings": [],
           "title": "berth_a (block berth), shore\nwithin: north_quay"
         },
@@ -87,6 +89,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/berth_b",
           "findings": [],
           "title": "berth_b (block berth), shore\nwithin: north_quay"
         },
@@ -108,6 +111,7 @@
           "container": false,
           "on_border": true,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/skiff",
           "findings": [],
           "title": "skiff (block vessel), craft\ndraught: 1m"
         }
@@ -226,6 +230,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/tug_one",
           "findings": [],
           "title": "tug_one (block tug), craft"
         },
@@ -247,6 +252,7 @@
           "container": false,
           "on_border": true,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/skiff",
           "findings": [],
           "title": "skiff (block vessel), craft\ndraught: 1m"
         },
@@ -267,6 +273,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/north_quay",
           "findings": [],
           "title": "north_quay (block quay), shore"
         },
@@ -288,6 +295,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/berth_a",
           "findings": [],
           "title": "berth_a (block berth), shore\nwithin: north_quay"
         },
@@ -309,6 +317,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/berth_b",
           "findings": [],
           "title": "berth_b (block berth), shore\nwithin: north_quay"
         }
@@ -408,6 +417,7 @@
           "container": false,
           "on_border": true,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/skiff",
           "findings": [],
           "title": "skiff (block vessel), craft\ndraught: 1m"
         },
@@ -454,6 +464,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/tug_one",
           "findings": [],
           "title": "tug_one (block tug), craft"
         }
@@ -580,6 +591,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/north_quay",
           "findings": [],
           "title": "north_quay (block quay), shore"
         },
@@ -601,6 +613,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/berth_a",
           "findings": [],
           "title": "berth_a (block berth), shore\nwithin: north_quay"
         },
@@ -622,6 +635,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/berth_b",
           "findings": [],
           "title": "berth_b (block berth), shore\nwithin: north_quay"
         }
@@ -682,6 +696,7 @@
           "container": false,
           "on_border": true,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/skiff",
           "findings": [],
           "title": "skiff (block vessel), craft\ndraught: 1m"
         },
@@ -703,6 +718,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/berth_a",
           "findings": [],
           "title": "berth_a (block berth), shore\nwithin: north_quay"
         },
@@ -724,6 +740,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/berth_b",
           "findings": [],
           "title": "berth_b (block berth), shore\nwithin: north_quay"
         },
@@ -744,6 +761,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/tug_one",
           "findings": [],
           "title": "tug_one (block tug), craft"
         },
@@ -764,6 +782,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/north_quay",
           "findings": [],
           "title": "north_quay (block quay), shore"
         }
@@ -921,6 +940,7 @@
           "container": false,
           "on_border": true,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/skiff",
           "findings": [],
           "title": "skiff (block vessel), craft\ndraught: 1m"
         },
@@ -942,6 +962,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/berth_a",
           "findings": [],
           "title": "berth_a (block berth), shore\nwithin: north_quay"
         },
@@ -963,6 +984,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/berth_b",
           "findings": [],
           "title": "berth_b (block berth), shore\nwithin: north_quay"
         },
@@ -983,6 +1005,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/tug_one",
           "findings": [],
           "title": "tug_one (block tug), craft"
         },
@@ -1003,6 +1026,7 @@
           "container": false,
           "on_border": false,
           "ghost": false,
+          "focus": "/harbor/plan/cove/focus/north_quay",
           "findings": [],
           "title": "north_quay (block quay), shore"
         }

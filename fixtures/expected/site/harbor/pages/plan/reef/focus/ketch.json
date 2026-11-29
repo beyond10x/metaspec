@@ -1,0 +1,147 @@
+{
+  "format": "metaspec-page/1",
+  "id": "plan/reef/focus/ketch",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on ketch",
+    "description": "ketch of reef: 1 part one link away and 1 link among them.",
+    "kicker": "Harbor plans",
+    "source": "harbors/reef.yaml"
+  },
+  "markdown": "The part `ketch` of [reef](../../reef.mdx), 1 part one link away from it in either direction, and 1 link among them, in the layout of the document's first view, Layout. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of ketch\n\nLayout `nested`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`ketch`](./ketch.mdx) (on the border) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| [`pilot`](./pilot.mdx) | [tug](../../../blocks/2-craft/tug.mdx) | in `outer_quay` | `within` outer\\_quay |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `pilot` | `guides` | `ketch` | – |\n\n",
+  "components": [
+    "FindingsList",
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/reef.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of ketch",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 304.0,
+      "height": 117.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "ketch",
+          "block": "vessel",
+          "label": "ketch",
+          "lines": [
+            "vessel",
+            "on the border"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 64.0,
+          "container": false,
+          "on_border": true,
+          "ghost": false,
+          "focus": "/harbor/plan/reef/focus/ketch",
+          "findings": [
+            2
+          ],
+          "title": "ketch (block vessel), craft\ndraught: 2m"
+        },
+        {
+          "id": "pilot",
+          "block": "tug",
+          "label": "pilot",
+          "lines": [
+            "tug"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 176.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/reef/focus/pilot",
+          "findings": [],
+          "title": "pilot (block tug), craft\nwithin: outer_quay"
+        }
+      ],
+      "edges": [
+        {
+          "id": "pilot->ketch:guides",
+          "from": "pilot",
+          "to": "ketch",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              176.0,
+              43.1
+            ],
+            [
+              128.0,
+              45.4
+            ]
+          ],
+          "label_at": {
+            "x": 127.4,
+            "y": 83.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "pilot->ketch:guides"
+        }
+      ],
+      "marks": [
+        {
+          "finding": 2,
+          "rule": "vessel_without_berth",
+          "gate": true,
+          "subject": "part:ketch",
+          "x": 112.2,
+          "y": 16.0,
+          "w": 19.6
+        }
+      ],
+      "legend": [
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel",
+            "tug"
+          ]
+        }
+      ]
+    },
+    "findings": {
+      "findings": [
+        {
+          "n": 2,
+          "rule": "vessel_without_berth",
+          "gate": true,
+          "subject": "part:ketch",
+          "message": "The vessel is on the border and moors at no berth of the plan.",
+          "drawn_in": [
+            "focus"
+          ]
+        }
+      ],
+      "views": [
+        {
+          "id": "focus",
+          "title": "Neighbourhood of ketch"
+        }
+      ]
+    }
+  }
+}

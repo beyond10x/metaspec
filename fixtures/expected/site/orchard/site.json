@@ -12,7 +12,7 @@
     "kpis": 3,
     "planned_blocks": 0,
     "documents": 2,
-    "pages": 15
+    "pages": 21
   },
   "sidebar": [
     "index",
@@ -161,6 +161,42 @@
       "kind": "document",
       "slug": "/orchard/layout/hillside",
       "title": "hillside"
+    },
+    {
+      "id": "layout/hillside/focus/upper",
+      "kind": "focus",
+      "slug": "/orchard/layout/hillside/focus/upper",
+      "title": "Focus on upper"
+    },
+    {
+      "id": "layout/hillside/focus/apple",
+      "kind": "focus",
+      "slug": "/orchard/layout/hillside/focus/apple",
+      "title": "Focus on apple"
+    },
+    {
+      "id": "layout/hillside/focus/plum",
+      "kind": "focus",
+      "slug": "/orchard/layout/hillside/focus/plum",
+      "title": "Focus on plum"
+    },
+    {
+      "id": "layout/hillside/focus/picker",
+      "kind": "focus",
+      "slug": "/orchard/layout/hillside/focus/picker",
+      "title": "Focus on picker"
+    },
+    {
+      "id": "layout/hillside/focus/basket",
+      "kind": "focus",
+      "slug": "/orchard/layout/hillside/focus/basket",
+      "title": "Focus on basket"
+    },
+    {
+      "id": "layout/hillside/focus/crop",
+      "kind": "focus",
+      "slug": "/orchard/layout/hillside/focus/crop",
+      "title": "Focus on crop"
     },
     {
       "id": "variety/index",

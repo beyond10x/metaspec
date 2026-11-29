@@ -357,6 +357,18 @@
             }
           }
         },
+        "focus": {
+          "description": "For a parts-links/1 class: the focus pages, one per part of a document, each with the part, every part one link away and the links among them, drawn in the layout of the document's first view. Without `focus` (or `true`) every part has one; `false` writes none; `{ min_links: <n> }` only for a part that is an end of n links of the document or more.",
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["min_links"],
+              "properties": { "min_links": { "type": "integer", "minimum": 1 } }
+            }
+          ]
+        },
         "tables": {
           "type": "array",
           "items": {
@@ -375,7 +387,7 @@
       "allOf": [
         {
           "if": { "properties": { "shape": { "const": "records/1" } } },
-          "then": { "not": { "anyOf": [{ "required": ["contain"] }, { "required": ["views"] }] } }
+          "then": { "not": { "anyOf": [{ "required": ["contain"] }, { "required": ["views"] }, { "required": ["focus"] }] } }
         },
         {
           "if": { "properties": { "shape": { "const": "parts-links/1" } } },

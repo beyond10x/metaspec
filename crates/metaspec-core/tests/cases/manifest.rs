@@ -1002,3 +1002,51 @@ fn block_field_that_is_no_key_is_refused() {
         "{ path: b, field: { zz_key: zz_field_a } }"
     )));
 }
+
+#[test]
+fn focus_manifest_takes_false_true_or_min_links_on_a_graph_class() {
+    let class = |shape: &str, extra: &str| {
+        format!(
+            "{}documents:\n  - {{ class: c, title: C, paths: [d/*.yaml], shape: {shape}, name: n{extra} }}\n",
+            minimal()
+        )
+    };
+    let graph = |extra: &str| class("parts-links/1", extra);
+    let focus_of = |extra: &str| {
+        let m = parse(&graph(extra)).unwrap_or_else(|e| panic!("{extra}: {e:?}"));
+        serde_json::to_value(&m).unwrap()["documents"][0]
+            .get("focus")
+            .cloned()
+    };
+    assert_eq!(focus_of(""), None, "no focus key by default");
+    assert_eq!(focus_of(", focus: false"), Some(Value::Bool(false)));
+    assert_eq!(focus_of(", focus: true"), Some(Value::Bool(true)));
+    assert_eq!(
+        focus_of(", focus: { min_links: 3 }"),
+        Some(serde_json::json!({ "min_links": 3 }))
+    );
+    for bad in [
+        ", focus: { min_links: 0 }",
+        ", focus: { min_links: -1 }",
+        ", focus: { min_links: 1.5 }",
+        ", focus: {}",
+        ", focus: { min_links: 2, zz_other: 1 }",
+        ", focus: 2",
+        ", focus: 'no'",
+    ] {
+        assert!(parse(&graph(bad)).is_err(), "{bad} is refused");
+    }
+    let records = class(
+        "records/1",
+        ", focus: false, tables: [{ title: T, at: x, columns: [a] }]",
+    );
+    assert!(
+        parse(&records).is_err(),
+        "a records/1 class draws no part and takes no focus"
+    );
+    let m = parse(&graph("")).unwrap();
+    assert!(
+        !serde_json::to_string(&m).unwrap().contains("focus"),
+        "a class without focus writes none, so a manifest's digest stays"
+    );
+}

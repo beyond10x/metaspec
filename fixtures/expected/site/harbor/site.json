@@ -12,7 +12,7 @@
     "kpis": 4,
     "planned_blocks": 1,
     "documents": 6,
-    "pages": 18
+    "pages": 43
   },
   "sidebar": [
     "index",
@@ -175,6 +175,156 @@
       "kind": "document",
       "slug": "/harbor/plan/reef",
       "title": "reef"
+    },
+    {
+      "id": "plan/cove/focus/north_quay",
+      "kind": "focus",
+      "slug": "/harbor/plan/cove/focus/north_quay",
+      "title": "Focus on north_quay"
+    },
+    {
+      "id": "plan/cove/focus/berth_a",
+      "kind": "focus",
+      "slug": "/harbor/plan/cove/focus/berth_a",
+      "title": "Focus on berth_a"
+    },
+    {
+      "id": "plan/cove/focus/berth_b",
+      "kind": "focus",
+      "slug": "/harbor/plan/cove/focus/berth_b",
+      "title": "Focus on berth_b"
+    },
+    {
+      "id": "plan/cove/focus/skiff",
+      "kind": "focus",
+      "slug": "/harbor/plan/cove/focus/skiff",
+      "title": "Focus on skiff"
+    },
+    {
+      "id": "plan/cove/focus/tug_one",
+      "kind": "focus",
+      "slug": "/harbor/plan/cove/focus/tug_one",
+      "title": "Focus on tug_one"
+    },
+    {
+      "id": "plan/inlet/focus/lone_berth",
+      "kind": "focus",
+      "slug": "/harbor/plan/inlet/focus/lone_berth",
+      "title": "Focus on lone_berth"
+    },
+    {
+      "id": "plan/inlet/focus/barge",
+      "kind": "focus",
+      "slug": "/harbor/plan/inlet/focus/barge",
+      "title": "Focus on barge"
+    },
+    {
+      "id": "plan/lagoon/focus/east_quay",
+      "kind": "focus",
+      "slug": "/harbor/plan/lagoon/focus/east_quay",
+      "title": "Focus on east_quay"
+    },
+    {
+      "id": "plan/lagoon/focus/ferry",
+      "kind": "focus",
+      "slug": "/harbor/plan/lagoon/focus/ferry",
+      "title": "Focus on ferry"
+    },
+    {
+      "id": "plan/lagoon/focus/ferry_berth",
+      "kind": "focus",
+      "slug": "/harbor/plan/lagoon/focus/ferry_berth",
+      "title": "Focus on ferry_berth"
+    },
+    {
+      "id": "plan/lagoon/focus/escort",
+      "kind": "focus",
+      "slug": "/harbor/plan/lagoon/focus/escort",
+      "title": "Focus on escort"
+    },
+    {
+      "id": "plan/marina/focus/marina_quay",
+      "kind": "focus",
+      "slug": "/harbor/plan/marina/focus/marina_quay",
+      "title": "Focus on marina_quay"
+    },
+    {
+      "id": "plan/marina/focus/pontoon_a",
+      "kind": "focus",
+      "slug": "/harbor/plan/marina/focus/pontoon_a",
+      "title": "Focus on pontoon_a"
+    },
+    {
+      "id": "plan/marina/focus/pontoon_b",
+      "kind": "focus",
+      "slug": "/harbor/plan/marina/focus/pontoon_b",
+      "title": "Focus on pontoon_b"
+    },
+    {
+      "id": "plan/marina/focus/sloop",
+      "kind": "focus",
+      "slug": "/harbor/plan/marina/focus/sloop",
+      "title": "Focus on sloop"
+    },
+    {
+      "id": "plan/marina/focus/yawl",
+      "kind": "focus",
+      "slug": "/harbor/plan/marina/focus/yawl",
+      "title": "Focus on yawl"
+    },
+    {
+      "id": "plan/marina/focus/dinghy",
+      "kind": "focus",
+      "slug": "/harbor/plan/marina/focus/dinghy",
+      "title": "Focus on dinghy"
+    },
+    {
+      "id": "plan/marina/focus/schooner",
+      "kind": "focus",
+      "slug": "/harbor/plan/marina/focus/schooner",
+      "title": "Focus on schooner"
+    },
+    {
+      "id": "plan/marina/focus/trawler",
+      "kind": "focus",
+      "slug": "/harbor/plan/marina/focus/trawler",
+      "title": "Focus on trawler"
+    },
+    {
+      "id": "plan/marina/focus/tug_red",
+      "kind": "focus",
+      "slug": "/harbor/plan/marina/focus/tug_red",
+      "title": "Focus on tug_red"
+    },
+    {
+      "id": "plan/marina/focus/tug_green",
+      "kind": "focus",
+      "slug": "/harbor/plan/marina/focus/tug_green",
+      "title": "Focus on tug_green"
+    },
+    {
+      "id": "plan/marina/focus/tug_blue",
+      "kind": "focus",
+      "slug": "/harbor/plan/marina/focus/tug_blue",
+      "title": "Focus on tug_blue"
+    },
+    {
+      "id": "plan/reef/focus/outer_quay",
+      "kind": "focus",
+      "slug": "/harbor/plan/reef/focus/outer_quay",
+      "title": "Focus on outer_quay"
+    },
+    {
+      "id": "plan/reef/focus/ketch",
+      "kind": "focus",
+      "slug": "/harbor/plan/reef/focus/ketch",
+      "title": "Focus on ketch"
+    },
+    {
+      "id": "plan/reef/focus/pilot",
+      "kind": "focus",
+      "slug": "/harbor/plan/reef/focus/pilot",
+      "title": "Focus on pilot"
     },
     {
       "id": "bylaw/index",

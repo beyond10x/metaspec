@@ -4,6 +4,8 @@
 //! with `--manifest`; the pack directory is given with `--pack`.
 
 mod block_field_adversary;
+mod focus;
+mod focus_adversary;
 mod matrix_adversary;
 
 use serde_json::Value;
@@ -465,8 +467,11 @@ fn every_page_carries_its_data_with_each_finding_drawn_where_its_subject_is() {
             .into_iter()
             .filter(|f| f != "index.html")
             .collect();
+        // A document page is `<class>/<stem>.html`; its focus pages are below `<class>/<stem>/`
+        // and carry their data too (story:focus-pages).
+        let documents = pages.iter().filter(|f| f.matches('/').count() == 1).count();
         assert!(
-            stdout.contains(&format!("render: {} page(s)", pages.len())),
+            stdout.contains(&format!("render: {documents} page(s)")),
             "{stdout}"
         );
         for rel in pages {
@@ -2840,7 +2845,11 @@ fn view_selector_fixture_page_holds_the_selected_parts_and_links_only() {
     assert_eq!(render(&state, &dir, &out, &[]).status.code(), Some(0));
     let (mut dropped_parts, mut dropped_links, mut shown_links) = (0, 0, 0);
     let mut pages = 0;
-    for rel in files(&out).into_iter().filter(|f| f.starts_with("plan/")) {
+    // The document pages, not their focus pages below `plan/<stem>/focus/` (story:focus-pages).
+    for rel in files(&out)
+        .into_iter()
+        .filter(|f| f.starts_with("plan/") && f.matches('/').count() == 1)
+    {
         let html = std::fs::read_to_string(out.join(&rel)).unwrap();
         let data = page_data(&html);
         let graph = &data["graph"];
@@ -2910,7 +2919,11 @@ fn view_where_region_drill_down_on_the_page_holds_only_selected_members() {
     let run = render_with(&state, &dir, &copy, &out, &[]);
     assert_eq!(run.status.code(), Some(0), "{run:?}");
     let mut regions = 0;
-    for rel in files(&out).into_iter().filter(|f| f.starts_with("plan/")) {
+    // The document pages, not their focus pages below `plan/<stem>/focus/` (story:focus-pages).
+    for rel in files(&out)
+        .into_iter()
+        .filter(|f| f.starts_with("plan/") && f.matches('/').count() == 1)
+    {
         let html = std::fs::read_to_string(out.join(&rel)).unwrap();
         let data = page_data(&html);
         let graph = &data["graph"];
@@ -3037,7 +3050,7 @@ fn matrix_fixture_view_page_holds_targets_callers_cells_and_the_rest() {
         let mut with_targets = 0;
         for rel in files(&out)
             .into_iter()
-            .filter(|f| f.starts_with(&format!("{class}/")))
+            .filter(|f| f.starts_with(&format!("{class}/")) && f.matches('/').count() == 1)
         {
             let html = std::fs::read_to_string(out.join(&rel)).unwrap();
             let data = page_data(&html);

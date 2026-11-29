@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Focus pages: per document of a `parts-links/1` class, one page per part with the part, every
+  part one link away in either direction and the links among them, drawn in the layout of the
+  document's first view (no selection, hubs or collapse), with the findings that drawing marks,
+  numbered as on the document's page. A focus page's file name is the part's id made safe for a
+  file (a leading `_` replaced, cut to 100 bytes, `-<n>` on a repeat ignoring case and on `index`,
+  `readme` and `focus`). `metaspec render` writes
+  `<class>/<stem>/focus/<name>.html` (data `metaspec-document/1` of the neighbourhood) and prints
+  the number of focus pages; the docs site writes pages of the new kind `focus`
+  (`metaspec-page/1`), outside the sidebar. Each part in the table of parts of a document page
+  links its focus page, and so does the box of a part in a drawing: `metaspec-scene/1` gains the
+  optional `focus` of a box, set by the page writer (a path on the static page, a route on the
+  docs site, where `GraphView` links it); the layout writes none, so committed scenes keep their
+  bytes. A document page changes by these links only. A class may say `focus:
+  false` (none) or `focus: { min_links: <n> }` (only a part with n links or more)
+  (`metaspec-pack/1`; a `records/1` class takes none). `site::rel` no longer treats the last part
+  of the target as a directory. The acceptance counts document pages at `<class>/<stem>.html` and
+  adds a row `focus:pages` per pack. In `spec/`, `DocumentClass` has `focus`.
 - The manifest names which part field carries the block word: `blocks.field`, one field name or
   an ordered list without repeats (`metaspec-pack/1` stays the format; without it the list is
   `[block]`, so every pack that does not write it keeps its graphs, pages and words). A part's

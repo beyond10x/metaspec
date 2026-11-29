@@ -242,6 +242,9 @@ Rules of the manifest:
   `family_alias_block`: "<word> is an alias of <block>; name <block>"). The keys are words of
   the pack (`metaspec pack words`, kind `block`). A word no key names and no block has stays as
   written and is drawn in the group of a block the pack does not have.
+- A `parts-links/1` class may name `focus`: `false` writes no focus page of its documents,
+  `{ min_links: <n> }` one only for a part with n links or more; without it every part has one
+  (see "Decided: focus pages").
 - `presentation` is optional. Without it a block's row is the layer of its domain and its colour
   is the colour of its layer, from a palette of metaspec. This is the one place a pack states a
   colour or an icon; a pack that needs none writes none.
@@ -1605,6 +1608,51 @@ targets as columns, the link name in the cell.
   `targets: { in_degree: 2 }`; the orchard's finding on a link into its target is marked in its
   cell, and the harbor plans without a target list every part and link. The tests are named
   `matrix_<case>`. A scene, page and site without a matrix keeps its bytes.
+
+## Decided: focus pages (2026-11-29)
+
+`story:focus-pages` of `epic:cloudspec-pack`: the consumer asked (V4) to select a part and see
+only its one-hop neighbourhood. metaspec's static pages run no script, so the selection is a link
+to a page.
+
+- Per document of a `parts-links/1` class, one focus page per part: the part, every part one link
+  away in either direction (a link to a name no part has brings no part), and the links of the
+  document whose two ends are among them, each in the document's order. The containment groups
+  and the border keep what lies inside; the document's marked places stay on its page.
+- It is drawn in the layout of the document's first view (the implicit view when the class
+  declares none), with that view's `rows`, `wrap` and `targets` and without its `blocks`,
+  `carries`, `where`, `hubs` and `collapse`, so it draws every part and link of the
+  neighbourhood. Its one view has the id `focus` and the title `Neighbourhood of <part>`.
+- Its findings are those of the document's check that its drawing marks, numbered as on the
+  document's page; a finding about the document stays on the document's page.
+- The file of a focus page is `<document's page>/focus/<name>`: the part's id with every
+  character but letters, digits, `-` and `_` as `-`, a leading `_` as `-` (Docusaurus builds no
+  file whose name starts with `_`), cut to 100 bytes; `-<n>` is appended to a name an earlier
+  part of the document has already, ignoring case (a disk that ignores case would hold one file),
+  and to `index`, `readme` and `focus` in any case (Docusaurus takes such a doc for the index of
+  its directory) (D83, D84). `metaspec render` writes
+  `<class>/<stem>/focus/<name>.html` and removes that directory of an earlier render first; the
+  docs site writes the page `<class dir>/<stem>/focus/<name>` of kind `focus`
+  (`metaspec-page/1`), outside the sidebar. The data of a rendered focus page is
+  `metaspec-document/1` of the neighbourhood: its graph, its one scene and its findings.
+- Each part in the table of parts of the document page links its focus page, on the static page
+  and on the docs site; the table of a focus page links the focus pages of its parts, and its
+  header links the document page. The box of a part in each drawing of a document page or a
+  focus page opens the part's focus page too (D82): `metaspec-scene/1` gains the optional
+  `focus` of a box, which a page writer sets (the static page a path from the page, which its
+  SVG wraps the box in a link to; the docs site the route, which `GraphView` links); the layout
+  writes none, so the committed scenes keep their bytes. A collapsed region's and a group's box
+  keep their link to their view, a ghost gets none, and a matrix links no head. A page of a
+  document stays as it was but for these links. A part's links to names no part has stay off its
+  focus page (D85).
+- `focus` of a document class (`metaspec-pack/1`, optional) limits them: absent or `true`, every
+  part has one; `false` writes none; `{ min_links: <n> }`, n 1 or more, only a part that is an
+  end of n links of the document or more (a link to a name no part has counts), so a large
+  document does not multiply pages without need. A `records/1` class takes no `focus`.
+- `metaspec render` prints `render: <n> page(s) for <m> drawn document(s), <f> focus page(s), and
+  index.html`. The acceptance counts document pages at `<class>/<stem>.html` only, and a row
+  `focus:pages` per pack: one focus page per part of each drawn document.
+- `spec/`: `DocumentClass` has the field `focus`. The tests are named `focus_<case>`.
 
 ## Open questions
 

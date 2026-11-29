@@ -1,0 +1,114 @@
+{
+  "format": "metaspec-page/1",
+  "id": "plan/cove/focus/tug_one",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on tug_one",
+    "description": "tug_one of cove: 1 part one link away and 1 link among them.",
+    "kicker": "Harbor plans",
+    "source": "harbors/cove.yaml"
+  },
+  "markdown": "The part `tug_one` of [cove](../../cove.mdx), 1 part one link away from it in either direction, and 1 link among them, in the layout of the document's first view, Layout. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of tug\\_one\n\nLayout `nested`: 2 parts, 1 link, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`skiff`](./skiff.mdx) (on the border) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `draught` 1m |\n| [`tug_one`](./tug_one.mdx) | [tug](../../../blocks/2-craft/tug.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `tug_one` | `guides` | `skiff` | – |\n\n",
+  "components": [
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/cove.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of tug_one",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 304.0,
+      "height": 117.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "skiff",
+          "block": "vessel",
+          "label": "skiff",
+          "lines": [
+            "vessel",
+            "on the border"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 64.0,
+          "container": false,
+          "on_border": true,
+          "ghost": false,
+          "focus": "/harbor/plan/cove/focus/skiff",
+          "findings": [],
+          "title": "skiff (block vessel), craft\ndraught: 1m"
+        },
+        {
+          "id": "tug_one",
+          "block": "tug",
+          "label": "tug_one",
+          "lines": [
+            "tug"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 176.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/plan/cove/focus/tug_one",
+          "findings": [],
+          "title": "tug_one (block tug), craft"
+        }
+      ],
+      "edges": [
+        {
+          "id": "tug_one->skiff:guides",
+          "from": "tug_one",
+          "to": "skiff",
+          "carries": "guides",
+          "label": "guides",
+          "points": [
+            [
+              176.0,
+              43.1
+            ],
+            [
+              128.0,
+              45.4
+            ]
+          ],
+          "label_at": {
+            "x": 127.4,
+            "y": 83.0,
+            "w": 49.2,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "tug_one->skiff:guides"
+        }
+      ],
+      "marks": [],
+      "legend": [
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel",
+            "tug"
+          ]
+        }
+      ]
+    }
+  }
+}

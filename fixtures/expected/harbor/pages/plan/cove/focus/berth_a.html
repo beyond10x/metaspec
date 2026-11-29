@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>berth_a · cove · Harbor plans · Harbor</title>
+<style>
+:root{color-scheme:light dark;--bg:#ffffff;--fg:#111827;--muted:#4b5563;--line:#6b7280;--band:#f8fafc;--finding:#b91c1c;--finding-fg:#ffffff;--link:#1d4ed8;}
+.c-blue{--fill:#dbeafe;--stroke:#1d4ed8}
+.c-violet{--fill:#ede9fe;--stroke:#6d28d9}
+.c-green{--fill:#dcfce7;--stroke:#15803d}
+.c-teal{--fill:#ccfbf1;--stroke:#0f766e}
+.c-amber{--fill:#fef3c7;--stroke:#b45309}
+.c-orange{--fill:#ffedd5;--stroke:#c2410c}
+.c-red{--fill:#fee2e2;--stroke:#b91c1c}
+.c-pink{--fill:#fce7f3;--stroke:#be185d}
+.c-cyan{--fill:#cffafe;--stroke:#0e7490}
+.c-lime{--fill:#ecfccb;--stroke:#4d7c0f}
+.c-brown{--fill:#f3e8dc;--stroke:#7c4a1e}
+.c-slate{--fill:#f1f5f9;--stroke:#334155}
+@media (prefers-color-scheme: dark){
+:root{--bg:#0f1115;--fg:#e5e7eb;--muted:#9ca3af;--line:#9ca3af;--band:#161a20;--finding:#f87171;--finding-fg:#0f1115;--link:#93c5fd;}
+.c-blue{--fill:#172554;--stroke:#60a5fa}
+.c-violet{--fill:#2e1065;--stroke:#a78bfa}
+.c-green{--fill:#052e16;--stroke:#4ade80}
+.c-teal{--fill:#042f2e;--stroke:#2dd4bf}
+.c-amber{--fill:#451a03;--stroke:#fbbf24}
+.c-orange{--fill:#431407;--stroke:#fb923c}
+.c-red{--fill:#450a0a;--stroke:#f87171}
+.c-pink{--fill:#500724;--stroke:#f472b6}
+.c-cyan{--fill:#083344;--stroke:#22d3ee}
+.c-lime{--fill:#1a2e05;--stroke:#a3e635}
+.c-brown{--fill:#2a1a0e;--stroke:#d4a373}
+.c-slate{--fill:#1e293b;--stroke:#94a3b8}
+}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--fg)}
+body{margin:0 auto;max-width:1240px;padding:16px 20px 48px;font:15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-wrap:break-word}
+a{color:var(--link)}
+h1{font-size:26px;margin:4px 0}
+h2{font-size:19px;margin:28px 0 8px}
+td code{overflow-wrap:anywhere}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+.crumbs,.path,.meta,.note{color:var(--muted);margin:2px 0}
+.private{display:inline-block;border:1.5px solid var(--finding);color:var(--fg);border-radius:4px;padding:0 6px;font-size:13px;font-weight:600}
+.state{border-left:4px solid var(--line);padding:4px 10px;margin:6px 0}
+.state.bad{border-left-color:var(--finding)}
+nav ul{list-style:none;padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:6px 16px}
+figure.drawing{margin:8px 0;overflow-x:auto;border:1px solid var(--line);border-radius:8px;padding:4px}
+ul.legend{list-style:none;padding:0;margin:6px 0;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px}
+ul.legend svg{vertical-align:middle;margin-right:6px}
+.swatch{fill:var(--fill);stroke:var(--stroke);stroke-width:1.5}
+.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:4px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:600}
+.badge{display:inline-block;min-width:26px;text-align:center;border-radius:8px;padding:0 6px;font-size:12px;font-weight:700;background:var(--finding);color:var(--finding-fg)}
+.badge.note{background:var(--bg);color:var(--fg);border:1.5px solid var(--finding)}
+tr:target td{outline:2px solid var(--link)}
+svg.scene{display:block;max-width:none;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+svg.scene .band{fill:var(--band);stroke:none}
+svg.scene .band-title{fill:var(--muted);font-size:11px;font-weight:600}
+svg.scene .box>rect.body{fill:var(--fill);stroke:var(--stroke);stroke-width:1.5}
+svg.scene .box.container>rect.body{fill:var(--bg)}
+svg.scene .box.ghost>rect.body{fill:var(--bg);stroke-dasharray:5 3}
+svg.scene .box>rect.edge-of-border{fill:none;stroke:var(--stroke);stroke-width:1;stroke-dasharray:2 2}
+svg.scene .box.marked>rect.body{stroke:var(--finding);stroke-width:2.5}
+svg.scene .label{fill:var(--fg);font-size:13px;font-weight:600}
+svg.scene .child .label{font-size:11px;font-weight:500}
+svg.scene .line{fill:var(--fg);font-size:11px}
+svg.scene .icon{fill:none;stroke:var(--stroke);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+svg.scene .monogram{fill:var(--stroke);font-size:10px;font-weight:700}
+svg.scene .edge>path{fill:none;stroke:var(--line);stroke-width:1.4}
+svg.scene .edge.added>path{stroke-dasharray:6 4}
+svg.scene .edge.marked>path{stroke:var(--finding);stroke-width:2.4;stroke-dasharray:8 3}
+svg.scene .arrowhead{fill:var(--line)}
+svg.scene .pill{fill:var(--bg);stroke:var(--line);stroke-width:1}
+svg.scene .edge.marked .pill{stroke:var(--finding);stroke-width:1.6}
+svg.scene .edge-label{fill:var(--fg);font-size:11px}
+svg.scene .mark rect{fill:var(--finding)}
+svg.scene .mark text{fill:var(--finding-fg);font-size:10px;font-weight:700}
+svg.scene .mark.note rect{fill:var(--bg);stroke:var(--finding);stroke-width:1.5}
+svg.scene .mark.note text{fill:var(--fg)}
+</style>
+</head>
+<body>
+<header>
+<p class="crumbs"><a href="../../../index.html">Harbor</a> / Harbor plans / <a href="../../cove.html">cove</a></p>
+<h1>Focus on <code>berth_a</code></h1>
+<p class="path"><code>harbors/cove.yaml</code></p>
+</header>
+<main>
+<p class="note">The part berth_a, the 1 part(s) one link away from it in either direction, and the 1 link(s) among them, in the layout of the document&#39;s first view, Layout. The findings are those of the document&#39;s check about these parts and links, numbered as on the document&#39;s page.</p>
+<section class="view" id="view-focus" aria-labelledby="view-focus-h"><h2 id="view-focus-h">Neighbourhood of berth_a</h2>
+<p class="meta">Layout nested: 2 part(s), 1 link(s), 0 finding mark(s).</p>
+<figure class="drawing"><svg xmlns="http://www.w3.org/2000/svg" class="scene" viewBox="0 0 304 117" width="304" height="117" role="img" aria-labelledby="v-focus-t v-focus-d"><title id="v-focus-t">Neighbourhood of berth_a of harbors/cove.yaml</title><desc id="v-focus-d">2 boxes and 1 edges, each edge labelled by what it carries; 0 findings marked with their number. The tables below the drawing list the same parts, links and findings as text.</desc><defs><marker id="v-focus-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="arrowhead"/></marker></defs><g class="boxes"><a href="berth_a.html"><g class="box c-teal" id="v-focus-b0" data-id="berth_a"><title>berth_a (block berth), shore
+within: north_quay</title><rect class="body" x="16" y="16" width="112" height="49" rx="6"/><path class="icon" transform="translate(26 26) scale(1.1428571428571428)" d="M7 4.2a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8zM7 4.2v8.3M4.5 6.5h5M2 8.5c0 2.3 2.2 4 5 4s5-1.7 5-4"><title>anchor</title></path><text class="label" x="48" y="39">berth_a</text><text class="line" x="26" y="55">berth</text></g></a><a href="skiff.html"><g class="box c-amber" id="v-focus-b1" data-id="skiff"><title>skiff (block vessel), craft
+draught: 1m</title><rect class="edge-of-border" x="173" y="13" width="118" height="70" rx="9"/><rect class="body" x="176" y="16" width="112" height="64" rx="6"/><g><title>sailboat</title><circle class="icon" cx="194" cy="34" r="7.5"/><text class="monogram" x="194" y="37.5" text-anchor="middle">S</text></g><text class="label" x="208" y="39">skiff</text><text class="line" x="186" y="55">vessel</text><text class="line" x="186" y="70">on the border</text></g></a></g><g class="edges"><g class="edge" id="v-focus-e0" data-id="skiff-&gt;berth_a:moors_at"><title>skiff-&gt;berth_a:moors_at</title><path d="M176 45.4L128 43.1" marker-end="url(#v-focus-arrow)"/><rect class="pill" x="121.4" y="83" width="61.3" height="18" rx="9"/><text class="edge-label" x="152.1" y="96" text-anchor="middle">moors at</text></g></g><g class="marks"></g></svg></figure>
+<ul class="legend" aria-label="Legend"><li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true" class="c-teal"><rect class="swatch" x="1" y="1" width="20" height="16" rx="4"/><path style="fill:none;stroke:var(--stroke);stroke-width:1.4" transform="translate(4 2)" d="M7 4.2a1.4 1.4 0 1 0 0-2.8 1.4 1.4 0 0 0 0 2.8zM7 4.2v8.3M4.5 6.5h5M2 8.5c0 2.3 2.2 4 5 4s5-1.7 5-4"/></svg><strong>shore</strong>: berth</li><li><svg width="22" height="18" viewBox="0 0 22 18" aria-hidden="true" class="c-amber"><rect class="swatch" x="1" y="1" width="20" height="16" rx="4"/><text x="11" y="13" text-anchor="middle" style="fill:var(--stroke);font-size:10px;font-weight:700">S</text></svg><strong>craft</strong>: vessel</li></ul>
+</section>
+<section id="findings" aria-labelledby="findings-h"><h2 id="findings-h">Findings</h2>
+<p>None.</p>
+</section>
+<section id="parts" aria-labelledby="parts-h"><h2 id="parts-h">Parts</h2><div class="table-wrap"><table><thead><tr><th>Part</th><th>Block</th><th>Contained</th><th>Fields</th></tr></thead><tbody>
+<tr><td><a href="berth_a.html"><code>berth_a</code></a></td><td>berth</td><td>in north_quay</td><td>within: north_quay</td></tr>
+<tr><td><a href="skiff.html"><code>skiff</code></a> (on the border)</td><td>vessel</td><td></td><td>draught: 1m</td></tr>
+</tbody></table></div></section>
+<section id="links" aria-labelledby="links-h"><h2 id="links-h">Links</h2><div class="table-wrap"><table><thead><tr><th>Link</th><th>From</th><th>To</th><th>Carries</th><th>Fields</th></tr></thead><tbody>
+<tr><td><code>skiff-&gt;berth_a:moors_at</code></td><td>skiff</td><td>berth_a</td><td>moors_at</td><td></td></tr>
+</tbody></table></div></section>
+</main>
+<script type="application/json" id="metaspec-data">{"format":"metaspec-document/1","pack":"harbor","title":"Harbor","visibility":"public","class":"plan","class_title":"Harbor plans","document":"harbors/cove.yaml","name":"cove","page":"plan/cove/focus/berth_a.html","check":{"state":"ran","result":{"format":"metaspec-findings/1","valid":true,"findings":[],"kpis":{"berth_idle_share":0.5,"crane_lift_rate":0,"pilot_boardings":2,"vessel_unmoored_count":0}}},"findings":[],"graph":{"format":"metaspec-graph/1","document":"harbors/cove.yaml","class":"plan","name":"cove","parts":[{"id":"berth_a","block":"berth","fields":{"within":"north_quay"},"inside":"north_quay","on_border":false,"markers":[]},{"id":"skiff","block":"vessel","fields":{"draught":"1m"},"on_border":true,"markers":[]}],"links":[{"id":"skiff->berth_a:moors_at","from":"skiff","to":"berth_a","carries":"moors_at","fields":{},"markers":[]}],"groups":[],"border":["skiff"],"markers":[]},"scenes":[{"format":"metaspec-scene/1","document":"harbors/cove.yaml","view":{"id":"focus","title":"Neighbourhood of berth_a","layout":"nested","implicit":false},"width":304.0,"height":117.0,"rows":[],"boxes":[{"id":"berth_a","block":"berth","label":"berth_a","lines":["berth"],"colour":"teal","icon":"anchor","group":"shore","x":16.0,"y":16.0,"w":112.0,"h":49.0,"container":false,"on_border":false,"ghost":false,"focus":"berth_a.html","findings":[],"title":"berth_a (block berth), shore\nwithin: north_quay"},{"id":"skiff","block":"vessel","label":"skiff","lines":["vessel","on the border"],"colour":"amber","icon":"sailboat","group":"craft","x":176.0,"y":16.0,"w":112.0,"h":64.0,"container":false,"on_border":true,"ghost":false,"focus":"skiff.html","findings":[],"title":"skiff (block vessel), craft\ndraught: 1m"}],"edges":[{"id":"skiff->berth_a:moors_at","from":"skiff","to":"berth_a","carries":"moors_at","label":"moors at","points":[[176.0,45.4],[128.0,43.1]],"label_at":{"x":121.4,"y":83.0,"w":61.3,"h":18.0},"findings":[],"title":"skiff->berth_a:moors_at"}],"marks":[],"legend":[{"label":"shore","colour":"teal","icon":"anchor","blocks":["berth"]},{"label":"craft","colour":"amber","icon":"sailboat","blocks":["vessel"]}]}]}</script>
+</body>
+</html>
