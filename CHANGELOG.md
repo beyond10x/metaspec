@@ -31,6 +31,32 @@
   agenticspec checkout against `agenticspec sim check --json` and its catalogue's directions; an
   answer that is no JSON object, or a catalogue that cannot be read, fails its rows with a message
   and does not stop the acceptance.
+- New format `metaspec-result/1` (`schema/metaspec-result-1.schema.json`), the result of a
+  search: `format`, `pack`, `document` (the path inside the pack), `digest` (`sha256:` of the
+  document as read), `verb` (`search`), `baseline` (`{ score }`, a `metaspec-score/1` without
+  verdicts), `seed` (an integer or null), `budget`, `deadline_seconds`, `runs` (the tool runs the
+  search used), `variants` (`{ id, edits, score }`, ids `v1`, `v2`, ... in evaluation order;
+  `edits` a `metaspec-patch/1` from the original document, `score` a `metaspec-score/1` with its
+  `verdicts` when its check ran; a candidate whose check did not run, an unscored one, has a
+  complete `metaspec-score/1` in that state: `state`, `message`, `pack` and `document`, no values
+  and no verdicts), `trace` (`{ eval, variant }` in evaluation order) and `stop`
+  (`{ reason, evaluated }`, reason `deadline`, `budget`, `no_better_neighbour` or `exhausted`).
+  New format `metaspec-patch/1` (`schema/metaspec-patch-1.schema.json`): `{ format, edits }`, an
+  edit tagged by `op`, one of `add_part`, `remove_part`, `set_field`, `add_link`, `remove_link`,
+  `move`, `mark`, `unmark`, `set_border` and `pack_verb`, with the members of
+  `metaspec.drafts.Edit`; a subject is `part:<name>`, `link:<id>` or `document`, a path joins keys
+  with `.` and writes list positions as numbers; a `set_field` on a marked place sets its `value`
+  and keeps its `vary`. `metaspec-score/1` gains the optional property `verdicts`, a mapping from
+  a KPI id to `better`, `worse`, `same` or `not_ordered` (`search::score::compare` against the
+  baseline), only for a score whose state is `ran`; the format stays `metaspec-score/1`.
+  `metaspec_core::search::result` reads and writes a result and validates it, each patch, each
+  score and its findings against their schemas first; then it refuses an integer member written
+  with a fraction or an exponent (`3.0`, `1e20`, `-0.0`, which a JSON Schema `integer` admits), a
+  variant whose id is not `v<n>` at place n (the first such), and a verdict of a variant whose
+  check ran that `compare` against the baseline does not give (missing, extra or different); an
+  issue names the member it refuses by its JSON pointer. No
+  command writes a result yet. The recorded files `fixtures/result/valid-search.json` and
+  `fixtures/result/refused-*.json` (one per refusal) are invented.
 - `--deadline` of `score`, `render`, `docs build`, `quality kpis` and `quality spec`: a number of
   seconds too large for a duration (above 18446744073709551615) is bad usage, exit 2, where
   `render`, `docs build` and the quality commands panicked before.

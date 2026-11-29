@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-result-format
 kind: story
-status: active
+status: implemented
 title: 'metaspec-result/1 and metaspec-patch/1: the formats a search writes'
 summary: Two JSON Schemas and a typed writer, tested against recorded files; a variant carries a patch from the original and a score with its verdicts.
 relations:
@@ -30,10 +30,11 @@ scope:
   path: schema/metaspec-result-1.schema.json
 - confidence: inferred
   path: schema/metaspec-score-1.schema.json
-revision: 18
+revision: 19
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:10Z", actor: "human:operator", revision: 17}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:10Z", actor: "human:operator", revision: 18}
+- {from: "active", to: "implemented", at: "2026-11-29T02:37:54Z", actor: "human:operator", revision: 19, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # metaspec-result/1 and metaspec-patch/1: the formats a search writes
 

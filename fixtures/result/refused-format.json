@@ -1,0 +1,290 @@
+{
+  "format": "metaspec-result/2",
+  "pack": "zz_pack",
+  "document": "documents/zz_doc.yaml",
+  "digest": "sha256:e0c496ec3943a522d8dbedbb867f137a6f76c25bcbd4d268acc57b323ee1dee1",
+  "verb": "search",
+  "baseline": {
+    "score": {
+      "format": "metaspec-score/1",
+      "pack": "zz_pack",
+      "document": "documents/zz_doc.yaml",
+      "state": "ran",
+      "valid": true,
+      "gated": 0,
+      "findings": {
+        "format": "metaspec-findings/1",
+        "valid": true,
+        "findings": [
+          {
+            "rule": "zz_rule_a",
+            "gate": false,
+            "subject": "part:zz_a",
+            "message": "zz_a is far from zz_b"
+          }
+        ],
+        "kpis": {
+          "zz_cost": 12,
+          "zz_reach": 0.5,
+          "zz_tag": 3
+        }
+      },
+      "kpis": [
+        {
+          "id": "zz_cost",
+          "value": 12,
+          "direction": "lower",
+          "gate": true
+        },
+        {
+          "id": "zz_reach",
+          "value": 0.5,
+          "direction": "higher",
+          "gate": false
+        },
+        {
+          "id": "zz_tag",
+          "value": 3,
+          "direction": "none",
+          "gate": false
+        }
+      ]
+    }
+  },
+  "seed": 7,
+  "budget": 3,
+  "deadline_seconds": 30,
+  "runs": 4,
+  "variants": [
+    {
+      "id": "v1",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:zz_a",
+            "path": "size",
+            "value": 4
+          },
+          {
+            "op": "set_field",
+            "subject": "link:zz_a->zz_b:zz_flow#2",
+            "path": "weights.1",
+            "value": 0.25
+          },
+          {
+            "op": "set_field",
+            "subject": "document",
+            "path": "settings.mode",
+            "value": "zz_fast"
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "zz_pack",
+        "document": "documents/zz_doc.yaml",
+        "state": "ran",
+        "valid": true,
+        "gated": 0,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": true,
+          "findings": [],
+          "kpis": {
+            "zz_cost": 9,
+            "zz_reach": 0.25,
+            "zz_tag": 4
+          }
+        },
+        "kpis": [
+          {
+            "id": "zz_cost",
+            "value": 9,
+            "direction": "lower",
+            "gate": true
+          },
+          {
+            "id": "zz_reach",
+            "value": 0.25,
+            "direction": "higher",
+            "gate": false
+          },
+          {
+            "id": "zz_tag",
+            "value": 4,
+            "direction": "none",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "zz_cost": "better",
+          "zz_reach": "worse",
+          "zz_tag": "not_ordered"
+        }
+      }
+    },
+    {
+      "id": "v2",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "set_field",
+            "subject": "part:zz_a",
+            "path": "size",
+            "value": 8
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "zz_pack",
+        "document": "documents/zz_doc.yaml",
+        "state": "timed_out",
+        "message": "the check ran past its deadline of 30 s and was killed"
+      }
+    },
+    {
+      "id": "v3",
+      "edits": {
+        "format": "metaspec-patch/1",
+        "edits": [
+          {
+            "op": "add_part",
+            "part": "zz_c",
+            "block": "zz_block",
+            "fields": {
+              "size": 2
+            }
+          },
+          {
+            "op": "remove_part",
+            "part": "zz_d"
+          },
+          {
+            "op": "add_link",
+            "from": "zz_a",
+            "to": "zz_c",
+            "carries": "zz_flow",
+            "fields": {}
+          },
+          {
+            "op": "remove_link",
+            "link": "zz_b->zz_d:zz_flow"
+          },
+          {
+            "op": "move",
+            "part": "zz_c",
+            "kind": "in",
+            "into": "zz_b"
+          },
+          {
+            "op": "move",
+            "part": "zz_a"
+          },
+          {
+            "op": "mark",
+            "subject": "part:zz_c",
+            "path": "size",
+            "vary": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "op": "unmark",
+            "subject": "document",
+            "path": "settings.depth"
+          },
+          {
+            "op": "set_border",
+            "parts": [
+              "zz_a",
+              "zz_c"
+            ]
+          },
+          {
+            "op": "pack_verb",
+            "verb": "zz_split",
+            "arguments": {
+              "part": "zz_b",
+              "into": 2
+            }
+          }
+        ]
+      },
+      "score": {
+        "format": "metaspec-score/1",
+        "pack": "zz_pack",
+        "document": "documents/zz_doc.yaml",
+        "state": "ran",
+        "valid": false,
+        "gated": 1,
+        "findings": {
+          "format": "metaspec-findings/1",
+          "valid": false,
+          "findings": [
+            {
+              "rule": "zz_rule_b",
+              "gate": true,
+              "subject": "link:zz_a->zz_c:zz_flow",
+              "message": "zz_flow has no carrier"
+            }
+          ],
+          "kpis": {
+            "zz_cost": 12,
+            "zz_extra": 1,
+            "zz_reach": 0.75
+          }
+        },
+        "kpis": [
+          {
+            "id": "zz_cost",
+            "value": 12,
+            "direction": "lower",
+            "gate": true
+          },
+          {
+            "id": "zz_extra",
+            "value": 1,
+            "direction": "none",
+            "gate": false
+          },
+          {
+            "id": "zz_reach",
+            "value": 0.75,
+            "direction": "higher",
+            "gate": false
+          }
+        ],
+        "verdicts": {
+          "zz_cost": "same",
+          "zz_extra": "not_ordered",
+          "zz_reach": "better",
+          "zz_tag": "not_ordered"
+        }
+      }
+    }
+  ],
+  "trace": [
+    {
+      "eval": 1,
+      "variant": "v1"
+    },
+    {
+      "eval": 2,
+      "variant": "v2"
+    },
+    {
+      "eval": 3,
+      "variant": "v3"
+    }
+  ],
+  "stop": {
+    "reason": "budget",
+    "evaluated": 3
+  }
+}

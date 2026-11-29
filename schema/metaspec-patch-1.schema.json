@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/beyond10x/metaspec/schema/metaspec-patch-1.schema.json",
+  "title": "metaspec-patch/1",
+  "description": "An ordered list of edits of one document, applied as a whole or refused as a whole. An edit is tagged by `op`, one variant per edit of `metaspec.drafts.Edit` (spec/domains/drafts.yaml) with its members. A part is named by its name in the document, a link by its id `<from>-><to>:<carries>` with `#<n>` appended for the n-th repeat, as metaspec-graph/1 writes them. Produced by metaspec only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "edits"],
+  "properties": {
+    "format": { "const": "metaspec-patch/1" },
+    "edits": { "description": "The edits, in the order they apply.", "type": "array", "items": { "$ref": "#/$defs/edit" } }
+  },
+  "$defs": {
+    "edit": {
+      "type": "object",
+      "required": ["op"],
+      "properties": {
+        "op": { "enum": ["add_part", "remove_part", "set_field", "add_link", "remove_link", "move", "mark", "unmark", "set_border", "pack_verb"] }
+      },
+      "allOf": [
+        { "if": { "required": ["op"], "properties": { "op": { "const": "add_part" } } }, "then": { "$ref": "#/$defs/add_part" } },
+        { "if": { "required": ["op"], "properties": { "op": { "const": "remove_part" } } }, "then": { "$ref": "#/$defs/remove_part" } },
+        { "if": { "required": ["op"], "properties": { "op": { "const": "set_field" } } }, "then": { "$ref": "#/$defs/set_field" } },
+        { "if": { "required": ["op"], "properties": { "op": { "const": "add_link" } } }, "then": { "$ref": "#/$defs/add_link" } },
+        { "if": { "required": ["op"], "properties": { "op": { "const": "remove_link" } } }, "then": { "$ref": "#/$defs/remove_link" } },
+        { "if": { "required": ["op"], "properties": { "op": { "const": "move" } } }, "then": { "$ref": "#/$defs/move" } },
+        { "if": { "required": ["op"], "properties": { "op": { "const": "mark" } } }, "then": { "$ref": "#/$defs/mark" } },
+        { "if": { "required": ["op"], "properties": { "op": { "const": "unmark" } } }, "then": { "$ref": "#/$defs/unmark" } },
+        { "if": { "required": ["op"], "properties": { "op": { "const": "set_border" } } }, "then": { "$ref": "#/$defs/set_border" } },
+        { "if": { "required": ["op"], "properties": { "op": { "const": "pack_verb" } } }, "then": { "$ref": "#/$defs/pack_verb" } }
+      ]
+    },
+    "name": { "description": "A part's name in the document.", "type": "string", "minLength": 1 },
+    "subject": {
+      "description": "What the edit is about: `part:<name>`, `link:<id>` or `document` (the document's own keys).",
+      "type": "string",
+      "pattern": "^(part:.+|link:.+|document)$"
+    },
+    "path": {
+      "description": "A place inside the subject: keys joined with `.`, list positions written as numbers, as the markers of metaspec-graph/1.",
+      "type": "string",
+      "minLength": 1
+    },
+    "fields": { "description": "Fields by name, written as the document writes them.", "type": "object" },
+    "add_part": {
+      "description": "Add a part.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "part", "block", "fields"],
+      "properties": {
+        "op": true,
+        "part": { "$ref": "#/$defs/name" },
+        "block": { "description": "The block word of the part.", "type": "string", "minLength": 1 },
+        "fields": { "$ref": "#/$defs/fields" }
+      }
+    },
+    "remove_part": {
+      "description": "Remove a part.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "part"],
+      "properties": { "op": true, "part": { "$ref": "#/$defs/name" } }
+    },
+    "set_field": {
+      "description": "Set a value of a part, of a link or one of the document's own keys. A path that is a marked place ({value, vary}) sets the marker's value and keeps its vary.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "subject", "path", "value"],
+      "properties": {
+        "op": true,
+        "subject": { "$ref": "#/$defs/subject" },
+        "path": { "$ref": "#/$defs/path" },
+        "value": {}
+      }
+    },
+    "add_link": {
+      "description": "Add a link.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "from", "to", "carries", "fields"],
+      "properties": {
+        "op": true,
+        "from": { "$ref": "#/$defs/name" },
+        "to": { "$ref": "#/$defs/name" },
+        "carries": { "type": "string" },
+        "fields": { "$ref": "#/$defs/fields" }
+      }
+    },
+    "remove_link": {
+      "description": "Remove a link.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "link"],
+      "properties": {
+        "op": true,
+        "link": { "description": "The link's id, `<from>-><to>:<carries>`, `#<n>` appended for the n-th repeat.", "type": "string", "minLength": 1 }
+      }
+    },
+    "move": {
+      "description": "Change one containment of a part: write the field the class's `contain` names for the kind.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "part"],
+      "properties": {
+        "op": true,
+        "part": { "$ref": "#/$defs/name" },
+        "kind": { "description": "`in` or `per`; may be left out when the class's `contain` has one key, which is then the kind.", "enum": ["in", "per"] },
+        "into": { "description": "The containing part of that kind; absent takes the part out of that container.", "$ref": "#/$defs/name" }
+      }
+    },
+    "mark": {
+      "description": "Make a value a place a search may vary, written {value, vary}.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "subject", "path", "vary"],
+      "properties": {
+        "op": true,
+        "subject": { "$ref": "#/$defs/subject" },
+        "path": { "$ref": "#/$defs/path" },
+        "vary": {}
+      }
+    },
+    "unmark": {
+      "description": "Make a marked place a plain value again.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "subject", "path"],
+      "properties": {
+        "op": true,
+        "subject": { "$ref": "#/$defs/subject" },
+        "path": { "$ref": "#/$defs/path" }
+      }
+    },
+    "set_border": {
+      "description": "Set the names the document's border lists.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "parts"],
+      "properties": {
+        "op": true,
+        "parts": { "type": "array", "items": { "$ref": "#/$defs/name" } }
+      }
+    },
+    "pack_verb": {
+      "description": "An edit verb of the pack's own tool, applied by the tool's `apply`; metaspec passes the arguments as they are.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "verb", "arguments"],
+      "properties": {
+        "op": true,
+        "verb": { "type": "string", "minLength": 1 },
+        "arguments": {}
+      }
+    }
+  }
+}
