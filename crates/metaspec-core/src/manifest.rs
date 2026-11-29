@@ -22,7 +22,7 @@ pub const SCHEMA: &str = include_str!("../../../schema/metaspec-pack-1.schema.js
 /// The colours of metaspec's palette, the only colour names a pack may write.
 pub const PALETTE: &[&str] = &[
     "blue", "violet", "green", "teal", "amber", "orange", "red", "pink", "cyan", "lime", "brown",
-    "slate",
+    "fuchsia", "slate",
 ];
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -84,6 +84,28 @@ pub struct Blocks {
     /// block of the pack and no word is one; the pack's loader refuses the manifest otherwise.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub aliases: BTreeMap<String, String>,
+    /// Where the pack's contracts live: each YAML file under the directory is a block of the
+    /// pack named after its stem (see [`crate::pack::Pack::contracts`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contracts: Option<Contracts>,
+}
+
+/// `blocks.contracts`: a directory of the pack whose YAML files are its contracts, and the layer
+/// their blocks are drawn in.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Contracts {
+    pub path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layer: Option<ContractLayer>,
+}
+
+/// The layer of every contract block, as a layer directory of the blocks names one.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ContractLayer {
+    pub number: u32,
+    pub name: String,
 }
 
 /// The part field that carries the block word when the manifest's `blocks.field` names none.
@@ -892,6 +914,7 @@ static NO_BLOCKS: Blocks = Blocks {
     strip_prefix: None,
     field: Vec::new(),
     aliases: BTreeMap::new(),
+    contracts: None,
 };
 
 /// Validates a manifest, already read into JSON, against the schema of `metaspec-pack/1`.

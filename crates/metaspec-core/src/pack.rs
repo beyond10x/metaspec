@@ -48,6 +48,11 @@ pub struct Pack {
     pub model: Value,
     /// The blocks in the order of the system's specification list.
     pub blocks: Vec<Block>,
+    /// The contract blocks of `blocks.contracts`, by name: one per stem of a YAML file under its
+    /// directory that names no block of `blocks`, in the layer the manifest gives (its domain is
+    /// its name). A part whose block is one of them is drawn in it; no page, count or KPI of the
+    /// blocks reads them.
+    pub contracts: Vec<Block>,
     /// The rows of the KPI catalogues, those of each `kpis.path` in order.
     pub kpis: Vec<Value>,
     /// The documents of each class, in the order of `manifest.documents`.
@@ -534,9 +539,27 @@ fn load_inherited(
             return (Report::refused(errors, warnings), None);
         }
     };
+    let contracts = match &blocks_spec.contracts {
+        None => Vec::new(),
+        Some(spec) => match read_contracts(blocks_place.root, spec, &blocks) {
+            Ok(contracts) => contracts,
+            Err(issue) => {
+                errors.push(blocks_place.name(issue));
+                return (Report::refused(errors, warnings), None);
+            }
+        },
+    };
+    // The blocks a part, an alias, a view or a family may name: those of `blocks.path` and the
+    // contract blocks. A KPI row reads the first alone.
+    let drawn: BTreeSet<&str> = blocks
+        .iter()
+        .chain(&contracts)
+        .map(|b| b.name.as_str())
+        .collect();
     let names: BTreeSet<&str> = blocks.iter().map(|b| b.name.as_str()).collect();
 
     // The aliases of a part's block word: each stands for a block, and none is a block itself.
+    // A contract word may be a key: the alias wins, as the graph applies it first.
     for (word, block) in &blocks_spec.aliases {
         let subject = format!("alias:{word}");
         if names.contains(word.as_str()) {
@@ -556,7 +579,7 @@ fn load_inherited(
                 ),
             ));
         }
-        if !names.contains(block.as_str()) {
+        if !drawn.contains(block.as_str()) {
             errors.push(Issue::new(
                 "manifest_invalid",
                 &subject,
@@ -674,7 +697,7 @@ fn load_inherited(
                         format!("view:{}/{}", class.class, view.id),
                         format!("{block} is an alias of {target}; name {target}"),
                     ));
-                } else if !names.contains(block.as_str()) {
+                } else if !drawn.contains(block.as_str()) {
                     warnings.push(Issue::new(
                         "view_unknown_block",
                         format!("view:{}/{}", class.class, view.id),
@@ -754,7 +777,7 @@ fn load_inherited(
                         format!("family:{family}"),
                         format!("{block} is an alias of {target}; name {target}"),
                     ));
-                } else if !names.contains(block.as_str()) {
+                } else if !drawn.contains(block.as_str()) {
                     warnings.push(Issue::new(
                         "family_unknown_block",
                         format!("family:{family}"),
@@ -867,10 +890,79 @@ fn load_inherited(
         manifest,
         model,
         blocks,
+        contracts,
         kpis,
         documents,
     };
     (report, Some(pack))
+}
+
+/// The contract blocks of `blocks.contracts`, read in `root`: one per stem of a `.yaml` or
+/// `.yml` file at any depth under its directory, by name, without the stems that name a block of
+/// `blocks`. Only the file names are read. A path that is no directory of the pack, and a stem
+/// that is the domain of a block under another name, are errors.
+fn read_contracts(
+    root: &Path,
+    spec: &manifest::Contracts,
+    blocks: &[Block],
+) -> Result<Vec<Block>, Issue> {
+    let dir = resolve(root, &spec.path)?;
+    if !dir.is_dir() {
+        return Err(Issue::new(
+            "contracts_missing",
+            format!("path:{}", spec.path),
+            "blocks.contracts.path is no directory",
+        ));
+    }
+    let mut stems = BTreeSet::new();
+    contract_stems(&dir, &mut stems);
+    // A stem that is the domain of a block under another name would be a second block named
+    // like that domain: refused, as an alias whose key is a domain is.
+    for stem in &stems {
+        if let Some(block) = blocks.iter().find(|b| b.domain == *stem && b.name != *stem) {
+            return Err(Issue::new(
+                "manifest_invalid",
+                format!("contract:{stem}"),
+                format!(
+                    "blocks.contracts holds the contract {stem}, which is the domain of the block {}; a contract is no block of blocks.path",
+                    block.name
+                ),
+            ));
+        }
+    }
+    let layer = spec.layer.as_ref().map(|l| Layer {
+        number: l.number,
+        name: l.name.clone(),
+    });
+    Ok(stems
+        .into_iter()
+        .filter(|stem| !blocks.iter().any(|b| b.name == *stem))
+        .map(|name| Block {
+            domain: name.clone(),
+            name,
+            layer: layer.clone(),
+        })
+        .collect())
+}
+
+/// The stems of the YAML files under `dir`, at any depth; a symbolic link to a directory is not
+/// followed, and a name that starts with a dot is passed over.
+fn contract_stems(dir: &Path, stems: &mut BTreeSet<String>) {
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with('.') {
+            continue;
+        }
+        if entry.file_type().is_ok_and(|t| t.is_dir()) {
+            contract_stems(&entry.path(), stems);
+        } else if let Some(stem) = name
+            .strip_suffix(".yaml")
+            .or_else(|| name.strip_suffix(".yml"))
+            .filter(|stem| !stem.is_empty())
+        {
+            stems.insert(stem.to_string());
+        }
+    }
 }
 
 /// Resolves a relative path of the manifest that must exist inside the pack.

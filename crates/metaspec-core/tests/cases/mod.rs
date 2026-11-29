@@ -7,6 +7,8 @@ mod check_companions_adversary;
 mod common;
 mod contain_edges;
 mod containment;
+mod contract_blocks;
+mod contract_blocks_adversary;
 mod exclude_edges;
 mod fixtures;
 mod graph;

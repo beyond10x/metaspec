@@ -6,6 +6,7 @@
 mod block_field_adversary;
 mod check_companions;
 mod check_companions_adversary;
+mod contract_blocks;
 mod focus;
 mod focus_adversary;
 mod kpi_catalogues_adversary;

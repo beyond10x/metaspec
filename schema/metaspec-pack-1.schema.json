@@ -38,10 +38,29 @@
           ]
         },
         "aliases": {
-          "description": "A part's block word mapped to the block it stands for: metaspec reads a part whose block word (see field) is a key of this map as a part of the block its value names. Every value is a block of the pack and no key is one, else the manifest is refused (manifest_invalid). A word no key names keeps its word.",
+          "description": "A part's block word mapped to the block it stands for: metaspec reads a part whose block word (see field) is a key of this map as a part of the block its value names. Every value is a block of the pack (a contract block included) and no key is a block or a domain of the blocks under path, else the manifest is refused (manifest_invalid). A word no key names keeps its word.",
           "type": "object",
           "propertyNames": { "minLength": 1 },
           "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "contracts": {
+          "description": "Where the pack's contracts live: a directory of the pack. Every YAML file under it (.yaml or .yml, at any depth) is a contract, a block of the pack named after the file's stem; a stem that names a block of the specifications under path adds nothing. A part whose block word, after aliases, is a contract is drawn in its block, in layer when it is given, else in no layer. The directory is read in the pack whose blocks these are: the base pack's when inherited. A path that is no directory of the pack refuses the pack.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path"],
+          "properties": {
+            "path": { "$ref": "#/$defs/path" },
+            "layer": {
+              "description": "The layer of every contract block, as a layer directory of the blocks names one (<number>-<name>).",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["number", "name"],
+              "properties": {
+                "number": { "type": "integer", "minimum": 0 },
+                "name": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
         }
       }
     },
@@ -374,7 +393,7 @@
     },
     "colour": {
       "description": "A colour of metaspec's palette. A pack never writes a colour value.",
-      "enum": ["blue", "violet", "green", "teal", "amber", "orange", "red", "pink", "cyan", "lime", "brown", "slate"]
+      "enum": ["blue", "violet", "green", "teal", "amber", "orange", "red", "pink", "cyan", "lime", "brown", "fuchsia", "slate"]
     },
     "document_class": {
       "type": "object",

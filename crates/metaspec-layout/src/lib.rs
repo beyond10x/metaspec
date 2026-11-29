@@ -65,12 +65,17 @@ pub struct Style {
 
 impl Style {
     /// The presentation of a loaded pack. A block in no family takes the colour of its layer,
-    /// from metaspec's palette in the order of the layers.
+    /// from metaspec's palette in the order of the layers, never the colour of a block the pack does
+    /// not have ([`palette::layer_colour`]). The contract blocks are drawn as the
+    /// blocks are, in the layer the manifest gives them.
     pub fn of_pack(pack: &Pack) -> Style {
-        let mut layers: Vec<u32> = pack
+        // A layer is its number and its name: a contract layer on the number of a layer of the
+        // blocks under another name is a layer of its own, with a colour of its own.
+        let mut layers: Vec<(u32, &str)> = pack
             .blocks
             .iter()
-            .filter_map(|b| b.layer.as_ref().map(|l| l.number))
+            .chain(&pack.contracts)
+            .filter_map(|b| b.layer.as_ref().map(|l| (l.number, l.name.as_str())))
             .collect();
         layers.sort_unstable();
         layers.dedup();
@@ -84,10 +89,11 @@ impl Style {
         let layer_of: BTreeMap<&str, u32> = pack
             .blocks
             .iter()
+            .chain(&pack.contracts)
             .filter_map(|b| b.layer.as_ref().map(|l| (b.name.as_str(), l.number)))
             .collect();
         let mut blocks = BTreeMap::new();
-        for block in &pack.blocks {
+        for block in pack.blocks.iter().chain(&pack.contracts) {
             let layer = block.layer.as_ref().map(|l| (l.number, l.name.clone()));
             let family = family_of.get(block.name.as_str()).map(|f| f.to_string());
             let style = match &family {
@@ -110,13 +116,16 @@ impl Style {
                 None => {
                     let (colour, group) = match &layer {
                         Some((number, name)) => {
-                            let index = layers.iter().position(|n| n == number).unwrap_or(0);
+                            let index = layers
+                                .iter()
+                                .position(|l| *l == (*number, name.as_str()))
+                                .unwrap_or(0);
                             (
-                                palette::NAMES[index % palette::NAMES.len()].to_string(),
+                                palette::layer_colour(index).to_string(),
                                 layer_title(*number, name),
                             )
                         }
-                        None => (String::from("slate"), String::from("no layer")),
+                        None => (String::from(palette::UNKNOWN), String::from("no layer")),
                     };
                     BlockStyle {
                         colour,
@@ -141,7 +150,7 @@ impl Style {
         name.and_then(|n| self.blocks.get(n))
             .cloned()
             .unwrap_or_else(|| BlockStyle {
-                colour: String::from("slate"),
+                colour: String::from(palette::UNKNOWN),
                 icon: None,
                 group: String::from(if name.is_some() {
                     "block the pack does not have"
