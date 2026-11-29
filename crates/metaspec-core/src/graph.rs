@@ -105,7 +105,8 @@ impl Graph {
     }
 }
 
-/// A marked place as written: a mapping of exactly `value` and `vary`.
+/// A marked place as written: a mapping of exactly `value` and `vary`, `vary` in one of the
+/// forms [`range`] reads.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Marked {
@@ -113,50 +114,442 @@ pub struct Marked {
     pub vary: Value,
 }
 
-/// The value and the range of a marked place; none for any other value.
-pub fn marked(value: &Value) -> Option<Marked> {
-    match value {
-        Value::Object(map) if map.len() == 2 => serde_json::from_value(value.clone()).ok(),
-        _ => None,
-    }
+/// The most values the range form `{min, max, step}` of `vary` gives.
+pub const MAX_RANGE: usize = 100_000;
+
+/// A mapping of exactly `value` and `vary`: its marked place, or why it is none (`vary` is in
+/// neither form [`range`] reads). None for any other value.
+pub fn marking(value: &Value) -> Option<Result<Marked, String>> {
+    let Value::Object(map) = value else {
+        return None;
+    };
+    let (Some(v), Some(vary), 2) = (map.get("value"), map.get("vary"), map.len()) else {
+        return None;
+    };
+    Some(range(v, vary).map(|_| Marked {
+        value: v.clone(),
+        vary: vary.clone(),
+    }))
 }
 
-/// Whether a value is a marked place: a mapping of exactly `value` and `vary`.
+/// The value and the range of a marked place; none for any other value, and for a mapping of
+/// `value` and `vary` whose `vary` is in neither form.
+pub fn marked(value: &Value) -> Option<Marked> {
+    marking(value)?.ok()
+}
+
+/// Whether a value is a marked place (see [`marked`]).
 pub fn is_marker(value: &Value) -> bool {
     marked(value).is_some()
 }
 
-/// Replaces every marked place in `value` by its value and lists it, with `path` as prefix.
-fn unmark(value: &Value, path: &str, out: &mut Vec<Marker>) -> Value {
-    if let Some(m) = marked(value) {
-        out.push(Marker {
-            path: path.to_string(),
-            value: m.value.clone(),
-            vary: m.vary,
-        });
-        return m.value;
-    }
-    let join = |key: &str| {
-        if path.is_empty() {
-            key.to_string()
-        } else {
-            format!("{path}.{key}")
+/// The values a marked place may take, or why `vary` is in neither form:
+/// - a non-empty list of values of any JSON type, as written, each value once ([`same`]);
+/// - a mapping of `min`, `max` and optionally `step` and nothing else, each a number, or each a
+///   text of a number and the same unit suffix of letters or `%` (`2`, `0.5`, `3s`), `step`
+///   above 0, `min` not above `max`: `min`, `min + step`, ... up to `max`, counted exactly in
+///   decimal, with as many decimals as `min` and `step` have; a value equal to `min` or `max` is
+///   written as that bound is. Without `step` the step is 1 in the unit of `min` (`1`, `1s`;
+///   D96: real documents write `{min, max}`). A text with more than one suffix (a compound
+///   unit, `1h30m`, `2m/s`) is not read. The range of a mapping has at most [`MAX_RANGE`]
+///   values, the original value included.
+///
+/// `value` is always in the range: when no entry is the same, it is inserted before the first
+/// greater entry when it and every entry are numbers, else appended.
+pub fn range(value: &Value, vary: &Value) -> Result<Vec<Value>, String> {
+    let (mut values, mapping) = match vary {
+        Value::Array(items) if items.is_empty() => {
+            return Err(String::from("vary is an empty list"));
+        }
+        Value::Array(items) => {
+            let mut seen = std::collections::HashSet::new();
+            let once: Vec<Value> = items
+                .iter()
+                .filter(|v| seen.insert(key(v)))
+                .cloned()
+                .collect();
+            (once, false)
+        }
+        Value::Object(map) => (stepped(map)?, true),
+        other => {
+            return Err(format!(
+                "vary is {}, neither a list nor {{min, max, step}}",
+                kind_of(other)
+            ));
         }
     };
-    match value {
-        Value::Object(map) => Value::Object(
-            map.iter()
-                .map(|(k, v)| (k.clone(), unmark(v, &join(k), out)))
-                .collect(),
-        ),
-        Value::Array(items) => Value::Array(
-            items
+    if !values.iter().any(|v| same(v, value)) {
+        let at = match value.as_f64() {
+            Some(x) if values.iter().all(Value::is_number) => values
                 .iter()
-                .enumerate()
-                .map(|(i, v)| unmark(v, &join(&i.to_string()), out))
-                .collect(),
-        ),
-        other => other.clone(),
+                .position(|v| v.as_f64().is_some_and(|y| y > x))
+                .unwrap_or(values.len()),
+            _ => values.len(),
+        };
+        values.insert(at, value.clone());
+    }
+    if mapping && values.len() > MAX_RANGE {
+        return Err(format!(
+            "the range has more than {MAX_RANGE} values with the original value"
+        ));
+    }
+    Ok(values)
+}
+
+/// Whether two values are the same: two numbers by their value, two texts of a number and a
+/// unit suffix by their number and unit (`1s` and `1.0s`), anything else as JSON.
+pub fn same(a: &Value, b: &Value) -> bool {
+    key(a) == key(b)
+}
+
+/// The key [`same`] compares.
+fn key(value: &Value) -> String {
+    match value {
+        Value::Number(n) => match Decimal::of_number(n) {
+            Some(d) => format!("n{}", d.key()),
+            None => format!("j{value}"),
+        },
+        Value::String(text) => match Decimal::lead(text) {
+            Some((d, unit)) if is_unit(unit) => format!("u{}|{unit}", d.key()),
+            _ => format!("s{text}"),
+        },
+        other => format!("j{other}"),
+    }
+}
+
+fn is_unit(text: &str) -> bool {
+    text.chars().all(|c| c.is_ascii_alphabetic() || c == '%')
+}
+
+fn kind_of(value: &Value) -> &'static str {
+    match value {
+        Value::Null => "null",
+        Value::Bool(_) => "a boolean",
+        Value::Number(_) => "a number",
+        Value::String(_) => "a text",
+        Value::Array(_) => "a list",
+        Value::Object(_) => "a mapping",
+    }
+}
+
+/// A number as written: its digits times ten to `power`.
+#[derive(Debug, Clone)]
+struct Decimal {
+    negative: bool,
+    digits: String,
+    power: i64,
+}
+
+impl Decimal {
+    /// `-? digits (. digits)?` at the start of `text`, and the rest of it.
+    fn lead(text: &str) -> Option<(Decimal, &str)> {
+        let b = text.as_bytes();
+        let negative = b.first() == Some(&b'-');
+        let start = usize::from(negative);
+        let mut i = start;
+        while i < b.len() && b[i].is_ascii_digit() {
+            i += 1;
+        }
+        if i == start {
+            return None;
+        }
+        let mut digits = text[start..i].to_string();
+        let mut power = 0i64;
+        if i + 1 < b.len() && b[i] == b'.' && b[i + 1].is_ascii_digit() {
+            let from = i + 1;
+            i = from;
+            while i < b.len() && b[i].is_ascii_digit() {
+                i += 1;
+            }
+            digits.push_str(&text[from..i]);
+            power = -((i - from) as i64);
+        }
+        Some((
+            Decimal {
+                negative,
+                digits,
+                power,
+            },
+            &text[i..],
+        ))
+    }
+
+    /// A JSON number as serde_json writes it, an exponent included (`1e-6`).
+    fn of_number(n: &serde_json::Number) -> Option<Decimal> {
+        let text = n.to_string();
+        let (mut d, rest) = Decimal::lead(&text)?;
+        if !rest.is_empty() {
+            let exponent = rest.strip_prefix(['e', 'E'])?;
+            let exponent = exponent.strip_prefix('+').unwrap_or(exponent);
+            d.power = d.power.checked_add(exponent.parse::<i64>().ok()?)?;
+        }
+        Some(d)
+    }
+
+    /// The decimals as written: the fraction's length minus the exponent, at least 0.
+    fn decimals(&self) -> i64 {
+        (-self.power).max(0)
+    }
+
+    /// The number times ten to `scale`, when that is a whole number that fits.
+    fn scaled(&self, scale: i64) -> Option<i128> {
+        let shift = u32::try_from(self.power.checked_add(scale)?).ok()?;
+        let digits = self.digits.trim_start_matches('0');
+        let m: i128 = if digits.is_empty() {
+            0
+        } else {
+            digits.parse().ok()?
+        };
+        let m = m.checked_mul(10i128.checked_pow(shift)?)?;
+        Some(if self.negative { -m } else { m })
+    }
+
+    /// The same number for the same key: no leading or trailing zeros, no sign of zero.
+    fn key(&self) -> String {
+        let mut digits = self.digits.trim_start_matches('0').to_string();
+        let mut power = self.power;
+        while digits.ends_with('0') {
+            digits.pop();
+            power += 1;
+        }
+        if digits.is_empty() {
+            return String::from("0");
+        }
+        let sign = if self.negative { "-" } else { "" };
+        format!("{sign}{digits}e{power}")
+    }
+}
+
+/// The text of `value / 10^scale` with `decimals` decimals (`scale` at least `decimals`, and
+/// `value` a whole multiple of `10^(scale - decimals)`); never `-0`.
+fn decimal_text(value: i128, scale: i64, decimals: i64) -> String {
+    let drop = 10i128.pow((scale - decimals) as u32);
+    let v = value / drop;
+    let mut text = v.unsigned_abs().to_string();
+    let d = decimals as usize;
+    if d > 0 {
+        if text.len() <= d {
+            text = format!("{}{text}", "0".repeat(d + 1 - text.len()));
+        }
+        text.insert(text.len() - d, '.');
+    }
+    if v < 0 {
+        text.insert(0, '-');
+    }
+    text
+}
+
+/// One bound of a range: its number, its unit suffix (none for a number) and whether it is a
+/// JSON integer.
+struct Bound {
+    number: Decimal,
+    unit: Option<String>,
+    integer: bool,
+}
+
+fn bound(key: &str, value: &Value) -> Result<Bound, String> {
+    match value {
+        Value::Number(n) => Ok(Bound {
+            number: Decimal::of_number(n).ok_or_else(|| format!("{key} {n} is not read"))?,
+            unit: None,
+            integer: n.is_i64() || n.is_u64(),
+        }),
+        Value::String(text) => {
+            let (number, unit) =
+                Decimal::lead(text).ok_or_else(|| format!("{key} `{text}` is no number"))?;
+            if !is_unit(unit) {
+                return Err(format!(
+                    "{key} `{text}` has a compound unit, which is not read"
+                ));
+            }
+            Ok(Bound {
+                number,
+                unit: Some(unit.to_string()),
+                integer: false,
+            })
+        }
+        other => Err(format!(
+            "{key} is {}, neither a number nor a text of one",
+            kind_of(other)
+        )),
+    }
+}
+
+/// The values of the range form `{min, max, step}`, counted in whole numbers of the smallest
+/// decimal any bound writes.
+fn stepped(map: &Map<String, Value>) -> Result<Vec<Value>, String> {
+    let known = |k: &String| matches!(k.as_str(), "min" | "max" | "step");
+    if !map.contains_key("min") || !map.contains_key("max") || !map.keys().all(known) {
+        return Err(String::from(
+            "vary is a mapping, but not of min, max and optionally step",
+        ));
+    }
+    let (min, max) = (bound("min", &map["min"])?, bound("max", &map["max"])?);
+    let step = match map.get("step") {
+        Some(step) => bound("step", step)?,
+        None => Bound {
+            number: Decimal {
+                negative: false,
+                digits: String::from("1"),
+                power: 0,
+            },
+            unit: min.unit.clone(),
+            integer: true,
+        },
+    };
+    if min.unit.is_some() != max.unit.is_some() || min.unit.is_some() != step.unit.is_some() {
+        return Err(String::from(
+            "min, max and step are not each a number or each a text",
+        ));
+    }
+    if min.unit != max.unit || min.unit != step.unit {
+        return Err(String::from("min, max and step have different units"));
+    }
+    let scale = [&min, &max, &step]
+        .iter()
+        .map(|b| b.number.decimals())
+        .max()
+        .unwrap_or(0);
+    let whole = |name: &str, b: &Bound| {
+        b.number
+            .scaled(scale)
+            .ok_or_else(|| format!("{name} has too many digits to count"))
+    };
+    let (lo, hi, by) = (
+        whole("min", &min)?,
+        whole("max", &max)?,
+        whole("step", &step)?,
+    );
+    if by <= 0 {
+        return Err(String::from("step is not above 0"));
+    }
+    if lo > hi {
+        return Err(String::from("min is above max"));
+    }
+    let count = (hi - lo) / by + 1;
+    if count > MAX_RANGE as i128 {
+        return Err(format!("the range has more than {MAX_RANGE} values"));
+    }
+    let decimals = min.number.decimals().max(step.number.decimals());
+    let integer = scale == 0 && min.integer && max.integer && step.integer;
+    Ok((0..count)
+        .map(|i| {
+            let v = lo + i * by;
+            if v == lo {
+                return map["min"].clone();
+            }
+            if v == hi {
+                return map["max"].clone();
+            }
+            let text = decimal_text(v, scale, decimals);
+            match &min.unit {
+                Some(unit) => Value::from(format!("{text}{unit}")),
+                None if integer => i64::try_from(v)
+                    .map(Value::from)
+                    .or_else(|_| u64::try_from(v).map(Value::from))
+                    .unwrap_or_else(|_| Value::from(text.parse::<f64>().unwrap_or(f64::NAN))),
+                None => Value::from(text.parse::<f64>().unwrap_or(f64::NAN)),
+            }
+        })
+        .collect())
+}
+
+/// A mapping of exactly `value` and `vary` in a document: where it is, and its marker or why it
+/// is none.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Found {
+    /// `part:<name>`, `link:<id>` or `document`.
+    pub subject: String,
+    /// The path below the subject, as [`Marker::path`].
+    pub path: String,
+    /// The JSON pointer of the mapping in the document.
+    pub pointer: String,
+    pub marker: Result<Marker, String>,
+}
+
+/// The pointer of a member of the value at `base`.
+fn pointer_to(base: &str, key: &str) -> String {
+    format!("{base}/{}", key.replace('~', "~0").replace('/', "~1"))
+}
+
+/// The markers of one subject, and every mapping of `value` and `vary` of the document.
+struct Walk<'a> {
+    subject: String,
+    markers: Vec<Marker>,
+    found: &'a mut Vec<Found>,
+}
+
+impl Walk<'_> {
+    /// When `value` is a mapping of exactly `value` and `vary`: lists it, and gives the marked
+    /// value of a marker.
+    fn place(&mut self, value: &Value, path: &str, pointer: &str) -> Option<Option<Value>> {
+        let marking = marking(value)?;
+        let marker = marking.map(|m| Marker {
+            path: path.to_string(),
+            value: m.value,
+            vary: m.vary,
+        });
+        let value = marker.as_ref().ok().map(|m| m.value.clone());
+        if let Ok(m) = &marker {
+            self.markers.push(m.clone());
+        }
+        self.found.push(Found {
+            subject: self.subject.clone(),
+            path: path.to_string(),
+            pointer: pointer.to_string(),
+            marker,
+        });
+        Some(value)
+    }
+
+    /// A link's `from`, `to` or `carries`: a mapping of `value` and `vary` there is listed as no
+    /// marker, since the link's id is made of these.
+    fn end(&mut self, value: &Value, path: &str, pointer: &str) {
+        if marking(value).is_some() {
+            self.found.push(Found {
+                subject: self.subject.clone(),
+                path: path.to_string(),
+                pointer: pointer.to_string(),
+                marker: Err(format!(
+                    "a link's {path} is not searched: the link's id is made of it"
+                )),
+            });
+        }
+    }
+
+    /// Replaces every marked place in `value` by its value and lists it, with `path` as prefix;
+    /// a mapping of `value` and `vary` that is no marker stays as it is.
+    fn unmark(&mut self, value: &Value, path: &str, pointer: &str) -> Value {
+        match self.place(value, path, pointer) {
+            Some(Some(marked)) => return marked,
+            Some(None) => return value.clone(),
+            None => {}
+        }
+        let join = |key: &str| {
+            if path.is_empty() {
+                key.to_string()
+            } else {
+                format!("{path}.{key}")
+            }
+        };
+        match value {
+            Value::Object(map) => Value::Object(
+                map.iter()
+                    .map(|(k, v)| (k.clone(), self.unmark(v, &join(k), &pointer_to(pointer, k))))
+                    .collect(),
+            ),
+            Value::Array(items) => Value::Array(
+                items
+                    .iter()
+                    .enumerate()
+                    .map(|(i, v)| {
+                        let key = i.to_string();
+                        self.unmark(v, &join(&key), &pointer_to(pointer, &key))
+                    })
+                    .collect(),
+            ),
+            other => other.clone(),
+        }
     }
 }
 
@@ -190,7 +583,10 @@ pub fn read(class: &DocumentClass, path: &str, doc: &Value) -> Graph {
 /// that of the first of `block_fields` (the manifest's `blocks.field`, see
 /// [`crate::manifest::Blocks::fields`]) the part has as a text, a number or a boolean; a field
 /// that holds a mapping, a list or an empty text is passed over, and a part with none of them
-/// has no block.
+/// has no block. A marked place `{value, vary}` in a listed field is a marker with that field
+/// as its path, and its value is that field's word, in listed order: a marked first field wins
+/// over a plain second; a marker whose value is no word, and a mapping of `value` and `vary`
+/// whose `vary` is in neither form of [`range`], is passed over.
 /// A word that `aliases` (the manifest's `blocks.aliases`) names is replaced by the block it
 /// stands for. The graph keeps the block, not the word written; a word no alias names stays.
 /// The key `block` stays out of a part's fields when it is one of `block_fields`.
@@ -201,6 +597,20 @@ pub fn read_with_aliases(
     block_fields: &[String],
     aliases: &BTreeMap<String, String>,
 ) -> Graph {
+    read_found(class, path, doc, block_fields, aliases).0
+}
+
+/// [`read_with_aliases`], with every mapping of exactly `value` and `vary` of the document in
+/// document order (parts, then links, then the document's own keys): a marker of the graph, or
+/// why it is none.
+pub(crate) fn read_found(
+    class: &DocumentClass,
+    path: &str,
+    doc: &Value,
+    block_fields: &[String],
+    aliases: &BTreeMap<String, String>,
+) -> (Graph, Vec<Found>) {
+    let mut found = Vec::new();
     let block_key_listed = block_fields.iter().any(|f| f == DEFAULT_BLOCK_FIELD);
     let name = name_of(doc.get(&class.name)).unwrap_or_else(|| stem(path));
     let border: Vec<String> = match doc.get("border") {
@@ -212,18 +622,34 @@ pub fn read_with_aliases(
     let mut parts = Vec::new();
     if let Some(Value::Object(map)) = doc.get("parts") {
         for (id, raw) in map {
-            let mut markers = Vec::new();
-            let fields = match raw {
-                Value::Object(fields) => fields
-                    .iter()
-                    .filter(|(k, _)| !(block_key_listed && k.as_str() == DEFAULT_BLOCK_FIELD))
-                    .map(|(k, v)| (k.clone(), unmark(v, k, &mut markers)))
-                    .collect(),
-                _ => Map::new(),
+            let mut walk = Walk {
+                subject: format!("part:{id}"),
+                markers: Vec::new(),
+                found: &mut found,
             };
+            let base = pointer_to("/parts", id);
+            let mut fields = Map::new();
+            if let Value::Object(written) = raw {
+                for (k, v) in written {
+                    let at = pointer_to(&base, k);
+                    if block_key_listed && k.as_str() == DEFAULT_BLOCK_FIELD {
+                        walk.place(v, k, &at);
+                    } else {
+                        fields.insert(k.clone(), walk.unmark(v, k, &at));
+                    }
+                }
+            }
+            let markers = walk.markers;
             let block = block_fields
                 .iter()
-                .find_map(|field| name_of(raw.get(field)).filter(|word| !word.is_empty()))
+                .find_map(|field| {
+                    let written = raw.get(field)?;
+                    let word = match marked(written) {
+                        Some(m) => name_of(Some(&m.value)),
+                        None => name_of(Some(written)),
+                    };
+                    word.filter(|word| !word.is_empty())
+                })
                 .map(|word| aliases.get(&word).cloned().unwrap_or(word));
             let kind = match fields.get("kind") {
                 Some(Value::String(s)) => Some(s.clone()),
@@ -249,14 +675,8 @@ pub fn read_with_aliases(
     let mut links = Vec::new();
     let mut seen: BTreeMap<String, usize> = BTreeMap::new();
     if let Some(Value::Array(items)) = doc.get("links") {
-        for raw in items {
+        for (index, raw) in items.iter().enumerate() {
             let Value::Object(map) = raw else { continue };
-            let mut markers = Vec::new();
-            let fields: Map<String, Value> = map
-                .iter()
-                .filter(|(k, _)| !matches!(k.as_str(), "from" | "to" | "carries"))
-                .map(|(k, v)| (k.clone(), unmark(v, k, &mut markers)))
-                .collect();
             let from = name_of(map.get("from"));
             let to = name_of(map.get("to"));
             let carries = name_of(map.get("carries"));
@@ -265,6 +685,22 @@ pub fn read_with_aliases(
             let n = seen.entry(text.clone()).or_insert(0);
             *n += 1;
             let id = if *n == 1 { text } else { format!("{text}#{n}") };
+            let mut walk = Walk {
+                subject: format!("link:{id}"),
+                markers: Vec::new(),
+                found: &mut found,
+            };
+            let base = format!("/links/{index}");
+            let mut fields = Map::new();
+            for (k, v) in map {
+                let at = pointer_to(&base, k);
+                if matches!(k.as_str(), "from" | "to" | "carries") {
+                    walk.end(v, k, &at);
+                } else {
+                    fields.insert(k.clone(), walk.unmark(v, k, &at));
+                }
+            }
+            let markers = walk.markers;
             links.push(Link {
                 id,
                 from,
@@ -302,17 +738,22 @@ pub fn read_with_aliases(
     let order = |id: &str| parts.iter().position(|p| p.id == id).unwrap_or(usize::MAX);
     groups.sort_by_key(|g| (order(&g.id), g.contain != "in"));
 
-    let mut markers = Vec::new();
+    let mut walk = Walk {
+        subject: String::from("document"),
+        markers: Vec::new(),
+        found: &mut found,
+    };
     if let Value::Object(map) = doc {
         for (key, value) in map {
             if matches!(key.as_str(), "parts" | "links") {
                 continue;
             }
-            unmark(value, key, &mut markers);
+            walk.unmark(value, key, &pointer_to("", key));
         }
     }
+    let markers = walk.markers;
 
-    Graph {
+    let graph = Graph {
         format: FORMAT.to_string(),
         document: path.to_string(),
         class: class.class.clone(),
@@ -322,5 +763,6 @@ pub fn read_with_aliases(
         groups,
         border,
         markers,
-    }
+    };
+    (graph, found)
 }

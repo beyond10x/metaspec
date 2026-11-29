@@ -1,0 +1,13 @@
+{
+  "document": "orchards/hillside.yaml",
+  "places": [
+    {
+      "subject": "part:picker",
+      "path": "hands",
+      "value": 2,
+      "range": [1, 2, 3]
+    }
+  ],
+  "ignored": [],
+  "size": 3
+}
