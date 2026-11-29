@@ -71,8 +71,10 @@ other.
   synthesized scenario is wrong are listed in `spec/known-failing.txt`), `cargo fmt` and
   clippy with `-D warnings`, the tests under cargo-nextest (a test is killed at 60 s, the step
   fails over 120 s; `.config/nextest.toml`), `check:docs` (`metaspec docs build --pack
-  fixtures/manifests/<pack>.yaml=fixtures/packs/<pack>` for both fixture packs `--check` against
-  the one committed site `fixtures/expected/site`), `check:web` (tsc of `web/ui` and `web/docusaurus`, vitest of
+  fixtures/manifests/<pack>.yaml=fixtures/packs/<pack>` for both fixture packs, each with its
+  recorded search result `--result fixtures/expected/search/<pack>.json`, `--check` against the
+  one committed site `fixtures/expected/site`, which holds those results; every build that
+  compares itself with that site passes them), `check:web` (tsc of `web/ui` and `web/docusaurus`, vitest of
   `web/ui` on the committed pages of both fixture packs; needs `task web:install`), and
   `scripts/check-vocabulary.sh` on the fixture packs (it searches `crates/`, `web/src` and
   `web/*/src`, not the manifests). A command of the gate that is no cargo call starts with

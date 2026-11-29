@@ -20,7 +20,6 @@ use crate::search::space::Space;
 use crate::tool::{self, CheckState, Simulation};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use sha2::{Digest, Sha256};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -207,10 +206,6 @@ impl<'a> Run<'a> {
         };
         let bytes = std::fs::read(pack.root.join(&path))
             .map_err(|e| format!("{document} cannot be read: {e}"))?;
-        let hex: String = Sha256::digest(&bytes)
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect();
         let blocks = pack.manifest.blocks();
         let space = Space::read(class, &path, original, &blocks.fields(), &blocks.aliases);
         if space.places.is_empty() {
@@ -230,7 +225,7 @@ impl<'a> Run<'a> {
             class,
             document: path,
             original: original.clone(),
-            digest: format!("sha256:{hex}"),
+            digest: result::digest(&bytes),
             space,
             options: *options,
             started: Instant::now(),

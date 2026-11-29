@@ -208,7 +208,7 @@ fn search_score_cli_a_check_over_its_deadline_exits_1_timed_out() {
 #[test]
 fn search_score_cli_bad_usage_exits_2() {
     let dir = packs().remove(0);
-    let state = trusted_state("usage");
+    let state = trusted_state("cli-bad-usage");
     let manifest = manifest_of(&dir);
     let document = documents(&dir).remove(0);
     for (label, args) in [

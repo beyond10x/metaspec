@@ -307,9 +307,72 @@ export interface RecordTableData {
   rows: string[][];
 }
 
-/** A run of the pack's tool, metaspec-result/1: baseline and best with their KPI values. */
+/** The state of a check, as metaspec-score/1 names it. */
+export type CheckStateWord = 'ran' | 'no_tool' | 'no_check' | 'not_trusted' | 'timed_out' | 'refused' | 'failed';
+
+/** The verdict of one KPI of a variant against the baseline, computed by metaspec. */
+export type Verdict = 'better' | 'worse' | 'same' | 'not_ordered';
+
+/** One KPI value of a score with the direction and the gate of its catalogue row. */
+export interface ScoreKpi {
+  id: string;
+  value: number;
+  direction: 'higher' | 'lower' | 'none';
+  gate: boolean;
+}
+
+/** The score of one document, metaspec-score/1. */
+export interface ScoreData {
+  format: string;
+  pack: string;
+  document: string;
+  state: CheckStateWord;
+  message?: string;
+  valid?: boolean;
+  gated?: number;
+  findings?: {format: string; valid: boolean; findings: {rule: string; gate: boolean; subject: string; message: string}[]};
+  kpis?: ScoreKpi[];
+  verdicts?: Record<string, Verdict>;
+}
+
+/** One edit of a patch, metaspec-patch/1: tagged by `op`. */
+export type Edit =
+  | {op: 'add_part'; part: string; block: string; fields: Record<string, unknown>}
+  | {op: 'remove_part'; part: string}
+  | {op: 'set_field'; subject: string; path: string; value: unknown}
+  | {op: 'add_link'; from: string; to: string; carries: string; fields: Record<string, unknown>}
+  | {op: 'remove_link'; link: string}
+  | {op: 'move'; part: string; kind?: string; into?: string}
+  | {op: 'mark'; subject: string; path: string; vary: unknown}
+  | {op: 'unmark'; subject: string; path: string}
+  | {op: 'set_border'; parts: string[]}
+  | {op: 'pack_verb'; verb: string; arguments: unknown};
+
+/** The result of a search, metaspec-result/1. */
 export interface ResultData {
-  baseline?: {fitness?: number; kpis?: Record<string, {value?: number | null; kind?: string}>};
-  best?: {fitness?: number; kpis?: Record<string, {value?: number | null; kind?: string}>} | null;
-  variants?: unknown[];
+  format: string;
+  pack: string;
+  document: string;
+  digest: string;
+  verb: 'search';
+  baseline: {score: ScoreData};
+  seed: number | null;
+  budget: number;
+  deadline_seconds: number;
+  time_limit_seconds?: number;
+  runs: number;
+  variants: {id: string; edits: {format: string; edits: Edit[]}; score: ScoreData}[];
+  trace: {eval: number; variant: string}[];
+  stop: {reason: 'deadline' | 'budget' | 'no_better_neighbour' | 'exhausted'; evaluated: number};
+}
+
+/**
+ * The data of ResultSections: a search result given to the build for the page's document, the
+ * unit of the catalogue row of each KPI it names, and the value as written of each marked place
+ * of the document (`subject` and `path` as an edit names them).
+ */
+export interface ResultSectionsData {
+  result: ResultData;
+  units?: Record<string, string>;
+  written?: {subject: string; path: string; value: unknown}[];
 }

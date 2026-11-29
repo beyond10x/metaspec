@@ -134,8 +134,11 @@ enum DocsCommand {
     /// `check` runs only for a trusted pack (`metaspec trust`). OUT is metaspec's: a file there
     /// that the build does not write is removed, and a directory that holds other files is
     /// refused. With --check nothing is written: exit 1 lists every file that differs, is
-    /// missing or is not owned. Exit 0 when written or equal, 1 when a pack is refused or a
-    /// file differs, 2 on bad usage.
+    /// missing or is not owned.
+    ///
+    /// A search result given with --result (metaspec-result/1) is drawn in the section Run of
+    /// the page of its document. Exit 0 when written or equal, 1 when a pack or a result is
+    /// refused or a file differs, 2 on bad usage.
     Build {
         /// The name of a pack metaspec knows, when the site holds one pack.
         #[arg(value_name = "NAME", conflicts_with = "manifest")]
@@ -164,6 +167,11 @@ enum DocsCommand {
         /// Compare with OUT byte for byte instead of writing.
         #[arg(long)]
         check: bool,
+        /// A search result, metaspec-result/1, of a document of the site: its page draws it.
+        /// Repeatable, one per document. A result for another pack or document, an invalid
+        /// one, or one whose digest differs from the document as read refuses the build.
+        #[arg(long = "result", value_name = "FILE")]
+        results: Vec<PathBuf>,
         /// Seconds one run of the tool may take before it is killed.
         #[arg(long, value_name = "SECONDS", default_value_t = 30.0)]
         deadline: f64,
@@ -490,6 +498,7 @@ fn main() -> ExitCode {
                     base_pack,
                     out,
                     check,
+                    results,
                     deadline,
                 },
         } => {
@@ -514,7 +523,7 @@ fn main() -> ExitCode {
                 };
                 loaded.push(one);
             }
-            docs::build(&loaded, &out, check, deadline, started)
+            docs::build(&loaded, &results, &out, check, deadline, started)
         }
         Command::Quality { command } => quality::run(command),
         Command::Search(args) => search::run(args),

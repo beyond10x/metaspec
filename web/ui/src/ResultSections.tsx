@@ -1,54 +1,342 @@
-import type {ReactNode} from 'react';
-import type {Presentation, ResultData} from './types.js';
+import {Fragment, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
+import {useScrollRegion} from './scroll.js';
+import type {CheckStateWord, Edit, Presentation, ResultData, ResultSectionsData, ScoreData, Verdict} from './types.js';
 
+/** A KPI value: an integer as is, any other value with 4 significant digits, trailing zeros cut. */
 function number(v: number | null | undefined): string {
   if (v === null || v === undefined || Number.isNaN(v)) return '–';
   if (Number.isInteger(v)) return String(v);
-  return Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(3);
+  return String(Number(v.toPrecision(4)));
+}
+
+/** A KPI id as a label: the empty id, which the score schema admits, is named. */
+function label(id: string): string {
+  return id === '' ? '(empty id)' : id;
+}
+
+/** The member `key` of a record read from data, only when the record has it as its own. */
+function own<T>(record: Record<string, T> | undefined, key: string): T | undefined {
+  return record !== undefined && Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
+function shown(v: unknown): string {
+  if (v === undefined) return '–';
+  return typeof v === 'string' ? v : JSON.stringify(v);
+}
+
+/** Why the search stopped, one sentence per reason, read from `stop` alone. */
+function stopSentence(stop: ResultData['stop']): string {
+  switch (stop.reason) {
+    case 'deadline':
+      return 'Stopped: the time limit passed.';
+    case 'budget':
+      return `Stopped: the budget was used up after ${stop.evaluated} candidates.`;
+    case 'no_better_neighbour':
+      return 'Stopped: no better neighbour was left to move to.';
+    case 'exhausted':
+      return 'Stopped: every candidate was scored.';
+  }
+}
+
+function stateWord(state: CheckStateWord): string {
+  return state.replace(/_/g, ' ');
+}
+
+function verdictWord(v: Verdict): string {
+  return v.replace(/_/g, ' ');
+}
+
+/** One edit as a line: `<subject> <path>: <as written> -> <value>` for a field, else its members. */
+function editLine(e: Edit, written: ResultSectionsData['written']): string {
+  if (e.op === 'set_field') {
+    const before = written?.find((w) => w.subject === e.subject && w.path === e.path);
+    return `${e.subject} ${e.path}: ${before ? shown(before.value) : '–'} -> ${shown(e.value)}`;
+  }
+  const {op, ...members} = e;
+  return `${op} ${Object.entries(members)
+    .map(([k, v]) => `${k}: ${shown(v)}`)
+    .join(', ')}`;
+}
+
+/** The filters and the order of the rows, kept in the address so that every state has a URL. */
+interface View {
+  q: string;
+  state: string[];
+  sort: string;
+  up: boolean;
+}
+
+const DEFAULT: View = {q: '', state: [], sort: 'variant', up: true};
+
+function readView(search: string): View {
+  const p = new URLSearchParams(search);
+  return {
+    q: p.get('q') ?? '',
+    state: (p.get('state') ?? '').split(',').filter(Boolean),
+    sort: p.get('sort') ?? DEFAULT.sort,
+    up: p.get('desc') === null,
+  };
+}
+
+function writeView(v: View): string {
+  const p = new URLSearchParams();
+  if (v.q) p.set('q', v.q);
+  if (v.state.length) p.set('state', v.state.join(','));
+  if (v.sort !== DEFAULT.sort) p.set('sort', v.sort);
+  if (!v.up) p.set('desc', '');
+  const s = p.toString();
+  return s ? `?${s}` : '';
+}
+
+type Row = ResultData['variants'][number];
+
+function kpiValue(score: ScoreData, id: string): number | undefined {
+  return score.state === 'ran' ? score.kpis?.find((k) => k.id === id)?.value : undefined;
+}
+
+/** The value a column sorts a row by; a row without one sorts last. */
+function sortValue(r: Row, key: string): number | string | undefined {
+  if (key === 'variant') return Number(r.id.slice(1));
+  if (key === 'state') return r.score.state;
+  if (key === 'valid') return r.score.valid === undefined ? undefined : Number(r.score.valid);
+  if (key === 'gated') return r.score.gated;
+  if (key.startsWith('kpi:')) return kpiValue(r.score, key.slice(4));
+  return undefined;
 }
 
 /**
- * The result of a run of the pack's tool (metaspec-result/1): the fitness and every KPI as built
- * and for the best variant. The docs build runs no simulation; a page shows a result committed
- * beside its document, or says that there is none.
+ * The order of two rows by a column, ascending when `up`: a row without a value sorts last in
+ * both directions, the direction applies to the rows that have one.
  */
-export function ResultSections({data}: {data: ResultData | null; presentation?: Presentation}): ReactNode {
-  const base = data?.baseline?.kpis;
-  if (!data || !base) {
-    return <p className="sa-result__none">No run result is committed beside this document.</p>;
+function compare(a: Row, b: Row, key: string, up = true): number {
+  const x = sortValue(a, key);
+  const y = sortValue(b, key);
+  if (x === undefined || y === undefined) return x === y ? 0 : x === undefined ? 1 : -1;
+  const order = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
+  return up ? order : -order;
+}
+
+/**
+ * A search result (metaspec-result/1) given to the docs build for this page's document: the
+ * baseline with its KPI values, the unit and the direction of each catalogue row, the seed, the
+ * budget, the number of tool runs and why the search stopped, and one row per variant with its
+ * edits, state, validity, gated findings and KPI values. The change from the baseline is the
+ * verdict the result records for each KPI; this component computes no comparison. A variant whose
+ * check did not run shows its state and no values.
+ */
+export function ResultSections({data}: {data: ResultSectionsData | null; presentation?: Presentation}): ReactNode {
+  const result = data?.result;
+  const [view, setView] = useState<View>(DEFAULT);
+  const loaded = useRef(false);
+  const scroller = useRef<HTMLDivElement>(null);
+  const region = useScrollRegion(scroller, 'Variants of the search');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    setView(readView(window.location.search));
+    loaded.current = true;
+  }, []);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !loaded.current) return;
+    const next = writeView(view);
+    if (next !== window.location.search) {
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${next}${window.location.hash}`);
+    }
+  }, [view]);
+
+  const variants = useMemo(() => result?.variants ?? [], [result]);
+  const ids = useMemo(() => {
+    const out: string[] = [];
+    for (const s of [result?.baseline.score, ...variants.map((v) => v.score)]) {
+      for (const k of s?.kpis ?? []) if (!out.includes(k.id)) out.push(k.id);
+    }
+    return out;
+  }, [result, variants]);
+  const directions = useMemo(() => {
+    const out = new Map<string, string>();
+    for (const s of [result?.baseline.score, ...variants.map((v) => v.score)]) {
+      for (const k of s?.kpis ?? []) if (!out.has(k.id)) out.set(k.id, k.direction);
+    }
+    return out;
+  }, [result, variants]);
+  const states = useMemo(() => {
+    const out: string[] = [];
+    for (const v of variants) if (!out.includes(v.score.state)) out.push(v.score.state);
+    return out;
+  }, [variants]);
+  // A state of the address that no variant has is dropped: it would hide every row and has no
+  // control to clear it.
+  useEffect(() => {
+    const known = view.state.filter((s) => states.includes(s));
+    if (known.length !== view.state.length) setView({...view, state: known});
+  }, [view, states]);
+  const rows = useMemo(() => {
+    const q = view.q.trim().toLowerCase();
+    const filter = view.state.filter((s) => states.includes(s));
+    const out = variants.filter(
+      (v) =>
+        (filter.length === 0 || filter.includes(v.score.state)) &&
+        (!q || `${v.id} ${v.edits.edits.map((e) => editLine(e, data?.written)).join(' ')}`.toLowerCase().includes(q)),
+    );
+    out.sort((a, b) => compare(a, b, view.sort, view.up) || compare(a, b, 'variant'));
+    return out;
+  }, [variants, view, states, data]);
+
+  if (!data || !result) {
+    return <p className="sa-result__none">No run result was given to the build for this document.</p>;
   }
-  const best = data.best?.kpis;
+  const unit = (id: string) => own(data.units, id);
+  const base = result.baseline.score;
+  const direction = (id: string) => {
+    const d = directions.get(id);
+    return d === undefined || d === 'none' ? 'no direction' : `${d} is better`;
+  };
+  const columns: [string, string][] = [
+    ['variant', 'variant'],
+    ['state', 'state'],
+    ['valid', 'valid'],
+    ['gated', 'gated findings'],
+    ...ids.map((id): [string, string] => [`kpi:${id}`, label(id)]),
+  ];
+  const facts = [
+    result.seed === null ? 'no seed' : `seed ${result.seed}`,
+    `budget ${result.budget}`,
+    `${result.runs} tool runs`,
+    `${result.deadline_seconds} s per tool run`,
+    ...(result.time_limit_seconds !== undefined ? [`time limit ${result.time_limit_seconds} s`] : []),
+  ];
+  const count = (state: string) => variants.filter((v) => v.score.state === state).length;
+
   return (
-    <section className="sa-result" aria-label="Run result">
-      <p>
-        Fitness as built {number(data.baseline?.fitness)}
-        {data.best ? `, best variant ${number(data.best.fitness)}` : ', no variant passes the gates'}
-        {data.variants ? ` (${data.variants.length} variants tried)` : ''}.
+    <section className="sa-result" aria-label="Search result">
+      <p className="sa-result__stop">{stopSentence(result.stop)}</p>
+      <p className="sa-result__facts">
+        {facts.join(', ')}; {result.variants.length} variants evaluated.
       </p>
-      <div className="sa-table">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">KPI</th>
-              <th scope="col">kind</th>
-              <th scope="col">as built</th>
-              <th scope="col">best variant</th>
-            </tr>
-          </thead>
-          <tbody>
-            {Object.entries(base).map(([id, k]) => (
-              <tr key={id}>
-                <td>
-                  <code>{id}</code>
-                </td>
-                <td>{k.kind ?? '–'}</td>
-                <td>{number(k.value)}</td>
-                <td>{best ? number(best[id]?.value) : '–'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="sa-result__baseline">
+        <p>
+          The document as written: check {stateWord(base.state)}
+          {base.state === 'ran'
+            ? `, ${base.valid ? 'valid' : 'not valid'}, ${base.gated ?? 0} gated findings.`
+            : `${base.message ? `: ${base.message}` : ''}.`}
+        </p>
+        {(base.kpis ?? []).length > 0 && (
+          <div className="sa-table">
+            <table>
+              <caption>KPI values of the document as written</caption>
+              <thead>
+                <tr>
+                  <th scope="col">KPI</th>
+                  <th scope="col">value</th>
+                  <th scope="col">unit</th>
+                  <th scope="col">better</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(base.kpis ?? []).map((k) => (
+                  <tr key={k.id}>
+                    <td>
+                      <code>{label(k.id)}</code>
+                    </td>
+                    <td>{number(k.value)}</td>
+                    <td>{unit(k.id) ?? '–'}</td>
+                    <td>{direction(k.id)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
+      {variants.length === 0 ? (
+        <p className="sa-result__none">The search evaluated no variant.</p>
+      ) : (
+        <>
+          <div className="sa-kpis__controls sa-result__controls">
+            <label className="sa-kpis__field">
+              Search
+              <input type="search" value={view.q} placeholder="variant or edit" onChange={(e) => setView({...view, q: e.target.value})} />
+            </label>
+            <div className="sa-kpis__group" role="group" aria-label="State">
+              <span>State</span>
+              {states.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className="sa-chip"
+                  aria-pressed={view.state.includes(s)}
+                  onClick={() => setView({...view, state: view.state.includes(s) ? view.state.filter((x) => x !== s) : [...view.state, s]})}
+                >
+                  {stateWord(s as CheckStateWord)}
+                  <small>{count(s)}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="sa-kpis__count" aria-live="polite">
+            {rows.length} of {variants.length} variants
+          </p>
+          <div className="sa-kpis__scroll sa-result__variants" ref={scroller} {...region}>
+            <table>
+              <thead>
+                <tr>
+                  {columns.map(([key, name]) => (
+                    <Fragment key={key}>
+                      <th scope="col" aria-sort={view.sort === key ? (view.up ? 'ascending' : 'descending') : 'none'}>
+                        <button type="button" onClick={() => setView({...view, sort: key, up: view.sort === key ? !view.up : true})}>
+                          {name}
+                          {key.startsWith('kpi:') && unit(key.slice(4)) ? ` (${unit(key.slice(4))})` : ''}
+                          {view.sort === key ? (view.up ? ' ▲' : ' ▼') : ''}
+                        </button>
+                      </th>
+                      {key === 'variant' && <th scope="col">edits</th>}
+                    </Fragment>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((v) => {
+                  const ran = v.score.state === 'ran';
+                  return (
+                    <tr key={v.id} id={`variant-${v.id}`}>
+                      <th scope="row">{v.id}</th>
+                      <td>
+                        {v.edits.edits.map((e, n) => (
+                          <code key={n} className="sa-result__edit">
+                            {editLine(e, data.written)}
+                          </code>
+                        ))}
+                      </td>
+                      <td data-col="state">
+                        {stateWord(v.score.state)}
+                        {!ran && v.score.message && <small className="sa-result__message">{v.score.message}</small>}
+                      </td>
+                      <td data-col="valid">{ran ? (v.score.valid ? 'valid' : 'not valid') : ''}</td>
+                      <td data-col="gated">{ran ? String(v.score.gated ?? 0) : ''}</td>
+                      {ids.map((id) => {
+                        const value = kpiValue(v.score, id);
+                        const verdict = ran ? own(v.score.verdicts, id) : undefined;
+                        return (
+                          <td key={id} data-kpi={id}>
+                            {ran && value !== undefined && number(value)}
+                            {verdict && (
+                              <>
+                                {' '}
+                                <span className={`sa-result__verdict sa-result__${verdict}`}>{verdictWord(verdict)}</span>
+                              </>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {rows.length === 0 && <p className="sa-kpis__empty">No variant matches these filters.</p>}
+          </div>
+        </>
+      )}
     </section>
   );
 }
