@@ -1875,6 +1875,17 @@ and points are left. `exhausted`: no point is left. Bounded enumeration never wr
 `no_better_neighbour`. The paragraphs of the strategy stories name the reason by which their
 strategy ends and restate none.
 
+The gate test of a KPI value (`story:search-gate`, option A of `decision-blocker:gate-threshold`):
+the original document is the floor. A variant whose check ran fails the gate of a KPI with `gate`
+true when its verdict against the baseline is `worse`, or when the baseline answered the KPI with
+a direction and the variant does not; a KPI with direction `none` never fails. No threshold and no
+new format of a pack are needed. `search::score::gate_failed` computes it once, and the score of
+the variant carries the failed ids as `gate_failed`, omitted when empty. A variant is feasible when
+its state is `ran`, it is valid and it fails no gate (`search::score::feasible`); the score of
+every variant carries `feasible`, the baseline's carries neither. An infeasible variant stays in
+the result with its score; how it ranks is `story:search-dominance`. A page reads `feasible` and
+computes nothing.
+
 - For a simulate run the exit code decides before the error text: an exit outside `exit` is a
   failed run, with the text at `error` as its message when the answer has one; only an exit in
   `exit` lets that text refuse the document. (`check` differs: an error text refuses whatever the
@@ -1897,9 +1908,10 @@ What stays open, each with its blocker: the studio page of a run
 until an `apply` adapter exists (deferred to a later epic by the answer of
 `decision-blocker:search-edits`). The strategies other than `enumerate`, the order of valid
 candidates, the gate test of a KPI value and the best are decided
-(`decision-blocker:kpi-order`, `decision-blocker:gate-threshold`) and drafted as
-`story:search-gate`, `story:search-dominance`, `story:search-hill-climb`, `story:search-beam` and
-`story:search-result-best`; each writes its own paragraph here, so none is written yet.
+(`decision-blocker:kpi-order`, `decision-blocker:gate-threshold`); each story writes its own
+paragraph here: the gate test's (`story:search-gate`) is written above, and those of
+`story:search-dominance`, `story:search-hill-climb`, `story:search-beam` and
+`story:search-result-best` are not written yet.
 
 ## Open questions
 

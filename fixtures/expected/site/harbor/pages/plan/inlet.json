@@ -887,7 +887,8 @@
                 "berth_idle_share": "worse",
                 "tug_wait_minutes": "better",
                 "vessel_unmoored_count": "same"
-              }
+              },
+              "feasible": true
             }
           },
           {
@@ -951,7 +952,11 @@
                 "berth_idle_share": "better",
                 "tug_wait_minutes": "worse",
                 "vessel_unmoored_count": "worse"
-              }
+              },
+              "gate_failed": [
+                "vessel_unmoored_count"
+              ],
+              "feasible": false
             }
           }
         ],

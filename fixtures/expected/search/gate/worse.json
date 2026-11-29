@@ -1,0 +1,27 @@
+{
+  "format": "metaspec-score/1",
+  "pack": "zz_pack",
+  "document": "zz_doc.yaml",
+  "state": "ran",
+  "valid": true,
+  "gated": 0,
+  "findings": {
+    "format": "metaspec-findings/1",
+    "valid": true,
+    "findings": []
+  },
+  "kpis": [
+    {
+      "id": "g",
+      "value": 4,
+      "direction": "higher",
+      "gate": true
+    },
+    {
+      "id": "h",
+      "value": 1,
+      "direction": "lower",
+      "gate": false
+    }
+  ]
+}
