@@ -174,3 +174,93 @@ fn search_run_cli_strategy_hill_climb_climbs_the_grid() {
         );
     }
 }
+
+#[test]
+fn search_run_cli_strategy_beam_searches_the_grid_and_refuses_a_width_of_0() {
+    for dir in packs() {
+        let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+        let at = scratch(&format!("search-run-cli-beam-{name}"));
+        let state = at.join("state");
+        let (copy, manifest, document) = grid(&dir, &at);
+        let trusted = trust_with(&state, &copy, &manifest);
+        assert_eq!(trusted.status.code(), Some(0), "{name}: {trusted:?}");
+
+        let run = search(
+            &state,
+            &manifest,
+            &copy,
+            &document,
+            &["--strategy", "beam", "--beam-width", "2", "--seed", "2"],
+        );
+        assert_eq!(run.status.code(), Some(0), "{name}: {run:?}");
+        let text = String::from_utf8(run.stdout).unwrap();
+        assert!(text.contains(r#""strategy": "beam""#), "{name}: {text}");
+        let result: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(result["beam_width"], 2, "{name}");
+        assert_eq!(result["runs"], 16, "{name}: the baseline and 15 candidates");
+        assert_eq!(result["stop"]["reason"], "exhausted", "{name}");
+        let golden = repo().join(format!("fixtures/expected/search/beam/{name}-seed2.json"));
+        assert!(
+            text.as_bytes() == std::fs::read(&golden).unwrap(),
+            "{name}: the result differs from {}",
+            golden.display()
+        );
+
+        let zero = search(
+            &state,
+            &manifest,
+            &copy,
+            &document,
+            &["--strategy", "beam", "--beam-width", "0"],
+        );
+        assert_eq!(zero.status.code(), Some(2), "{name}: {zero:?}");
+    }
+}
+
+#[test]
+fn search_run_cli_help_names_beam_and_the_default_width_4() {
+    let state = scratch("search-run-cli-beam-help");
+    let help = metaspec_with(&state, &["search".into(), "--help".into()]);
+    assert_eq!(help.status.code(), Some(0), "{help:?}");
+    let text = String::from_utf8(help.stdout).unwrap();
+    assert!(text.contains("beam"), "{text}");
+    assert!(text.contains("--beam-width <N>"), "{text}");
+    assert!(text.contains("[default: 4]"), "{text}");
+}
+
+/// D146: `--beam-width` with a strategy other than `beam` is refused with exit 2 and one line
+/// naming the flag and the strategy, on a grid where the same search without the flag runs.
+fn assert_width_refused(strategy: &str, extra: &[&str]) {
+    for dir in packs() {
+        let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+        let at = scratch(&format!("search-run-cli-beam-width-{strategy}-{name}"));
+        let state = at.join("state");
+        let (copy, manifest, document) = grid(&dir, &at);
+        let trusted = trust_with(&state, &copy, &manifest);
+        assert_eq!(trusted.status.code(), Some(0), "{name}: {trusted:?}");
+
+        let plain = search(&state, &manifest, &copy, &document, extra);
+        assert_eq!(plain.status.code(), Some(0), "{name}: {plain:?}");
+
+        let mut with_width = extra.to_vec();
+        with_width.extend(["--beam-width", "2"]);
+        let refused = search(&state, &manifest, &copy, &document, &with_width);
+        assert_eq!(refused.status.code(), Some(2), "{name}: {refused:?}");
+        assert!(refused.stdout.is_empty(), "{name}: {refused:?}");
+        let text = String::from_utf8(refused.stderr).unwrap();
+        assert_eq!(text.lines().count(), 1, "{name}: one line: {text}");
+        assert!(text.contains("--beam-width"), "{name}: {text}");
+        assert!(text.contains(strategy), "{name}: {text}");
+    }
+}
+
+#[test]
+fn search_run_cli_beam_width_with_hill_climb_is_refused() {
+    assert_width_refused("hill_climb", &["--strategy", "hill_climb"]);
+}
+
+#[test]
+fn search_run_cli_beam_width_with_enumerate_or_no_strategy_is_refused() {
+    assert_width_refused("enumerate", &[]);
+    assert_width_refused("enumerate", &["--strategy", "enumerate"]);
+}
