@@ -83,6 +83,7 @@ tool:
           gate: false
           message: "{/says}"
           subject: document
+      ignore: [plan]
 
 presentation:
   families:

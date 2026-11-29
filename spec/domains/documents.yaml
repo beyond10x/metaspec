@@ -234,6 +234,12 @@ entities:
           part one link away and the links among them, drawn in the layout of the document's
           first view. Absent for a class that writes none (the manifest's `focus: false`) and
           for a records/1 class.
+      - name: ignore
+        type: List<String>
+        summary: >-
+          Top-level keys of a parts-links/1 document that metaspec leaves unread on purpose: no
+          finding unread_key names them. Empty when the manifest names none, and for a records/1
+          class, which takes none.
       - name: expect
         type: Optional<metaspec.documents.Expect>
         summary: >-
@@ -350,6 +356,13 @@ entities:
       - name: markers
         type: List<metaspec.documents.Marker>
         summary: Marked places outside the parts and links.
+      - name: unread
+        type: List<String>
+        summary: >-
+          The JSON pointer of each top-level key of a parts-links/1 document that metaspec does
+          not read: not format, summary, parts, links, border, the key the class names or a key
+          of the class's ignore, and holding no marked place. A check that ran lists each as a
+          finding unread_key that does not gate. Empty for a records/1 document.
     relations:
       # A document exists only as a file a class's paths select, which reads as `owns` from
       # the class. Both rows are read from files and no command deletes either, so the delete

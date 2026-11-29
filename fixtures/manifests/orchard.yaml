@@ -51,3 +51,4 @@ tool:
           gate: { at: /severity, equals: blocking }
           message: "{/detail}"
           subject: { id: "{/name}", kind: "{/on}", kinds: { station: part, route: link } }
+      ignore: [orchard]

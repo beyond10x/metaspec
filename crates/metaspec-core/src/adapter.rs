@@ -36,7 +36,9 @@ pub enum Mapped {
 }
 
 /// Reads a run of the tool's check with the manifest's adapter. `graph` is the document as
-/// metaspec drew it; a subject rule with `unknown: document` looks its ids up in it.
+/// metaspec drew it; a subject rule with `unknown: document` looks its ids up in it. After the
+/// tool's findings come metaspec's own, which never gate: one `unread_key` per key of
+/// [`Graph::unread`] and one `unread_member` per member of [`unread_members`].
 pub fn check(adapter: &CheckAdapter, exit: &Exit, graph: Option<&Graph>) -> Mapped {
     let answer: Option<Value> = serde_json::from_slice(&exit.stdout).ok();
     let result = match result_of(
@@ -369,6 +371,24 @@ fn read(adapter: &CheckAdapter, result: &Value, graph: Option<&Graph>) -> Result
         Some(test) => truth(test, result)?,
         None => !findings.iter().any(|f| f.gate),
     };
+    // What metaspec does not read: never gated, read after the validity.
+    if let Some(graph) = graph {
+        findings.extend(graph.unread.iter().map(|pointer| {
+            unread(
+                UNREAD_KEY,
+                format!("{pointer}: metaspec does not read this key of the document."),
+            )
+        }));
+    }
+    findings.extend(unread_members(adapter, result).into_iter().map(|member| {
+        unread(
+            UNREAD_MEMBER,
+            format!(
+                "{}: metaspec does not read this member of the tool's answer.",
+                pointer_of(&member)
+            ),
+        )
+    }));
     let counts = match &adapter.counts {
         None => None,
         Some(at) => match result.pointer(at) {
@@ -410,6 +430,79 @@ fn read(adapter: &CheckAdapter, result: &Value, graph: Option<&Graph>) -> Result
         counts,
         kpis,
     })
+}
+
+/// The rule of a finding about a top-level key of the document that metaspec does not read
+/// ([`Graph::unread`]).
+pub const UNREAD_KEY: &str = "unread_key";
+
+/// The rule of a finding about a top-level member of the tool's answer that metaspec does not
+/// read ([`unread_members`]).
+pub const UNREAD_MEMBER: &str = "unread_member";
+
+/// Whether a finding of `rule` is metaspec's own note of what it does not read
+/// ([`UNREAD_KEY`], [`UNREAD_MEMBER`]), no rule of the pack's tool: a page lists it, the rules
+/// page and the count of rules broken leave it out. A tool rule of the same id is taken as one.
+pub fn is_unread(rule: &str) -> bool {
+    rule == UNREAD_KEY || rule == UNREAD_MEMBER
+}
+
+/// A finding of metaspec's own about what it does not read: not gated, about the document.
+fn unread(rule: &str, message: String) -> Finding {
+    Finding {
+        rule: String::from(rule),
+        gate: false,
+        subject: String::from("document"),
+        message,
+        not_run: false,
+    }
+}
+
+/// The pointer of a top-level member.
+fn pointer_of(member: &str) -> String {
+    format!("/{}", member.replace('~', "~0").replace('/', "~1"))
+}
+
+/// The first segment of a JSON pointer, unescaped; none for the empty pointer, the whole value.
+fn first_segment(pointer: &str) -> Option<String> {
+    let rest = pointer.strip_prefix('/')?;
+    let segment = rest.split('/').next().unwrap_or_default();
+    Some(segment.replace("~1", "/").replace("~0", "~"))
+}
+
+/// The top-level members of a result, in its order, that no pointer of the adapter reads (the
+/// first segment of `valid`, `error`, `counts`, `kpis`, each `findings[].at` and `not_run.at`)
+/// and that `ignore` does not list. None when the result is no mapping, when a pointer reads the
+/// whole result, and when the answer was read through an entry of `classes`
+/// ([`CheckAdapter::classed`]): such an answer is about another document.
+pub fn unread_members(adapter: &CheckAdapter, result: &Value) -> Vec<String> {
+    if adapter.classed {
+        return Vec::new();
+    }
+    let Value::Object(members) = result else {
+        return Vec::new();
+    };
+    let pointers = adapter
+        .valid
+        .iter()
+        .map(|t| t.at.as_str())
+        .chain(adapter.error.as_deref())
+        .chain(adapter.counts.as_deref())
+        .chain(adapter.kpis.as_deref())
+        .chain(adapter.findings.iter().map(|l| l.at.as_str()))
+        .chain(adapter.not_run.iter().map(|n| n.at.as_str()));
+    let mut read = Vec::new();
+    for pointer in pointers {
+        match first_segment(pointer) {
+            Some(segment) => read.push(segment),
+            None => return Vec::new(),
+        }
+    }
+    members
+        .keys()
+        .filter(|k| !read.contains(k) && !adapter.ignore.contains(k))
+        .cloned()
+        .collect()
 }
 
 /// The findings of the rules the tool did not run: one per rule id of the list at `not_run.at`,

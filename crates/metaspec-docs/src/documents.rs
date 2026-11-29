@@ -5,6 +5,7 @@
 use crate::document::{DocumentPage, Focus, check_sentence, file_stem, page_names, state_word};
 use crate::md::{cell, code, plural, text};
 use crate::site::{Ctx, Item, Page, category, rel, route_of};
+use metaspec_core::adapter::is_unread;
 use metaspec_core::graph::Marker;
 use metaspec_core::manifest::{DocumentClass, Shape};
 use metaspec_core::pack::Document;
@@ -915,6 +916,11 @@ pub fn rules_page(ctx: &Ctx) -> Page {
             let mut counts: BTreeMap<&str, (bool, usize)> = BTreeMap::new();
             let mut skipped: BTreeSet<&str> = BTreeSet::new();
             for f in &d.findings {
+                // metaspec's own note of what it does not read is no rule of the tool: the
+                // document's page lists it, the rules page does not.
+                if is_unread(&f.rule) {
+                    continue;
+                }
                 if f.not_run {
                     skipped.insert(f.rule.as_str());
                     continue;
@@ -1065,7 +1071,12 @@ pub fn pack_page(ctx: &Ctx, pages: &[Page]) -> Page {
             .classes
             .iter()
             .flat_map(|c| c.pages.iter())
-            .flat_map(|d| d.findings.iter().map(|f| f.rule.as_str()))
+            .flat_map(|d| {
+                d.findings
+                    .iter()
+                    .filter(|f| !f.not_run && !is_unread(&f.rule))
+                    .map(|f| f.rule.as_str())
+            })
             .collect::<std::collections::BTreeSet<_>>()
             .len();
         let _ = writeln!(

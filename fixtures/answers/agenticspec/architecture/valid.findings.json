@@ -1,7 +1,50 @@
 {
   "format": "metaspec-findings/1",
   "valid": true,
-  "findings": [],
+  "findings": [
+    {
+      "rule": "unread_member",
+      "gate": false,
+      "subject": "document",
+      "message": "/architecture: metaspec does not read this member of the tool's answer."
+    },
+    {
+      "rule": "unread_member",
+      "gate": false,
+      "subject": "document",
+      "message": "/format: metaspec does not read this member of the tool's answer."
+    },
+    {
+      "rule": "unread_member",
+      "gate": false,
+      "subject": "document",
+      "message": "/ingresses: metaspec does not read this member of the tool's answer."
+    },
+    {
+      "rule": "unread_member",
+      "gate": false,
+      "subject": "document",
+      "message": "/links: metaspec does not read this member of the tool's answer."
+    },
+    {
+      "rule": "unread_member",
+      "gate": false,
+      "subject": "document",
+      "message": "/nested: metaspec does not read this member of the tool's answer."
+    },
+    {
+      "rule": "unread_member",
+      "gate": false,
+      "subject": "document",
+      "message": "/parts: metaspec does not read this member of the tool's answer."
+    },
+    {
+      "rule": "unread_member",
+      "gate": false,
+      "subject": "document",
+      "message": "/single_points: metaspec does not read this member of the tool's answer."
+    }
+  ],
   "counts": {
     "acts_for_without_part": 0,
     "agent_without_model_path": 0,

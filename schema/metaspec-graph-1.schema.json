@@ -61,7 +61,12 @@
       }
     },
     "border": { "description": "The names the document's border lists, as written.", "type": "array", "items": { "type": "string" } },
-    "markers": { "description": "Marked places outside the parts and links.", "type": "array", "items": { "$ref": "#/$defs/marker" } }
+    "markers": { "description": "Marked places outside the parts and links.", "type": "array", "items": { "$ref": "#/$defs/marker" } },
+    "unread": {
+      "description": "The JSON pointer of each top-level key of the document that metaspec does not read, in document order: every key but format, summary, parts, links, border, the key the class's `name` names and the keys of the class's `ignore`, that holds no marked place. Left out: none.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^/" }
+    }
   },
   "$defs": {
     "marker": {

@@ -289,6 +289,9 @@ Rules of the manifest:
 - A `parts-links/1` class may name `focus`: `false` writes no focus page of its documents,
   `{ min_links: <n> }` one only for a part with n links or more; without it every part has one
   (see "Decided: focus pages").
+- A `parts-links/1` class may name `ignore: [<key>]`: top-level keys of its documents left unread
+  on purpose. Any other top-level key metaspec does not read is a finding `unread_key` that does
+  not gate (see "Decided: what metaspec does not read").
 - `presentation` is optional. Without it a block's row is the layer of its domain and its colour
   is the colour of its layer, from a palette of metaspec. This is the one place a pack states a
   colour or an icon; a pack that needs none writes none.
@@ -353,7 +356,8 @@ metaspec's own formats. A pack's formats stay the pack's.
   write. Produced by metaspec's reader for `parts-links/1`, or by an adapter of the tool's
   `graph`. Revision of the search: the marker `vary` of a place (`$defs/marker.vary` of
   `schema/metaspec-graph-1.schema.json`) is a non-empty list of values or a mapping `{ min, max,
-  step }`; the version unchanged.
+  step }`; the version unchanged. `unread` (optional, left out when empty, the version
+  unchanged): the pointer of each top-level key of the document metaspec does not read.
 - `metaspec-findings/1`: a check result. `valid`, and `findings[{rule, gate, subject, message}]`
   where `subject` is `part:<id>`, `link:<id>` or `document`. Counts per rule, and `kpis`, the
   KPI values of the document by KPI id, when the adapter declares them. Produced by
@@ -462,6 +466,14 @@ directory with stdin closed and reads stdout as JSON:
   metaspec finds a document's class by its path; a search checks its candidates as documents of
   the class of the document it varies, and in no batch when that class has an entry. It lies
   inside `tool`, so the trust of the tool covers it.
+- `ignore`: `[<member>]`, top-level members of the result left unread on purpose (echoes of the
+  input). Any other member outside the first segment of the pointers above (`valid`, `error`,
+  `counts`, `kpis`, each `findings[].at`, `not_run.at`) is a finding `unread_member` that does
+  not gate, about the document, its message starting with the member's pointer; an empty
+  pointer reads the whole result, and an answer read through an entry of `classes` gives none.
+  After those, each key of the graph's `unread` is a finding `unread_key`, alike. `ignore` lies
+  in `tool`: changing it means trusting the tool again. Both come after the tool's findings and its rules not run, and only when
+  the tool answered (see "Decided: what metaspec does not read").
 
 The result is `metaspec-findings/1`, validated against its schema; an answer the adapter cannot
 read is a failed check, shown as such. orgspec's adapter reads `orgspec check --json`,
@@ -629,7 +641,8 @@ Pages, all generated:
 - Per `records/1` class one page per document with the tables the manifest names.
 - A rules page: every rule id the tool reports across all documents, with the documents that
   break it. For a pack with broken examples (one per rule) this is the proof that each rule can
-  refuse.
+  refuse. It lists the tool's rules only: metaspec's own findings `unread_key` and
+  `unread_member` stay on the document pages and count in no rule broken on the pack's page.
 
 Hand-written pages stay in the pack (`docs/`), as today.
 
@@ -2224,6 +2237,52 @@ nothing; cloudspec refuses them only as `check --load <profile> <architecture>`.
   architecture with rules not run (18) lists each as a finding that does not gate. The page rows
   of cloudspec compare with the same form, `check --json --batch --binding-beside`, and count
   the rules not run among the rule ids and the findings not gated.
+
+## Decided: what metaspec does not read (2026-11-29)
+
+`story:dropped-keys-findings`. A read-only run of cloudspec main 74a1185 through metaspec 6a0a112,
+counted again on 7cc0c24, found fields metaspec drops without a word: the top-level keys of an
+architecture other than `parts`, `links`, `border`, its name and `summary` (in the 23
+architectures of 7cc0c24: `journeys` 5, `parity` 4, `contracts` 4), and the top-level members
+`ports` (every architecture) and `resilience` (5) of cloudspec's check answer. A dropped field
+should at least surface as a finding (the operator's direction, 2026-11-29).
+
+- **D203.** `metaspec-graph/1` gains `unread` (optional, the version unchanged): one JSON
+  pointer per top-level key of the document that is not `format`, `summary`, `parts`, `links`,
+  `border` or the key the class names, not in the class's `ignore`, and holds no marked place.
+  The check turns each into a finding `{ rule: unread_key, gate: false, subject: document }`
+  whose message starts with the pointer. `format` is a known key, so no committed fixture page
+  changes. A part's keys are read already (every key but `block` lands in its fields), so no
+  pointer under `/parts` is listed.
+- **D204.** A `parts-links/1` class takes `ignore: [<key>]`, keys left unread on purpose; a
+  `records/1` class takes none.
+- **D205.** The check adapter takes `ignore: [<member>]`. A top-level member of the result
+  outside the first segment of the adapter's pointers (`valid`, `error`, `counts`, `kpis`,
+  `findings[].at`, `not_run.at`) and outside `ignore` is a finding `{ rule: unread_member, gate:
+  false, subject: document }` whose message starts with the member's pointer; an empty pointer
+  reads the whole result. `packs/cloudspec.yaml` ignores the echoes `file`, `architecture`,
+  `contract`, `parts`, `links`, `binding` and `load`; each fixture manifest ignores its tool's
+  echo of the document's name. The members of a violation entry are not looked at.
+- **D206.** Neither finding gates: a page's validity and a score's `valid` and `gated` do not
+  change. Both come after the tool's findings and its rules not run, and only when the tool
+  answered: a refused, failed or untrusted check has none. `metaspec-findings/1` is unchanged;
+  the pointer is in the message. The acceptance's comparisons with a pack's own rule ids
+  (`rules()`, `journeys:warnings`) leave the two rules out.
+- **D209.** The two are metaspec's findings, not rules of the tool: the docs site's rules page
+  lists the tool's rules only, and the pack page's count of rules broken counts neither of them
+  (nor a rule only not run). A document's page, static or on the docs site, lists them with its
+  other findings. A tool rule named `unread_key` or `unread_member` is taken as metaspec's.
+- **D210.** The adapter's `ignore` lies in `tool`, so the trust digest covers it: a manifest
+  that gains or changes it is trusted again (`metaspec trust`); `packs/cloudspec.yaml` gains
+  one with this story.
+- **D211.** An answer read through an entry of `classes` is about the document that entry's
+  arguments name (cloudspec's broken load profiles are checked through
+  `architectures/journeys.yaml` at `/0`), so it gives no `unread_member`; only the verb's own
+  answer does. The document's own `unread_key` findings stay.
+- The packs whose manifests name no `ignore` (agenticspec, orgspec) get these findings too:
+  their recorded cases under `fixtures/answers/` show agenticspec's answer members
+  (`architecture`, `format`, `links`, `parts`, ...) and orgspec's document keys (`type`,
+  `origin`). Whether their manifests ignore some of them is left to a story of its own.
 
 ## Open questions
 
