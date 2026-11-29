@@ -1,0 +1,95 @@
+//! `metaspec search`: a search over the marked values of one document of a pack
+//! (`metaspec_core::search::run`), its result written as `metaspec-result/1`.
+
+use crate::{NotRead, ScoreArgs, usage};
+use clap::{Args, ValueEnum};
+use metaspec_core::search::result;
+use metaspec_core::search::run::{self, Options};
+use metaspec_core::tool;
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+/// How the search picks its candidates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum Strategy {
+    /// Bounded enumeration of the points of the space.
+    Enumerate,
+}
+
+/// The arguments of `metaspec search`.
+#[derive(Args)]
+pub struct SearchArgs {
+    #[command(flatten)]
+    args: ScoreArgs,
+    /// How the search picks its candidates.
+    #[arg(long, value_enum, default_value_t = Strategy::Enumerate)]
+    strategy: Strategy,
+    /// The number of candidates the search scores, at least 1.
+    #[arg(long, value_name = "N", default_value_t = run::BUDGET,
+          value_parser = clap::value_parser!(u64).range(1..))]
+    budget: u64,
+    /// Seconds the whole search may take, at least 1.
+    #[arg(long = "time-limit", value_name = "SECONDS", default_value_t = run::TIME_LIMIT_SECONDS,
+          value_parser = clap::value_parser!(u64).range(1..))]
+    time_limit: u64,
+    /// Seconds one run of the tool may take before it is killed, at least 1.
+    #[arg(long, value_name = "SECONDS", default_value_t = run::DEADLINE_SECONDS,
+          value_parser = clap::value_parser!(u64).range(1..))]
+    deadline: u64,
+    /// The seed of the search's random stream.
+    #[arg(long, value_name = "N", default_value_t = 0)]
+    seed: u64,
+    /// The file the result is written to; stdout without it.
+    #[arg(long, value_name = "FILE")]
+    out: Option<PathBuf>,
+}
+
+/// Runs the search and writes its result. Exit 0 when written, 1 when refused, 2 on bad usage.
+pub fn run(args: SearchArgs) -> ExitCode {
+    let Strategy::Enumerate = args.strategy;
+    let (pack, document) = match args.args.split("search") {
+        Ok(split) => split,
+        Err(why) => return usage(NotRead::Usage(why)),
+    };
+    let (report, loaded) = match pack.load() {
+        Ok(loaded) => loaded,
+        Err(why) => return usage(why),
+    };
+    let Some(loaded) = loaded else {
+        eprint!("{}", report.text());
+        return ExitCode::from(1);
+    };
+    let options = Options {
+        budget: args.budget,
+        time_limit_seconds: args.time_limit,
+        deadline_seconds: args.deadline,
+        seed: args.seed,
+    };
+    let state = tool::state_dir();
+    let found = match run::enumerate(&loaded, &document, state.as_deref(), &options) {
+        Ok(found) => found,
+        Err(why) => {
+            eprintln!("metaspec: {why}");
+            return ExitCode::from(1);
+        }
+    };
+    let text = match result::write(&found) {
+        Ok(text) => text,
+        Err(issues) => {
+            for i in issues {
+                eprintln!("metaspec: {} {}: {}", i.code, i.subject, i.message);
+            }
+            return ExitCode::from(1);
+        }
+    };
+    match &args.out {
+        Some(path) => {
+            if let Err(e) = std::fs::write(path, text) {
+                eprintln!("metaspec: {} cannot be written: {e}", path.display());
+                return ExitCode::from(1);
+            }
+        }
+        None => print!("{text}"),
+    }
+    ExitCode::SUCCESS
+}

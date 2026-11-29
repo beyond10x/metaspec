@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-enumerate
 kind: story
-status: active
+status: implemented
 title: 'metaspec search: bounded enumeration of the marked values, scored by the pack tool'
 summary: 'The search command with the first strategy: seeded, budget and deadline, stop reasons, metaspec-result/1 of every scored candidate; no best until the order is decided.'
 relations:
@@ -16,18 +16,28 @@ scope:
   path: CHANGELOG.md
 - confidence: inferred
   path: crates/metaspec-core/src/search/mod.rs
+- confidence: cited
+  path: crates/metaspec-core/src/search/result.rs
 - confidence: inferred
   path: crates/metaspec-core/src/search/rng.rs
 - confidence: inferred
   path: crates/metaspec-core/src/search/run.rs
 - confidence: cited
+  path: crates/metaspec-core/src/tool.rs
+- confidence: cited
   path: crates/metaspec-core/tests/cases/mod.rs
 - confidence: inferred
   path: crates/metaspec-core/tests/cases/search_run.rs
 - confidence: cited
+  path: crates/metaspec-core/tests/cases/search_run_adversary.rs
+- confidence: cited
   path: crates/metaspec/src/main.rs
 - confidence: inferred
   path: crates/metaspec/src/search.rs
+- confidence: cited
+  path: crates/metaspec/tests/main.rs
+- confidence: cited
+  path: crates/metaspec/tests/search_run
 - confidence: inferred
   path: fixtures/expected/search
 - confidence: inferred
@@ -36,10 +46,13 @@ scope:
   path: fixtures/search/stub-check-orchard.sh
 - confidence: inferred
   path: fixtures/search/stub-check-slow-harbor.sh
-revision: 27
+- confidence: cited
+  path: schema/metaspec-result-1.schema.json
+revision: 30
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:10Z", actor: "human:operator", revision: 26}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:10Z", actor: "human:operator", revision: 27}
+- {from: "active", to: "implemented", at: "2026-11-29T04:10:52Z", actor: "human:operator", revision: 30, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # metaspec search: bounded enumeration of the marked values, scored by the pack tool, written as metaspec-result/1
 
@@ -69,16 +82,21 @@ with `story:search-gate`, and hill climbing and beam search with `story:search-h
   (default 50, at least 1); `--time-limit` the wall clock of the whole search in seconds (default 300);
   `--deadline` one tool run (default 30 seconds, as `render`). A tool run never runs past the time
   limit: its deadline is the smaller of `--deadline` and the time left. The defaults are printed by
-  `--help` and recorded in the result.
+  `--help` and recorded in the result (`budget`, `deadline_seconds`, and `time_limit_seconds`, an optional member
+  added to `metaspec-result/1` by decision D104). A run cut short by the time limit has the message "killed at the
+  time limit of <N> s" with N the `--time-limit` value, never the fractional time left (D100).
 - Order: the points of the space from 1 up (point 0 is the baseline, numbered as `Space::point(n)` of
-  `story:search-candidate-space`). When the space is larger than the budget, the points are shuffled and the
-  first `--budget` are scored; when the space fits, the seed changes nothing and the order is the odometer
-  order. The stream, `search::rng` in `crates/metaspec-core/src/search/rng.rs`: SplitMix64 with the state set to
+  `story:search-candidate-space`). When the space has more candidates than the budget, `--budget` points are
+  drawn and scored in the order drawn; when the space fits, nothing is drawn, the seed changes nothing, the order
+  is the odometer order and `seed` is written as null (D101). A space whose size does not fit 64 bits is refused
+  with exit 1. The stream, `search::rng` in `crates/metaspec-core/src/search/rng.rs`: SplitMix64 with the state set to
   `--seed` (default 0); each output is `state += 0x9E3779B97F4A7C15`, `z = state`,
   `z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9`, `z = (z ^ (z >> 27)) * 0x94D049BB133111EB`, `z ^ (z >> 31)`, all
   arithmetic modulo 2^64 (the first outputs of seed 1 are 10451216379200822465, 13757245211066428519 and
-  17911839290282890590, which a test pins). `search::rng::shuffle(list)` is Fisher-Yates from the end: for `k` from
-  `len - 1` down to 1, draw `r`, `j = r mod (k + 1)` (unsigned), swap the items `k` and `j`. One stream serves a
+  17911839290282890590, which a test pins). The draw (D102: a full shuffle needs memory in proportion to the
+  space) is a partial Fisher-Yates from the front over the virtual list of points 1..=n (n candidates, item i is
+  point i + 1, swapped items held in a sparse map): for `k` from 0 while `k < budget`, draw `r`,
+  `j = k + (r mod (n - k))` (unsigned), swap the items `k` and `j`, and item `k` is the next point. One stream serves a
   whole run and continues from step to step, so one seed on one document gives one result byte for byte.
 - A tool run over its deadline is killed with everything it started; that candidate stays in the
   result with state `timed_out`. A candidate the tool refuses or whose answer is unreadable stays
@@ -105,7 +123,7 @@ with `story:search-gate`, and hill climbing and beam search with `story:search-h
   themselves: a search goes on exactly while it returns `None`.
 - Output: `metaspec-result/1` of `story:search-result-format`: the baseline, `variants` (id, edits as a
   `metaspec-patch/1` from the original, score with its `verdicts` against the baseline), `trace`,
-  `seed`, `budget`, `deadline_seconds`, `stop`, and `runs` (the tool runs: one `check` run per candidate plus one for
+  `seed` (null when nothing is drawn), `budget`, `deadline_seconds`, `time_limit_seconds`, `stop`, and `runs` (the tool runs: one `check` run per candidate plus one for
   the baseline, as no `--simulate` is given here); validated against the schema before it is written. No `best` and no `front` member.
   The original document is never changed.
 - The check answers of the stubs are this story files: `fixtures/search/stub-check-harbor.sh` and
@@ -163,8 +181,8 @@ values of the range other than the original, in order: harbor `draught` 2m and 4
 - `metaspec search ... --seed 7`: the result has one variant per point but the original, a `set_field` patch for each,
   `stop.reason` `exhausted` and `runs` 3 (the baseline and the 2 points), and is byte-equal to
   `fixtures/expected/search/<pack>.json` on a second run with the same seed;
-- `metaspec search ... --seed 2 --budget 1`: the 2 candidates exceed the budget, so points 1 and 2 are shuffled; the first
-  output of seed 2, 10905525725756348110, is even, so `j = 0` and the two swap to `[p2, p1]`; the first 1 is scored: one
+- `metaspec search ... --seed 1 --budget 1`: the 2 candidates exceed the budget, so one point is drawn; the first
+  output of seed 1, 10451216379200822465, is odd, so `j = 0 + (r mod 2) = 1` and the first item is point 2: one
   variant, v1 = p2 (harbor `draught` 3m to 4m, orchard `hands` 2 to 3), `runs` 2, `stop.evaluated` 1, `stop.reason` `budget`;
 - `metaspec search ... --time-limit 1` with the slow stub: the killed candidate is listed as `timed_out` and `stop.reason`
   is `deadline`.

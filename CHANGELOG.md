@@ -2,6 +2,51 @@
 
 ## Unreleased
 
+- `metaspec search <NAME | --manifest FILE> --pack <DIR> <DOCUMENT> [--strategy enumerate]
+  [--budget N] [--time-limit SECONDS] [--deadline SECONDS] [--seed N] [--out FILE]` searches the
+  marked values of one `parts-links/1` document and writes `metaspec-result/1` to `--out` or
+  stdout, validated first. It scores the original document (the baseline), then the candidates of
+  its space, each by one `check` run of the pack's tool on the candidate written under
+  `<state>/search/`; the original is not changed. Bounded enumeration takes the points from 1 up
+  and draws nothing when they fit `--budget` (default 50, at least 1); when there are more, it
+  scores `--budget` of them drawn without repeat by a partial Fisher-Yates from the front over the
+  point numbers, `metaspec_core::search::rng::Sample` (for k from 0, draw r, j = k + r mod (n - k),
+  swap the items k and j of the virtual list whose item i is point i + 1, score item k), in the
+  memory and the draws of the points it scores, so a space too wide to list is searched within
+  its budget. The stream is SplitMix64 with the state set to `--seed` (default 0); one stream
+  serves a whole run, so one seed on one document gives one result byte for byte. A space of more
+  points than a 64-bit number holds is refused. A run's deadline is the smaller of `--deadline`
+  (default 30 seconds) and the time left of `--time-limit` (default 300 seconds, the whole
+  search); a run over it is killed with everything it started and its candidate listed as
+  `timed_out`, with the message `the check was killed at the time limit of <N> s` when the time
+  limit cut it, so a search stopped by its time limit writes the same bytes each time; a refused
+  or failed check is listed in its state; neither stops the search. Every scored candidate is a
+  variant (`v1` up in the order scored, its `set_field` edits and its score with verdicts against
+  the baseline); no `best` and no `front`. The result records `seed` (null when nothing is drawn),
+  `budget`, `deadline_seconds`, `time_limit_seconds`, `runs` (one per candidate and one for the
+  baseline) and `stop`. Exit 0 when a result is written, 1 when the pack is refused, its tool is
+  not trusted, its manifest has no `check` adapter, the document is no `parts-links/1` document
+  of the pack or has no marked place, or its space is too large to number, 2 on bad usage.
+  `metaspec-result/1` gains the optional member `time_limit_seconds` (an integer of at least 1),
+  the wall clock of the whole search; the format stays `metaspec-result/1` and a result without
+  it stays valid.
+  `metaspec_core::search::run`: `score_points(run, points)` scores a list of points in order
+  under the budget and the time limit, every strategy's one scoring path;
+  `stop_reason(deadline_hit, scored, budget, moved, unscored)` gives the stop reason by its
+  precedence, `deadline`, then `budget`, then `no_better_neighbour` (no move, points left), then
+  `exhausted` (no point left), else none; `StopReason` writes the four words of the schema's
+  `stop.reason`. Bounded enumeration scores one point per step and asks `stop_reason` after each;
+  it never writes `no_better_neighbour`.
+  A run of a pack's tool (`score`, `render`, `docs build`, `search`) that exits by itself has
+  what it started and left in its process group killed, and its output is read no longer than up
+  to its deadline (at least 50 ms after the exit): a process that left the group and holds the
+  output open no longer holds the run.
+  The tests run on both fixture packs with the stubs `fixtures/search/stub-check-harbor.sh`,
+  `stub-check-orchard.sh` and `stub-check-slow-harbor.sh` (it sleeps 10 seconds when a marked
+  value is at the top of its range, then answers as the pack's stub) as `tool.run` of a copy of
+  the fixture manifest; the results with seed 7 are committed as
+  `fixtures/expected/search/<pack>.json`, and the built binary writes the same bytes with
+  `--out`. Stubs and results are invented.
 - `metaspec score <NAME | --manifest FILE> --pack <DIR> <DOCUMENT> [--json] [--deadline
   SECONDS]` scores one document, a path inside the pack (refused, exit 2, when it leaves it,
   links followed): the check of the pack's tool, run only for a trusted pack, as `render` runs

@@ -28,6 +28,7 @@
     "seed": { "description": "The seed of the search's random stream; null for a search that draws none.", "type": ["integer", "null"], "minimum": 0 },
     "budget": { "description": "The number of candidates the search may score.", "type": "integer", "minimum": 1 },
     "deadline_seconds": { "description": "The deadline of one tool run, in seconds.", "type": "integer", "minimum": 1 },
+    "time_limit_seconds": { "description": "The wall clock of the whole search, in seconds. Written by every search; optional so that a result without it stays valid.", "type": "integer", "minimum": 1 },
     "runs": { "description": "The number of tool runs the search used: one per candidate and one for the baseline when only check runs.", "type": "integer", "minimum": 1 },
     "variants": {
       "description": "The candidates the search evaluated, in evaluation order.",
