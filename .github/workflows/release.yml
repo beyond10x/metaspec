@@ -1,0 +1,253 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/release.sh
+      - scripts/ess-replay.rs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Read the workspace version; on a tag, it is the tag
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -eu
+          version=$(sed -n '/^\[workspace.package\]$/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          if ! printf '%s\n' "$version" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Cargo.toml names no workspace version <major>.<minor>.<patch>: '$version'"
+            exit 1
+          fi
+          if [ "$REF_TYPE" = tag ] && [ "$TAG" != "$version" ]; then
+            echo "::error::the tag is $TAG, but Cargo.toml names version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "version $version"
+
+  answer:
+    name: Answer of ess on the smoke pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install the ess release the smoke pack's blocks pin
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          release=$(sed -n 's/^requires: ess \([0-9][0-9.]*\)$/\1/p' fixtures/packs/harbor/blocks/ess-inputs.yaml)
+          [ -n "$release" ]
+          archive="ess-$release-x86_64-unknown-linux-gnu.tar.gz"
+          dir="$RUNNER_TEMP/ess-tool"
+          mkdir -p "$dir/bin"
+          cd "$RUNNER_TEMP"
+          gh release download "$release" --repo beyond10x/ess --pattern "$archive" --pattern SHA256SUMS
+          grep " $archive\$" SHA256SUMS | sha256sum -c -
+          tar -xzf "$archive"
+          install -m 0755 "$(find . -type f -name ess -perm -u+x | head -1)" "$dir/bin/ess"
+          echo "$dir/bin" >> "$GITHUB_PATH"
+          "$dir/bin/ess" --version
+
+      - name: Record ess specify compile of the smoke pack's blocks
+        working-directory: fixtures/packs/harbor/blocks
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/ess-answer"
+          ess specify compile --path . --format json > "$RUNNER_TEMP/ess-answer/compile.json"
+          wc -c "$RUNNER_TEMP/ess-answer/compile.json"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: ess-answer
+          path: ${{ runner.temp }}/ess-answer/compile.json
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    name: Build ${{ matrix.target }}
+    needs: [version, answer]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-22.04
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-22.04-arm
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+          - target: aarch64-apple-darwin
+            runner: macos-15
+          - target: x86_64-pc-windows-msvc
+            runner: windows-2022
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Check out files as they are committed, without CRLF
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Install the Rust toolchain rust-toolchain.toml names
+        run: |
+          set -eu
+          channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
+          [ -n "$channel" ]
+          rustup toolchain install "$channel" --profile minimal --component rustfmt --component clippy --target "$TARGET"
+          rustc --version
+          case "$TARGET" in
+            *-windows-*) echo "EXE=.exe" >> "$GITHUB_ENV" ;;
+            *) echo "EXE=" >> "$GITHUB_ENV" ;;
+          esac
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
+        with:
+          key: release-${{ matrix.target }}
+
+      - name: Build the binary
+        run: cargo build --locked --release -p metaspec --target "$TARGET"
+
+      - name: List the DLLs the Windows binary imports; no VCRUNTIME*.dll
+        if: matrix.target == 'x86_64-pc-windows-msvc'
+        run: |
+          set -eu
+          vswhere="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+          dumpbin=$("$vswhere" -latest -products '*' -find 'VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe' | tr -d '\r' | head -1)
+          [ -n "$dumpbin" ] || { echo "::error::no dumpbin.exe on this runner"; exit 1; }
+          MSYS_NO_PATHCONV=1 "$(cygpath -u "$dumpbin")" /nologo /dependents "target\\$TARGET\\release\\metaspec.exe" > "$RUNNER_TEMP/dependents.txt"
+          sh scripts/release.sh imports "$RUNNER_TEMP/dependents.txt"
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: ess-answer
+          path: ${{ runner.temp }}/ess-answer
+
+      - name: Put the ess stand-in on PATH (scripts/ess-replay.rs)
+        run: |
+          set -eu
+          dir="$RUNNER_TEMP/ess-replay"
+          mkdir -p "$dir"
+          rustc --edition 2024 -o "$dir/ess$EXE" scripts/ess-replay.rs
+          echo "$dir" >> "$GITHUB_PATH"
+          echo "ESS_REPLAY_ANSWER=$RUNNER_TEMP/ess-answer/compile.json" >> "$GITHUB_ENV"
+
+      - name: Smoke the binary on its runner
+        run: sh scripts/release.sh smoke "target/$TARGET/release/metaspec$EXE" "$VERSION" fixtures/manifests/harbor.yaml fixtures/packs/harbor
+
+      - name: Package
+        run: sh scripts/release.sh archive "$TARGET" "$VERSION" "target/$TARGET/release/metaspec$EXE" dist
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: metaspec-${{ matrix.target }}
+          path: dist/metaspec-*
+          if-no-files-found: error
+          retention-days: 7
+
+  sums:
+    name: SHA256SUMS
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          pattern: metaspec-*
+          merge-multiple: true
+          path: dist
+
+      - name: Write SHA256SUMS over the five archives
+        run: |
+          set -eu
+          for archive in \
+            "metaspec-$VERSION-x86_64-unknown-linux-gnu.tar.gz" \
+            "metaspec-$VERSION-aarch64-unknown-linux-gnu.tar.gz" \
+            "metaspec-$VERSION-x86_64-apple-darwin.tar.gz" \
+            "metaspec-$VERSION-aarch64-apple-darwin.tar.gz" \
+            "metaspec-$VERSION-x86_64-pc-windows-msvc.zip"; do
+            [ -f "dist/$archive" ] || { echo "::error::missing $archive"; exit 1; }
+          done
+          [ "$(find dist -maxdepth 1 -type f -name 'metaspec-*' | wc -l)" -eq 5 ] \
+            || { echo "::error::dist holds other files than the five archives"; ls -l dist; exit 1; }
+          sh scripts/release.sh sums dist
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: metaspec-${{ needs.version.outputs.version }}
+          path: |
+            dist/metaspec-*
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  attach:
+    name: Attach to the release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    needs: [version, sums]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: metaspec-${{ needs.version.outputs.version }}
+          path: dist
+
+      - name: Attach the archives and SHA256SUMS to the tag's release; replace nothing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -eu
+          (cd dist && sha256sum --check --strict SHA256SUMS)
+          sh scripts/release.sh attach "$REPOSITORY" "$TAG" dist
+          gh release view "$TAG" --repo "$REPOSITORY" --json assets --jq '.assets[].name'

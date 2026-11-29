@@ -69,10 +69,11 @@ other.
   inside `spec/`), then its conformance suite on the interpreted target, synthesized once per
   digest of its sources under `target/spec-conform/`; the scenarios that fail because the
   synthesized scenario is wrong are listed in `spec/known-failing.txt`), `cargo fmt` and
-  clippy with `-D warnings`, the tests under cargo-nextest (a test is killed at 60 s, the step
-  fails over 120 s; `.config/nextest.toml`), `check:docs` (`metaspec docs build --pack
-  fixtures/manifests/<pack>.yaml=fixtures/packs/<pack>` for both fixture packs, each with its
-  recorded search result `--result fixtures/expected/search/<pack>.json`, `--check` against the
+  clippy with `-D warnings`, clippy for `x86_64-pc-windows-msvc` too (the target
+  `rust-toolchain.toml` names; no link), the tests under cargo-nextest (a test is killed at
+  60 s, the step fails over 120 s; `.config/nextest.toml`), `check:docs` (`metaspec docs
+  build --pack fixtures/manifests/<pack>.yaml=fixtures/packs/<pack>` for both fixture packs,
+  each with its recorded search result `--result fixtures/expected/search/<pack>.json`, `--check` against the
   one committed site `fixtures/expected/site`, which holds those results; every build that
   compares itself with that site passes them), `check:web` (tsc of `web/ui` and `web/docusaurus`, vitest of
   `web/ui` on the committed pages of both fixture packs; needs `task web:install`), and

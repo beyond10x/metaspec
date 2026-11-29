@@ -1013,7 +1013,8 @@ tool, its own documents) or in a neutral format, never by code for one pack.
 design/                 this document
 schema/                 JSON Schemas of the neutral formats
 scripts/                the vocabulary check, the pack directory check, the acceptance script,
-                        the planning-only path list, the recorder of a known pack's answers
+                        the planning-only path list, the recorder of a known pack's answers,
+                        the release steps (`release.sh`) and the ess stand-in of their smoke
 packs/                  the manifests of the public packs metaspec knows, `<name>.yaml`
 spec/                   the ESS system `metaspec` and its ess-ui model
 crates/metaspec-core/   manifest, pack loading, the neutral model
@@ -2790,6 +2791,63 @@ wider than 1198 px (the widest 2646).
   reach (D292). The wants come from the render without the key and the bounds. The byte check
   of `width:default` is on the fixture packs and the committed site (D291).
   `packs/cloudspec.yaml` does not change.
+
+## Decided: release binaries (2026-11-29)
+
+`story:release-binaries`: 0.1.0 and 0.2.0 were published with no binary; a user built from
+source. The owner approved prebuilt binaries for Linux, macOS and Windows.
+
+- **D319.** A release attaches `metaspec-<version>-<target>.tar.gz` for
+  `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-apple-darwin` and
+  `aarch64-apple-darwin`, `metaspec-<version>-x86_64-pc-windows-msvc.zip`, and one `SHA256SUMS`
+  over the five in the form `sha256sum` writes and checks, as ess does. Each archive holds one
+  directory `metaspec-<version>-<target>/` with the binary (`metaspec`, `metaspec.exe` on
+  Windows), `LICENSE` and `README.md`. `scripts/release.sh archive` and `sums` make them, the
+  same locally and in the workflow.
+- **D320.** `.github/workflows/release.yml` builds each target on a native runner
+  (`ubuntu-22.04`, `ubuntu-22.04-arm`, `macos-15-intel`, `macos-15`, `windows-2022`) with the
+  rustc of `rust-toolchain.toml`, `cargo build --locked --release -p metaspec --target
+  <target>`. A tag `<major>.<minor>.<patch>` whose version is the workspace version builds, and
+  attaches the archives and `SHA256SUMS` to that tag's release, which must exist (else the job
+  says so and fails; it creates none), without replacing an asset (D372). `workflow_dispatch`, and a pull request that changes
+  `release.yml`, `scripts/release.sh` or `scripts/ess-replay.rs`, upload them as the workflow
+  artifact `metaspec-<version>` and attach nothing. The job that attaches alone has
+  `contents: write`.
+- **D321.** Each runner smokes its own binary (`scripts/release.sh smoke`): `metaspec --version`
+  names the workspace version, and `metaspec pack check` of the fixture pack `harbor` exits 0.
+  ess publishes no Windows binary, so every runner answers `pack check`'s one call of ess, `ess
+  specify compile --path . --format json`, with `scripts/ess-replay.rs` (built there with
+  `rustc`): it replays the answer the ess release the pack's blocks pin gave on the same blocks,
+  recorded once per run on Linux. The tests stay on Linux in `gate.yml`. The Unix-only code
+  builds on Windows behind `cfg` (`metaspec-core`'s `group`): a run's group is a process group
+  on Unix (SIGTERM, SIGKILL) and a job object on Windows, ended at once, since Windows has no
+  request to end; a process the child started before it joined the job is outside it, and
+  without a job only the child is ended. On Windows a pack's tool is a program only as an
+  `.exe`, `.com`, `.bat` or `.cmd` file; any other file name is checked with `.exe` appended,
+  as `std::process::Command` starts it (D375, `paths::windows_program`), so a shell script is
+  the warning `tool_not_started`; the home directory is `HOME`, else `USERPROFILE`.
+- **D322.** The binary needs no file beside it: the schemas, the KPI catalogue and the manifests
+  of the known packs are built in, and every verb reads only the files and directories it is
+  given. `docs build` writes the pages of a site (MDX and JSON); the HTML is built from a
+  checkout's `web/` with npm, which no archive carries.
+- **D371.** The guards of publication in `release.yml` (permissions, which event attaches,
+  which pull requests run it, which binary is smoked and packed, the version and `SHA256SUMS`
+  steps) are checked once, by `scripts/release-adversary.test.sh`; `scripts/release.test.sh`
+  checks the steps of `scripts/release.sh`, the targets with their runners, the triggers and
+  that the workflow calls those steps.
+- **D372.** `attach` replaces nothing on a release (`scripts/release.sh attach`): an asset of
+  that name on the release is downloaded and compared by sha256; the same bytes are skipped,
+  other bytes fail the job naming the asset, before anything is uploaded; the rest is uploaded.
+- **D373.** The Windows binary links the C runtime statically: `.cargo/config.toml` gives
+  `x86_64-pc-windows-msvc` alone `-C target-feature=+crt-static`, so every build of that target
+  (the release, a build from source, the gate's lint) has it, and no `RUSTFLAGS` of a workflow
+  overrides other flags. On `windows-2022` the workflow lists the DLLs the binary imports
+  (`dumpbin /dependents`) and fails when one is a `VCRUNTIME*.dll` (`scripts/release.sh
+  imports`), which a smoke on a runner with the runtime installed cannot see.
+- **D374.** The Windows paths are guarded in the gate between releases: `rust-toolchain.toml`
+  names the target `x86_64-pc-windows-msvc`, `gate.yml` installs the targets it names, and
+  `task check:rust` lints the workspace for it (`cargo clippy --locked --workspace --target
+  x86_64-pc-windows-msvc -- -D warnings`, on Linux, no link).
 
 ## Open questions
 

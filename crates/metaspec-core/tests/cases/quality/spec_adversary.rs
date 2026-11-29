@@ -243,3 +243,44 @@ fn adversary_a_deadline_of_metaspec_ess_deadline_is_never_zero() {
         assert!(deadline > Duration::ZERO, "{tiny:?} gives {deadline:?}");
     }
 }
+
+// --- pass on story:release-binaries: the group of a run after `crate::group` ---
+
+/// The module promises that at the deadline ess's process group "gets SIGTERM and, 2 s later,
+/// SIGKILL": ess may answer the request to end. `crate::group` now sends both, and no case
+/// tells SIGTERM from SIGKILL, so a `Group::terminate` that sent SIGKILL would stay green. The
+/// stand-in traps TERM, writes a mark and exits; only a SIGTERM leaves the mark.
+#[test]
+fn adversary_release_binaries_ess_over_its_deadline_gets_sigterm_before_sigkill() {
+    let work = scratch("spec-adversary-sigterm-first");
+    let mark = work.join("terminated");
+    let ess = program(
+        &work,
+        &report_script(
+            &format!(
+                "trap 'echo term > \"{}\"; exit 143' TERM\nsleep 30 &\nwait $!",
+                mark.display()
+            ),
+            "exit 0",
+        ),
+    );
+    let started = std::time::Instant::now();
+    let report = spec_report(
+        &first_pack(),
+        Ess::new(ess, None).with_deadline(Duration::from_secs(1)),
+    );
+    match reading(&report, "validity.refusals") {
+        Reading::Gap { gap } => assert!(gap.contains("ran over 1 s"), "{gap}"),
+        Reading::Value { value } => panic!("validity.refusals is the value {value}, not a gap"),
+    }
+    assert!(
+        started.elapsed() < Duration::from_secs(8),
+        "{:?}",
+        started.elapsed()
+    );
+    assert_eq!(
+        std::fs::read_to_string(&mark).ok().as_deref(),
+        Some("term\n"),
+        "ess over its deadline is asked to end with SIGTERM before it is killed"
+    );
+}

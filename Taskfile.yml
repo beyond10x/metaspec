@@ -66,10 +66,11 @@ tasks:
       - scripts/check-spec-conform.sh --slow
 
   check:rust:
-    desc: Format and lint the Rust workspace.
+    desc: Format and lint the Rust workspace, and lint it for x86_64-pc-windows-msvc too (no link), so that the Windows paths behind cfg keep building between releases.
     cmds:
       - cargo fmt --all --check
       - cargo clippy --locked --all-targets -- -D warnings
+      - cargo clippy --locked --workspace --target x86_64-pc-windows-msvc -- -D warnings
 
   test:
     desc: Run the Rust tests under cargo-nextest, among them the schema validation of the manifests (packs/, fixtures/manifests/), of the report of `metaspec pack check` and of what the adapters read from the fixture tools' own answers. A test is killed at 60 s and the step fails over 120 s (.config/nextest.toml). Prints the ten slowest tests.

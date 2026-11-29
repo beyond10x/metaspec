@@ -1717,7 +1717,7 @@ fn find_program(root: &Path, program: &str) -> Result<(), String> {
         return if executable(&path) {
             Ok(())
         } else {
-            Err(format!("{program} is not executable"))
+            Err(format!("{program} {NOT_EXECUTABLE}"))
         };
     }
     let path = std::env::var_os("PATH").unwrap_or_default();
@@ -1728,7 +1728,27 @@ fn find_program(root: &Path, program: &str) -> Result<(), String> {
     }
 }
 
+/// Why a path inside the pack is no program.
+#[cfg(unix)]
+const NOT_EXECUTABLE: &str = "is not executable";
+#[cfg(windows)]
+const NOT_EXECUTABLE: &str = "is no program Windows starts (.exe, .com, .bat or .cmd)";
+
+/// A file with an execute bit.
+#[cfg(unix)]
 fn executable(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
     std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}
+
+/// A file Windows starts by that path: the file of [`crate::paths::windows_program`] for its file
+/// name, as `std::process::Command` starts it. A script for a Unix shell (`.sh`) is no program
+/// here.
+#[cfg(windows)]
+fn executable(path: &Path) -> bool {
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    let file = path.with_file_name(crate::paths::windows_program(name));
+    std::fs::metadata(file).is_ok_and(|m| m.is_file())
 }

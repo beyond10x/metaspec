@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- A release carries prebuilt binaries for Linux, macOS and Windows (`story:release-binaries`,
+  D319 to D322). `.github/workflows/release.yml` builds `metaspec` on a native runner per target
+  with the pinned rustc and packs `metaspec-<version>-<target>.tar.gz` for
+  `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-apple-darwin` and
+  `aarch64-apple-darwin`, `metaspec-<version>-x86_64-pc-windows-msvc.zip`, and `SHA256SUMS`
+  over them (`scripts/release.sh archive`, `sums`). A version tag attaches them to its release;
+  `workflow_dispatch` and a pull request that changes the workflow or its scripts upload them as
+  artifacts only. Each runner smokes its binary (`scripts/release.sh smoke`: `--version` and
+  `pack check` of the fixture pack `harbor`, with `scripts/ess-replay.rs` answering the one ess
+  call from the answer of the pinned ess, since ess has no Windows binary). `metaspec-core`
+  builds for Windows: a run of a tool or of ess is stopped through a job object there, in place
+  of the process group (`group`); a pack's tool is a program there only as `.exe`, `.com`,
+  `.bat` or `.cmd`; the home directory falls back to `USERPROFILE`. `libc` is a dependency on
+  Unix only, `windows-sys` on Windows only. The binary needs no file beside it (D322). Attaching
+  replaces nothing: an asset already on the release is compared by sha256, the same is skipped,
+  another fails naming it (`scripts/release.sh attach`, D372). The Windows binary links the C
+  runtime statically (`.cargo/config.toml`), and its runner fails on an import of
+  `VCRUNTIME*.dll` (`scripts/release.sh imports`, D373). `rust-toolchain.toml` names the
+  target `x86_64-pc-windows-msvc`, `gate.yml` installs it, and `task check:rust` lints the
+  workspace for it (D374). On Windows a tool file name without `.exe`, `.com`, `.bat` or `.cmd`
+  is checked with `.exe` appended (`paths::windows_program`, D375). New script tests
+  `scripts/release.test.sh` and `scripts/release-adversary.test.sh` (D371).
 - A search with a reference ranks by distance (`story:reference-ranking`, D282, D283, D307,
   D308). With `--reference`, the `front`, `best` and the moves of `hill_climb` and `beam` compare
   two feasible candidates by dominance over their `distance`: over the figures both compared

@@ -18,4 +18,9 @@ serde_yaml_ng.workspace = true
 glob.workspace = true
 jsonschema.workspace = true
 sha2.workspace = true
+
+[target.'cfg(unix)'.dependencies]
 libc.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true

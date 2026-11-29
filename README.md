@@ -31,6 +31,32 @@ target/debug/metaspec render --manifest fixtures/manifests/harbor.yaml --pack fi
 target/debug/metaspec docs build --pack fixtures/manifests/harbor.yaml=fixtures/packs/harbor --pack fixtures/manifests/orchard.yaml=fixtures/packs/orchard --out target/docs
 ```
 
+### Install from a release
+
+Each release on GitHub after 0.2.0 carries the binary for five targets:
+`metaspec-<version>-<target>.tar.gz` for `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`,
+`x86_64-apple-darwin` and `aarch64-apple-darwin`, `metaspec-<version>-x86_64-pc-windows-msvc.zip`
+for Windows, and `SHA256SUMS` over them. Each archive holds one directory with the binary
+(`metaspec`, `metaspec.exe` on Windows), `LICENSE` and `README.md`.
+
+```sh
+version=$(gh release view --repo beyond10x/metaspec --json tagName --jq .tagName)
+target=x86_64-unknown-linux-gnu
+gh release download "$version" --repo beyond10x/metaspec --pattern "metaspec-$version-$target.tar.gz" --pattern SHA256SUMS
+grep " metaspec-$version-$target.tar.gz\$" SHA256SUMS | sha256sum -c -
+tar -xzf "metaspec-$version-$target.tar.gz"
+install -m 0755 "metaspec-$version-$target/metaspec" ~/.local/bin/metaspec
+metaspec --version
+```
+
+The binary needs no file beside it: the schemas, the KPI catalogue and the manifests of the packs
+it knows are built in. `docs build` writes the pages of a site (MDX and JSON); turning them into
+HTML takes a checkout of this repository for `web/` and npm, as below. The verbs that compile a
+pack's blocks (`pack check`, `render`, `docs build`) run `ess` on PATH; ess publishes no Windows
+binary. The Windows binary links the C runtime statically. On Windows a pack's tool must be a
+program Windows starts (`.exe`, `.com`, `.bat`, `.cmd`); a shell script is reported as a tool
+that cannot be started.
+
 `docs build` writes one docs site, titled metaspec, over every pack given with `--pack
 <name or manifest>=<dir>`: each pack's pages under `/<pack>` (MDX with their data, `site.json`)
 with its own navbar item and sidebar, and the page `/` that lists the packs with their counts and
