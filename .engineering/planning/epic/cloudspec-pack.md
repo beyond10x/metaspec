@@ -5,7 +5,7 @@ kind: epic
 status: draft
 title: metaspec draws the architectures of cloudspec
 summary: A cloudspec manifest, containment by in and per, views by field and link pattern, collapsed regions, later runs.
-revision: 4
+revision: 5
 ---
 # metaspec draws the architectures of cloudspec
 
@@ -40,6 +40,11 @@ own repository; an architecture of about 100 parts and 200 links. Nothing of it 
 - A part whose block word names an entity inside a cloudspec block (for example `group`,
   `node_pool`, `endpoints`) is drawn in that block, through an alias map in the manifest
   (story:part-block-aliases; the coordinator's D41, 2026-11-28).
+- A part's block word is read from the first of the fields `blocks.field` lists that the part has
+  (for example `[block, kind]`, D70), and `packs/cloudspec.yaml` maps cloudspec's kind words to blocks
+  through `blocks.aliases`; metaspec reads no pack format file, and an acceptance row that compares
+  each alias target with the block that holds that kind in cloudspec's `format.json`
+  (`blocks.<block>.kinds`) is the guard that makes this safe (story:part-block-field; D72).
 - A pack that `extends: cloudspec` inherits its blocks and tool from the base pack's directory
   given at run time, so the consumer copies neither (story:extends-inherits; D42).
 - Later: cloudspec's runs (simulate, search) once metaspec has runs (build order, wave 7) and

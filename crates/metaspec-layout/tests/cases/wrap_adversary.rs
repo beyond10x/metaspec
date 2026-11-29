@@ -21,6 +21,7 @@ fn view(wrap: Option<usize>) -> ViewSpec {
         rows: RowsBy::Layer,
         blocks: Vec::new(),
         carries: Vec::new(),
+        r#where: Default::default(),
         hubs: None,
         collapse: None,
         region: None,
@@ -28,6 +29,7 @@ fn view(wrap: Option<usize>) -> ViewSpec {
         apart: None,
         of: None,
         wrap,
+        targets: None,
         implicit: false,
     }
 }

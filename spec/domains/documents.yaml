@@ -134,7 +134,23 @@ types:
 
   - name: metaspec.documents.Layout
     kind: enum
-    variants: [rows, nested]
+    variants: [rows, nested, matrix]
+
+  - name: metaspec.documents.Targets
+    kind: struct
+    naming:
+      summary: >-
+        The view's `targets`, for layout matrix: its columns, the shown parts with at least
+        `in_degree` incoming links shown (a rolled-up link counts once) and the parts `parts`
+        names. The schema metaspec-pack-1 refuses one with no key (`minProperties: 1`), an
+        `in_degree` under 1 and an empty `parts` (`minItems: 1`).
+    fields:
+      - name: in_degree
+        type: Optional<Integer>
+        summary: A shown part with at least this many incoming links the view shows is a target.
+      - name: parts
+        type: List<String>
+        summary: The ids of parts that are targets; when given, one or more.
 
   - name: metaspec.documents.RowsBy
     kind: enum
@@ -218,10 +234,12 @@ entities:
   - name: metaspec.documents.View
     naming:
       summary: >-
-        A view of a parts-links/1 class: which blocks and link names it shows, how it is laid
-        out and which parts it draws apart as hubs. A view without `blocks` shows every part,
-        without `carries` every link; metaspec adds the implicit view "All parts and links" when
-        the declared ones leave something out.
+        A view of a parts-links/1 class: which blocks, part field values and link names it
+        shows, how it is laid out and which parts it draws apart as hubs. A view without
+        `blocks` and `where` shows every part, without `carries` every link; metaspec adds the
+        implicit view "All parts and links" when the declared ones leave something out.
+        Selection comes before collapse, roll-up and wrap, and the views made of the view select
+        the same.
     provided: true
     identity:
       name: view_id
@@ -233,7 +251,17 @@ entities:
       - {name: layout, type: metaspec.documents.Layout}
       - {name: rows, type: metaspec.documents.RowsBy}
       - {name: blocks, type: List<String>}
-      - {name: carries, type: List<String>}
+      - name: carries
+        type: List<String>
+        summary: >-
+          The link names the view shows, each a name or a prefix pattern that ends in `*` (it
+          selects every link whose name starts with the text before the `*`).
+      - name: where
+        type: Map<String, List<String>>
+        summary: >-
+          A part field mapped to its values, one or more each; empty selects every part. A part
+          is shown when each field holds a scalar whose text is one of its values; a part
+          without the field is not selected. The schema metaspec-pack-1 refuses the key `block`.
       - name: hubs
         type: Optional<metaspec.documents.Hubs>
         summary: >-
@@ -250,7 +278,13 @@ entities:
         summary: >-
           Absent for a view that draws every band of `rows` in one row; else 2 or more, the
           most boxes in one row, a band of more cut into rows in the order of its boxes. The
-          views made of the view have the same; layout nested ignores it.
+          views made of the view have the same; layouts nested and matrix ignore it.
+      - name: targets
+        type: Optional<metaspec.documents.Targets>
+        summary: >-
+          For layout matrix only: its columns; absent takes the parts with at least 3 incoming
+          links shown. A matrix ignores `hubs` and `wrap`; the views made of the view are
+          matrices with the same targets.
       - {name: implicit, type: Boolean}
     lifecycle:
       initial: Loaded

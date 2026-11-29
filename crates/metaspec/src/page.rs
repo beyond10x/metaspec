@@ -6,6 +6,7 @@ use metaspec_core::manifest::Shape;
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::CheckState;
 use metaspec_docs::document::check_sentence;
+use metaspec_layout::scene::{Head, LegendEntry, Matrix};
 use metaspec_layout::text::{esc, value};
 use metaspec_layout::{icons, palette, svg};
 use std::fmt::Write as _;
@@ -37,15 +38,250 @@ th{font-weight:600}
 tr:target td{outline:2px solid var(--link)}
 ";
 
+/// The CSS of a matrix, in the head of a page that has one only, so a page without stays as it
+/// was. The wrapper scrolls both ways, so the column heads stick to its top and the row heads to
+/// its left.
+const MATRIX_CSS: &str = "\
+.matrix-wrap{overflow:auto;max-height:80vh;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+table.matrix{width:auto;border-collapse:separate;border-spacing:0}
+table.matrix caption{text-align:left;color:var(--muted);font-size:13px;padding:4px 8px}
+table.matrix th,table.matrix td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;background:var(--bg)}
+table.matrix thead th,table.matrix thead td{position:sticky;z-index:2}
+table.matrix thead tr:first-child>*{top:0;height:30px}
+table.matrix thead tr+tr>*{top:30px}
+table.matrix td.corner{left:0;z-index:3}
+table.matrix tbody th{position:sticky;left:0;z-index:1}
+table.matrix th.block{color:var(--muted);font-size:13px;border-top:3px solid var(--stroke)}
+table.matrix .head{border-left:4px solid var(--stroke)}
+table.matrix .marked{outline:2px solid var(--finding);outline-offset:-2px}
+table.matrix .inside{color:var(--muted);font-size:12px;font-weight:400}
+";
+
 /// The head of every page: the title, the palette of both themes and the CSS, inline.
 pub(crate) fn head(title: &str) -> String {
+    head_with(title, "")
+}
+
+/// [`head`] with `extra` CSS after the page's own.
+fn head_with(title: &str, extra: &str) -> String {
     format!(
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>{}</title>\n<style>\n{}{}{}</style>\n</head>\n",
+        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>{}</title>\n<style>\n{}{}{}{extra}</style>\n</head>\n",
         esc(title),
         palette::css(),
         CSS,
         svg::CSS
     )
+}
+
+/// The number marks of the findings `ns` of a matrix, each a link to its row in the list.
+fn matrix_marks(m: &Matrix, ns: &[usize]) -> String {
+    let mut out = String::new();
+    for &n in ns {
+        let mark = m.marks.iter().find(|x| x.finding == n);
+        let _ = write!(
+            out,
+            " <a class=\"badge{}\" href=\"#finding-{n}\" title=\"finding {n}: {}\">!{n}</a>",
+            if mark.is_none_or(|x| x.gate) {
+                ""
+            } else {
+                " note"
+            },
+            esc(mark.map_or("", |x| x.rule.as_str()))
+        );
+    }
+    out
+}
+
+/// The text of a head of a matrix: its id, for a collapsed region or a group a link to the
+/// view of its parts and their number, and its marks.
+fn matrix_head(m: &Matrix, head: &Head) -> String {
+    let id = format!("<code>{}</code>", esc(&head.id));
+    let text = match &head.collapsed {
+        Some(c) => {
+            let mut inside = if c.members.is_empty() {
+                format!("{} part(s) inside", c.parts)
+            } else {
+                format!("{} parts", c.parts)
+            };
+            if !c.findings.is_empty() {
+                let _ = write!(inside, ", {} finding(s) inside", c.findings.len());
+            }
+            format!(
+                "<a href=\"#view-{}\">{id}</a><br><span class=\"inside\">{}</span>",
+                esc(&svg::view_key(&c.view)),
+                esc(&inside)
+            )
+        }
+        None => id,
+    };
+    format!("{text}{}", matrix_marks(m, &head.findings))
+}
+
+/// The heads in runs of one block: the first head of each run and its length.
+fn block_runs(heads: &[Head]) -> Vec<(&Head, usize)> {
+    let mut out: Vec<(&Head, usize)> = Vec::new();
+    for h in heads {
+        match out.last_mut() {
+            Some((first, n)) if first.block == h.block => *n += 1,
+            _ => out.push((h, 1)),
+        }
+    }
+    out
+}
+
+/// The sentence that says what a matrix shows.
+fn matrix_meta(m: &Matrix) -> String {
+    let in_cells: usize = m.cells.iter().map(|c| c.links.len()).sum();
+    let marks: usize = m
+        .targets
+        .iter()
+        .chain(&m.callers)
+        .chain(&m.parts)
+        .map(|h| h.findings.len())
+        .chain(m.cells.iter().map(|c| c.findings.len()))
+        .chain(m.links.iter().map(|l| l.findings.len()))
+        .sum();
+    let mut meta = format!(
+        "Layout matrix: {} target(s) as columns, {} caller(s) as rows, {in_cells} link(s) in {} cell(s), {marks} finding mark(s). {} part(s) and {} link(s) outside the matrix are listed below it.",
+        m.targets.len(),
+        m.callers.len(),
+        m.cells.len(),
+        m.parts.len(),
+        m.links.len()
+    );
+    let collapsed = m
+        .targets
+        .iter()
+        .chain(&m.callers)
+        .chain(&m.parts)
+        .filter(|h| h.collapsed.is_some())
+        .map(|h| &h.id)
+        .collect::<std::collections::BTreeSet<_>>()
+        .len();
+    if collapsed > 0 {
+        meta.push(' ');
+        meta.push_str(&metaspec_docs::documents::matrix_collapsed_sentence(
+            collapsed,
+        ));
+    }
+    meta
+}
+
+/// The table of a view of layout matrix and the parts and links outside it.
+fn matrix(h: &mut String, title: &str, m: &Matrix) {
+    if m.targets.is_empty() {
+        h.push_str("<p class=\"note\">No part is a target in this view, so the matrix is empty; its parts and links are listed below.</p>\n");
+    } else {
+        let _ = write!(
+            h,
+            "<div class=\"matrix-wrap\" role=\"region\" aria-label=\"{}: matrix\" tabindex=\"0\"><table class=\"matrix\"><caption>Rows: the parts that link to a target; columns: the targets; a cell: the names of the links from its row to its column.</caption>\n<thead><tr><td class=\"corner\" rowspan=\"2\"></td>",
+            esc(title)
+        );
+        for (first, n) in block_runs(&m.targets) {
+            let _ = write!(
+                h,
+                "<th scope=\"colgroup\" colspan=\"{n}\" class=\"block c-{}\">{}</th>",
+                esc(&first.colour),
+                esc(&first.block_label)
+            );
+        }
+        h.push_str("</tr>\n<tr>");
+        for t in &m.targets {
+            let _ = write!(
+                h,
+                "<th scope=\"col\" class=\"head c-{}{}\" title=\"{}\">{}</th>",
+                esc(&t.colour),
+                if t.findings.is_empty() { "" } else { " marked" },
+                esc(&t.title),
+                matrix_head(m, t)
+            );
+        }
+        h.push_str("</tr></thead>\n");
+        let mut k = 0;
+        for (first, n) in block_runs(&m.callers) {
+            let _ = writeln!(
+                h,
+                "<tbody><tr class=\"block\"><th scope=\"rowgroup\" colspan=\"{}\" class=\"block c-{}\">{}</th></tr>",
+                m.targets.len() + 1,
+                esc(&first.colour),
+                esc(&first.block_label)
+            );
+            for c in &m.callers[k..k + n] {
+                let _ = write!(
+                    h,
+                    "<tr><th scope=\"row\" class=\"head c-{}{}\" title=\"{}\">{}</th>",
+                    esc(&c.colour),
+                    if c.findings.is_empty() { "" } else { " marked" },
+                    esc(&c.title),
+                    matrix_head(m, c)
+                );
+                for t in &m.targets {
+                    match m
+                        .cells
+                        .iter()
+                        .find(|x| x.caller == c.id && x.target == t.id)
+                    {
+                        Some(cell) => {
+                            let names: Vec<String> = cell.names.iter().map(|n| esc(n)).collect();
+                            let _ = write!(
+                                h,
+                                "<td class=\"cell{}\" title=\"{}\">{}{}</td>",
+                                if cell.findings.is_empty() {
+                                    ""
+                                } else {
+                                    " marked"
+                                },
+                                esc(&cell.links.join("\n")),
+                                names.join("<br>"),
+                                matrix_marks(m, &cell.findings)
+                            );
+                        }
+                        None => h.push_str("<td></td>"),
+                    }
+                }
+                h.push_str("</tr>\n");
+            }
+            h.push_str("</tbody>\n");
+            k += n;
+        }
+        h.push_str("</table></div>\n");
+    }
+    if !m.parts.is_empty() {
+        h.push_str("<div class=\"table-wrap\"><table><caption>Parts outside the matrix</caption><thead><tr><th>Part</th><th>Block</th><th>Findings</th></tr></thead><tbody>\n");
+        for p in &m.parts {
+            let _ = writeln!(
+                h,
+                "<tr><td title=\"{}\">{}</td><td>{}</td><td>{}</td></tr>",
+                esc(&p.title),
+                matrix_head(
+                    m,
+                    &Head {
+                        findings: Vec::new(),
+                        ..p.clone()
+                    }
+                ),
+                esc(&p.block_label),
+                matrix_marks(m, &p.findings).trim_start()
+            );
+        }
+        h.push_str("</tbody></table></div>\n");
+    }
+    if !m.links.is_empty() {
+        h.push_str("<div class=\"table-wrap\"><table><caption>Links outside the matrix</caption><thead><tr><th>Link</th><th>From</th><th>To</th><th>Name</th><th>Findings</th></tr></thead><tbody>\n");
+        for l in &m.links {
+            let _ = writeln!(
+                h,
+                "<tr><td title=\"{}\"><code>{}</code></td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>",
+                esc(&l.title),
+                esc(&l.id),
+                esc(&l.from),
+                esc(&l.to),
+                esc(&l.label),
+                matrix_marks(m, &l.findings).trim_start()
+            );
+        }
+        h.push_str("</tbody></table></div>\n");
+    }
 }
 
 fn swatch(colour: &str, icon: Option<&str>) -> String {
@@ -75,9 +311,36 @@ fn swatch(colour: &str, icon: Option<&str>) -> String {
     out
 }
 
+/// The legend of a view, then the end of its section.
+fn legend(h: &mut String, legend: &[LegendEntry]) {
+    h.push_str("<ul class=\"legend\" aria-label=\"Legend\">");
+    for entry in legend {
+        let _ = write!(
+            h,
+            "<li>{}<strong>{}</strong>{}</li>",
+            swatch(&entry.colour, entry.icon.as_deref()),
+            esc(&entry.label),
+            if entry.blocks.is_empty() {
+                String::new()
+            } else {
+                format!(": {}", esc(&entry.blocks.join(", ")))
+            }
+        );
+    }
+    h.push_str("</ul>\n</section>\n");
+}
+
 /// The page of one document.
 pub fn document(p: &DocumentPage) -> String {
-    let mut h = head(&format!("{} · {} · {}", p.name, p.class_title, p.title));
+    let extra = if p.scenes.iter().any(|s| s.matrix.is_some()) {
+        MATRIX_CSS
+    } else {
+        ""
+    };
+    let mut h = head_with(
+        &format!("{} · {} · {}", p.name, p.class_title, p.title),
+        extra,
+    );
     h.push_str("<body>\n<header>\n");
     let _ = writeln!(
         h,
@@ -121,6 +384,12 @@ pub fn document(p: &DocumentPage) -> String {
             esc(&s.view.title),
             id = esc(&svg::view_key(&s.view.id))
         );
+        if let Some(m) = &s.matrix {
+            let _ = writeln!(h, "<p class=\"meta\">{}</p>", esc(&matrix_meta(m)));
+            matrix(&mut h, &s.view.title, m);
+            legend(&mut h, &s.legend);
+            continue;
+        }
         let edges = s.edges.len();
         let boxes = s.boxes.iter().filter(|b| !b.ghost).count();
         let ghosts = s.boxes.len() - boxes;
@@ -170,21 +439,7 @@ pub fn document(p: &DocumentPage) -> String {
             "<figure class=\"drawing\">{}</figure>",
             svg::svg(s, &svg::view_prefix(&s.view.id))
         );
-        h.push_str("<ul class=\"legend\" aria-label=\"Legend\">");
-        for entry in &s.legend {
-            let _ = write!(
-                h,
-                "<li>{}<strong>{}</strong>{}</li>",
-                swatch(&entry.colour, entry.icon.as_deref()),
-                esc(&entry.label),
-                if entry.blocks.is_empty() {
-                    String::new()
-                } else {
-                    format!(": {}", esc(&entry.blocks.join(", ")))
-                }
-            );
-        }
-        h.push_str("</ul>\n</section>\n");
+        legend(&mut h, &s.legend);
     }
 
     h.push_str("<section id=\"findings\" aria-labelledby=\"findings-h\"><h2 id=\"findings-h\">Findings</h2>\n");

@@ -9,6 +9,7 @@ mod groups_adversary;
 mod inherit;
 mod inherit_adversary;
 mod manifest;
+mod matrix_adversary;
 mod quality;
 mod tools;
 mod trust;

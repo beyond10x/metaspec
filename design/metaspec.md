@@ -400,8 +400,9 @@ in agenticspec.
 - A block in no family is drawn with the colour of its layer, and metaspec says so in
   `metaspec pack check`. No block is ever "other".
 - A view of a document class says which blocks and which link names it shows and how it is laid
-  out: `rows` (a part's row is its block's layer or its family's row) or `nested` (a part is
-  drawn inside the part that contains it). A view may draw hubs apart (`hubs`): each hub once,
+  out: `rows` (a part's row is its block's layer or its family's row), `nested` (a part is
+  drawn inside the part that contains it) or `matrix` (a table of callers by targets, see
+  "Decided: matrix view"). A view may draw hubs apart (`hubs`): each hub once,
   each link to it a badge on its caller. A view may collapse regions (`collapse`): each
   collapsed region one box, with a view of its own parts.
 - Words: a pack may rename a block or a link name for display (`vocabulary`). The identifier
@@ -591,10 +592,10 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   document (a border, a contract, a parity scope, the architecture itself) is a finding on the
   document, its message led by the subject. `architectures/` also holds bindings
   (`*.binding.yaml`) and contracts (`*.contract.yaml`); the manifest's `exclude` leaves them out,
-  so a contract (`cloudspec-contract/1`) is neither drawn nor checked. A view selects blocks and
-  exact `carries` names only, and cloudspec's `carries` are protocol names and contract
-  operations: views by a field of the part and by link name patterns, and a region (`in:`)
-  drawn collapsed, are the next stories of `epic:cloudspec-pack`. A large architecture with a few
+  so a contract (`cloudspec-contract/1`) is neither drawn nor checked. A view may select parts
+  by a field (`where`) and links by a name prefix (`carries: [store.*]`, "Decided: view
+  selectors"), and draw a region (`in:`) collapsed; `packs/cloudspec.yaml` declares no such view
+  yet, so its pages are as before. A large architecture with a few
   targets of many links reads with `hubs` (story:hub-badges); `packs/cloudspec.yaml` declares no
   view with hubs, so its pages are as before. Not compared: its own page,
   `cloudspec render html` (no parity script as for agenticspec). Its runs wait for `simulate`
@@ -729,7 +730,8 @@ defaults.
   outside parts and links (agenticspec's `policies`).
 - A view without `blocks` shows every part, without `carries` every link. A link is shown when
   both its ends are shown or are no part at all; a name no part has is drawn as a dashed ghost
-  box, so a finding on such a link is drawn too.
+  box, so a finding on such a link is drawn too. (Since "Decided: view selectors" a view also
+  selects parts by `where` and links by prefix patterns in `carries`.)
 - Nothing of a document is hidden: when the views of a class leave a part or a link out, or the
   class declares none, metaspec adds the view "All parts and links" (`rows`, `implicit: true`).
 - `rows` puts the highest layer on top. A view may say `rows: family` (new optional manifest
@@ -1443,6 +1445,109 @@ cloudspec was 9221 px wide for 22 boxes, because `rows` draws every box of a ban
   band is one row, the code path that existed. The harbor fixture has the view `wrapped`
   (`rows: family`, `wrap: 3`); on the document `marina` its band of 8 boxes is three rows of 3,
   3 and 2.
+
+## Decided: view selectors (2026-11-28)
+
+`story:view-selectors` of `epic:cloudspec-pack`: an architecture of about 100 parts and 200
+links does not read as one picture, a view of one concern cuts across blocks, and cloudspec's
+link names are protocols and contract operations (`http`, `store.put`, `queue.enqueue`).
+
+- A view's `carries` (`metaspec-pack/1`) takes, beside link names, prefix patterns: an entry
+  that ends in `*` and holds no other `*` selects every link whose name starts with the text
+  before the `*` (`store.*` selects `store.put`, not `store` or `restore.put`). An entry without
+  `*` stays an exact name; a link without a name is selected only by a view without `carries`.
+  An entry is any text now, not only a key, so a name with a dot can be listed exactly.
+- A view's `where` (`metaspec-pack/1`, optional) maps a part field to its values, one or more:
+  `where: { kind: [worker, job] }`. A part is selected when, for every field, its value is a
+  scalar whose text (a string as it is, a number or a boolean as its text, a marked place by its
+  value) is one of the values. A part without the field, or with a list, a mapping or null in
+  it, is not selected. Fields are those of `metaspec-graph/1` (every field but `block`); the
+  schema refuses the key `block`, which `blocks` selects by. With `blocks` both hold.
+- A link is shown when its name is selected and both its ends are shown or are no part at all,
+  as before: a part `where` leaves out is not drawn as a ghost, and a link to it is not shown.
+- Selection happens first, on the document's graph; `collapse`, `groups`, the roll-up, `hubs`,
+  `wrap` and the layout see only the selected parts and links. So a region is a selected part
+  that a selected part sits `in`, and a region whose holder `where` leaves out is no region; a
+  collapsed box counts its selected parts only, and its rolled-up edges stand for selected links
+  only. A group is made of the selected parts of its block; `by` reads the same fields `where`
+  does, and the two may name one field. `hubs` judges `in_degree` on the selected links, and
+  `hubs.parts` naming a part `where` leaves out draws nothing. `wrap` cuts the bands of what is
+  drawn. `blocks.aliases` applies before selection, so `blocks` names the target block; `where`
+  reads the fields, which aliases do not touch.
+- The views made of a view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) are copies of its
+  spec (`..spec.clone()`) and keep `carries` and `where`: the view of a region draws the region
+  and its selected parts only, the view of a group its selected members.
+- The implicit view "All parts and links" has no selector and follows whenever the declared
+  views leave a part or link out, which a selector usually does. A view that selects nothing in
+  a document is drawn empty for it (`0 part(s)`), as a view of `blocks` the document lacks.
+- `metaspec pack check` reads `where` where it judges regions (`view_unknown_collapse`,
+  `view_region_edges`). A part `collapse` lists that is a region of a document but not of what
+  the view selects is still `view_unknown_collapse`, and its message says that `<x> is left out
+  by the view's where` (or that the parts inside it are); a part that is a region of no document
+  keeps the message "a region of no document of the class". It names no `where` field that no
+  part has: such a view is drawn empty.
+- `metaspec pack words` lists a view's `carries` entry as a link word unless it is a pattern;
+  the links a pattern selects are words by their own names.
+- The harbor fixture's document `marina` gives most parts a field `basin`, and the view `north`
+  (`carries: [moor*]`, `where: { basin: [north] }`) draws the two moorings of the north basin,
+  leaves out the guiding link between two of its parts, and is empty on the other plans. A view
+  without `where` and without a pattern keeps its scenes, pages and sites byte for byte.
+
+## Decided: matrix view (2026-11-28)
+
+`story:matrix-view` of `epic:cloudspec-pack`: for document classes where a node-link drawing
+fails (many links into few targets), the consumer asked (V3) for a matrix: callers as rows,
+targets as columns, the link name in the cell.
+
+- A view may say `layout: matrix` (`metaspec-pack/1`) and `targets: { in_degree: <n>, parts:
+  [<id>] }`, one key or both, `in_degree` 1 or more. The targets are the shown parts with at least
+  `in_degree` incoming links shown, and the parts `parts` names; without `targets` a matrix takes
+  `in_degree: 3`. A name `parts` gives that no shown part has is no target.
+- The columns are the targets; the rows the shown parts with a link to one of them (a target that
+  calls a target is both); a cell holds the names of the links from its row to its column, in the
+  pack's words, sorted, each once. Rows and columns are grouped by block: the blocks in the order
+  of their first part, the parts of a block in the document's order.
+- Every shown part that is no row and no column, and every shown link in no cell (to a part that
+  is no target, from or to a name no part has), is listed below the matrix, so the view hides
+  nothing. A link from a name no part has counts toward `in_degree`, as for `hubs`, and is listed.
+- Selection comes first: `blocks`, `carries` and `where` choose the parts and links, then
+  `collapse` and the roll-up, then the matrix. A collapsed region's or a group's box is a part of
+  the folded graph like any other, so it is a row, a column or a listed part: its head links the
+  view of its parts and says how many parts it stands for. A rolled-up link counts once toward
+  `in_degree` (as for a hub), its name in a cell is `<name> ×<n>` from two links on, and the cell
+  says how many of the document's links it stands for (`count`). The roll-up already makes these
+  names and counts; the matrix only reads them.
+- `hubs` and `wrap` do not apply: a matrix draws no badge and no band. The layout drops them from
+  the view's spec, so a matrix with hubs has no view `<id>/edges`; `metaspec pack check` warns
+  `view_hubs_matrix` and `view_wrap_matrix`. With hubs dropped, a block in `hubs.blocks` and in
+  `collapse.groups` makes its group (no `view_group_hub`), and hub parts count as members of a
+  group of the block `edges` (`view_region_edges`). `targets` on a view of layout `rows` or
+  `nested` is `view_targets_not_matrix`. `rows` (layer or family) and `per` draw nothing in a matrix.
+- The views made of a view are copies of its spec (`..spec.clone()`): the view `<id>/<region>`
+  or `<id>/<box id>` of a matrix is a matrix of the region's or group's parts, with the same
+  `targets`.
+- `metaspec-scene/1` gains `matrix` (written only for layout `matrix`; such a scene has width and
+  height 0 and no rows, boxes, edges, badges or marks): `targets`, `callers` and `parts` (heads:
+  id, block, block in the pack's words, colour, group, findings, hover text, `collapsed` as on a
+  box), `cells` (caller, target, names, the ids of the links, findings, and `count` only when a
+  rolled-up link is in it), `links` (the listed links, `count` and `links` for a rolled-up one)
+  and `marks` (each finding the matrix marks with its rule and gate). A later region-level matrix
+  of link counts (story:region-overview) writes `count` in every cell; nothing else of the form
+  changes for it.
+- A finding on a part is marked on its head or listed row, a finding on a link in its cell (a
+  rolled-up link: the findings of the links it stands for) or on its listed row. A finding on a
+  name no part has (kept by `unknown: keep`) is marked on the listed rows of the links naming it,
+  since the matrix draws no dashed box. Its row in the list of findings says the matrix draws it
+  (`Scene::marked`).
+- The static page draws a matrix as a table in a wrapper that scrolls both ways: the column heads
+  stick to its top, the row heads to its left; a header row of blocks spans each block's columns,
+  and one row of a block's name opens each block's rows. A finding is a numbered mark that links
+  its row. The parts and links outside follow in two tables. The CSS of a matrix is in the head of
+  a page that has one only. The docs site draws the same table in `GraphView`.
+- The fixtures: the harbor view `berths` and the orchard view `reach`, each `layout: matrix` and
+  `targets: { in_degree: 2 }`; the orchard's finding on a link into its target is marked in its
+  cell, and the harbor plans without a target list every part and link. The tests are named
+  `matrix_<case>`. A scene, page and site without a matrix keeps its bytes.
 
 ## Open questions
 

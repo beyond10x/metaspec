@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:matrix-view
 kind: story
-status: active
+status: implemented
 title: 'A matrix view: callers by targets'
 summary: 'layout: matrix draws callers as rows, targets as columns, link names in the cells.'
 relations:
@@ -53,10 +53,11 @@ scope:
   path: schema/metaspec-scene-1.schema.json
 - confidence: inferred
   path: spec/domains/documents.yaml
-revision: 24
+revision: 25
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T13:54:28Z", actor: "human:operator", revision: 2}
 - {from: "proposed", to: "active", at: "2026-11-28T13:54:28Z", actor: "human:operator", revision: 3}
+- {from: "active", to: "implemented", at: "2026-11-29T00:23:31Z", actor: "human:operator", revision: 25, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # A matrix view: callers by targets
 

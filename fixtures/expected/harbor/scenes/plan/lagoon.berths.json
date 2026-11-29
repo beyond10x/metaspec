@@ -1,0 +1,104 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "harbors/lagoon.yaml",
+  "view": {
+    "id": "berths",
+    "title": "Callers by targets",
+    "layout": "matrix",
+    "implicit": false
+  },
+  "width": 0.0,
+  "height": 0.0,
+  "rows": [],
+  "boxes": [],
+  "edges": [],
+  "marks": [],
+  "legend": [
+    {
+      "label": "shore",
+      "colour": "teal",
+      "icon": "anchor",
+      "blocks": [
+        "quay",
+        "berth"
+      ]
+    },
+    {
+      "label": "craft",
+      "colour": "amber",
+      "icon": "sailboat",
+      "blocks": [
+        "vessel",
+        "tug"
+      ]
+    }
+  ],
+  "matrix": {
+    "targets": [],
+    "callers": [],
+    "cells": [],
+    "parts": [
+      {
+        "id": "east_quay",
+        "block": "quay",
+        "block_label": "quay",
+        "colour": "teal",
+        "icon": "anchor",
+        "group": "shore",
+        "findings": [],
+        "title": "east_quay (block quay), shore"
+      },
+      {
+        "id": "ferry",
+        "block": "vessel",
+        "block_label": "vessel",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "ferry (block vessel), craft\ndraught: 2m"
+      },
+      {
+        "id": "ferry_berth",
+        "block": "berth",
+        "block_label": "berth",
+        "colour": "teal",
+        "icon": "anchor",
+        "group": "shore",
+        "findings": [],
+        "title": "ferry_berth (block berth), shore\nwithin: east_quay\none_per: ferry"
+      },
+      {
+        "id": "escort",
+        "block": "tug",
+        "block_label": "tug",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "escort (block tug), craft"
+      }
+    ],
+    "links": [
+      {
+        "id": "ferry->ferry_berth:moors_at",
+        "from": "ferry",
+        "to": "ferry_berth",
+        "carries": "moors_at",
+        "label": "moors at",
+        "findings": [],
+        "title": "ferry->ferry_berth:moors_at"
+      },
+      {
+        "id": "escort->ferry:guides",
+        "from": "escort",
+        "to": "ferry",
+        "carries": "guides",
+        "label": "guides",
+        "findings": [],
+        "title": "escort->ferry:guides"
+      }
+    ],
+    "marks": []
+  }
+}

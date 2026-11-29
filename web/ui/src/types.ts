@@ -212,6 +212,55 @@ export interface LegendEntry {
   blocks: string[];
 }
 
+/** A part of a matrix: a column's or a row's head, or a part listed below it. */
+export interface MatrixHead {
+  id: string;
+  block?: string;
+  /** The block in the pack's words: the heads are grouped by it. */
+  block_label: string;
+  colour: string;
+  icon?: string;
+  group: string;
+  findings: number[];
+  title: string;
+  collapsed?: SceneBox['collapsed'];
+}
+
+/** The links from one caller to one target. */
+export interface MatrixCell {
+  caller: string;
+  target: string;
+  /** The link names in the pack's words, sorted; `×<n>` after a rolled-up link of n links. */
+  names: string[];
+  links: string[];
+  findings: number[];
+  /** The number of links the cell stands for, when one of its links is rolled up. */
+  count?: number;
+}
+
+/** A link of a matrix in no cell, listed below it. */
+export interface MatrixLink {
+  id: string;
+  from: string;
+  to: string;
+  carries?: string;
+  label: string;
+  findings: number[];
+  title: string;
+  count?: number;
+  links?: string[];
+}
+
+/** A view of layout matrix: the targets as columns, their callers as rows, the link names in the cells. */
+export interface Matrix {
+  targets: MatrixHead[];
+  callers: MatrixHead[];
+  cells: MatrixCell[];
+  parts: MatrixHead[];
+  links: MatrixLink[];
+  marks: {finding: number; rule: string; gate: boolean; subject: string}[];
+}
+
 /** A laid-out view of a document, metaspec-scene/1. */
 export interface Scene {
   format: string;
@@ -225,6 +274,8 @@ export interface Scene {
   badges?: SceneBadge[];
   marks: SceneMark[];
   legend: LegendEntry[];
+  /** For layout matrix only; such a scene has no coordinates and no boxes. */
+  matrix?: Matrix;
 }
 
 /** A view with hubs and its view `<id>/edges`, drawn as one view with a switch. */

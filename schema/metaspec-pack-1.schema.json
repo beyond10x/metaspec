@@ -272,20 +272,44 @@
             "properties": {
               "id": { "$ref": "#/$defs/key" },
               "title": { "type": "string", "minLength": 1 },
-              "layout": { "enum": ["rows", "nested"] },
+              "layout": {
+                "description": "`rows`: a part's row is its layer or family; `nested`: a part inside the part that contains it; `matrix`: the targets as columns, the parts that link to one of them as rows, the names of the links from a row to a column in its cell, and every other part and link listed below it.",
+                "enum": ["rows", "nested", "matrix"]
+              },
+              "targets": {
+                "description": "For layout matrix: its columns, the shown parts with at least `in_degree` incoming links the view shows (a rolled-up link of a collapsed region or a group counts once) and the parts `parts` names. One of them or both; a list names one entry or more. Without `targets` a matrix takes `in_degree: 3`. On another layout `metaspec pack check` warns `view_targets_not_matrix`.",
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "in_degree": { "type": "integer", "minimum": 1 },
+                  "parts": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+                }
+              },
               "rows": {
                 "description": "For layout rows: a part's row is the layer of its block (`layer`, the default) or the row of its block's family (`family`).",
                 "enum": ["layer", "family"]
               },
               "wrap": {
-                "description": "For layout rows: a band of more than `wrap` boxes is drawn in rows of at most `wrap` boxes, top to bottom: the boxes in the order the links first name them, then the document's, cut into consecutive rows. Each row of a band that wrapped is titled `<title> (<k>/<m>)`. The views made of this view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) wrap the same. Layout nested ignores it (`metaspec pack check` warns `view_wrap_nested`).",
+                "description": "For layout rows: a band of more than `wrap` boxes is drawn in rows of at most `wrap` boxes, top to bottom: the boxes in the order the links first name them, then the document's, cut into consecutive rows. Each row of a band that wrapped is titled `<title> (<k>/<m>)`. The views made of this view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) wrap the same. Layout nested ignores it (`metaspec pack check` warns `view_wrap_nested`), and so does layout matrix (`view_wrap_matrix`).",
                 "type": "integer",
                 "minimum": 2
               },
               "blocks": { "type": "array", "items": { "$ref": "#/$defs/key" } },
-              "carries": { "type": "array", "items": { "$ref": "#/$defs/key" } },
+              "carries": {
+                "description": "The link names the view shows; without it every link. An entry is a link name, or a prefix pattern: text that ends in `*` and holds no other `*`, which selects every link whose name starts with the text before the `*` (`store.*`). A link is shown when its name is selected and both its ends are shown or are no part at all. Selection happens before collapse, roll-up and wrap; the views made of the view select the same.",
+                "type": "array",
+                "items": { "type": "string", "pattern": "^[^*]+\\*?$" }
+              },
+              "where": {
+                "description": "Selects parts by fields they write: a mapping from a part field to its values, one or more. A part is shown when, for every field, its value is a scalar whose text (a number or a boolean as its text) is one of the values, and its block is one of `blocks` when the view names them. A part without the field, or with a list or mapping in it, is not selected. `block` is no key: `blocks` selects by block. Selection happens before collapse, roll-up and wrap; the views made of the view select the same.",
+                "type": "object",
+                "minProperties": 1,
+                "propertyNames": { "$ref": "#/$defs/key", "not": { "const": "block" } },
+                "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+              },
               "hubs": {
-                "description": "The parts the view draws apart, once, each link to them from a part that is no hub a badge on its caller and not an edge: the parts with at least `in_degree` incoming links shown in the view, the parts `parts` names and the parts of the blocks `blocks` names. One of them or more; a list names one entry or more. A view with hubs that elides a link of a document is drawn twice for it: `<id>` with the badges and `<id>/edges` with every link an edge.",
+                "description": "The parts the view draws apart, once, each link to them from a part that is no hub a badge on its caller and not an edge: the parts with at least `in_degree` incoming links shown in the view, the parts `parts` names and the parts of the blocks `blocks` names. One of them or more; a list names one entry or more. A view with hubs that elides a link of a document is drawn twice for it: `<id>` with the badges and `<id>/edges` with every link an edge. Layout matrix draws no badge and ignores hubs (`metaspec pack check` warns `view_hubs_matrix`).",
                 "type": "object",
                 "additionalProperties": false,
                 "minProperties": 1,

@@ -1,0 +1,123 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "harbors/cove.yaml",
+  "view": {
+    "id": "berths",
+    "title": "Callers by targets",
+    "layout": "matrix",
+    "implicit": false
+  },
+  "width": 0.0,
+  "height": 0.0,
+  "rows": [],
+  "boxes": [],
+  "edges": [],
+  "marks": [],
+  "legend": [
+    {
+      "label": "shore",
+      "colour": "teal",
+      "icon": "anchor",
+      "blocks": [
+        "quay",
+        "berth"
+      ]
+    },
+    {
+      "label": "craft",
+      "colour": "amber",
+      "icon": "sailboat",
+      "blocks": [
+        "vessel",
+        "tug"
+      ]
+    }
+  ],
+  "matrix": {
+    "targets": [],
+    "callers": [],
+    "cells": [],
+    "parts": [
+      {
+        "id": "north_quay",
+        "block": "quay",
+        "block_label": "quay",
+        "colour": "teal",
+        "icon": "anchor",
+        "group": "shore",
+        "findings": [],
+        "title": "north_quay (block quay), shore"
+      },
+      {
+        "id": "berth_a",
+        "block": "berth",
+        "block_label": "berth",
+        "colour": "teal",
+        "icon": "anchor",
+        "group": "shore",
+        "findings": [],
+        "title": "berth_a (block berth), shore\nwithin: north_quay"
+      },
+      {
+        "id": "berth_b",
+        "block": "berth",
+        "block_label": "berth",
+        "colour": "teal",
+        "icon": "anchor",
+        "group": "shore",
+        "findings": [],
+        "title": "berth_b (block berth), shore\nwithin: north_quay"
+      },
+      {
+        "id": "skiff",
+        "block": "vessel",
+        "block_label": "vessel",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "skiff (block vessel), craft\ndraught: 1m"
+      },
+      {
+        "id": "tug_one",
+        "block": "tug",
+        "block_label": "tug",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "tug_one (block tug), craft"
+      }
+    ],
+    "links": [
+      {
+        "id": "skiff->berth_a:moors_at",
+        "from": "skiff",
+        "to": "berth_a",
+        "carries": "moors_at",
+        "label": "moors at",
+        "findings": [],
+        "title": "skiff->berth_a:moors_at"
+      },
+      {
+        "id": "skiff->berth_b:moors_at",
+        "from": "skiff",
+        "to": "berth_b",
+        "carries": "moors_at",
+        "label": "moors at",
+        "findings": [],
+        "title": "skiff->berth_b:moors_at"
+      },
+      {
+        "id": "tug_one->skiff:guides",
+        "from": "tug_one",
+        "to": "skiff",
+        "carries": "guides",
+        "label": "guides",
+        "findings": [],
+        "title": "tug_one->skiff:guides"
+      }
+    ],
+    "marks": []
+  }
+}

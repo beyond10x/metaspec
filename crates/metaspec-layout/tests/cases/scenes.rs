@@ -62,6 +62,42 @@ fn every_shown_part_has_one_box_and_every_shown_link_one_edge() {
         for view in &d.views {
             let s = layout(&d.graph, view, &d.style, &d.findings);
             let shown = select(&d.graph, view);
+            if let Some(m) = &s.matrix {
+                // A matrix has no box: every shown part is a head, every shown link in a cell or
+                // listed, and a rolled-up link stands for `count` links.
+                assert!(s.boxes.is_empty() && s.edges.is_empty() && s.badges.is_empty());
+                let heads: Vec<&str> = m
+                    .targets
+                    .iter()
+                    .chain(&m.callers)
+                    .chain(&m.parts)
+                    .map(|h| h.id.as_str())
+                    .collect();
+                let want: BTreeSet<&str> = shown
+                    .parts
+                    .iter()
+                    .map(|&i| d.graph.parts[i].id.as_str())
+                    .chain(
+                        shown
+                            .collapsed
+                            .iter()
+                            .filter(|r| r.is_group())
+                            .map(|r| r.id.as_str()),
+                    )
+                    .collect();
+                assert_eq!(heads.iter().copied().collect::<BTreeSet<_>>(), want);
+                let axes: BTreeSet<&str> = m
+                    .targets
+                    .iter()
+                    .chain(&m.callers)
+                    .map(|h| h.id.as_str())
+                    .collect();
+                assert_eq!(axes.len() + m.parts.len(), want.len(), "a part listed once");
+                let drawn: usize = m.cells.iter().map(|c| c.links.len()).sum::<usize>()
+                    + m.links.iter().map(|l| l.count.unwrap_or(1)).sum::<usize>();
+                assert_eq!(drawn, shown.links.len(), "{} {}", d.graph.document, view.id);
+                continue;
+            }
             let parts: Vec<&str> = s
                 .boxes
                 .iter()

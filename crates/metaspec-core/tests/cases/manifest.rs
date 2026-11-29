@@ -3,7 +3,7 @@
 
 use super::common::{
     block_names, load_pack, load_with_aliases, load_with_aliases_and, manifest_of, packs, repo,
-    schema_errors,
+    schema_errors, scratch,
 };
 use metaspec_core::known;
 use metaspec_core::manifest::{self, PALETTE, Visibility, parse};
@@ -628,4 +628,311 @@ fn alias_key_that_is_a_block_is_refused() {
             report.errors
         );
     }
+}
+
+#[test]
+fn view_selector_manifest_takes_prefix_patterns_and_where() {
+    use std::collections::BTreeMap;
+    let view = |extra: &str| {
+        format!(
+            "{}documents:\n  - {{ class: c, title: C, paths: [d/*.yaml], shape: parts-links/1, name: n, views: [{{ id: v, title: V, layout: rows{extra} }}] }}\n",
+            minimal()
+        )
+    };
+    let view_of = |extra: &str| {
+        let m = parse(&view(extra)).unwrap_or_else(|e| panic!("{extra}: {e:?}"));
+        m.documents[0].views[0].clone()
+    };
+    assert_eq!(
+        view_of(", carries: [zulu.alpha, 'zulu.*', yankee_x, 'x*']").carries,
+        vec!["zulu.alpha", "zulu.*", "yankee_x", "x*"]
+    );
+    assert!(view_of("").r#where.is_empty(), "no where by default");
+    let mut want = BTreeMap::new();
+    want.insert(
+        String::from("sort"),
+        vec![String::from("p"), String::from("q")],
+    );
+    want.insert(String::from("tier"), vec![String::from("one")]);
+    assert_eq!(
+        view_of(", where: { sort: [p, q], tier: [one] }").r#where,
+        want
+    );
+    for bad in [
+        ", carries: ['*']",
+        ", carries: ['a*b']",
+        ", carries: ['a**']",
+        ", carries: ['']",
+        ", where: {}",
+        ", where: { sort: [] }",
+        ", where: { sort: p }",
+        ", where: { sort: [''] }",
+        ", where: { sort: [1] }",
+        ", where: { block: [p] }",
+    ] {
+        assert!(parse(&view(bad)).is_err(), "{bad} is refused");
+    }
+    let m = parse(&view("")).unwrap();
+    assert!(
+        !serde_json::to_string(&m).unwrap().contains("where"),
+        "a view without where writes none, so a manifest's digest stays"
+    );
+}
+
+#[test]
+fn view_carries_prefix_pattern_selects_exactly_the_links_whose_name_starts_with_it() {
+    use metaspec_core::manifest::carries_selects;
+    let names = [
+        "zulu.alpha",
+        "zulu.beta",
+        "zulu",
+        "zulux",
+        "xzulu.alpha",
+        "yankee",
+        "yankee.zulu.alpha",
+    ];
+    let carries = |c: &[&str]| c.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let selected = |c: &[&str]| {
+        names
+            .iter()
+            .copied()
+            .filter(|n| carries_selects(&carries(c), Some(n)))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(selected(&["zulu.*"]), vec!["zulu.alpha", "zulu.beta"]);
+    assert_eq!(
+        selected(&["zulu*"]),
+        vec!["zulu.alpha", "zulu.beta", "zulu", "zulux"]
+    );
+    assert_eq!(
+        selected(&["zulu"]),
+        vec!["zulu"],
+        "an exact name stays exact"
+    );
+    assert_eq!(
+        selected(&["zulu.*", "yankee"]),
+        vec!["zulu.alpha", "zulu.beta", "yankee"]
+    );
+    assert_eq!(
+        selected(&[]),
+        names.to_vec(),
+        "no carries selects every link"
+    );
+    assert!(
+        carries_selects(&[], None),
+        "no carries selects a link without a name"
+    );
+    assert!(
+        !carries_selects(&carries(&["zulu*"]), None),
+        "a pattern selects no link without a name"
+    );
+}
+
+#[test]
+fn view_where_selects_exactly_the_parts_whose_field_holds_one_of_the_values() {
+    use metaspec_core::manifest::where_selects;
+    use std::collections::BTreeMap;
+    let parts: Vec<(&str, Value)> = vec![
+        ("p_text", serde_json::json!({ "sort": "p", "tier": "one" })),
+        ("q_text", serde_json::json!({ "sort": "q", "tier": "two" })),
+        ("r_text", serde_json::json!({ "sort": "r", "tier": "one" })),
+        ("no_field", serde_json::json!({ "tier": "one" })),
+        ("number", serde_json::json!({ "sort": 3, "tier": "one" })),
+        (
+            "boolean",
+            serde_json::json!({ "sort": true, "tier": "one" }),
+        ),
+        ("list", serde_json::json!({ "sort": ["p"], "tier": "one" })),
+        (
+            "mapping",
+            serde_json::json!({ "sort": { "p": 1 }, "tier": "one" }),
+        ),
+        ("null", serde_json::json!({ "sort": null, "tier": "one" })),
+        ("empty", serde_json::json!({ "sort": "", "tier": "one" })),
+    ];
+    let selected = |w: &[(&str, &[&str])]| {
+        let w: BTreeMap<String, Vec<String>> = w
+            .iter()
+            .map(|(k, vs)| (k.to_string(), vs.iter().map(|v| v.to_string()).collect()))
+            .collect();
+        parts
+            .iter()
+            .filter(|(_, fields)| where_selects(&w, fields.as_object().unwrap()))
+            .map(|(id, _)| *id)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(selected(&[("sort", &["p"])]), vec!["p_text"]);
+    assert_eq!(selected(&[("sort", &["p", "q"])]), vec!["p_text", "q_text"]);
+    assert_eq!(selected(&[("sort", &["3"])]), vec!["number"]);
+    assert_eq!(selected(&[("sort", &["true"])]), vec!["boolean"]);
+    assert_eq!(
+        selected(&[("sort", &["p", "r"]), ("tier", &["one"])]),
+        vec!["p_text", "r_text"],
+        "every field of where holds"
+    );
+    assert_eq!(
+        selected(&[("tier", &["one"])]),
+        vec![
+            "p_text", "r_text", "no_field", "number", "boolean", "list", "mapping", "null", "empty"
+        ]
+    );
+    assert!(
+        selected(&[("absent", &["p"])]).is_empty(),
+        "a part without the field is not selected"
+    );
+    assert_eq!(
+        selected(&[]).len(),
+        parts.len(),
+        "no where selects every part"
+    );
+}
+
+#[test]
+fn view_where_narrows_the_shown_parts_of_collapse_warnings() {
+    // A view that collapses a region its `where` takes away names it, `view_unknown_collapse`,
+    // and says that its `where` leaves the region, or every part inside it, out; the same view
+    // without `where` names nothing, and an id that is no region keeps the text it had. On a
+    // copy of each fixture pack with a document of invented words, in the directory of a
+    // document of the first class with `contain: { in: ... }`.
+    let mut seen = 0;
+    for (name, fixture) in packs() {
+        let Some(pack) = load_pack(&fixture).1 else {
+            panic!("{name}: loads");
+        };
+        let Some((c, inside, folder)) =
+            pack.manifest
+                .documents
+                .iter()
+                .enumerate()
+                .find_map(|(c, class)| {
+                    let inside = class.contain.as_ref()?.inside.clone()?;
+                    let path = &pack.documents.get(c)?.first()?.path;
+                    let folder = path.rsplit_once('/').map(|(d, _)| d.to_string())?;
+                    Some((c, inside, folder))
+                })
+        else {
+            continue;
+        };
+        let key = pack.manifest.documents[c].name.clone();
+        let dir = scratch(&format!("view-where-collapse-{name}")).join(&name);
+        super::common::copy_dir(&fixture, &dir);
+        // zz_hold holds zz_in and zz_out; only zz_hold writes zz_mark.
+        std::fs::write(
+            dir.join(&folder).join("zz_where.yaml"),
+            format!(
+                "{key}: zz_where\nparts:\n  zz_hold: {{ zz_mark: zz_on }}\n  zz_in: {{ {inside}: zz_hold, zz_tag: zz_a }}\n  zz_out: {{ {inside}: zz_hold }}\n"
+            ),
+        )
+        .unwrap();
+        let warned = |r#where: &[(&str, &str)]| -> Vec<String> {
+            let r#where: Vec<(String, String)> = r#where
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect();
+            let (report, _) = super::common::load_changed(&dir, move |m| {
+                let view = &mut m.documents[c].views;
+                let mut v = view.first().cloned().expect("a view");
+                v.id = String::from("zz_selected");
+                v.blocks = Vec::new();
+                v.carries = Vec::new();
+                v.hubs = None;
+                v.wrap = None;
+                v.collapse = Some(manifest::Collapse::Parts(vec![
+                    String::from("zz_hold"),
+                    String::from("zz_no_part"),
+                ]));
+                for (field, value) in r#where {
+                    v.r#where.insert(field, vec![value]);
+                }
+                view.push(v);
+            });
+            report
+                .warnings
+                .iter()
+                .filter(|w| {
+                    w.code == "view_unknown_collapse" && w.subject.ends_with("/zz_selected")
+                })
+                .map(|w| w.message.clone())
+                .collect()
+        };
+        let no_region = "the view collapses zz_no_part, which is a region (a part other parts sit in) of no document of the class";
+        assert_eq!(
+            warned(&[]),
+            vec![no_region.to_string()],
+            "{name}: zz_hold is a region; zz_no_part keeps its text"
+        );
+        assert_eq!(
+            warned(&[("zz_tag", "zz_a")]),
+            vec![
+                String::from(
+                    "the view collapses zz_hold, a region (a part other parts sit in) of a document of the class; zz_hold is left out by the view's where"
+                ),
+                no_region.to_string(),
+            ],
+            "{name}: where shows zz_in but not its holder"
+        );
+        assert_eq!(
+            warned(&[("zz_mark", "zz_on")]),
+            vec![
+                String::from(
+                    "the view collapses zz_hold, a region (a part other parts sit in) of a document of the class; the parts inside zz_hold are left out by the view's where"
+                ),
+                no_region.to_string(),
+            ],
+            "{name}: where shows zz_hold but no part inside it"
+        );
+        assert!(
+            warned(&[("zz_mark", "zz_on"), ("zz_tag", "zz_a")])
+                .iter()
+                .any(|m| m.contains("zz_hold is left out")),
+            "{name}: both fields hold for no part, so zz_hold is left out"
+        );
+        seen += 1;
+    }
+    assert!(seen >= 1, "a fixture pack has a class with contain in");
+}
+
+#[test]
+fn matrix_manifest_takes_layout_matrix_and_targets() {
+    let view = |rest: &str| {
+        format!(
+            "{}documents:\n  - {{ class: c, title: C, paths: [d/*.yaml], shape: parts-links/1, name: n, views: [{{ id: v, title: V, layout: matrix{rest} }}] }}\n",
+            minimal()
+        )
+    };
+    let view_of = |rest: &str| {
+        let m = parse(&view(rest)).unwrap_or_else(|e| panic!("{rest}: {e:?}"));
+        m.documents[0].views[0].clone()
+    };
+    let v = view_of("");
+    assert_eq!(v.layout, manifest::Layout::Matrix);
+    assert_eq!(v.layout.as_str(), "matrix");
+    assert_eq!(v.targets, None, "no targets: the default in_degree applies");
+    let t = view_of(", targets: { in_degree: 2 }").targets.unwrap();
+    assert_eq!((t.in_degree, t.parts.len()), (Some(2), 0));
+    let t = view_of(", targets: { parts: [p1, 'p-2'] }")
+        .targets
+        .unwrap();
+    assert_eq!(t.in_degree, None);
+    assert_eq!(t.parts, vec!["p1", "p-2"]);
+    let t = view_of(", targets: { in_degree: 4, parts: [p1] }")
+        .targets
+        .unwrap();
+    assert_eq!((t.in_degree, t.parts.len()), (Some(4), 1));
+    for bad in [
+        ", targets: {}",
+        ", targets: { in_degree: 0 }",
+        ", targets: { in_degree: two }",
+        ", targets: { parts: [] }",
+        ", targets: { parts: [''] }",
+        ", targets: { blocks: [b1] }",
+        ", targets: 2",
+    ] {
+        assert!(parse(&view(bad)).is_err(), "{bad} is refused");
+    }
+    let m = parse(&view("")).unwrap();
+    assert!(
+        !serde_json::to_string(&m).unwrap().contains("targets"),
+        "a view without targets writes none, so a manifest's digest stays"
+    );
 }

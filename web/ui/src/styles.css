@@ -214,6 +214,24 @@ svg.sa-scene { display: block; max-width: none; height: auto; font-family: var(-
 .sa-switch__choice--on { border-color: var(--sa-link); box-shadow: inset 0 0 0 1px var(--sa-link); font-weight: 600; }
 .sa-switch__choice:focus-visible { outline: 2px solid var(--sa-link); outline-offset: 2px; }
 
+/* ---------- matrix (GraphView of layout matrix) ---------- */
+
+.sa-matrix__frame { overflow: auto; max-height: 80vh; border: 1px solid var(--sa-rule); border-radius: 8px; }
+.sa-matrix__frame:focus-visible { outline: 2px solid var(--sa-link); outline-offset: 2px; }
+.sa-table .sa-matrix__table { width: auto; border-collapse: separate; border-spacing: 0; }
+.sa-matrix__table th, .sa-matrix__table td { border-bottom: 1px solid var(--sa-rule); border-right: 1px solid var(--sa-rule); white-space: nowrap; background: var(--sa-bg); }
+.sa-matrix__table thead th, .sa-matrix__table thead td { position: sticky; z-index: 2; }
+.sa-matrix__table thead tr:first-child > * { top: 0; height: 2.2rem; }
+.sa-matrix__table thead tr + tr > * { top: 2.2rem; }
+.sa-matrix__corner { left: 0; z-index: 3; }
+.sa-matrix__table tbody th { position: sticky; left: 0; z-index: 1; }
+.sa-matrix__block { color: var(--sa-muted); font-size: 0.82rem; border-top: 3px solid var(--sa-stroke); }
+.sa-matrix__head { border-left: 4px solid var(--sa-stroke); }
+.sa-matrix--marked { outline: 2px solid var(--sa-finding); outline-offset: -2px; }
+.sa-matrix__inside { color: var(--sa-muted); font-size: 0.78rem; font-weight: 400; }
+.sa-matrix__empty { color: var(--sa-muted); }
+.sa-matrix .sa-badge { margin-left: 4px; }
+
 /* ---------- run result ---------- */
 
 .sa-result { margin: 0.6rem 0 1.4rem; }

@@ -643,7 +643,9 @@ fn load_inherited(
                     ));
                 }
             }
-            for group in groups {
+            // A matrix drops `hubs` (`view_hubs_matrix`): a block in both makes its group there.
+            let matrix = view.layout == crate::manifest::Layout::Matrix;
+            for group in groups.iter().filter(|_| !matrix) {
                 if view
                     .hubs
                     .as_ref()
@@ -665,6 +667,32 @@ fn load_inherited(
                     format!("view:{}/{}", class.class, view.id),
                     format!(
                         "wrap: {n} applies to layout rows; layout nested wraps by width and ignores it"
+                    ),
+                ));
+            }
+            if let (Some(n), true) = (view.wrap, matrix) {
+                warnings.push(Issue::new(
+                    "view_wrap_matrix",
+                    format!("view:{}/{}", class.class, view.id),
+                    format!(
+                        "wrap: {n} applies to layout rows; layout matrix draws no band and ignores it"
+                    ),
+                ));
+            }
+            if view.hubs.is_some() && matrix {
+                warnings.push(Issue::new(
+                    "view_hubs_matrix",
+                    format!("view:{}/{}", class.class, view.id),
+                    "hubs apply to layouts rows and nested; layout matrix draws no badge and ignores them",
+                ));
+            }
+            if view.targets.is_some() && !matrix {
+                warnings.push(Issue::new(
+                    "view_targets_not_matrix",
+                    format!("view:{}/{}", class.class, view.id),
+                    format!(
+                        "targets apply to layout matrix; layout {} ignores them",
+                        view.layout.as_str()
                     ),
                 ));
             }
@@ -948,11 +976,13 @@ fn layer_of(dir: &str) -> Option<Layer> {
 /// The documents of one class: every file its globs match and no `exclude` glob matches, inside
 /// the pack, read as YAML.
 /// The warnings of a view's `collapse` over the documents of its class, read as their pages read
-/// them (with the manifest's aliases). A region is a part of the view's blocks that such a part
-/// sits `in`.
+/// them (with the manifest's aliases). A region is a part of the view's blocks that its `where`
+/// selects and that such a part sits `in`.
 ///
 /// - `view_unknown_collapse`: an id `collapse` lists that is a region of no document: no part
-///   has it, or parts are only `per` it.
+///   has it, or parts are only `per` it. When it is a region of the view's blocks that `where`
+///   takes away, the message says that the view's `where` leaves it (or every part inside it)
+///   out.
 /// - `view_region_edges`: a region named [`manifest::REGION_EDGES`] that the view would collapse;
 ///   it stays expanded, since its view would take the id of the view `<id>/edges`. The same for
 ///   a group of the block [`manifest::REGION_EDGES`] without `by` that two parts or more of a
@@ -969,6 +999,8 @@ fn collapse_warnings(
     use manifest::Collapse;
     let subject = format!("view:{}/{}", class.class, view.id);
     let mut regions: BTreeSet<String> = BTreeSet::new();
+    let mut left_out: BTreeSet<String> = BTreeSet::new();
+    let mut emptied: BTreeSet<String> = BTreeSet::new();
     let mut edges_in: Vec<&str> = Vec::new();
     let groups = match collapse {
         Collapse::Blocks(c) => c.groups.as_slice(),
@@ -986,7 +1018,7 @@ fn collapse_warnings(
             value,
             &manifest.blocks().aliases,
         );
-        let shown: BTreeMap<&str, &crate::graph::Part> = graph
+        let of_blocks: BTreeMap<&str, &crate::graph::Part> = graph
             .parts
             .iter()
             .filter(|p| {
@@ -994,11 +1026,30 @@ fn collapse_warnings(
             })
             .map(|p| (p.id.as_str(), p))
             .collect();
-        let held: BTreeSet<&str> = shown
-            .values()
-            .filter_map(|p| p.inside.as_deref().filter(|h| *h != p.id))
-            .filter(|h| shown.contains_key(h))
+        let shown: BTreeMap<&str, &crate::graph::Part> = of_blocks
+            .iter()
+            .filter(|(_, p)| manifest::where_selects(&view.r#where, &p.fields))
+            .map(|(id, p)| (*id, *p))
             .collect();
+        let held_in = |parts: &BTreeMap<&str, &crate::graph::Part>| -> BTreeSet<String> {
+            parts
+                .values()
+                .filter_map(|p| p.inside.as_deref().filter(|h| *h != p.id))
+                .filter(|h| parts.contains_key(h))
+                .map(String::from)
+                .collect()
+        };
+        let held_set = held_in(&shown);
+        let held: BTreeSet<&str> = held_set.iter().map(String::as_str).collect();
+        // A region of the view's blocks that `where` takes away: the part itself, or every part
+        // inside it, is left out.
+        for h in held_in(&of_blocks).difference(&held_set) {
+            if shown.contains_key(h.as_str()) {
+                emptied.insert(h.clone());
+            } else {
+                left_out.insert(h.clone());
+            }
+        }
         regions.extend(held.iter().map(|h| h.to_string()));
         if let Some(part) = shown.get(manifest::REGION_EDGES)
             && held.contains(manifest::REGION_EDGES)
@@ -1036,7 +1087,12 @@ fn collapse_warnings(
             .iter()
             .any(|g| g.block == manifest::REGION_EDGES && g.by.is_none())
         {
-            let hubs = view.hubs.clone().unwrap_or_default();
+            // A matrix drops `hubs`: its hub parts are members of the group.
+            let hubs = view
+                .hubs
+                .clone()
+                .filter(|_| view.layout != manifest::Layout::Matrix)
+                .unwrap_or_default();
             let shown_other =
                 |id: Option<&str>, own: &str| id.is_some_and(|h| h != own && shown.contains_key(h));
             let members = shown
@@ -1087,15 +1143,23 @@ fn collapse_warnings(
     }
     if let Collapse::Parts(ids) = collapse {
         for id in ids {
-            if !regions.contains(id) {
-                warnings.push(Issue::new(
-                    "view_unknown_collapse",
-                    &subject,
-                    format!(
-                        "the view collapses {id}, which is a region (a part other parts sit in) of no document of the class"
-                    ),
-                ));
+            if regions.contains(id) {
+                continue;
             }
+            let message = if left_out.contains(id) {
+                format!(
+                    "the view collapses {id}, a region (a part other parts sit in) of a document of the class; {id} is left out by the view's where"
+                )
+            } else if emptied.contains(id) {
+                format!(
+                    "the view collapses {id}, a region (a part other parts sit in) of a document of the class; the parts inside {id} are left out by the view's where"
+                )
+            } else {
+                format!(
+                    "the view collapses {id}, which is a region (a part other parts sit in) of no document of the class"
+                )
+            };
+            warnings.push(Issue::new("view_unknown_collapse", &subject, message));
         }
     }
     if !edges_in.is_empty() {

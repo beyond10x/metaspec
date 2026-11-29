@@ -316,6 +316,7 @@ fn view(layout_: Layout, hubs: Option<Hubs>) -> ViewSpec {
         rows: RowsBy::Layer,
         blocks: Vec::new(),
         carries: Vec::new(),
+        r#where: Default::default(),
         hubs,
         collapse: None,
         region: None,
@@ -323,6 +324,7 @@ fn view(layout_: Layout, hubs: Option<Hubs>) -> ViewSpec {
         apart: None,
         of: None,
         wrap: None,
+        targets: None,
         implicit: false,
     }
 }

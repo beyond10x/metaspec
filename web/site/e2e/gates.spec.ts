@@ -46,7 +46,7 @@ const marker: Record<string, string> = {
   BlockHeader: '.sa-head',
   Lifecycle: '.sa-life',
   KpiCatalogue: '.sa-kpis',
-  GraphView: '.sa-graph svg.sa-scene',
+  GraphView: '.sa-graph svg.sa-scene, .sa-matrix',
   GraphSwitch: '.sa-switch .sa-graph svg.sa-scene',
   FindingsList: '.sa-findings, .sa-findings__none',
   RecordTable: '.sa-record',

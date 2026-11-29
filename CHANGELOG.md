@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+- A view may say `layout: matrix` with `targets: { in_degree: <n>, parts: [<id>] }`
+  (`metaspec-pack/1`; without `targets` it takes `in_degree: 3`): the targets are the columns,
+  the shown parts that link to one of them the rows, grouped by block, and a cell holds the
+  sorted names of the links from its row to its column. Every other shown part and link is
+  listed below it. It reads what the view shows after selection and the roll-up: a collapsed
+  region's or a group's box is a row, a column or a listed part whose head links the view of
+  its parts, a rolled-up link counts once toward `in_degree`, is named `<name> ×<n>` and gives
+  its cell a `count`. `metaspec-scene/1` gains `matrix` (`targets`, `callers`, `cells`, `parts`,
+  `links`, `marks`), written only for a matrix, whose scene has no coordinates; a finding is
+  marked on its head, in its cell or on its listed row (a finding on a name no part has: on the
+  listed rows of the links naming it), and the list of findings counts the
+  matrix among the views that draw it (`Scene::marked`). The static page draws a table with
+  sticky heads, its CSS only on a page with a matrix, and the docs site's `GraphView` the same
+  table (`MatrixTable`). A matrix ignores `hubs` and `wrap` (no view `<id>/edges`); `metaspec
+  pack check` warns `view_hubs_matrix`, `view_wrap_matrix`, and `view_targets_not_matrix` for
+  `targets` on another layout; for a matrix it warns no `view_group_hub`, and hub parts count
+  toward `view_region_edges`. In `spec/`, `Layout` has `matrix` and `View` the field
+  `targets`. The harbor fixture has the view `berths`, the orchard fixture the view `reach`.
+  Scenes, pages and sites without a matrix keep their bytes.
+- A view selects parts by a field and links by a name prefix (`metaspec-pack/1`): `where: {
+  <field>: [<values>] }` shows a part when each field holds a scalar whose text is one of its
+  values (a part without the field is not selected; the key `block` is refused, `blocks` selects
+  by block, and with `blocks` both hold), and a `carries` entry that ends in `*` selects every
+  link whose name starts with the text before it (`store.*`). A `carries` entry may now be any
+  text, so a name with a dot is listed exactly. A link is shown when its name is selected and
+  both its ends are shown, as before. Selection happens before collapse, groups, the roll-up,
+  hubs and wrap, and the views made of a view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`)
+  keep its selectors (`ViewSpec::where`), so a region's view draws its selected parts only.
+  `metaspec_core::manifest::carries_selects` and `where_selects` decide it for the layout and for
+  the region warnings of `metaspec pack check`; `view_unknown_collapse` says when a listed
+  region is left out by the view's `where`. `metaspec pack words` lists no pattern as a link
+  word. The harbor fixture's `marina` has a part field `basin` and the view `north`. Scenes,
+  pages and sites of views without selectors keep their bytes.
 - A view of layout `rows` may say `wrap: <n>` (`metaspec-pack/1`, an integer of 2 or more): a
   band of more than `n` boxes is drawn in rows of at most `n` boxes, the boxes in the order the
   links first name them, then the document's, cut into consecutive rows before the barycentre

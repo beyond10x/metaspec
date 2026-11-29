@@ -1,0 +1,82 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "harbors/inlet.yaml",
+  "view": {
+    "id": "berths",
+    "title": "Callers by targets",
+    "layout": "matrix",
+    "implicit": false
+  },
+  "width": 0.0,
+  "height": 0.0,
+  "rows": [],
+  "boxes": [],
+  "edges": [],
+  "marks": [],
+  "legend": [
+    {
+      "label": "shore",
+      "colour": "teal",
+      "icon": "anchor",
+      "blocks": [
+        "berth"
+      ]
+    },
+    {
+      "label": "craft",
+      "colour": "amber",
+      "icon": "sailboat",
+      "blocks": [
+        "vessel"
+      ]
+    }
+  ],
+  "matrix": {
+    "targets": [],
+    "callers": [],
+    "cells": [],
+    "parts": [
+      {
+        "id": "lone_berth",
+        "block": "berth",
+        "block_label": "berth",
+        "colour": "teal",
+        "icon": "anchor",
+        "group": "shore",
+        "findings": [
+          1
+        ],
+        "title": "lone_berth (block berth), shore"
+      },
+      {
+        "id": "barge",
+        "block": "vessel",
+        "block_label": "vessel",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "barge (block vessel), craft\ndraught: 3m\nvaries draught: 3m over [2m, 3m, 4m]"
+      }
+    ],
+    "links": [
+      {
+        "id": "barge->lone_berth:moors_at",
+        "from": "barge",
+        "to": "lone_berth",
+        "carries": "moors_at",
+        "label": "moors at",
+        "findings": [],
+        "title": "barge->lone_berth:moors_at"
+      }
+    ],
+    "marks": [
+      {
+        "finding": 1,
+        "rule": "berth_without_quay",
+        "gate": true,
+        "subject": "part:lone_berth"
+      }
+    ]
+  }
+}

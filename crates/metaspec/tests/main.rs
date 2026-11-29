@@ -3,6 +3,8 @@
 //! milliseconds each). A fixture pack's manifest is `fixtures/manifests/<name>.yaml`, given
 //! with `--manifest`; the pack directory is given with `--pack`.
 
+mod matrix_adversary;
+
 use serde_json::Value;
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -2761,4 +2763,565 @@ fn group_values_x_and_x_edges_are_two_views_without_a_switch() {
             && drawn.iter().any(|id| id.ends_with("=x/edges")),
         "both group views are drawings of their own: {drawn:?}"
     );
+}
+
+/// The fixture view with `where` and its manifest, read from the harbor fixture's manifest: no
+/// word of a pack in the code. Returns the manifest, the view's position and the view.
+fn selector_view(dir: &Path) -> (Value, usize, Value) {
+    let text = std::fs::read_to_string(manifest_of(dir)).unwrap();
+    let manifest: Value = serde_yaml_ng::from_str(&text).unwrap();
+    let views = manifest["documents"][0]["views"].as_array().unwrap();
+    let k = views
+        .iter()
+        .position(|v| v.get("where").is_some())
+        .expect("a view with where in the harbor manifest");
+    let view = views[k].clone();
+    (manifest, k, view)
+}
+
+/// Whether a part of a page's graph is one `where` selects: each field holds one of its values.
+fn selector_where_holds(part: &Value, r#where: &Value) -> bool {
+    r#where.as_object().unwrap().iter().all(|(field, values)| {
+        let text = match &part["fields"][field] {
+            Value::String(s) => s.clone(),
+            Value::Number(n) => n.to_string(),
+            Value::Bool(b) => b.to_string(),
+            _ => return false,
+        };
+        values.as_array().unwrap().iter().any(|v| v == &text)
+    })
+}
+
+/// Whether a link name is one the view's `carries` names (exactly, or by a prefix `<p>*`).
+fn selector_carries_holds(name: Option<&str>, carries: &Value) -> bool {
+    let Some(list) = carries.as_array() else {
+        return true;
+    };
+    let Some(name) = name else { return false };
+    list.iter()
+        .map(|c| c.as_str().unwrap())
+        .any(|c| match c.strip_suffix('*') {
+            Some(prefix) => name.starts_with(prefix),
+            None => name == c,
+        })
+}
+
+fn selector_ids(
+    items: &Value,
+    keep: impl Fn(&Value) -> bool,
+) -> std::collections::BTreeSet<String> {
+    items
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|x| keep(x))
+        .map(|x| x["id"].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn view_selector_fixture_page_holds_the_selected_parts_and_links_only() {
+    let dir = packs()
+        .into_iter()
+        .find(|d| d.ends_with("harbor"))
+        .expect("the harbor fixture");
+    let (_, _, view) = selector_view(&dir);
+    let id = view["id"].as_str().unwrap();
+    assert!(
+        view["carries"]
+            .as_array()
+            .is_some_and(|c| c.iter().any(|c| c.as_str().unwrap().ends_with('*'))),
+        "the view names a prefix pattern"
+    );
+    let state = scratch("selector-state");
+    let out = scratch("selector-pages");
+    trust(&state, &dir);
+    assert_eq!(render(&state, &dir, &out, &[]).status.code(), Some(0));
+    let (mut dropped_parts, mut dropped_links, mut shown_links) = (0, 0, 0);
+    let mut pages = 0;
+    for rel in files(&out).into_iter().filter(|f| f.starts_with("plan/")) {
+        let html = std::fs::read_to_string(out.join(&rel)).unwrap();
+        let data = page_data(&html);
+        let graph = &data["graph"];
+        let scene = data["scenes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["view"]["id"] == id)
+            .unwrap_or_else(|| panic!("{rel}: the view {id}"));
+        let parts = selector_ids(&graph["parts"], |p| selector_where_holds(p, &view["where"]));
+        let links = selector_ids(&graph["links"], |l| {
+            let end = |k: &str| l[k].as_str().is_some_and(|e| parts.contains(e));
+            end("from")
+                && end("to")
+                && selector_carries_holds(l["carries"].as_str(), &view["carries"])
+        });
+        let boxes = selector_ids(&scene["boxes"], |b| b["ghost"] != true);
+        let edges = selector_ids(&scene["edges"], |_| true);
+        assert_eq!(boxes, parts, "{rel}: the boxes are the parts where selects");
+        assert_eq!(
+            edges, links,
+            "{rel}: the edges are the links the view selects"
+        );
+        assert!(
+            selector_ids(&scene["boxes"], |b| b["ghost"] == true).is_empty(),
+            "{rel}: a part left out is no ghost"
+        );
+        dropped_parts += graph["parts"].as_array().unwrap().len() - parts.len();
+        dropped_links += selector_ids(&graph["links"], |l| {
+            let end = |k: &str| l[k].as_str().is_some_and(|e| parts.contains(e));
+            end("from") && end("to")
+        })
+        .len()
+            - links.len();
+        shown_links += links.len();
+        assert!(
+            svg_of_view(&html, id).contains("<svg"),
+            "{rel}: the page draws {id}"
+        );
+        pages += 1;
+    }
+    assert!(pages >= 5, "{pages} harbor pages");
+    assert!(shown_links >= 2, "the view draws links: {shown_links}");
+    assert!(dropped_parts >= 1, "where leaves parts out");
+    assert!(
+        dropped_links >= 1,
+        "the pattern leaves out a link whose ends are both shown"
+    );
+}
+
+#[test]
+fn view_where_region_drill_down_on_the_page_holds_only_selected_members() {
+    let dir = packs()
+        .into_iter()
+        .find(|d| d.ends_with("harbor"))
+        .expect("the harbor fixture");
+    let (mut manifest, k, view) = selector_view(&dir);
+    let id = view["id"].as_str().unwrap().to_string();
+    // The same view with `collapse: all`, from a copy of the manifest outside the tree.
+    manifest["documents"][0]["views"][k]["collapse"] = Value::from("all");
+    let root = scratch("selector-region");
+    let copy = root.join("harbor.yaml");
+    std::fs::write(&copy, serde_yaml_ng::to_string(&manifest).unwrap()).unwrap();
+    let state = root.join("state");
+    let out = root.join("pages");
+    assert_eq!(trust_with(&state, &dir, &copy).status.code(), Some(0));
+    let run = render_with(&state, &dir, &copy, &out, &[]);
+    assert_eq!(run.status.code(), Some(0), "{run:?}");
+    let mut regions = 0;
+    for rel in files(&out).into_iter().filter(|f| f.starts_with("plan/")) {
+        let html = std::fs::read_to_string(out.join(&rel)).unwrap();
+        let data = page_data(&html);
+        let graph = &data["graph"];
+        let scenes = data["scenes"].as_array().unwrap();
+        let scene = scenes.iter().find(|s| s["view"]["id"] == id).unwrap();
+        for b in scene["boxes"].as_array().unwrap() {
+            let Some(c) = b.get("collapsed") else {
+                continue;
+            };
+            let region = b["id"].as_str().unwrap();
+            let inside = parts_inside(graph, region);
+            let selected: std::collections::BTreeSet<String> = graph["parts"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|p| inside.iter().any(|i| p["id"] == i.as_str()))
+                .filter(|p| selector_where_holds(p, &view["where"]))
+                .map(|p| p["id"].as_str().unwrap().to_string())
+                .collect();
+            assert!(
+                selected.len() < inside.len(),
+                "{rel}: where leaves a part of {region} out"
+            );
+            assert_eq!(c["parts"].as_u64(), Some(selected.len() as u64), "{rel}");
+            let drill = format!("{id}/{region}");
+            let inner = scenes
+                .iter()
+                .find(|s| s["view"]["id"] == drill.as_str())
+                .unwrap_or_else(|| panic!("{rel}: a scene {drill}"));
+            let mut want = selected.clone();
+            want.insert(region.to_string());
+            assert_eq!(
+                selector_ids(&inner["boxes"], |b| b["ghost"] != true),
+                want,
+                "{rel}: {drill} draws the region and its selected parts only"
+            );
+            regions += 1;
+        }
+    }
+    assert!(regions >= 1, "a region of the view drawn collapsed");
+}
+
+/// The view of layout `matrix` in a fixture manifest: the index of its class and the view.
+fn matrix_view(manifest: &Value) -> Option<(usize, Value)> {
+    manifest["documents"]
+        .as_array()?
+        .iter()
+        .enumerate()
+        .find_map(|(c, class)| {
+            class["views"]
+                .as_array()?
+                .iter()
+                .find(|v| v["layout"] == "matrix")
+                .map(|v| (c, v.clone()))
+        })
+}
+
+/// The ids of the heads of a matrix under `key` (`targets`, `callers`, `parts`).
+fn matrix_heads(matrix: &Value, key: &str) -> Vec<String> {
+    matrix[key]
+        .as_array()
+        .unwrap_or_else(|| panic!("the matrix has {key}"))
+        .iter()
+        .map(|h| h["id"].as_str().unwrap().to_string())
+        .collect()
+}
+
+/// Whether the heads of one block are next to each other.
+fn matrix_grouped(heads: &Value) -> bool {
+    let mut seen: Vec<Value> = Vec::new();
+    for h in heads.as_array().unwrap() {
+        let block = h.get("block").cloned().unwrap_or(Value::Null);
+        if seen.last() != Some(&block) {
+            if seen.contains(&block) {
+                return false;
+            }
+            seen.push(block);
+        }
+    }
+    true
+}
+
+fn matrix_esc(text: &str) -> String {
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+#[test]
+fn matrix_fixture_view_page_holds_targets_callers_cells_and_the_rest() {
+    let mut in_cell = 0;
+    for dir in packs() {
+        let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+        let text = std::fs::read_to_string(manifest_of(&dir)).unwrap();
+        let manifest: Value = serde_yaml_ng::from_str(&text).unwrap();
+        let (c, view) =
+            matrix_view(&manifest).unwrap_or_else(|| panic!("{name}: a view of layout matrix"));
+        assert_eq!(view["targets"]["in_degree"], 2, "{name}");
+        for key in ["blocks", "carries", "where", "collapse"] {
+            assert!(
+                view.get(key).is_none(),
+                "{name}: the view shows every part and link, as this test counts them"
+            );
+        }
+        let n = 2;
+        let id = view["id"].as_str().unwrap().to_string();
+        let class = manifest["documents"][c]["class"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let vocabulary = manifest["presentation"]["vocabulary"].clone();
+        let word = |carries: Option<&str>| match carries {
+            Some(w) => vocabulary
+                .get(w)
+                .and_then(Value::as_str)
+                .unwrap_or(w)
+                .to_string(),
+            None => String::from("?"),
+        };
+        let state = scratch(&format!("matrix-state-{name}"));
+        let out = scratch(&format!("matrix-pages-{name}"));
+        trust(&state, &dir);
+        assert_eq!(render(&state, &dir, &out, &[]).status.code(), Some(0));
+        let mut with_targets = 0;
+        for rel in files(&out)
+            .into_iter()
+            .filter(|f| f.starts_with(&format!("{class}/")))
+        {
+            let html = std::fs::read_to_string(out.join(&rel)).unwrap();
+            let data = page_data(&html);
+            let graph = &data["graph"];
+            let scene = data["scenes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|s| s["view"]["id"] == id.as_str())
+                .unwrap_or_else(|| panic!("{rel}: the view {id}"));
+            assert_eq!(scene["view"]["layout"], "matrix", "{rel}");
+            let m = &scene["matrix"];
+            let parts: Vec<&str> = graph["parts"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|p| p["id"].as_str().unwrap())
+                .collect();
+            let links = graph["links"].as_array().unwrap();
+            let mut degree: std::collections::BTreeMap<&str, usize> = Default::default();
+            for l in links {
+                if let Some(to) = l["to"].as_str() {
+                    *degree.entry(to).or_default() += 1;
+                }
+            }
+            let targets: std::collections::BTreeSet<&str> = parts
+                .iter()
+                .copied()
+                .filter(|p| degree.get(p).copied().unwrap_or(0) >= n)
+                .collect();
+            let in_matrix = |l: &Value| {
+                l["from"].as_str().is_some_and(|f| parts.contains(&f))
+                    && l["to"].as_str().is_some_and(|t| targets.contains(t))
+            };
+            let callers: std::collections::BTreeSet<&str> = links
+                .iter()
+                .filter(|l| in_matrix(l))
+                .map(|l| l["from"].as_str().unwrap())
+                .collect();
+            let mut want: std::collections::BTreeMap<(String, String), Vec<String>> =
+                Default::default();
+            for l in links.iter().filter(|l| in_matrix(l)) {
+                let names = want
+                    .entry((
+                        l["from"].as_str().unwrap().to_string(),
+                        l["to"].as_str().unwrap().to_string(),
+                    ))
+                    .or_default();
+                names.push(word(l["carries"].as_str()));
+                names.sort();
+                names.dedup();
+            }
+
+            let got_targets = matrix_heads(m, "targets");
+            assert_eq!(got_targets.len(), targets.len(), "{rel}: one column each");
+            assert_eq!(
+                got_targets
+                    .iter()
+                    .map(String::as_str)
+                    .collect::<std::collections::BTreeSet<_>>(),
+                targets,
+                "{rel}: a column per part with {n} incoming links or more"
+            );
+            let got_callers = matrix_heads(m, "callers");
+            assert_eq!(got_callers.len(), callers.len(), "{rel}: one row each");
+            assert_eq!(
+                got_callers
+                    .iter()
+                    .map(String::as_str)
+                    .collect::<std::collections::BTreeSet<_>>(),
+                callers,
+                "{rel}: a row per caller of a target"
+            );
+            assert!(matrix_grouped(&m["targets"]), "{rel}: columns by block");
+            assert!(matrix_grouped(&m["callers"]), "{rel}: rows by block");
+            let got: std::collections::BTreeMap<(String, String), Vec<String>> = m["cells"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|cell| {
+                    (
+                        (
+                            cell["caller"].as_str().unwrap().to_string(),
+                            cell["target"].as_str().unwrap().to_string(),
+                        ),
+                        cell["names"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .map(|n| n.as_str().unwrap().to_string())
+                            .collect(),
+                    )
+                })
+                .collect();
+            assert_eq!(got, want, "{rel}: the link names in the cells, sorted");
+            let others: Vec<&str> = links
+                .iter()
+                .filter(|l| !in_matrix(l))
+                .map(|l| l["id"].as_str().unwrap())
+                .collect();
+            let listed: Vec<&str> = m["links"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|l| l["id"].as_str().unwrap())
+                .collect();
+            assert_eq!(listed, others, "{rel}: every other link is listed");
+            let rest: Vec<&str> = parts
+                .iter()
+                .copied()
+                .filter(|p| !targets.contains(p) && !callers.contains(p))
+                .collect();
+            assert_eq!(
+                matrix_heads(m, "parts"),
+                rest,
+                "{rel}: every other part is listed"
+            );
+
+            let section = svg_of_view(&html, &id);
+            assert!(!section.contains("class=\"scene\""), "{rel}: no drawing");
+            let table_end = section
+                .find("<table class=\"matrix\"")
+                .map(|s| s + section[s..].find("</table>").unwrap());
+            assert_eq!(
+                table_end.is_some(),
+                !targets.is_empty(),
+                "{rel}: a table when the view has a target"
+            );
+            let (table, below) = section.split_at(table_end.unwrap_or(0));
+            assert_eq!(
+                section.matches("<th scope=\"col\"").count(),
+                targets.len(),
+                "{rel}: a column head per target"
+            );
+            assert_eq!(
+                section.matches("<th scope=\"row\"").count(),
+                callers.len(),
+                "{rel}: a row head per caller"
+            );
+            for l in &others {
+                assert!(
+                    below.contains(&format!("<code>{}</code>", matrix_esc(l))),
+                    "{rel}: {l} is listed below the matrix"
+                );
+            }
+            for f in data["findings"].as_array().unwrap() {
+                let number = f["n"].as_u64().unwrap();
+                let Some(link) = f["subject"].as_str().unwrap().strip_prefix("link:") else {
+                    continue;
+                };
+                let Some(l) = links.iter().find(|l| l["id"] == link) else {
+                    continue;
+                };
+                assert!(
+                    f["drawn_in"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|v| v == id.as_str()),
+                    "{rel}: finding {number} is drawn in {id}"
+                );
+                if !in_matrix(l) {
+                    let entry = m["links"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .find(|x| x["id"] == link)
+                        .unwrap();
+                    assert!(
+                        entry["findings"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .any(|x| x == number),
+                        "{rel}: finding {number} is marked on its listed link"
+                    );
+                    continue;
+                }
+                let cell = m["cells"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|x| x["caller"] == l["from"] && x["target"] == l["to"])
+                    .unwrap();
+                assert!(
+                    cell["findings"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|x| x == number),
+                    "{rel}: finding {number} is marked in its cell"
+                );
+                assert!(
+                    table.contains(&format!("href=\"#finding-{number}\"")),
+                    "{rel}: the cell links finding {number}"
+                );
+                in_cell += 1;
+            }
+            if !targets.is_empty() {
+                with_targets += 1;
+            }
+        }
+        assert!(
+            with_targets >= 1,
+            "{name}: a document whose matrix has a target"
+        );
+    }
+    assert!(in_cell >= 1, "a finding on a link is marked in its cell");
+}
+
+#[test]
+fn matrix_collapsed_head_links_the_view_of_its_parts() {
+    let dir = packs()
+        .into_iter()
+        .find(|d| d.ends_with("harbor"))
+        .expect("the harbor fixture");
+    let text = std::fs::read_to_string(manifest_of(&dir)).unwrap();
+    let mut manifest: Value = serde_yaml_ng::from_str(&text).unwrap();
+    let (c, view) = matrix_view(&manifest).expect("a view of layout matrix");
+    let views = manifest["documents"][c]["views"].as_array().unwrap();
+    let k = views.iter().position(|v| v["id"] == view["id"]).unwrap();
+    // The collapse of a view of the manifest that collapses regions by block: no word of a pack.
+    let collapse = views
+        .iter()
+        .find_map(|v| v["collapse"].get("blocks").map(|_| v["collapse"].clone()))
+        .expect("a view that collapses regions by block");
+    manifest["documents"][c]["views"][k]["collapse"] = collapse;
+    let root = scratch("matrix-collapsed");
+    let changed = root.join("harbor.yaml");
+    std::fs::write(&changed, serde_yaml_ng::to_string(&manifest).unwrap()).unwrap();
+    let state = root.join("state");
+    let out = root.join("pages");
+    assert_eq!(trust_with(&state, &dir, &changed).status.code(), Some(0));
+    let run = render_with(&state, &dir, &changed, &out, &[]);
+    assert_eq!(run.status.code(), Some(0), "{run:?}");
+    let id = view["id"].as_str().unwrap();
+    let mut heads = 0;
+    let mut rolled = 0;
+    for rel in files(&out).into_iter().filter(|f| f != "index.html") {
+        let html = std::fs::read_to_string(out.join(&rel)).unwrap();
+        let data = page_data(&html);
+        let scenes = data["scenes"].as_array().unwrap();
+        let Some(scene) = scenes.iter().find(|s| s["view"]["id"] == id) else {
+            continue;
+        };
+        let m = &scene["matrix"];
+        let section = svg_of_view(&html, id);
+        for key in ["targets", "callers", "parts"] {
+            for h in m[key].as_array().unwrap() {
+                let Some(collapsed) = h.get("collapsed") else {
+                    continue;
+                };
+                let drill = collapsed["view"].as_str().unwrap();
+                assert_eq!(drill, format!("{id}/{}", h["id"].as_str().unwrap()));
+                assert!(
+                    section.contains(&format!("<a href=\"#view-{drill}\">")),
+                    "{rel}: the head of {} links its view",
+                    h["id"]
+                );
+                let inner = scenes
+                    .iter()
+                    .find(|s| s["view"]["id"] == drill)
+                    .unwrap_or_else(|| panic!("{rel}: the page draws {drill}"));
+                assert_eq!(inner["view"]["layout"], "matrix", "{rel}: {drill}");
+                heads += 1;
+            }
+        }
+        for entry in m["cells"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .chain(m["links"].as_array().unwrap())
+        {
+            let Some(count) = entry["count"].as_u64() else {
+                continue;
+            };
+            let links = entry["links"].as_array().unwrap();
+            assert_eq!(links.len() as u64, count, "{rel}: {entry}");
+            if count >= 2 {
+                let text = entry.to_string();
+                assert!(text.contains(&format!("×{count}")), "{rel}: {entry}");
+                rolled += 1;
+            }
+        }
+    }
+    assert!(heads >= 2, "{heads} collapsed heads");
+    assert!(rolled >= 1, "a rolled-up link of two or more");
 }

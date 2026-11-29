@@ -144,7 +144,7 @@ pub fn build(
                             .iter()
                             .filter(|s| match f.subject() {
                                 Subject::Document => false,
-                                _ => s.marks.iter().any(|m| m.finding == i + 1),
+                                _ => s.marked().contains(&(i + 1)),
                             })
                             .map(|s| s.view.id.clone())
                             .collect(),

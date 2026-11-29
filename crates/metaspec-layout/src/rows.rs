@@ -680,6 +680,7 @@ pub fn layout(
         badges: Vec::new(),
         marks: Vec::new(),
         legend: Vec::new(),
+        matrix: None,
     }
 }
 
