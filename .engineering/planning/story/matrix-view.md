@@ -53,7 +53,7 @@ scope:
   path: schema/metaspec-scene-1.schema.json
 - confidence: inferred
   path: spec/domains/documents.yaml
-revision: 25
+revision: 26
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T13:54:28Z", actor: "human:operator", revision: 2}
 - {from: "proposed", to: "active", at: "2026-11-28T13:54:28Z", actor: "human:operator", revision: 3}
@@ -85,3 +85,17 @@ a link marked in its cell, and every other link listed below; the existing pages
 packs stay byte for byte.
 
 It lands after story:band-wrap (D61, the consumer's gaps first): both edit `crates/metaspec-core/src/manifest.rs`, `crates/metaspec-layout/src/lib.rs`, `schema/metaspec-pack-1.schema.json`, `spec/domains/documents.yaml`, `fixtures/manifests/harbor.yaml` and the harbor goldens.
+
+## Consumer notice (not sent)
+
+Not sent: the consumer's session is stopped on the operator's order (2026-11-28); a message would
+start it again. To send when it runs:
+
+- story:matrix-view is on metaspec main at e6d4f2a.
+- `layout: matrix` draws callers by targets: one column per target, one row per part that links
+  to a target, the link names in the cells, a finding marked in its cell, every other link and part
+  listed below.
+- Targets are the parts with at least `targets.in_degree` incoming links (default 3) and the parts
+  `targets.parts` names.
+- Collapsed regions and group boxes are rows or columns with rolled-up names `<name> ×<n>` and a
+  count; their head links a drill-down view that is a matrix too.

@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-29T01:08:04Z",
+  "actor": "human:operator",
+  "artifact": "story:part-block-field",
+  "kind": "story",
+  "revision": 13,
+  "change": {
+    "change": "evidence",
+    "kind": "test_result",
+    "source": "task check and three-pack acceptance (cloudspec 84663ec) on 856988f: 329 tests, 135 scenarios, 19 vitest, 162 rows equal"
+  }
+}

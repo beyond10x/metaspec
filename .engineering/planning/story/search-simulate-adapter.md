@@ -48,7 +48,7 @@ scope:
   path: schema/metaspec-score-1.schema.json
 - confidence: cited
   path: spec/domains/packs.yaml
-revision: 32
+revision: 33
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:11Z", actor: "human:operator", revision: 29}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:11Z", actor: "human:operator", revision: 30}
@@ -65,9 +65,12 @@ document, and writes `result.json` (`agenticspec-sim-result/1`) into a directory
 That gap is closed in the pack (its tool), never by code for one pack here: agenticspec main
 d34ea91 (agenticspec PR #47) adds `agenticspec sim score <document>`, which answers on stdout with
 `{"kpis":{...},"per_part":{...}}`, exits 3 for a refused document, 1 for bad fixed arguments and 2
-for a parse error, and with `--batch` answers `{"results":[...]}` for at most 64 documents. Of the
-KPI ids it emits, 32 are not yet in agenticspec's `kpis/catalogue.yaml`; agenticspec adds them,
-with their directions, in its next batch.
+for a parse error, and with `--batch` answers `{"results":[...]}` for at most 64 documents. Since
+agenticspec main 0e5f242 (PR #51) every KPI id it emits is listed: with a direction in
+`kpis/catalogue.yaml` (164 entries) or in `fields/coding/kpis.yaml` (`false_completions_shipped`,
+`merge_conflicts`), or as a count with no direction in `kpis/counts.yaml`
+(`agenticspec-kpi-counts/1`, 14 ids). Directions are read from both catalogues; a count is no KPI
+and scores nothing.
 
 ## Scope
 
