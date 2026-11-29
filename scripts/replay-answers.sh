@@ -6,7 +6,8 @@
 # <answers-dir> is a directory of recorded answers, fixtures/answers/<pack>/<class>/ (written by
 # scripts/record-answers.sh). The case is the file name of <document> without .yaml or .yml; the
 # script prints <answers-dir>/<case>.stdout.json byte for byte and exits with the code in
-# <case>.exit. The arguments between the directory and the document (the adapter's args) are
+# <case>.exit. That file is the tool's stdout as it printed it; when record-answers.sh was given
+# a filter (`--filter <jq program>`), the filter is the only change to it. The arguments between the directory and the document (the adapter's args) are
 # ignored. A test sets `[sh, <this script>, <answers-dir>]` as `tool.run` of a copy of
 # packs/<pack>.yaml, so metaspec runs it as it runs the pack's tool, and no tool of a pack runs.
 #
