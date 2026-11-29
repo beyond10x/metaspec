@@ -861,8 +861,17 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   targets of many links reads with `hubs` (story:hub-badges); `packs/cloudspec.yaml` declares no
   view with hubs, so its pages are as before. Not compared: its own page,
   `cloudspec render html` (no parity script as for agenticspec). Its own search stays: metaspec's
-  search runs on its `check` and `simulate`. Its search and the `batch` of `check` are
-  `story:cloudspec-runs`: a search needs a public architecture with a marked place.
+  search runs on its `check` and `simulate` (`story:cloudspec-runs`). `check` declares a `batch`
+  (`check --json --batch --binding-beside`, at most 256 architectures, entries at `/results`), so
+  a search checks its candidates in one run per 256; the class `broken-load-profile`, which has
+  arguments of its own, is still checked one run per document. At cloudspec main e48329b
+  `architectures/journeys.yaml` marks two places (the replicas of `search`, 3 to 6, and of
+  `payments`, 2, 3 or 4), 12 points: `metaspec search` scores the baseline and 11 variants in 2
+  tool runs (12 without the batch), with `--simulate` in 4 (24 without both batches), the result
+  the same apart from `runs`. Its checked KPIs are equal for every candidate there (the check
+  does not count those replicas); only the simulated ones differ. The acceptance therefore also
+  searches a copy of it with `parts.orders.spread.required` marked (`false` or `true`), on which
+  the check's answers differ, so a batch result handed to the wrong candidate shows.
 
 ## What moves and what stays
 

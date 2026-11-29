@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- `metaspec search` runs over cloudspec's architectures (`story:cloudspec-runs`). The `check` verb
+  of `packs/cloudspec.yaml` declares `batch: { args: [check, --json, --batch, --binding-beside],
+  limit: 256, at: /results }`. On `architectures/journeys.yaml` of cloudspec main e48329b (2
+  marked places, 12 points) a search scores the baseline and 11 variants in 2 tool runs instead
+  of 12, with `--simulate` in 4 instead of 24, each result equal apart from `runs`. At e48329b
+  the checked KPIs of `journeys.yaml` are equal for every candidate (cloudspec's check answers
+  the same for all 12; its marked places are replicas the check does not count), so a check
+  result on the wrong candidate changes no row of it; a second search runs over a copy the rows
+  write, with `parts.orders.spread.required: { value: false, vary: [false, true] }` marked too
+  (24 points, 2 runs instead of 24), on which the check answers two different ways. New
+  acceptance rows `scripts/acceptance.d/cloudspec-runs.sh` (`runs:search`, `runs:schema`,
+  `runs:variants` against the space read from the document with yq, `runs:variants-original`,
+  `runs:kpis-check`, `runs:kpis-simulate` and `runs:kpis-checked` against cloudspec's own
+  `check --json` and `simulate --load architectures/journeys.load.yaml --seed 1` of each
+  candidate, `runs:own-answered` (one answer with KPIs per candidate and command; a missing one
+  counts as expected and not equal), `runs:batch-declared`, `runs:batch-same`,
+  `runs:batch-fewer`, `runs:simulate-same`, and on the copy `runs:apart-search`,
+  `runs:apart-variants`, `runs:apart-kpis-check`, `runs:check-tells-apart` and
+  `runs:apart-batch-same`). No code changed.
 - A part whose kind is a contract of its pack is drawn in a block for it
   (`story:contract-blocks`). `metaspec-pack/1`, the version unchanged, gains the optional
   `blocks.contracts: { path, layer? }`: every `.yaml` or `.yml` file at any depth under the
