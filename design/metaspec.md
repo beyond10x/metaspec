@@ -1548,6 +1548,10 @@ metaspec", "or navigation". One site holds every pack; this replaces the site pe
   `quality.html` an earlier render left. The goldens read recorded reports
   `fixtures/quality-reports/<pack>/kpis.json`, never the live output of `quality kpis`; they are
   written again only when the page is meant to change.
+- The specification section of the quality page (`story:spec-quality-page`): the goldens are
+  rendered from both recorded reports, `kpis.json` and `spec.json` (`quality spec` with the stub
+  `fixtures/ess/ess`), never from the live output of `quality spec`, so a measure story of the
+  specification question changes neither.
 - `validity.refusals` counts what `ess specify validate --format json` refuses: each entry of
   `problems` of a refusal (`compiled: false`, exit 1), written `[<code>] <subject>: <message>` and
   named `<code> <subject>`, and each entry of `scenario_refusals` of a report (`valid: false`,
