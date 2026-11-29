@@ -21,6 +21,19 @@
   re-recorded with them. Test data: the hand-written scores of `fixtures/expected/search/gate/`,
   the stub `fixtures/search/stub-check-gate.sh <pack>` and its recorded searches
   `fixtures/expected/search/gate/<pack>-search.json`.
+- orgspec through score and search (`story:search-orgspec`): `packs/orgspec.yaml` gains
+  `kpis.directions` (`higher`, `lower`, the words of its catalogue) and `kpis: /kpis` in the
+  adapter of `check`, so `metaspec score orgspec` lists the KPI values `orgspec check --json`
+  answers, each catalogue KPI with its direction and gate. The digest `metaspec trust` records
+  changes with it, so orgspec asks for trust again. `scripts/record-answers.sh` takes an
+  optional `--filter <jq program>`, applied to the tool's stdout before it is written and the
+  only change to it (`scripts/record-answers.test.sh`). Recorded answers of two invented designs
+  under `fixtures/answers/orgspec/organization/`, written with `scripts/record-answers.sh
+  --filter '[.[0] | {kpis, refusals, valid, violations}]' orgspec <orgspec-dir>` (the answer of
+  orgspec holds the path of the case in `file`; the filter keeps what the adapter reads), with
+  their findings and score goldens. The acceptance row `scripts/acceptance.d/search-orgspec.sh` scores
+  every example and searches a marked copy of one; its gaps are in the orgspec row of "Gaps per
+  pack".
 - The batch adapter: `schema/metaspec-pack-1.schema.json` gains the optional `batch` in
   `$defs/check_adapter` and `$defs/simulate_adapter` (`$defs/batch`: `args`, `limit`, an integer
   from 2 to 1000 and required, also bounded by `manifest::parse`, since past the length of a

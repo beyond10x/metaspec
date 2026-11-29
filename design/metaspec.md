@@ -717,7 +717,19 @@ tool, its own documents) or in a neutral format, never by code for one pack.
 
 - **orgspec** (L3). Its defaults add links the generic reader cannot see: a finding on such a
   link is a row, not a mark, until an adapter for `graph` reads the links its checker adds (no
-  broken design or example needs it today). No `presentation` yet.
+  broken design or example needs it today). No `presentation` yet. Score and search
+  (`story:search-orgspec`, at its main): its catalogue writes `higher` and `lower` for a
+  direction, mapped by `kpis.directions` (no gap). `orgspec check --json` answers a count per
+  rule at `/kpis` of its one entry, read as `counts` and as `kpis`; 19 of the catalogue's 111 KPIs
+  (status `checked`, each `lower` and gated) are among them, so a score orders only KPIs better
+  when lower. Three examples mark places `{ value, vary }` (no gap); the acceptance searches a
+  copy of an example with one field it marks. Gaps: the rules of its types and of its reader are
+  counted at the same place with no catalogue row, so they enter a score as KPIs with direction
+  `none` (draft `story:pack-kpi-catalogues`); its 7 `simulated` KPIs have no verb of its tool
+  that answers them, so no `simulate` adapter; its 85 `planned` KPIs, every `higher` one among
+  them, have no value; the answer's 8 `measures` (`agent_seats`, `positions`,
+  `reporting_depth_max`, `seats`, `span_max`, `subjects`, `subjects_with_accountable`, `units`)
+  have no catalogue row and are not read.
 - **agenticspec** (L4). Its manifest reads `agenticspec sim check --json <architecture>`
   (`agenticspec-check/1`). A file the tool cannot read is answered on stderr with no JSON, so
   it is shown as a failed check, not a refusal: the adapter's `error` has nothing to point at.

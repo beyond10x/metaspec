@@ -1,0 +1,240 @@
+{
+  "format": "metaspec-score/1",
+  "pack": "orgspec",
+  "document": "organizations/refused.yaml",
+  "state": "ran",
+  "valid": false,
+  "gated": 2,
+  "findings": {
+    "format": "metaspec-findings/1",
+    "valid": false,
+    "findings": [
+      {
+        "rule": "demand_without_offering",
+        "gate": true,
+        "subject": "link:walkers->keeper:demand",
+        "message": "does not run from a relationship to an offering"
+      },
+      {
+        "rule": "reporting_cycle",
+        "gate": true,
+        "subject": "part:keeper",
+        "message": "`reports_to` closes a cycle through keeper, seller"
+      }
+    ],
+    "counts": {
+      "accountable_not_position": 0,
+      "agent_without_accountable_human": 0,
+      "bad_value": 0,
+      "border_without_part": 0,
+      "class_with_two_deciders": 0,
+      "class_without_decider": 0,
+      "decider_not_allowed": 0,
+      "delegation_exceeds_limit": 0,
+      "delegation_without_right": 0,
+      "demand_without_offering": 1,
+      "escalation_dead_end": 0,
+      "kind_block_mismatch": 0,
+      "kind_dimension_mismatch": 0,
+      "missing_attribute": 0,
+      "part_outside_organization": 0,
+      "reporting_cycle": 1,
+      "subject_with_two_accountables": 0,
+      "subject_without_accountable": 0,
+      "unknown_attribute": 0,
+      "unknown_block": 0,
+      "unknown_carries": 0,
+      "unknown_kind": 0,
+      "unknown_link_parts": 0,
+      "unknown_reference": 0,
+      "unknown_role": 0,
+      "unreachable_parts": 0
+    },
+    "kpis": {
+      "accountable_not_position": 0,
+      "agent_without_accountable_human": 0,
+      "bad_value": 0,
+      "border_without_part": 0,
+      "class_with_two_deciders": 0,
+      "class_without_decider": 0,
+      "decider_not_allowed": 0,
+      "delegation_exceeds_limit": 0,
+      "delegation_without_right": 0,
+      "demand_without_offering": 1,
+      "escalation_dead_end": 0,
+      "kind_block_mismatch": 0,
+      "kind_dimension_mismatch": 0,
+      "missing_attribute": 0,
+      "part_outside_organization": 0,
+      "reporting_cycle": 1,
+      "subject_with_two_accountables": 0,
+      "subject_without_accountable": 0,
+      "unknown_attribute": 0,
+      "unknown_block": 0,
+      "unknown_carries": 0,
+      "unknown_kind": 0,
+      "unknown_link_parts": 0,
+      "unknown_reference": 0,
+      "unknown_role": 0,
+      "unreachable_parts": 0
+    }
+  },
+  "kpis": [
+    {
+      "id": "accountable_not_position",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "agent_without_accountable_human",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "bad_value",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "border_without_part",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "class_with_two_deciders",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "class_without_decider",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "decider_not_allowed",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "delegation_exceeds_limit",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "delegation_without_right",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "demand_without_offering",
+      "value": 1,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "escalation_dead_end",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "kind_block_mismatch",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "kind_dimension_mismatch",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "missing_attribute",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "part_outside_organization",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "reporting_cycle",
+      "value": 1,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "subject_with_two_accountables",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "subject_without_accountable",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "unknown_attribute",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "unknown_block",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "unknown_carries",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "unknown_kind",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "unknown_link_parts",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "unknown_reference",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "unknown_role",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    },
+    {
+      "id": "unreachable_parts",
+      "value": 0,
+      "direction": "none",
+      "gate": false
+    }
+  ]
+}

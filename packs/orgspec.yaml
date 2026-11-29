@@ -13,6 +13,7 @@ blocks:
 kpis:
   path: kpis/catalogue.yaml
   fields: { measure: measures, modes: postures }
+  directions: { higher: [higher], lower: [lower] }
 
 documents:
   - class: organization
@@ -51,6 +52,7 @@ tool:
       error: /error
       valid: { at: /valid }
       counts: /kpis
+      kpis: /kpis
       findings:
         - at: /refusals
           rule: "{/refusal}"
