@@ -19,6 +19,7 @@ mod fixtures;
 mod formats;
 mod formats_adversary;
 mod graph;
+mod group_by_path_adversary;
 mod groups_adversary;
 mod inherit;
 mod inherit_adversary;

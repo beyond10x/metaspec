@@ -601,7 +601,7 @@
                           "required": ["block"],
                           "properties": {
                             "block": { "$ref": "#/$defs/key" },
-                            "by": { "description": "The name of a part field; a scalar value names the box.", "type": "string", "minLength": 1 }
+                            "by": { "description": "A path of a part field: keys joined with ., plain digits as a list writes a position (0, not 01) a list position; a key that is the whole path wins. A scalar names the box by its text; a list of scalars is the set of its items, deduplicated and sorted by text, and names the box by them, its title joined with a comma and a space.", "type": "string", "minLength": 1 }
                           }
                         }
                       }

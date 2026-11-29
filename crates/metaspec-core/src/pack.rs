@@ -1285,7 +1285,8 @@ fn sequence_warnings(
 ///   it stays expanded, since its view would take the id of the view `<id>/edges`. The same for
 ///   a group of the block [`manifest::REGION_EDGES`] without `by` that two parts or more of a
 ///   document would make: they stay plain parts.
-/// - `view_unknown_group_field`: a group's `by` that no part of its block has in a document.
+/// - `view_unknown_group_field`: a group's `by` that no part of its block has in a document: no
+///   part resolves the path ([`manifest::group_by_value`]).
 fn collapse_warnings(
     manifest: &Manifest,
     class: &DocumentClass,
@@ -1398,10 +1399,10 @@ fn collapse_warnings(
                 .get(&group.block)
                 .unwrap_or(&group.block);
             if let Some(by) = &group.by
-                && graph
-                    .parts
-                    .iter()
-                    .any(|p| p.block.as_ref() == Some(block) && p.fields.contains_key(by))
+                && graph.parts.iter().any(|p| {
+                    p.block.as_ref() == Some(block)
+                        && manifest::group_by_value(&p.fields, by).is_some()
+                })
             {
                 with_field.insert((group.block.as_str(), by.as_str()));
             }

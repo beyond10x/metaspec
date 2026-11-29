@@ -1943,10 +1943,14 @@ collapsed regions do not reach them.
   part, that no shown part sits `in`, that has no shown `per` host and that `hubs.parts` and
   `hubs.blocks` do not name. They are one box per value of `by`, or one box per block. A value is
   a scalar (text, number, boolean); a part without the field, with a list or mapping in it, or
-  with an empty text has none and is in the box `<block>=`, titled `<block> (no <by>)` (D65). A
-  group of one part stays a plain part, with no view. A block named in both `blocks` and `groups`
+  with an empty text has none and is in the box `<block>=`, titled `<block> (no <by>)` (D65).
+  Amended by D354 (2026-11-29): `by` is a path (D350), and a list of scalars it reaches has a
+  value (D351, the set of its items by D358); a part without the path, or with a mapping, null,
+  an empty text or an empty list at it, has none and stays in `<block>=`, titled `<block> (no
+  <by>)`. A group of one part stays a plain part, with no view. A block named in both `blocks` and `groups`
   has its regions collapsed and its other parts grouped.
-- The box id is `<block>` without `by` and `<block>=<value>` with it. An id that equals a part's
+- The box id is `<block>` without `by` and `<block>=<value>` with it (a list's items written as
+  an id by D359, its title `<block>=<value>`). An id that equals a part's
   id, a name a link gives that no part has, a part id a finding of the document names that no
   part has, or an earlier box's id takes `#2` (then `#3`), so no finding is drawn on a box:
   `views_of_checked` and `layout` name the boxes the same with the same findings (`views_of` is
@@ -1988,6 +1992,65 @@ collapsed regions do not reach them.
   block, so an alias whose block has the field is `view_alias_block` alone.
 - A page and the docs site say groups in their own sentence, only for a scene that has one; a
   scene, page and site without groups keeps its bytes.
+
+## Decided: group by a path (2026-11-29)
+
+`story:group-by-path` of `epic:cloudspec-pack`: a contract need of cloudspec keeps its engines in
+a mapping of lists (`engines: { required: [..], refused: [..] }`), and `required` may hold
+several. `by` read a scalar field only, so `by: engines.required` warned
+`view_unknown_group_field` and drew every need in the one box `<block>=`.
+
+- **D350.** `by` is a path: keys joined with `.`, a number segment a position in a list (the
+  convention of `Marker.path`; D357 says which segments are one). A part field whose key is the
+  whole `by`, `.` and all, wins over the path. A plain key reads as before.
+- **D351.** The value at the path: a scalar is its text (a number or a boolean as its text); a
+  list of scalars is the set of its items (amended by D358: deduplicated and sorted by their
+  text, no longer in document order), joined with `, `, so one item is the item. A mapping,
+  null, an empty text, an empty list and a list with an item that is no scalar or an empty text
+  have none. `by: engines.required` gives `valkey`, or `memcached, valkey` for a need open to
+  two engines in either order; `engines.required.0` gives the first in the document alone.
+- **D352.** One function reads it, `metaspec_core::manifest::group_by_items` beside
+  `where_selects` (`group_by_value` is its items joined with `, `); the layout and `metaspec pack
+  check` call it, so the check and the layout cannot differ. `view_unknown_group_field` fires when no part of the block in a document of the
+  class resolves the path: a key at every segment, where a mapping, null and an empty list count
+  as present.
+- **D353.** `cards.summary` keeps the scalar rule of D65; only a group's `by` reads a path.
+- **D354.** D65 amended: a list reached by the path gives a value as D351; a part without the
+  path, or with no value at it, stays in `<block>=`, titled `<block> (no <by>)`. The box id is
+  `<block>=<value>` and the scene's `collapsed.by.field` is the path as written. A `by` that is
+  a plain key of a scalar gives the ids and members it gave before; scenes, pages and sites of
+  such views keep their bytes.
+- **D355.** `where` stays scalar-only; not in this story.
+- **D356.** No new fixture pack: the tests draw hand-built graphs and add a document of invented
+  words to a copy of each fixture pack. Rows `group-path:*`
+  (`scripts/acceptance.d/cloudspec-group-path.sh`) render a scratch pack of cloudspec's blocks
+  and two architectures made from its `fixtures/render/shop.yaml`, and cloudspec itself with a
+  scratch view grouped by plain scalar keys; the wants come from the documents with `yq`.
+  `packs/cloudspec.yaml` does not change.
+- **D357.** A segment is a list position only as plain ASCII digits equal to `i.to_string()`, as
+  `Marker.path` writes a position: `+0`, `01` and ` 0` read nothing on a list. On a mapping
+  every segment is a key, `01` the key `01`. `view_unknown_group_field` follows, as D352.
+- **D358.** Amends D351 (P2 of the story): a list of scalars is a set. Its items' texts are
+  deduplicated and sorted by their bytes before they make the value, so `[valkey, memcached]`,
+  `[memcached, valkey]` and `[memcached, valkey, valkey]` are one box, `memcached, valkey`, and
+  `[memcached, memcached]` is `memcached`. A number is its text first: `[10, 9]` is `10, 9`, and
+  `9` and `"9"` are one item. A position (D350) still reads the list in document order.
+- **D359.** A group is its block and its item list, not the joined text. The box title and the
+  scene's `collapsed.by.value` show the items joined with `, `; the box id is `<block>=` and the
+  items as an id: one item is its text, so a scalar's value, id and title keep their bytes; two
+  items or more are their texts with `\` and `,` each escaped by a `\`, joined with `,`. So
+  `[valkey, memcached]` is the box `key_value_store=memcached,valkey`, titled
+  `key_value_store=memcached, valkey`, and `["valkey, memcached"]` and `[valkey, memcached]` are
+  two boxes with two ids. The id of a list is injective among lists; a scalar whose text equals a
+  list's id (`"memcached,valkey"`) is another group, and the later box of the two takes `#2` as an
+  id another box took (D65), so two groups never share a box. A view where no part has a list at
+  the path keeps its bytes.
+- **D359a.** The row `group-path:scalar` checks membership both ways: no box holds a part of
+  another value than its id names, and a part of a grouped block that sits in no part, holds
+  none and has no `per` host is drawn plain only when no box of its block has its value and no
+  other such part shares it; `by` and `contain` are read from the scratch manifest and every
+  value from the document, not from the page. A unit case groups by a number, as a scalar and
+  in a list; cloudspec reaches none.
 
 ## Decided: band wrap (2026-11-28)
 

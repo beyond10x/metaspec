@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- A group's `by` reads a path and a list of scalars (`story:group-by-path`, D350 to D356).
+  `collapse.groups[].by` is a path, keys joined with `.` and a number a list position; a part
+  field whose key is the whole `by` wins. A list of scalars at the path names the box by its
+  items (`by: engines.required` gives `key_value_store=valkey`); a mapping, null, an empty text
+  or an empty list gives no value, and such a part is in `<block>=` as before (D65 amended).
+  `metaspec pack check` reads `by` with the same function, `manifest::group_by_items`:
+  `view_unknown_group_field` fires when no part of the block resolves the path. A plain key of
+  a scalar gives the boxes it gave before, byte for byte; `cards.summary` and `where` stay
+  scalar-only. `metaspec-pack/1`, the version unchanged, says so in the text of `by`. New
+  acceptance rows `group-path:*` (`scripts/acceptance.d/cloudspec-group-path.sh`).
+- A group's list is a set with an id of its own (D357 to D359a). A list position is plain
+  digits as `Marker.path` writes it (`01`, `+0` and ` 0` read nothing on a list). A list of
+  scalars is deduplicated and sorted by text, so `[valkey, memcached]` and `[memcached, valkey,
+  valkey]` are the one box `key_value_store=memcached,valkey`, titled
+  `key_value_store=memcached, valkey`. The id escapes `\` and `,` in each item of two or more,
+  so two lists whose joined text is equal (`["valkey, memcached"]`, `[valkey, memcached]`) are
+  two boxes. A scalar's id, title and value keep their bytes. The row `group-path:scalar` checks membership both ways.
 - A search with a reference ranks by distance (`story:reference-ranking`, D282, D283, D307,
   D308). With `--reference`, the `front`, `best` and the moves of `hill_climb` and `beam` compare
   two feasible candidates by dominance over their `distance`: over the figures both compared
