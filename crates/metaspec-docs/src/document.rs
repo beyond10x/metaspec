@@ -239,7 +239,10 @@ pub fn build(
                 // cards no link, not a neighbourhood.
                 let first = views.iter().find(|v| v.layout.draws_focus());
                 let draw = match (class.focus_sides(), first) {
-                    (Some(sides), _) => Some(Draw::Sides(sides)),
+                    (Some(sides), _) => Some(Draw::Sides(
+                        sides,
+                        class.sides_bound_view().and_then(|v| v.wrap_width),
+                    )),
                     (None, Some(first)) => Some(Draw::View(first)),
                     (None, None) => None,
                 };
@@ -429,10 +432,11 @@ pub fn part_tables(tables: &[Table], part: &graph::Part) -> Vec<Value> {
 }
 
 /// How the focus pages of a class draw: in the layout `sides`, or in the layout of the
-/// document's first view that is neither lanes nor cards (D248).
+/// document's first view that is neither lanes nor cards (D248). `sides` keeps to that view's
+/// `wrap_width` (D317).
 #[derive(Clone, Copy)]
 enum Draw<'a> {
-    Sides(&'a FocusSides),
+    Sides(&'a FocusSides, Option<u32>),
     View(&'a ViewSpec),
 }
 
@@ -486,8 +490,14 @@ fn focus_pages(
             let graph = neighbourhood(&doc.graph, id);
             let title = format!("Neighbourhood of {id}");
             let scene = match draw {
-                Draw::Sides(sides) => metaspec_layout::sides::layout(
-                    &doc.graph, id, sides, style, findings, FOCUS_VIEW, &title,
+                Draw::Sides(sides, wrap_width) => metaspec_layout::sides::layout(
+                    &doc.graph,
+                    id,
+                    (sides, wrap_width),
+                    style,
+                    findings,
+                    FOCUS_VIEW,
+                    &title,
                 ),
                 Draw::View(first) => layout(&graph, &focus_view(first, id), style, findings),
             };
@@ -503,7 +513,7 @@ fn focus_pages(
                 .findings
                 .iter()
                 .filter(|r| match draw {
-                    Draw::Sides(_) => about(r),
+                    Draw::Sides(..) => about(r),
                     Draw::View(_) => {
                         marked.contains(&r.n)
                             && !matches!(findings[r.n - 1].subject(), Subject::Document)
@@ -519,7 +529,7 @@ fn focus_pages(
                 })
                 .collect();
             let selector = match draw {
-                Draw::Sides(_) => Some(selector(&doc.graph, id, &paged)),
+                Draw::Sides(..) => Some(selector(&doc.graph, id, &paged)),
                 Draw::View(_) => None,
             };
             let tables = doc

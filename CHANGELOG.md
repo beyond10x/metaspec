@@ -88,6 +88,22 @@
   (`metaspec-pack-check/1` names both). Without `order` the scenes are as before, byte for byte.
   `manifest::BAND_WORDS` holds the fixed words. Acceptance rows `band-order:*`
   (`scripts/acceptance.d/cloudspec-band-order.sh`).
+
+- Focus drawings keep to the view's width (`story:focus-wrap-width`, D317, D318, D323, D324,
+  D378, D379). The layout `sides` reads the `wrap_width` of the class's first view that is
+  neither lanes nor cards: a focus scene wider than it has the finding lines of its card cut,
+  with `…`, to the room the bound leaves, never below the card's floor: the larger of its width
+  without findings and the width its finding marks need, so no mark leaves the card (D378). The
+  hover text and the findings table hold each finding whole, and the card's height and line
+  count, the sections, boxes and edges stay. Without `wrap_width`, or with one no focus scene
+  reaches, every scene is as before, byte for byte. `metaspec pack check` no longer warns
+  `view_wrap_width_ignored` on that view of a class with `focus.sides`, whatever its layout.
+  The design states 1190 px as the width a drawing gets on the static page and the value for
+  `wrap_width`, and 823 px as the width of a drawing's frame on the docs site at a 1400 px
+  window (D379). `DocumentClass::sides_bound_view` names the view; `sides::layout` takes the
+  bound; `marks_width` gives the width of a box's finding marks. Acceptance
+  rows `focus-width:default`, `fit`, `fit-reach`, `no-box-lost`, `marks` and `warning`
+  (`scripts/acceptance.d/cloudspec-focus-width.sh`).
 - A search with a reference ranks by distance (`story:reference-ranking`, D282, D283, D307,
   D308). With `--reference`, the `front`, `best` and the moves of `hill_climb` and `beam` compare
   two feasible candidates by dominance over their `distance`: over the figures both compared

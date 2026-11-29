@@ -1,0 +1,256 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "d/sound.yaml",
+  "view": {
+    "id": "focus",
+    "title": "Neighbourhood",
+    "layout": "sides",
+    "implicit": false
+  },
+  "width": 925.0,
+  "height": 210.0,
+  "rows": [],
+  "boxes": [
+    {
+      "id": "side:callers:lamp",
+      "label": "lamp",
+      "lines": [],
+      "colour": "slate",
+      "group": "a section of a side",
+      "x": 16.0,
+      "y": 16.0,
+      "w": 128.0,
+      "h": 83.0,
+      "container": true,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "callers of b: a1"
+    },
+    {
+      "id": "a1",
+      "block": "beacon",
+      "label": "a1",
+      "lines": [
+        "beacon · lamp"
+      ],
+      "colour": "slate",
+      "group": "block the pack does not have",
+      "x": 24.0,
+      "y": 42.0,
+      "w": 112.0,
+      "h": 49.0,
+      "parent": "side:callers:lamp",
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [
+        1
+      ],
+      "title": "a1 (block beacon), block the pack does not have\nkind: lamp"
+    },
+    {
+      "id": "side:callers:horn",
+      "label": "horn",
+      "lines": [],
+      "colour": "slate",
+      "group": "a section of a side",
+      "x": 16.0,
+      "y": 111.0,
+      "w": 128.0,
+      "h": 83.0,
+      "container": true,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "callers of b: a2"
+    },
+    {
+      "id": "a2",
+      "block": "beacon",
+      "label": "a2",
+      "lines": [
+        "beacon · horn"
+      ],
+      "colour": "slate",
+      "group": "block the pack does not have",
+      "x": 24.0,
+      "y": 137.0,
+      "w": 112.0,
+      "h": 49.0,
+      "parent": "side:callers:horn",
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "a2 (block beacon), block the pack does not have\nkind: horn"
+    },
+    {
+      "id": "b",
+      "block": "beacon",
+      "label": "b",
+      "lines": [
+        "depth: 4",
+        "crew: twelve sailors and one cook",
+        "2 callers",
+        "1 callee",
+        "zz_rule: too dim · zz_reach: far beyond the outer shoal and past the no…"
+      ],
+      "colour": "slate",
+      "group": "block the pack does not have",
+      "x": 257.0,
+      "y": 50.5,
+      "w": 411.0,
+      "h": 109.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [
+        2
+      ],
+      "title": "b (block beacon), block the pack does not have\nkind: lamp\ndepth: 4\ncrew: twelve sailors and one cook\nfinding 2: zz_rule: too dim · zz_reach: far beyond the outer shoal and past the northern reef · zz_trip: t1"
+    },
+    {
+      "id": "side:callees:buoy",
+      "label": "buoy",
+      "lines": [],
+      "colour": "slate",
+      "group": "a section of a side",
+      "x": 781.0,
+      "y": 16.0,
+      "w": 128.0,
+      "h": 83.0,
+      "container": true,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "callees of b: c1"
+    },
+    {
+      "id": "c1",
+      "block": "beacon",
+      "label": "c1",
+      "lines": [
+        "beacon · buoy"
+      ],
+      "colour": "slate",
+      "group": "block the pack does not have",
+      "x": 789.0,
+      "y": 42.0,
+      "w": 112.0,
+      "h": 49.0,
+      "parent": "side:callees:buoy",
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "c1 (block beacon), block the pack does not have\nkind: buoy"
+    }
+  ],
+  "edges": [
+    {
+      "id": "a1->b:flash",
+      "from": "a1",
+      "to": "b",
+      "carries": "flash",
+      "label": "flash",
+      "points": [
+        [
+          136.0,
+          66.5
+        ],
+        [
+          257.0,
+          86.8
+        ]
+      ],
+      "label_at": {
+        "x": 148.0,
+        "y": 62.9,
+        "w": 40.8,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "a1->b:flash"
+    },
+    {
+      "id": "a2->b:warn",
+      "from": "a2",
+      "to": "b",
+      "carries": "warn",
+      "label": "warn",
+      "points": [
+        [
+          136.0,
+          161.5
+        ],
+        [
+          257.0,
+          123.2
+        ]
+      ],
+      "label_at": {
+        "x": 148.0,
+        "y": 142.2,
+        "w": 40.8,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "a2->b:warn"
+    },
+    {
+      "id": "b->c1:warn",
+      "from": "b",
+      "to": "c1",
+      "carries": "warn",
+      "label": "warn",
+      "points": [
+        [
+          668.0,
+          105.0
+        ],
+        [
+          789.0,
+          66.5
+        ]
+      ],
+      "label_at": {
+        "x": 736.2,
+        "y": 67.8,
+        "w": 40.8,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "b->c1:warn"
+    }
+  ],
+  "marks": [
+    {
+      "finding": 1,
+      "rule": "zz_rule",
+      "gate": true,
+      "subject": "part:a1",
+      "x": 120.2,
+      "y": 42.0,
+      "w": 19.6
+    },
+    {
+      "finding": 2,
+      "rule": "zz_rule",
+      "gate": true,
+      "subject": "part:b",
+      "x": 652.2,
+      "y": 50.5,
+      "w": 19.6
+    }
+  ],
+  "legend": [
+    {
+      "label": "block the pack does not have",
+      "colour": "slate",
+      "blocks": [
+        "beacon"
+      ]
+    }
+  ]
+}

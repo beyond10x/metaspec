@@ -338,6 +338,14 @@ impl DocumentClass {
         }
     }
 
+    /// The view whose `wrap_width` bounds the focus pages in the layout `sides` (D317): the
+    /// class's first view that is neither lanes nor cards (D248), when the class has `sides`.
+    /// `metaspec pack check` does not name its `wrap_width` as ignored (D324).
+    pub fn sides_bound_view(&self) -> Option<&View> {
+        self.focus_sides()?;
+        self.views.iter().find(|v| v.layout.draws_focus())
+    }
+
     /// Whether a focus page of the class writes `table`, of `rows` rows, inside a closed
     /// `<details>` (D262): when `fold` names it and it has rows; a table without rows is written
     /// as without `fold` (D293). One rule for the static page and the docs site.
@@ -506,7 +514,8 @@ pub struct View {
     /// For layouts `rows`, `cards` and `lanes`: a band (a lane) is cut into rows by the width of
     /// its boxes, in their order, each row at most this many px wide; a box wider than that
     /// stands alone in its row. With `wrap` the earlier cut wins. `nested` and `matrix` ignore
-    /// it (`view_wrap_width_ignored`).
+    /// it (`view_wrap_width_ignored`), except on the view whose bound the focus pages in `sides`
+    /// keep to ([`DocumentClass::sides_bound_view`], D317, D324).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wrap_width: Option<u32>,
     /// For layout `rows`: the words of the bands drawn first, in this order, one or more, each
