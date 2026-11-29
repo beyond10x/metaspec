@@ -31,6 +31,8 @@ mod search_beam;
 mod search_beam_adversary;
 mod search_climb;
 mod search_climb_adversary;
+mod search_figures;
+mod search_figures_adversary;
 mod search_gate;
 mod search_gate_adversary;
 mod search_order;

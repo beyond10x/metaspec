@@ -718,6 +718,10 @@ pub struct SimulateAdapter {
     /// The KPI values per part: a mapping from a part name to a mapping like `kpis`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub per_part: Option<KpiMap>,
+    /// The KPI values per subject of an axis: by an axis, a word of the manifest, a mapping from
+    /// a subject's name to a mapping like `kpis`. An answer without the mapping gives no value.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub subjects: BTreeMap<String, KpiMap>,
     /// How the tool simulates many documents in one run; a search uses it when declared.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub batch: Option<Batch>,

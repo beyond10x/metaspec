@@ -4,7 +4,8 @@
 //! pack's catalogues. The direction is the row's `direction` word mapped through the manifest's
 //! `kpis.directions` ([`crate::manifest::Kpis::direction_words`]); a KPI id no catalogue has,
 //! or a word in neither list, has no direction. An id the manifest lists in `counts` is no KPI
-//! and is left out ([`is_count`]).
+//! and is left out ([`is_count`]). A score with the simulation also holds its `figures`, the
+//! KPI values per subject of an axis ([`FigureScore`]), each with its row's direction and gate.
 //!
 //! [`compare`] gives the verdict per KPI of a candidate's score against a reference's. How the
 //! verdicts of whole scores combine is not decided here.
@@ -68,6 +69,73 @@ pub struct KpiScore {
     pub per_part: Option<BTreeMap<String, Number>>,
 }
 
+/// One KPI value the simulation answered for a subject of an axis the simulate adapter names in
+/// `subjects`: a figure. The direction and the gate are those of the KPI's catalogue row, as for
+/// a [`KpiScore`].
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FigureScore {
+    pub id: String,
+    /// The axis, a word of the manifest's `subjects`.
+    pub axis: String,
+    /// The subject's name, as the simulation answered it.
+    pub subject: String,
+    pub value: Number,
+    pub direction: Direction,
+    /// The `gate` of the catalogue row; false without a row. Read by the gate test, [`gate_failed`].
+    pub gate: bool,
+    /// The verb the value came from: always the simulation.
+    pub source: Source,
+}
+
+impl FigureScore {
+    /// The key of the figure: its id, axis and subject.
+    pub fn key(&self) -> Key {
+        Key::Figure {
+            id: self.id.clone(),
+            axis: self.axis.clone(),
+            subject: self.subject.clone(),
+        }
+    }
+
+    /// The name of the figure in `verdicts` and `gate_failed` ([`Key::name`]).
+    pub fn name(&self) -> String {
+        self.key().name()
+    }
+}
+
+/// What the order reads a value of a score by: a KPI value by its id, a figure by its id, axis
+/// and subject. The two never meet: a KPI id that reads like a figure is another key. KPI values
+/// sort before figures, each in the order of their parts.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Key {
+    Kpi(String),
+    Figure {
+        id: String,
+        axis: String,
+        subject: String,
+    },
+}
+
+impl Key {
+    /// The written name of the key in `verdicts` and `gate_failed`: a KPI by its id, a figure
+    /// as `<id> of <axis> <subject>`, each part with `~` written `~0` and a space `~s`. A part
+    /// so written holds no space, so the name of a figure has exactly three spaces and the name
+    /// of a KPI none: two keys never share a name.
+    pub fn name(&self) -> String {
+        match self {
+            Key::Kpi(id) => escaped(id),
+            Key::Figure { id, axis, subject } => {
+                format!("{} of {} {}", escaped(id), escaped(axis), escaped(subject))
+            }
+        }
+    }
+}
+
+/// A part of a written name: `~` as `~0`, a space as `~s`; any other text as it is.
+fn escaped(part: &str) -> String {
+    part.replace('~', "~0").replace(' ', "~s")
+}
+
 /// The score of one document.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Score {
@@ -91,8 +159,12 @@ pub struct Score {
     /// One entry per KPI value the check (or the simulation) answered, in the order of the ids.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kpis: Option<Vec<KpiScore>>,
-    /// The verdict per KPI id against the baseline ([`verdicts`]); only in the score of a
-    /// variant of a search whose check ran.
+    /// One entry per figure the simulation answered, in the order of axis, subject and KPI id;
+    /// only in a score with the simulation that answered one or more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub figures: Option<Vec<FigureScore>>,
+    /// The verdict per KPI id, and per figure by its name ([`FigureScore::name`]), against the
+    /// baseline ([`verdicts`]); only in the score of a variant of a search whose check ran.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub verdicts: Option<BTreeMap<String, Verdict>>,
     /// The gated KPI ids this score fails against the baseline ([`gate_failed`]); only in the
@@ -120,7 +192,12 @@ pub enum Verdict {
 /// The verdict of one KPI.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct KpiVerdict {
+    /// The written name of the key ([`Key::name`]): a KPI id as it is unless it holds a space
+    /// or `~`.
     pub id: String,
+    /// The KPI id, or the id, axis and subject of a figure.
+    #[serde(skip)]
+    pub key: Key,
     pub verdict: Verdict,
 }
 
@@ -185,6 +262,7 @@ pub fn of_check(pack: &Pack, document: &str, check: Check) -> Score {
         gated: None,
         findings: None,
         kpis: None,
+        figures: None,
         verdicts: None,
         gate_failed: None,
         feasible: None,
@@ -243,6 +321,21 @@ pub fn kpi(pack: &Pack, id: &str, value: &Number) -> KpiScore {
     }
 }
 
+/// One figure the simulation answered, with the direction and the gate of the KPI's catalogue
+/// row, as [`kpi`] reads them.
+pub fn figure(pack: &Pack, axis: &str, subject: &str, id: &str, value: &Number) -> FigureScore {
+    let k = kpi(pack, id, value);
+    FigureScore {
+        id: k.id,
+        axis: axis.to_string(),
+        subject: subject.to_string(),
+        value: k.value,
+        direction: k.direction,
+        gate: k.gate,
+        source: Source::Simulate,
+    }
+}
+
 /// The direction of a catalogue row: its `direction` word in one of the lists of `words`.
 fn direction(words: &KpiDirections, row: Option<&Value>) -> Direction {
     let Some(word) = row.and_then(|r| r.get("direction")).and_then(Value::as_str) else {
@@ -257,19 +350,46 @@ fn direction(words: &KpiDirections, row: Option<&Value>) -> Direction {
     }
 }
 
-/// The verdicts of a candidate's score against a reference's: one per KPI id of either score,
-/// in the order of the ids. A KPI in both with the same direction is `better`, `worse` or `same`
-/// in that direction; any other is `not_ordered`.
+/// One value of a score that the order reads, by its [`Key`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct Entry {
+    pub key: Key,
+    pub value: Number,
+    pub direction: Direction,
+    pub gate: bool,
+}
+
+/// The KPI values of a score, then its figures, as [`Entry`]s.
+pub fn entries(score: &Score) -> Vec<Entry> {
+    let kpis = score.kpis.iter().flatten().map(|k| Entry {
+        key: Key::Kpi(k.id.clone()),
+        value: k.value.clone(),
+        direction: k.direction,
+        gate: k.gate,
+    });
+    let figures = score.figures.iter().flatten().map(|f| Entry {
+        key: f.key(),
+        value: f.value.clone(),
+        direction: f.direction,
+        gate: f.gate,
+    });
+    kpis.chain(figures).collect()
+}
+
+/// The verdicts of a candidate's score against a reference's: one per [`Key`] of either score
+/// ([`entries`]), KPI values by id first, then figures by id, axis and subject. One in both with
+/// the same direction is `better`, `worse` or `same` in that direction; any other is
+/// `not_ordered`.
 pub fn compare(reference: &Score, candidate: &Score) -> Vec<KpiVerdict> {
-    let of = |s: &Score| s.kpis.clone().unwrap_or_default();
-    let (before, after) = (of(reference), of(candidate));
-    let ids: BTreeSet<&str> = before.iter().chain(&after).map(|k| k.id.as_str()).collect();
-    ids.into_iter()
-        .map(|id| {
-            let a = before.iter().find(|k| k.id == id);
-            let b = after.iter().find(|k| k.id == id);
+    let (before, after) = (entries(reference), entries(candidate));
+    let keys: BTreeSet<&Key> = before.iter().chain(&after).map(|k| &k.key).collect();
+    keys.into_iter()
+        .map(|key| {
+            let a = before.iter().find(|k| &k.key == key);
+            let b = after.iter().find(|k| &k.key == key);
             KpiVerdict {
-                id: id.to_string(),
+                id: key.name(),
+                key: key.clone(),
                 verdict: match (a, b) {
                     (Some(a), Some(b)) if a.direction == b.direction => {
                         verdict(a.direction, &a.value, &b.value)
@@ -281,7 +401,8 @@ pub fn compare(reference: &Score, candidate: &Score) -> Vec<KpiVerdict> {
         .collect()
 }
 
-/// The verdicts of [`compare`] as the mapping a score carries, from a KPI id to its verdict.
+/// The verdicts of [`compare`] as the mapping a score carries, from the written name of each
+/// KPI and figure ([`Key::name`]) to its verdict.
 pub fn verdicts(reference: &Score, candidate: &Score) -> BTreeMap<String, Verdict> {
     compare(reference, candidate)
         .into_iter()
@@ -293,15 +414,16 @@ pub fn verdicts(reference: &Score, candidate: &Score) -> BTreeMap<String, Verdic
 /// the original document is the floor. A KPI fails when an entry of it in either score has
 /// `gate` true and the verdict of [`compare`] is `worse`, or when the baseline answered it with
 /// `gate` true and a direction and the candidate does not answer it: a missing value cannot show
-/// that the candidate is no worse. A KPI without a direction never fails.
+/// that the candidate is no worse. A KPI without a direction never fails. A figure is tested the
+/// same way, by its own key. Each is listed by its written name ([`Key::name`]), in the order of
+/// [`compare`].
 pub fn gate_failed(baseline: &Score, candidate: &Score) -> Vec<String> {
-    let of = |s: &Score| s.kpis.clone().unwrap_or_default();
-    let (before, after) = (of(baseline), of(candidate));
+    let (before, after) = (entries(baseline), entries(candidate));
     compare(baseline, candidate)
         .into_iter()
         .filter(|v| {
-            let a = before.iter().find(|k| k.id == v.id);
-            let b = after.iter().find(|k| k.id == v.id);
+            let a = before.iter().find(|k| k.key == v.key);
+            let b = after.iter().find(|k| k.key == v.key);
             let gated = a.into_iter().chain(b).any(|k| k.gate);
             let missing =
                 matches!(a, Some(a) if a.direction != Direction::Unordered) && b.is_none();

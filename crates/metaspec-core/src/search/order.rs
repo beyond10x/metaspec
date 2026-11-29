@@ -1,6 +1,6 @@
 //! The order of candidates (answer A of `decision-blocker:kpi-order`): dominance, every KPI
-//! with a direction at least as good and one better, read from [`score::compare`] and the KPIs
-//! each score answers, and nothing else. No weight, no priority list and no
+//! and every figure with a direction at least as good and one better, read from
+//! [`score::compare`] and the KPIs and figures each score answers, and nothing else. No weight, no priority list and no
 //! tie-break: candidates neither of which dominates the other are all kept, as the front.
 //!
 //! [`dominates`] compares two scores by their KPI values; [`better`] is the whole order, the
@@ -20,13 +20,13 @@ pub const BASELINE: &str = "baseline";
 /// `better`, and `a` answers every KPI that `b` answers with a direction: a missing value cannot
 /// show that `a` is no worse, as in the gate test ([`score::gate_failed`]). Any other KPI that is
 /// `not_ordered` (no direction, answered by `a` only, or with different directions) is left out.
+/// A figure ([`score::FigureScore`]) counts as a KPI of its own, by its id, axis and subject.
 pub fn dominates(a: &Score, b: &Score) -> bool {
-    let answered = |id: &str| a.kpis.iter().flatten().any(|k| k.id == id);
-    let missing = b
-        .kpis
+    let theirs = score::entries(a);
+    let answered = |key: &score::Key| theirs.iter().any(|k| &k.key == key);
+    let missing = score::entries(b)
         .iter()
-        .flatten()
-        .any(|k| k.direction != Direction::Unordered && !answered(&k.id));
+        .any(|k| k.direction != Direction::Unordered && !answered(&k.key));
     let verdicts = score::compare(b, a);
     !missing
         && verdicts.iter().all(|v| v.verdict != Verdict::Worse)

@@ -33,9 +33,10 @@ pub fn score(
 /// The score of a check joined with the simulation of the same document. A score whose check
 /// did not run is returned as it is. A simulation that answered gives each KPI its source: the
 /// simulated values, with their values per part, replace or join the check's; an id the manifest
-/// lists in `counts` is left out with its values per part ([`score::is_count`]). One that did not
-/// answer gives the score its state and message, keeps the check's validity, gated count and
-/// findings, and takes away the KPI values.
+/// lists in `counts` is left out with its values per part ([`score::is_count`]); its values per
+/// subject of each axis of the adapter's `subjects` are the score's `figures`, none when it
+/// answered none. One that did not answer gives the score its state and message, keeps the
+/// check's validity, gated count and findings, and takes away the KPI values.
 pub fn join(pack: &Pack, mut checked: Score, simulation: Simulation) -> Score {
     if checked.state != CheckState::Ran {
         return checked;
@@ -51,6 +52,7 @@ pub fn join(pack: &Pack, mut checked: Score, simulation: Simulation) -> Score {
                 .unwrap_or_else(|| String::from("the simulation gave no answer")),
         );
         checked.kpis = None;
+        checked.figures = None;
         return checked;
     };
     let mut kpis: BTreeMap<String, score::KpiScore> = checked
@@ -79,5 +81,17 @@ pub fn join(pack: &Pack, mut checked: Score, simulation: Simulation) -> Score {
         kpis.insert(id.clone(), k);
     }
     checked.kpis = Some(kpis.into_values().collect());
+    let figures: Vec<score::FigureScore> = values
+        .figures
+        .iter()
+        .flat_map(|(axis, subjects)| {
+            subjects.iter().flat_map(move |(subject, m)| {
+                m.iter()
+                    .filter(|(id, _)| !score::is_count(pack, id))
+                    .map(move |(id, value)| score::figure(pack, axis, subject, id, value))
+            })
+        })
+        .collect();
+    checked.figures = (!figures.is_empty()).then_some(figures);
     checked
 }

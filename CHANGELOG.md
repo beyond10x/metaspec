@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- A score carries the figures of a simulation per subject (`story:keyed-figures`, D272 to
+  D276). `metaspec-pack/1`, the version unchanged: the simulate adapter may name
+  `subjects: { <axis>: { at, value? } }`, one pointer per axis, the axis a key word of the manifest
+  (`$defs/key`); an axis the answer does not hold (or holds null) gives nothing, one that is no mapping, a
+  subject that is no mapping or a value that is no number fails the run. `metaspec-score/1`,
+  the version unchanged, gains the optional `figures`, one `{id, axis, subject, value,
+  direction, gate, source}` per axis, subject and KPI id (direction and gate of the KPI's
+  catalogue row, source `simulate`), left out when the simulation answered none; `kpis` is
+  unchanged. The order is dominance over the KPI values and the figures, a KPI by its id and a
+  figure by its id, axis and subject, never one for the other (D286); in `verdicts` and
+  `gate_failed` a figure is written `<id> of <axis> <subject>` and a KPI by its id, each part
+  with `~` as `~0` and a space as `~s`, so no two share a name (a KPI id with neither is written
+  as before). A figure one score lacks counts as a missing KPI does, and a figure gates through
+  its row's `gate`. `metaspec score --simulate` prints one line `figure <name> <value>
+  <direction>[ gate]` per figure, and the result view of the docs site shows the baseline's
+  figures and one column per figure with its recorded verdict (D288). `spec/domains/packs.yaml`
+  lists `subjects` (D289). `packs/cloudspec.yaml`
+  reads `route` at `/per_route` and `session` at `/per_session` (its tool section changes, so
+  trust it again); its shipped `--load` answers neither, so the scores of journeys.yaml are as
+  before. New stub `fixtures/search/stub-simulate-figures.sh` and acceptance rows
+  `simulate:figures-*` (`scripts/acceptance.d/cloudspec-figures.sh`).
 - Sequences of a document are read and drawn as lanes (`story:journey-lanes`, D217 to D222,
   D243 to D245).
   `metaspec-pack/1`, the version unchanged: a `parts-links/1` class may name
