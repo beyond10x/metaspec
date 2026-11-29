@@ -185,9 +185,28 @@ pub struct View {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub collapse: Option<Collapse>,
     /// For layout `rows`: a band of more boxes is drawn in rows of at most this many boxes, 2 or
-    /// more (the schema holds the bound). `nested` ignores it.
+    /// more (the schema holds the bound). `nested` ignores it; `matrix` too.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wrap: Option<usize>,
+    /// For layout `matrix`: the parts drawn as its columns. None takes the parts with at least
+    /// [`MATRIX_IN_DEGREE`] incoming links shown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub targets: Option<Targets>,
+}
+
+/// The `in_degree` of the targets of a view of layout `matrix` without `targets`.
+pub const MATRIX_IN_DEGREE: usize = 3;
+
+/// The targets of a view of layout `matrix`, its columns: the shown parts with at least
+/// `in_degree` incoming links shown, and the parts `parts` names. The schema holds that at least
+/// one is given.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Targets {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_degree: Option<usize>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<String>,
 }
 
 /// The regions a view draws collapsed. A region is a shown part that a shown part sits `in`.
@@ -260,6 +279,8 @@ pub struct Hubs {
 pub enum Layout {
     Rows,
     Nested,
+    /// The targets as columns, the parts that link to them as rows, the link names in the cells.
+    Matrix,
 }
 
 impl Layout {
@@ -267,6 +288,7 @@ impl Layout {
         match self {
             Layout::Rows => "rows",
             Layout::Nested => "nested",
+            Layout::Matrix => "matrix",
         }
     }
 }

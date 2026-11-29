@@ -643,7 +643,9 @@ fn load_inherited(
                     ));
                 }
             }
-            for group in groups {
+            // A matrix drops `hubs` (`view_hubs_matrix`): a block in both makes its group there.
+            let matrix = view.layout == crate::manifest::Layout::Matrix;
+            for group in groups.iter().filter(|_| !matrix) {
                 if view
                     .hubs
                     .as_ref()
@@ -665,6 +667,32 @@ fn load_inherited(
                     format!("view:{}/{}", class.class, view.id),
                     format!(
                         "wrap: {n} applies to layout rows; layout nested wraps by width and ignores it"
+                    ),
+                ));
+            }
+            if let (Some(n), true) = (view.wrap, matrix) {
+                warnings.push(Issue::new(
+                    "view_wrap_matrix",
+                    format!("view:{}/{}", class.class, view.id),
+                    format!(
+                        "wrap: {n} applies to layout rows; layout matrix draws no band and ignores it"
+                    ),
+                ));
+            }
+            if view.hubs.is_some() && matrix {
+                warnings.push(Issue::new(
+                    "view_hubs_matrix",
+                    format!("view:{}/{}", class.class, view.id),
+                    "hubs apply to layouts rows and nested; layout matrix draws no badge and ignores them",
+                ));
+            }
+            if view.targets.is_some() && !matrix {
+                warnings.push(Issue::new(
+                    "view_targets_not_matrix",
+                    format!("view:{}/{}", class.class, view.id),
+                    format!(
+                        "targets apply to layout matrix; layout {} ignores them",
+                        view.layout.as_str()
                     ),
                 ));
             }
@@ -1059,7 +1087,12 @@ fn collapse_warnings(
             .iter()
             .any(|g| g.block == manifest::REGION_EDGES && g.by.is_none())
         {
-            let hubs = view.hubs.clone().unwrap_or_default();
+            // A matrix drops `hubs`: its hub parts are members of the group.
+            let hubs = view
+                .hubs
+                .clone()
+                .filter(|_| view.layout != manifest::Layout::Matrix)
+                .unwrap_or_default();
             let shown_other =
                 |id: Option<&str>, own: &str| id.is_some_and(|h| h != own && shown.contains_key(h));
             let members = shown

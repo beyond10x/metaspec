@@ -10,7 +10,7 @@
     "kicker": "Harbor plans",
     "source": "harbors/lagoon.yaml"
   },
-  "markdown": "## Check\n\nValid. The pack's tool reports 0 finding(s), 0 gated, 0 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 3 parts, 1 link, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 4 parts, 1 link, 0 finding marks.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 3 parts, 2 links, 0 finding marks. 1 region drawn collapsed: it is one box with the number of parts inside, the links across its border are rolled up by far end and name with a count, and the box links the view of the region and its parts.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Quays folded: region east\\_quay\n\nLayout `rows`: 2 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 4 parts, 2 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-5\"]} presentation={site.presentation} />\n\n## Craft in rows of three\n\nLayout `rows`: 4 parts, 2 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-6\"]} presentation={site.presentation} />\n\n## Moorings of the north basin\n\nLayout `rows`: 0 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-7\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| `east_quay` | [quay](../blocks/1-shore/quay.mdx) | – | – |\n| `ferry` (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| `ferry_berth` | [berth](../blocks/1-shore/berth.mdx) | in `east_quay`, per `ferry` | `within` east\\_quay; `one_per` ferry |\n| `escort` | [tug](../blocks/2-craft/tug.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `ferry` | `moors at` | `ferry_berth` | – |\n| `escort` | `guides` | `ferry` | – |\n\n## Border\n\nThe parts on the border of the document: `ferry`.\n\n## Marked places\n\nNone: no value of this document is marked for a search.\n\n",
+  "markdown": "## Check\n\nValid. The pack's tool reports 0 finding(s), 0 gated, 0 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 3 parts, 1 link, 0 finding marks.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 4 parts, 1 link, 0 finding marks.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 3 parts, 2 links, 0 finding marks. 1 region drawn collapsed: it is one box with the number of parts inside, the links across its border are rolled up by far end and name with a count, and the box links the view of the region and its parts.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Quays folded: region east\\_quay\n\nLayout `rows`: 2 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 4 parts, 2 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-5\"]} presentation={site.presentation} />\n\n## Craft in rows of three\n\nLayout `rows`: 4 parts, 2 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-6\"]} presentation={site.presentation} />\n\n## Moorings of the north basin\n\nLayout `rows`: 0 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-7\"]} presentation={site.presentation} />\n\n## Callers by targets\n\nLayout `matrix`: 0 targets as columns, 0 callers as rows, 0 links in 0 cells, 0 finding marks. 4 parts and 2 links outside the matrix are listed below it.\n\n<GraphView data={page.data[\"scene-8\"]} presentation={site.presentation} />\n\n## Findings\n\nNone.\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| `east_quay` | [quay](../blocks/1-shore/quay.mdx) | – | – |\n| `ferry` (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 2m |\n| `ferry_berth` | [berth](../blocks/1-shore/berth.mdx) | in `east_quay`, per `ferry` | `within` east\\_quay; `one_per` ferry |\n| `escort` | [tug](../blocks/2-craft/tug.mdx) | – | – |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `ferry` | `moors at` | `ferry_berth` | – |\n| `escort` | `guides` | `ferry` | – |\n\n## Border\n\nThe parts on the border of the document: `ferry`.\n\n## Marked places\n\nNone: no value of this document is marked for a search.\n\n",
   "components": [
     "GraphView"
   ],
@@ -941,6 +941,110 @@
       "edges": [],
       "marks": [],
       "legend": []
+    },
+    "scene-8": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/lagoon.yaml",
+      "view": {
+        "id": "berths",
+        "title": "Callers by targets",
+        "layout": "matrix",
+        "implicit": false
+      },
+      "width": 0.0,
+      "height": 0.0,
+      "rows": [],
+      "boxes": [],
+      "edges": [],
+      "marks": [],
+      "legend": [
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "quay",
+            "berth"
+          ]
+        },
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel",
+            "tug"
+          ]
+        }
+      ],
+      "matrix": {
+        "targets": [],
+        "callers": [],
+        "cells": [],
+        "parts": [
+          {
+            "id": "east_quay",
+            "block": "quay",
+            "block_label": "quay",
+            "colour": "teal",
+            "icon": "anchor",
+            "group": "shore",
+            "findings": [],
+            "title": "east_quay (block quay), shore"
+          },
+          {
+            "id": "ferry",
+            "block": "vessel",
+            "block_label": "vessel",
+            "colour": "amber",
+            "icon": "sailboat",
+            "group": "craft",
+            "findings": [],
+            "title": "ferry (block vessel), craft\ndraught: 2m"
+          },
+          {
+            "id": "ferry_berth",
+            "block": "berth",
+            "block_label": "berth",
+            "colour": "teal",
+            "icon": "anchor",
+            "group": "shore",
+            "findings": [],
+            "title": "ferry_berth (block berth), shore\nwithin: east_quay\none_per: ferry"
+          },
+          {
+            "id": "escort",
+            "block": "tug",
+            "block_label": "tug",
+            "colour": "amber",
+            "icon": "sailboat",
+            "group": "craft",
+            "findings": [],
+            "title": "escort (block tug), craft"
+          }
+        ],
+        "links": [
+          {
+            "id": "ferry->ferry_berth:moors_at",
+            "from": "ferry",
+            "to": "ferry_berth",
+            "carries": "moors_at",
+            "label": "moors at",
+            "findings": [],
+            "title": "ferry->ferry_berth:moors_at"
+          },
+          {
+            "id": "escort->ferry:guides",
+            "from": "escort",
+            "to": "ferry",
+            "carries": "guides",
+            "label": "guides",
+            "findings": [],
+            "title": "escort->ferry:guides"
+          }
+        ],
+        "marks": []
+      }
     }
   }
 }

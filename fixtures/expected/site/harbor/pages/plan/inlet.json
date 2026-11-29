@@ -10,7 +10,7 @@
     "kicker": "Harbor plans",
     "source": "harbors/inlet.yaml"
   },
-  "markdown": "## Check\n\nNot valid. The pack's tool reports 1 finding(s), 1 gated, 0 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 2 parts, 0 links, 1 finding mark.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Craft in rows of three\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-5\"]} presentation={site.presentation} />\n\n## Moorings of the north basin\n\nLayout `rows`: 0 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-6\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| `lone_berth` | [berth](../blocks/1-shore/berth.mdx) | – | – |\n| `barge` (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 3m |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `barge` | `moors at` | `lone_berth` | – |\n\n## Border\n\nThe parts on the border of the document: `barge`.\n\n## Marked places\n\nA marked place carries `vary`: the value as written and the values a search may try there.\n\n| place | as written | a search may try |\n|---|---|---|\n| `parts.barge.draught` | 3m | 2m, 3m, 4m |\n\n",
+  "markdown": "## Check\n\nNot valid. The pack's tool reports 1 finding(s), 1 gated, 0 not gated.\n\nA finding is a numbered mark on the part or link it names (filled: gated; outlined: not gated) and a row of the list of findings.\n\n## Layout\n\nLayout `nested`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Who guides whom\n\nLayout `rows`: 2 parts, 0 links, 1 finding mark.\n\n<GraphView data={page.data[\"scene-2\"]} presentation={site.presentation} />\n\n## Quays folded\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-3\"]} presentation={site.presentation} />\n\n## Fleets grouped\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-4\"]} presentation={site.presentation} />\n\n## Craft in rows of three\n\nLayout `rows`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-5\"]} presentation={site.presentation} />\n\n## Moorings of the north basin\n\nLayout `rows`: 0 parts, 0 links, 0 finding marks.\n\n<GraphView data={page.data[\"scene-6\"]} presentation={site.presentation} />\n\n## Callers by targets\n\nLayout `matrix`: 0 targets as columns, 0 callers as rows, 0 links in 0 cells, 1 finding mark. 2 parts and 1 link outside the matrix are listed below it.\n\n<GraphView data={page.data[\"scene-7\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| `lone_berth` | [berth](../blocks/1-shore/berth.mdx) | – | – |\n| `barge` (on the border) | [vessel](../blocks/2-craft/vessel.mdx) | – | `draught` 3m |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `barge` | `moors at` | `lone_berth` | – |\n\n## Border\n\nThe parts on the border of the document: `barge`.\n\n## Marked places\n\nA marked place carries `vary`: the value as written and the values a search may try there.\n\n| place | as written | a search may try |\n|---|---|---|\n| `parts.barge.draught` | 3m | 2m, 3m, 4m |\n\n",
   "components": [
     "FindingsList",
     "GraphView"
@@ -638,6 +638,88 @@
       "marks": [],
       "legend": []
     },
+    "scene-7": {
+      "format": "metaspec-scene/1",
+      "document": "harbors/inlet.yaml",
+      "view": {
+        "id": "berths",
+        "title": "Callers by targets",
+        "layout": "matrix",
+        "implicit": false
+      },
+      "width": 0.0,
+      "height": 0.0,
+      "rows": [],
+      "boxes": [],
+      "edges": [],
+      "marks": [],
+      "legend": [
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "berth"
+          ]
+        },
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel"
+          ]
+        }
+      ],
+      "matrix": {
+        "targets": [],
+        "callers": [],
+        "cells": [],
+        "parts": [
+          {
+            "id": "lone_berth",
+            "block": "berth",
+            "block_label": "berth",
+            "colour": "teal",
+            "icon": "anchor",
+            "group": "shore",
+            "findings": [
+              1
+            ],
+            "title": "lone_berth (block berth), shore"
+          },
+          {
+            "id": "barge",
+            "block": "vessel",
+            "block_label": "vessel",
+            "colour": "amber",
+            "icon": "sailboat",
+            "group": "craft",
+            "findings": [],
+            "title": "barge (block vessel), craft\ndraught: 3m\nvaries draught: 3m over [2m, 3m, 4m]"
+          }
+        ],
+        "links": [
+          {
+            "id": "barge->lone_berth:moors_at",
+            "from": "barge",
+            "to": "lone_berth",
+            "carries": "moors_at",
+            "label": "moors at",
+            "findings": [],
+            "title": "barge->lone_berth:moors_at"
+          }
+        ],
+        "marks": [
+          {
+            "finding": 1,
+            "rule": "berth_without_quay",
+            "gate": true,
+            "subject": "part:lone_berth"
+          }
+        ]
+      }
+    },
     "findings": {
       "findings": [
         {
@@ -651,7 +733,8 @@
             "guidance",
             "quays",
             "fleets",
-            "wrapped"
+            "wrapped",
+            "berths"
           ]
         }
       ],
@@ -679,6 +762,10 @@
         {
           "id": "north",
           "title": "Moorings of the north basin"
+        },
+        {
+          "id": "berths",
+          "title": "Callers by targets"
         }
       ]
     }

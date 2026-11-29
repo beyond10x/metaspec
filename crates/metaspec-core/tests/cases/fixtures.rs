@@ -448,70 +448,82 @@ fn wrap_on_nested_is_named() {
     }
 }
 
-#[test]
-fn group_named_edges_is_named() {
-    let mut tested = 0;
-    for (name, fixture) in packs() {
-        let manifest = metaspec_core::pack::read_manifest(&super::common::manifest_of(&fixture))
-            .expect("manifest");
-        let class = &manifest.documents[0];
-        let dir = super::common::scratch(&format!("group-warnings-{name}")).join(&name);
-        super::common::copy_dir(&fixture, &dir);
-        // A block `edges` more: one domain of the blocks, in the layer of the last block.
-        let blocks = dir.join(&manifest.blocks().path);
-        let prefix = manifest.blocks().strip_prefix.clone().unwrap_or_default();
-        let inputs = std::fs::read_to_string(blocks.join("ess-inputs.yaml")).unwrap();
-        let last = inputs
-            .lines()
-            .filter_map(|l| l.trim().strip_prefix("- "))
-            .rfind(|l| l.contains('/'))
-            .expect("a block file in a layer");
-        let layer = last.rsplit_once('/').unwrap().0;
-        std::fs::write(
+/// A copy of the fixture pack with a block `edges` more and one document more of three parts
+/// `zz_e1`..`zz_e3` of that block, in no region, each with a field `zone`. Returns the copy and
+/// the path of the new document.
+fn pack_with_edges_parts(
+    name: &str,
+    fixture: &std::path::Path,
+    tag: &str,
+) -> (std::path::PathBuf, String) {
+    let manifest =
+        metaspec_core::pack::read_manifest(&super::common::manifest_of(fixture)).expect("manifest");
+    let class = &manifest.documents[0];
+    let dir = super::common::scratch(&format!("{tag}-{name}")).join(name);
+    super::common::copy_dir(fixture, &dir);
+    // A block `edges` more: one domain of the blocks, in the layer of the last block.
+    let blocks = dir.join(&manifest.blocks().path);
+    let prefix = manifest.blocks().strip_prefix.clone().unwrap_or_default();
+    let inputs = std::fs::read_to_string(blocks.join("ess-inputs.yaml")).unwrap();
+    let last = inputs
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("- "))
+        .rfind(|l| l.contains('/'))
+        .expect("a block file in a layer");
+    let layer = last.rsplit_once('/').unwrap().0;
+    std::fs::write(
             blocks.join(layer).join("edges.yaml"),
             format!(
                 "domain: {prefix}edges\n\nsummary: A block named edges.\n\nnaming:\n  wire: edges\n  display: Edges\n"
             ),
         )
         .unwrap();
-        std::fs::write(
-            blocks.join("ess-inputs.yaml"),
-            inputs.replace(
-                &format!("  - {last}\n"),
-                &format!("  - {last}\n  - {layer}/edges.yaml\n"),
-            ),
-        )
-        .unwrap();
-        let system = std::fs::read_to_string(blocks.join("system.yaml")).unwrap();
-        let system = system.replacen("domains:\n", &format!("domains:\n  - {prefix}edges\n"), 1);
-        std::fs::write(blocks.join("system.yaml"), system).unwrap();
-        // One document more: three parts of the block `edges`, in no region, each with a field
-        // `zone`.
-        let parts = serde_json::json!({
-            "zz_e1": { "block": "edges", "zone": "a" },
-            "zz_e2": { "block": "edges", "zone": "a" },
-            "zz_e3": { "block": "edges", "zone": "b" },
-        });
-        let doc = serde_json::json!({ class.name.as_str(): "zz", "parts": parts, "links": [] });
-        let path = class.paths[0].replace('*', "zz-group-edges");
-        std::fs::write(dir.join(&path), doc.to_string()).unwrap();
+    std::fs::write(
+        blocks.join("ess-inputs.yaml"),
+        inputs.replace(
+            &format!("  - {last}\n"),
+            &format!("  - {last}\n  - {layer}/edges.yaml\n"),
+        ),
+    )
+    .unwrap();
+    let system = std::fs::read_to_string(blocks.join("system.yaml")).unwrap();
+    let system = system.replacen("domains:\n", &format!("domains:\n  - {prefix}edges\n"), 1);
+    std::fs::write(blocks.join("system.yaml"), system).unwrap();
+    // One document more: three parts of the block `edges`, in no region, each with a field
+    // `zone`.
+    let parts = serde_json::json!({
+        "zz_e1": { "block": "edges", "zone": "a" },
+        "zz_e2": { "block": "edges", "zone": "a" },
+        "zz_e3": { "block": "edges", "zone": "b" },
+    });
+    let doc = serde_json::json!({ class.name.as_str(): "zz", "parts": parts, "links": [] });
+    let path = class.paths[0].replace('*', "zz-group-edges");
+    std::fs::write(dir.join(&path), doc.to_string()).unwrap();
+    (dir, path)
+}
 
-        let with = |by: Option<&str>| {
-            load_changed(&dir, |m| {
-                let view = m.documents[0].views.first_mut().expect("a view");
-                view.blocks.clear();
-                view.hubs = None;
-                view.collapse = Some(groups(&[("edges", by)]));
-                if let Some(family) = m
-                    .presentation
-                    .as_mut()
-                    .and_then(|p| p.families.values_mut().next())
-                {
-                    family.blocks.push(String::from("edges"));
-                }
-            })
-            .0
-        };
+/// Makes the first view group the block `edges` (without `by` when `by` is `None`), with the
+/// view's blocks cleared and `edges` added to the first family.
+fn group_edges(m: &mut metaspec_core::manifest::Manifest, by: Option<&str>) {
+    let view = m.documents[0].views.first_mut().expect("a view");
+    view.blocks.clear();
+    view.hubs = None;
+    view.collapse = Some(groups(&[("edges", by)]));
+    if let Some(family) = m
+        .presentation
+        .as_mut()
+        .and_then(|p| p.families.values_mut().next())
+    {
+        family.blocks.push(String::from("edges"));
+    }
+}
+
+#[test]
+fn group_named_edges_is_named() {
+    let mut tested = 0;
+    for (name, fixture) in packs() {
+        let (dir, path) = pack_with_edges_parts(&name, &fixture, "group-warnings");
+        let with = |by: Option<&str>| load_changed(&dir, |m| group_edges(m, by)).0;
         let report = with(None);
         assert!(report.valid, "{name}: {:?}", report.errors);
         assert_eq!(
@@ -530,6 +542,51 @@ fn group_named_edges_is_named() {
         assert_eq!(
             codes(&report.warnings),
             Vec::<&str>::new(),
+            "{name}: {:?}",
+            report.warnings
+        );
+        tested += 1;
+    }
+    assert!(tested >= 2, "both fixture packs");
+}
+
+/// Two of the three `edges` parts are hubs. Layout rows leaves them out of the group, which then
+/// has one member and makes no box; a matrix drops `hubs`, so all three are members and the group
+/// would take the id `edges`.
+#[test]
+fn matrix_group_named_edges_counts_hub_parts() {
+    use metaspec_core::manifest::{Hubs, Layout};
+    let mut tested = 0;
+    for (name, fixture) in packs() {
+        let (dir, _) = pack_with_edges_parts(&name, &fixture, "matrix-group-edges");
+        let with = |layout: Layout| {
+            load_changed(&dir, |m| {
+                group_edges(m, None);
+                let view = m.documents[0].views.first_mut().expect("a view");
+                view.layout = layout;
+                view.wrap = None;
+                view.targets = None;
+                view.hubs = Some(Hubs {
+                    parts: vec![String::from("zz_e1"), String::from("zz_e2")],
+                    ..Default::default()
+                });
+            })
+            .0
+        };
+        let report = with(Layout::Rows);
+        assert!(report.valid, "{name}: {:?}", report.errors);
+        assert_eq!(
+            codes(&report.warnings),
+            Vec::<&str>::new(),
+            "{name}: {:?}",
+            report.warnings
+        );
+        let report = with(Layout::Matrix);
+        let mut got = codes(&report.warnings);
+        got.sort_unstable();
+        assert_eq!(
+            got,
+            vec!["view_hubs_matrix", "view_region_edges"],
             "{name}: {:?}",
             report.warnings
         );
@@ -629,4 +686,71 @@ fn every_subject_prefix_of_the_loader_is_named_in_the_pack_check_schema() {
         .filter(|p| !described.contains(&format!("{p}:<")))
         .collect();
     assert!(missing.is_empty(), "not named in the schema: {missing:?}");
+}
+
+#[test]
+fn matrix_wrap_hubs_and_targets_elsewhere_are_named() {
+    use metaspec_core::manifest::{Hubs, Layout, Targets};
+    let schema = std::fs::read_to_string(repo().join("schema/metaspec-pack-check-1.schema.json"))
+        .expect("the pack check schema");
+    for code in [
+        "view_wrap_matrix",
+        "view_hubs_matrix",
+        "view_targets_not_matrix",
+    ] {
+        assert!(schema.contains(code), "the schema names {code}");
+    }
+    for (name, dir) in packs() {
+        let with = |layout: Layout, wrap: Option<usize>, hubs: bool, targets: bool| {
+            load_changed(&dir, |m| {
+                let view = m.documents[0].views.first_mut().expect("a view");
+                view.layout = layout;
+                view.wrap = wrap;
+                view.hubs = hubs.then(|| Hubs {
+                    in_degree: Some(2),
+                    ..Hubs::default()
+                });
+                view.collapse = None;
+                view.targets = targets.then(|| Targets {
+                    in_degree: Some(2),
+                    parts: Vec::new(),
+                });
+            })
+            .0
+        };
+        let pack = load_pack(&dir).1.expect("loads");
+        let class = &pack.manifest.documents[0];
+        let subject = format!("view:{}/{}", class.class, class.views[0].id);
+
+        let report = with(Layout::Matrix, None, false, true);
+        assert!(report.valid, "{name}");
+        assert!(report.warnings.is_empty(), "{name}: {:?}", report.warnings);
+
+        for (wrap, hubs, want) in [
+            (Some(3), false, vec!["view_wrap_matrix"]),
+            (None, true, vec!["view_hubs_matrix"]),
+            (Some(3), true, vec!["view_hubs_matrix", "view_wrap_matrix"]),
+        ] {
+            let report = with(Layout::Matrix, wrap, hubs, false);
+            assert!(report.valid, "{name}");
+            let mut got = codes(&report.warnings);
+            got.sort_unstable();
+            assert_eq!(got, want, "{name}: {:?}", report.warnings);
+            assert!(
+                report.warnings.iter().all(|w| w.subject == subject),
+                "{name}: the warning names the view"
+            );
+        }
+
+        for layout in [Layout::Rows, Layout::Nested] {
+            let report = with(layout, None, false, true);
+            assert_eq!(
+                codes(&report.warnings),
+                vec!["view_targets_not_matrix"],
+                "{name}: {:?}",
+                report.warnings
+            );
+            assert_eq!(report.warnings[0].subject, subject, "{name}");
+        }
+    }
 }

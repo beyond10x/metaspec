@@ -8,6 +8,8 @@
 //!   two rows with the room its text needs. A part that exists once per instance of another
 //!   part (`per`) is drawn inside that part.
 //! - `nested`: a part is drawn inside the part that contains it (`in` or `per`).
+//! - `matrix`: no drawing but a table ([`matrix`]): the targets as columns, the parts that link
+//!   to them as rows, the link names in the cells; every other part and link listed.
 //!
 //! A view with `hubs` draws each hub once, apart, and each link to a hub from a part that is no
 //! hub as a badge on its caller's box ([`Elision`]); [`views_of`] follows it with the view
@@ -24,6 +26,7 @@
 //! decimal. This crate knows no pack: names, colours and icons come from the manifest.
 
 pub mod icons;
+pub mod matrix;
 pub mod nested;
 pub mod palette;
 pub mod rows;
@@ -32,7 +35,7 @@ pub mod svg;
 pub mod text;
 
 use metaspec_core::graph::{Graph, Part};
-use metaspec_core::manifest::{self, Collapse, DocumentClass, Hubs, Layout, RowsBy, View};
+use metaspec_core::manifest::{self, Collapse, DocumentClass, Hubs, Layout, RowsBy, Targets, View};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::{Finding, Subject};
 use scene::{LegendEntry, Mark, Scene, SceneBox, SceneView};
@@ -198,6 +201,9 @@ pub struct ViewSpec {
     /// For layout `rows`: the most boxes in one row; a band of more is cut into rows in the
     /// order of its boxes. None keeps every band one row. The views made of a view share it.
     pub wrap: Option<usize>,
+    /// For layout `matrix`: its columns; none takes the parts with at least
+    /// [`manifest::MATRIX_IN_DEGREE`] incoming links shown. The views made of a view share it.
+    pub targets: Option<Targets>,
     pub implicit: bool,
 }
 
@@ -213,7 +219,10 @@ impl ViewSpec {
 }
 
 impl From<&View> for ViewSpec {
+    /// A view of layout `matrix` keeps no `hubs` and no `wrap`: a matrix draws no badge and no
+    /// band, and `metaspec pack check` warns of them (`view_hubs_matrix`, `view_wrap_matrix`).
     fn from(view: &View) -> ViewSpec {
+        let matrix = view.layout == Layout::Matrix;
         ViewSpec {
             id: view.id.clone(),
             title: view.title.clone(),
@@ -222,13 +231,14 @@ impl From<&View> for ViewSpec {
             blocks: view.blocks.clone(),
             carries: view.carries.clone(),
             r#where: view.r#where.clone(),
-            hubs: view.hubs.clone(),
+            hubs: view.hubs.clone().filter(|_| !matrix),
             collapse: view.collapse.clone(),
             region: None,
             group: None,
             apart: None,
             of: None,
-            wrap: view.wrap,
+            wrap: view.wrap.filter(|_| !matrix),
+            targets: view.targets.clone(),
             implicit: false,
         }
     }
@@ -337,6 +347,7 @@ pub fn views_of_checked(
             apart: None,
             of: None,
             wrap: None,
+            targets: None,
             implicit: true,
         });
     }
@@ -865,101 +876,57 @@ fn draw(
             regions.push((r, lines, ns));
         }
     }
-    let counts: BTreeMap<usize, usize> = folded
-        .map(|(_, f)| f.rolled.iter().map(|(&k, m)| (k, m.len())).collect())
-        .unwrap_or_default();
-    let (kept, mut elision) = elide(graph, view, selection, style, &marked, &counts);
-    elision.counts = counts;
-    if folded.is_some() {
-        for (r, lines, _) in &regions {
-            elision.lines.insert(r.id.clone(), lines.clone());
+    let base = view.of.as_deref().unwrap_or(&view.id);
+    let mut scene = if view.layout == Layout::Matrix {
+        let rolled = |id: &str| folded.and_then(|(_, f)| rolled_link(graph, f, &regions, id));
+        matrix::layout(
+            graph,
+            view,
+            style,
+            findings,
+            selection,
+            (&marked, &rolled),
+            (&regions, base),
+        )
+    } else {
+        let counts: BTreeMap<usize, usize> = folded
+            .map(|(_, f)| f.rolled.iter().map(|(&k, m)| (k, m.len())).collect())
+            .unwrap_or_default();
+        let (kept, mut elision) = elide(graph, view, selection, style, &marked, &counts);
+        elision.counts = counts;
+        if folded.is_some() {
+            for (r, lines, _) in &regions {
+                elision.lines.insert(r.id.clone(), lines.clone());
+            }
         }
-    }
-    let mut scene = match view.layout {
-        Layout::Rows => rows::layout(graph, view, style, &kept, &marked, &elision),
-        Layout::Nested => nested::layout(graph, style, &kept, &marked, &elision),
+        let mut scene = match view.layout {
+            Layout::Nested => nested::layout(graph, style, &kept, &marked, &elision),
+            _ => rows::layout(graph, view, style, &kept, &marked, &elision),
+        };
+        place_badges(&mut scene, graph, style, &elision);
+        if let Some((_, f)) = folded {
+            for b in scene.boxes.iter_mut().filter(|b| !b.ghost) {
+                let Some((r, lines, ns)) = regions.iter().find(|(r, _, _)| r.id == b.id) else {
+                    continue;
+                };
+                b.collapsed = Some(collapsed_box(graph, r, lines, ns, base, &mut b.title));
+            }
+            // A rolled-up link, drawn as an edge or as a badge, names the links it stands for.
+            for e in &mut scene.edges {
+                if let Some((n, ids, title)) = rolled_link(graph, f, &regions, &e.id) {
+                    (e.count, e.links, e.title) = (Some(n), ids, title);
+                }
+            }
+            for b in &mut scene.badges {
+                if let Some((n, ids, title)) = rolled_link(graph, f, &regions, &b.id) {
+                    (b.count, b.links, b.title) = (Some(n), ids, title);
+                }
+            }
+        }
+        attach(&mut scene, findings);
+        scene.legend = legend(&scene, style);
+        scene
     };
-    place_badges(&mut scene, graph, style, &elision);
-    if let Some((_, f)) = folded {
-        let base = view.of.as_deref().unwrap_or(&view.id);
-        for b in scene.boxes.iter_mut().filter(|b| !b.ghost) {
-            let Some((r, lines, ns)) = regions.iter().find(|(r, _, _)| r.id == b.id) else {
-                continue;
-            };
-            let drill = format!("{base}/{}", b.id);
-            let members: Vec<String> = if r.is_group() {
-                r.inside
-                    .iter()
-                    .map(|&i| graph.parts[i].id.clone())
-                    .collect()
-            } else {
-                Vec::new()
-            };
-            if r.is_group() {
-                // A group's box is no part: its title names the group and its members.
-                b.title = format!(
-                    "{}\n{}\n{}, drawn in the view {drill}",
-                    r.title,
-                    members.join("\n"),
-                    lines.join(", ")
-                );
-            } else {
-                b.title.push_str(&format!(
-                    "\n{}, drawn in the view {drill}",
-                    lines.join(", ")
-                ));
-            }
-            b.collapsed = Some(scene::Collapsed {
-                parts: r.inside.len(),
-                view: drill,
-                findings: ns.clone(),
-                members,
-                by: r.by.as_ref().map(|(field, value)| scene::By {
-                    field: field.clone(),
-                    value: value.clone(),
-                }),
-            });
-        }
-        // A rolled-up link, drawn as an edge or as a badge, names the links it stands for.
-        let region_box = |id: Option<&str>| {
-            regions
-                .iter()
-                .any(|(r, _, _)| !r.is_group() && Some(r.id.as_str()) == id)
-        };
-        let rolled = |id: &str| -> Option<(usize, Vec<String>, String)> {
-            let (&k, members) = f.rolled.iter().find(|(k, _)| graph.links[**k].id == id)?;
-            let ids: Vec<String> = members
-                .iter()
-                .map(|&li| graph.links[li].id.clone())
-                .collect();
-            let link = &graph.links[k];
-            let what = if region_box(link.from.as_deref()) || region_box(link.to.as_deref()) {
-                "across the border of a collapsed region"
-            } else {
-                "of the parts of a group"
-            };
-            let title = format!(
-                "{} {what}:\n{}",
-                if ids.len() == 1 {
-                    String::from("1 link")
-                } else {
-                    format!("{} links", ids.len())
-                },
-                ids.join("\n")
-            );
-            Some((ids.len(), ids, title))
-        };
-        for e in &mut scene.edges {
-            if let Some((n, ids, title)) = rolled(&e.id) {
-                (e.count, e.links, e.title) = (Some(n), ids, title);
-            }
-        }
-        for b in &mut scene.badges {
-            if let Some((n, ids, title)) = rolled(&b.id) {
-                (b.count, b.links, b.title) = (Some(n), ids, title);
-            }
-        }
-    }
     scene.format = scene::FORMAT.to_string();
     scene.document = graph.document.clone();
     scene.view = SceneView {
@@ -969,9 +936,92 @@ fn draw(
         implicit: view.implicit,
         edges_of: view.edges_of().map(String::from),
     };
-    attach(&mut scene, findings);
-    scene.legend = legend(&scene, style);
     scene
+}
+
+/// A collapsed region or group, as the layout reads it: the box, the lines of its text and the
+/// numbers of its findings inside.
+type Boxed<'a> = (&'a Region, Vec<String>, Vec<usize>);
+
+/// What the box (or the head of a matrix) of a collapsed region or group holds; `title`, the
+/// hover text of the part drawn for it, says what it stands for and which view draws its parts.
+fn collapsed_box(
+    graph: &Graph,
+    r: &Region,
+    lines: &[String],
+    ns: &[usize],
+    base: &str,
+    title: &mut String,
+) -> scene::Collapsed {
+    let drill = format!("{base}/{}", r.id);
+    let members: Vec<String> = if r.is_group() {
+        r.inside
+            .iter()
+            .map(|&i| graph.parts[i].id.clone())
+            .collect()
+    } else {
+        Vec::new()
+    };
+    if r.is_group() {
+        // A group's box is no part: its title names the group and its members.
+        *title = format!(
+            "{}\n{}\n{}, drawn in the view {drill}",
+            r.title,
+            members.join("\n"),
+            lines.join(", ")
+        );
+    } else {
+        title.push_str(&format!(
+            "\n{}, drawn in the view {drill}",
+            lines.join(", ")
+        ));
+    }
+    scene::Collapsed {
+        parts: r.inside.len(),
+        view: drill,
+        findings: ns.to_vec(),
+        members,
+        by: r.by.as_ref().map(|(field, value)| scene::By {
+            field: field.clone(),
+            value: value.clone(),
+        }),
+    }
+}
+
+/// For the rolled-up link `id` of a fold: the number of links it stands for, their ids and its
+/// hover text. None for a link that is not rolled up.
+fn rolled_link(
+    graph: &Graph,
+    f: &Folded,
+    regions: &[Boxed<'_>],
+    id: &str,
+) -> Option<(usize, Vec<String>, String)> {
+    let region_box = |id: Option<&str>| {
+        regions
+            .iter()
+            .any(|(r, _, _)| !r.is_group() && Some(r.id.as_str()) == id)
+    };
+    let (&k, members) = f.rolled.iter().find(|(k, _)| graph.links[**k].id == id)?;
+    let ids: Vec<String> = members
+        .iter()
+        .map(|&li| graph.links[li].id.clone())
+        .collect();
+    let link = &graph.links[k];
+    let what = if region_box(link.from.as_deref()) || region_box(link.to.as_deref()) {
+        "across the border of a collapsed region"
+    } else {
+        "of the parts of a group"
+    };
+    let title = format!(
+        "{} {what}:\n{}",
+        if ids.len() == 1 {
+            String::from("1 link")
+        } else {
+            format!("{} links", ids.len())
+        },
+        ids.join("\n")
+    );
+    Some((ids.len(), ids, title))
 }
 
 /// What a view's hubs and collapsed regions change in its drawing: the hubs, drawn once and

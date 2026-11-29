@@ -1,0 +1,110 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "harbors/reef.yaml",
+  "view": {
+    "id": "berths",
+    "title": "Callers by targets",
+    "layout": "matrix",
+    "implicit": false
+  },
+  "width": 0.0,
+  "height": 0.0,
+  "rows": [],
+  "boxes": [],
+  "edges": [],
+  "marks": [],
+  "legend": [
+    {
+      "label": "shore",
+      "colour": "teal",
+      "icon": "anchor",
+      "blocks": [
+        "quay"
+      ]
+    },
+    {
+      "label": "craft",
+      "colour": "amber",
+      "icon": "sailboat",
+      "blocks": [
+        "vessel",
+        "tug"
+      ]
+    }
+  ],
+  "matrix": {
+    "targets": [],
+    "callers": [],
+    "cells": [],
+    "parts": [
+      {
+        "id": "outer_quay",
+        "block": "quay",
+        "block_label": "quay",
+        "colour": "teal",
+        "icon": "anchor",
+        "group": "shore",
+        "findings": [],
+        "title": "outer_quay (block quay), shore"
+      },
+      {
+        "id": "ketch",
+        "block": "vessel",
+        "block_label": "vessel",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [
+          2
+        ],
+        "title": "ketch (block vessel), craft\ndraught: 2m"
+      },
+      {
+        "id": "pilot",
+        "block": "tug",
+        "block_label": "tug",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "pilot (block tug), craft\nwithin: outer_quay"
+      }
+    ],
+    "links": [
+      {
+        "id": "ketch->berth_x:moors_at",
+        "from": "ketch",
+        "to": "berth_x",
+        "carries": "moors_at",
+        "label": "moors at",
+        "findings": [
+          1
+        ],
+        "title": "ketch->berth_x:moors_at"
+      },
+      {
+        "id": "pilot->ketch:guides",
+        "from": "pilot",
+        "to": "ketch",
+        "carries": "guides",
+        "label": "guides",
+        "findings": [],
+        "title": "pilot->ketch:guides"
+      }
+    ],
+    "marks": [
+      {
+        "finding": 1,
+        "rule": "mooring_without_berth",
+        "gate": true,
+        "subject": "link:ketch->berth_x:moors_at"
+      },
+      {
+        "finding": 2,
+        "rule": "vessel_without_berth",
+        "gate": true,
+        "subject": "part:ketch"
+      }
+    ]
+  }
+}

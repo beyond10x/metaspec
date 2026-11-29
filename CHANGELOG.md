@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- A view may say `layout: matrix` with `targets: { in_degree: <n>, parts: [<id>] }`
+  (`metaspec-pack/1`; without `targets` it takes `in_degree: 3`): the targets are the columns,
+  the shown parts that link to one of them the rows, grouped by block, and a cell holds the
+  sorted names of the links from its row to its column. Every other shown part and link is
+  listed below it. It reads what the view shows after selection and the roll-up: a collapsed
+  region's or a group's box is a row, a column or a listed part whose head links the view of
+  its parts, a rolled-up link counts once toward `in_degree`, is named `<name> ×<n>` and gives
+  its cell a `count`. `metaspec-scene/1` gains `matrix` (`targets`, `callers`, `cells`, `parts`,
+  `links`, `marks`), written only for a matrix, whose scene has no coordinates; a finding is
+  marked on its head, in its cell or on its listed row (a finding on a name no part has: on the
+  listed rows of the links naming it), and the list of findings counts the
+  matrix among the views that draw it (`Scene::marked`). The static page draws a table with
+  sticky heads, its CSS only on a page with a matrix, and the docs site's `GraphView` the same
+  table (`MatrixTable`). A matrix ignores `hubs` and `wrap` (no view `<id>/edges`); `metaspec
+  pack check` warns `view_hubs_matrix`, `view_wrap_matrix`, and `view_targets_not_matrix` for
+  `targets` on another layout; for a matrix it warns no `view_group_hub`, and hub parts count
+  toward `view_region_edges`. In `spec/`, `Layout` has `matrix` and `View` the field
+  `targets`. The harbor fixture has the view `berths`, the orchard fixture the view `reach`.
+  Scenes, pages and sites without a matrix keep their bytes.
 - A view selects parts by a field and links by a name prefix (`metaspec-pack/1`): `where: {
   <field>: [<values>] }` shows a part when each field holds a scalar whose text is one of its
   values (a part without the field is not selected; the key `block` is refused, `blocks` selects

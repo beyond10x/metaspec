@@ -1,0 +1,241 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "harbors/marina.yaml",
+  "view": {
+    "id": "berths",
+    "title": "Callers by targets",
+    "layout": "matrix",
+    "implicit": false
+  },
+  "width": 0.0,
+  "height": 0.0,
+  "rows": [],
+  "boxes": [],
+  "edges": [],
+  "marks": [],
+  "legend": [
+    {
+      "label": "shore",
+      "colour": "teal",
+      "icon": "anchor",
+      "blocks": [
+        "berth",
+        "quay"
+      ]
+    },
+    {
+      "label": "craft",
+      "colour": "amber",
+      "icon": "sailboat",
+      "blocks": [
+        "vessel",
+        "tug"
+      ]
+    }
+  ],
+  "matrix": {
+    "targets": [
+      {
+        "id": "pontoon_a",
+        "block": "berth",
+        "block_label": "berth",
+        "colour": "teal",
+        "icon": "anchor",
+        "group": "shore",
+        "findings": [],
+        "title": "pontoon_a (block berth), shore\nbasin: north\nwithin: marina_quay"
+      },
+      {
+        "id": "pontoon_b",
+        "block": "berth",
+        "block_label": "berth",
+        "colour": "teal",
+        "icon": "anchor",
+        "group": "shore",
+        "findings": [],
+        "title": "pontoon_b (block berth), shore\nbasin: south\nwithin: marina_quay"
+      }
+    ],
+    "callers": [
+      {
+        "id": "sloop",
+        "block": "vessel",
+        "block_label": "vessel",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "sloop (block vessel), craft\nbasin: north\ndraught: 2m"
+      },
+      {
+        "id": "yawl",
+        "block": "vessel",
+        "block_label": "vessel",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "yawl (block vessel), craft\nbasin: north\ndraught: 2m"
+      },
+      {
+        "id": "dinghy",
+        "block": "vessel",
+        "block_label": "vessel",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "dinghy (block vessel), craft\ndraught: 2m"
+      },
+      {
+        "id": "schooner",
+        "block": "vessel",
+        "block_label": "vessel",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "schooner (block vessel), craft\nbasin: south\ndraught: 3m"
+      },
+      {
+        "id": "trawler",
+        "block": "vessel",
+        "block_label": "vessel",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "trawler (block vessel), craft\nbasin: south\ndraught: 3m"
+      }
+    ],
+    "cells": [
+      {
+        "caller": "sloop",
+        "target": "pontoon_a",
+        "names": [
+          "moors at"
+        ],
+        "links": [
+          "sloop->pontoon_a:moors_at"
+        ],
+        "findings": []
+      },
+      {
+        "caller": "yawl",
+        "target": "pontoon_a",
+        "names": [
+          "moors at"
+        ],
+        "links": [
+          "yawl->pontoon_a:moors_at"
+        ],
+        "findings": []
+      },
+      {
+        "caller": "dinghy",
+        "target": "pontoon_b",
+        "names": [
+          "moors at"
+        ],
+        "links": [
+          "dinghy->pontoon_b:moors_at"
+        ],
+        "findings": []
+      },
+      {
+        "caller": "schooner",
+        "target": "pontoon_b",
+        "names": [
+          "moors at"
+        ],
+        "links": [
+          "schooner->pontoon_b:moors_at"
+        ],
+        "findings": []
+      },
+      {
+        "caller": "trawler",
+        "target": "pontoon_b",
+        "names": [
+          "moors at"
+        ],
+        "links": [
+          "trawler->pontoon_b:moors_at"
+        ],
+        "findings": []
+      }
+    ],
+    "parts": [
+      {
+        "id": "marina_quay",
+        "block": "quay",
+        "block_label": "quay",
+        "colour": "teal",
+        "icon": "anchor",
+        "group": "shore",
+        "findings": [],
+        "title": "marina_quay (block quay), shore\nbasin: north"
+      },
+      {
+        "id": "tug_red",
+        "block": "tug",
+        "block_label": "tug",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "tug_red (block tug), craft\nbasin: south"
+      },
+      {
+        "id": "tug_green",
+        "block": "tug",
+        "block_label": "tug",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "tug_green (block tug), craft"
+      },
+      {
+        "id": "tug_blue",
+        "block": "tug",
+        "block_label": "tug",
+        "colour": "amber",
+        "icon": "sailboat",
+        "group": "craft",
+        "findings": [],
+        "title": "tug_blue (block tug), craft\nbasin: north"
+      }
+    ],
+    "links": [
+      {
+        "id": "tug_red->schooner:guides",
+        "from": "tug_red",
+        "to": "schooner",
+        "carries": "guides",
+        "label": "guides",
+        "findings": [],
+        "title": "tug_red->schooner:guides"
+      },
+      {
+        "id": "tug_green->trawler:guides",
+        "from": "tug_green",
+        "to": "trawler",
+        "carries": "guides",
+        "label": "guides",
+        "findings": [],
+        "title": "tug_green->trawler:guides"
+      },
+      {
+        "id": "tug_blue->sloop:guides",
+        "from": "tug_blue",
+        "to": "sloop",
+        "carries": "guides",
+        "label": "guides",
+        "findings": [],
+        "title": "tug_blue->sloop:guides"
+      }
+    ],
+    "marks": []
+  }
+}

@@ -891,3 +891,48 @@ fn view_where_narrows_the_shown_parts_of_collapse_warnings() {
     }
     assert!(seen >= 1, "a fixture pack has a class with contain in");
 }
+
+#[test]
+fn matrix_manifest_takes_layout_matrix_and_targets() {
+    let view = |rest: &str| {
+        format!(
+            "{}documents:\n  - {{ class: c, title: C, paths: [d/*.yaml], shape: parts-links/1, name: n, views: [{{ id: v, title: V, layout: matrix{rest} }}] }}\n",
+            minimal()
+        )
+    };
+    let view_of = |rest: &str| {
+        let m = parse(&view(rest)).unwrap_or_else(|e| panic!("{rest}: {e:?}"));
+        m.documents[0].views[0].clone()
+    };
+    let v = view_of("");
+    assert_eq!(v.layout, manifest::Layout::Matrix);
+    assert_eq!(v.layout.as_str(), "matrix");
+    assert_eq!(v.targets, None, "no targets: the default in_degree applies");
+    let t = view_of(", targets: { in_degree: 2 }").targets.unwrap();
+    assert_eq!((t.in_degree, t.parts.len()), (Some(2), 0));
+    let t = view_of(", targets: { parts: [p1, 'p-2'] }")
+        .targets
+        .unwrap();
+    assert_eq!(t.in_degree, None);
+    assert_eq!(t.parts, vec!["p1", "p-2"]);
+    let t = view_of(", targets: { in_degree: 4, parts: [p1] }")
+        .targets
+        .unwrap();
+    assert_eq!((t.in_degree, t.parts.len()), (Some(4), 1));
+    for bad in [
+        ", targets: {}",
+        ", targets: { in_degree: 0 }",
+        ", targets: { in_degree: two }",
+        ", targets: { parts: [] }",
+        ", targets: { parts: [''] }",
+        ", targets: { blocks: [b1] }",
+        ", targets: 2",
+    ] {
+        assert!(parse(&view(bad)).is_err(), "{bad} is refused");
+    }
+    let m = parse(&view("")).unwrap();
+    assert!(
+        !serde_json::to_string(&m).unwrap().contains("targets"),
+        "a view without targets writes none, so a manifest's digest stays"
+    );
+}

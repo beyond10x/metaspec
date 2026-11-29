@@ -30,6 +30,7 @@ fn view(layout_: Layout, blocks: &[&str]) -> ViewSpec {
         apart: None,
         of: None,
         wrap: None,
+        targets: None,
         implicit: false,
     }
 }
