@@ -285,7 +285,8 @@ Rules of the manifest:
   the pack, and a block named after the file's stem (a contract block) that a part's word, after
   `blocks.aliases`, may name. It is drawn in `layer`, else in no layer. A path that is no
   directory of the pack, and a stem that is the domain of a block under another name, refuse it
-  (see "Decided: contract blocks").
+  (see "Decided: contract blocks"). `also: [<glob>, ...]` and `strip: <suffix>` name contract
+  files elsewhere in the pack (see "Decided: contract files beside the documents").
 - A `parts-links/1` class may name `focus`: `false` writes no focus page of its documents,
   `{ min_links: <n> }` one only for a part with n links or more; without it every part has one
   (see "Decided: focus pages").
@@ -395,7 +396,8 @@ metaspec's own formats. A pack's formats stay the pack's.
 - `metaspec-quality/1`: the report of one quality question over one pack, what
   `metaspec quality kpis --json` (question `kpi_catalogue`) and `metaspec quality spec --json`
   (question `specification`) print. `pack`, `question`, `source_digest` (`sha256:` over the
-  manifest, the compiled blocks, the KPI rows and the documents the measures read; no path of
+  manifest, the compiled blocks, the KPI rows, the documents and, when the pack has any, the
+  contract blocks (name and layer) the measures read; no path of
   the checkout), `measurements[{measure, unit, direction, reading, behind}]`, one per measure of
   the question in metaspec's catalogue, in its order, unit and direction copied from that
   catalogue; a reading is `{kind: value, value}` or `{kind: gap, gap}`; `behind` is
@@ -970,8 +972,8 @@ Q8 below kept their defaults.
 - A block is a domain of the compiled system, the domain of identifiers included. Its layer is
   the numbered directory, directly under `blocks.path`, of its file in the system's
   `ess-inputs.yaml` specification list.
-- A block that the KPI catalogue names and the blocks do not have is a planned block: counted
-  (`counts.planned_blocks`), not a warning.
+- A block that the KPI catalogue names and that is neither a block nor a contract block is a
+  planned block: counted (`counts.planned_blocks`), not a warning (D208).
 - `pack check` runs nothing of the pack, also not `describe`. It says whether `tool.run`'s
   program can be started: a first element with a slash is a path inside the pack to an
   executable file, any other is looked up on PATH. `describe` is a verb every tool answers;
@@ -1739,7 +1741,8 @@ declare.
   the vocabulary check keeps them out of the code. Nothing that describes the blocks reads them:
   `pack check` (counts and layers are those of `blocks.path`, so the acceptance's counts against
   `ess` and the numbered directories stand), the block pages and the layer map, a KPI row's
-  block (a row naming a contract block is planned, as before) and the quality measures.
+  block (until D208 a row naming a contract block was planned) and the quality measures but
+  `planned`, which reads them since D212 ("Decided: contract files beside the documents").
 - The graph keeps the word as the block, as for any word no alias names, so
   `fixtures/expected/<pack>/graphs/` and the scenes do not change, and no fixture manifest
   declares contracts. The palette's order changes for a pack that declares a contract
@@ -1781,6 +1784,44 @@ declare.
   are named `contract_blocks_<case>`, in the integration binaries of `metaspec-core`,
   `metaspec-layout` and `metaspec`, on a scratch copy of each fixture pack with invented
   contracts.
+
+## Decided: contract files beside the documents (2026-11-29)
+
+`story:contract-files-beside`: cloudspec 258794f added KPI rows of `credential_pool` and
+`model_endpoint`. `credential_pool` is a contract in `architectures/credential_pool.contract.yaml`,
+beside the architectures, which `blocks.contracts.path` does not read; `model_endpoint` is a
+contract of `contracts/`. Both counted as planned blocks (`planned_blocks: 2` at cloudspec
+7cc0c24), and the site drew both as planned rows: `credential_pool` in slate, so the acceptance
+row `contracts:unknown_colour` read 1.
+
+- D207: `blocks.contracts` gains `also: [<glob>, ...]` (globs relative to the pack, `*` does not
+  cross a slash and matches no name that starts with a dot) and `strip: <suffix>`. Every `.yaml`
+  or `.yml` file a glob matches is a contract block named after its stem with `strip` taken off
+  its end (when the stem ends with it and more is left), under the rules of the files under
+  `path`: a name of a block of `blocks.path` adds nothing, a name that is the domain of a block
+  under another name refuses the manifest, and the block is in the contract layer. A match that
+  resolves outside the pack (through a symbolic link) refuses it (`path_leaves_pack`, subject
+  `path:<glob>`); the schema refuses a glob with a `..` component or a leading slash. Read where
+  `path` is read: the base pack's directory when `blocks` is inherited. `packs/cloudspec.yaml`
+  writes `also: [architectures/*.contract.yaml]`, `strip: .contract`; the 4 files of
+  `architectures/broken/` are not matched.
+- D208: a KPI row's `block` is known when it names a block or a contract block. `pack check`
+  counts the other words as planned blocks, and the site draws only them as planned (a page
+  section, a row in group `planned`). A row of a contract block has the contract layer's group
+  and colour in the presentation table, no route; on the KPI catalogue its row has the contract
+  layer and is not planned, and "By block" lists it as a contract, without a link.
+- D212: D208 covers the quality measure `planned` of `metaspec quality kpis` too: a row of a
+  contract block is no planned KPI. `coverage.blocks` still reads the blocks of `blocks.path`
+  alone. The report's `source_digest` reads the contract blocks (name and layer) when the pack
+  has any, so a new contract file changes it; a pack without contract blocks keeps its digest,
+  and the committed quality reports of the fixture packs do not change. On cloudspec 7cc0c24
+  the measure reads 0 (25 before). The acceptance row `contracts:quality-planned`
+  (`scripts/acceptance.d/cloudspec-quality-planned.sh`) holds it.
+- No fixture manifest declares `also`, so no committed page or site changes. The tests
+  `contract_blocks_also_*` and `contract_blocks_a_kpi_row_*` run on scratch copies of both
+  fixture packs. The acceptance rows `contracts:also`, `contracts:planned` and
+  `contracts:kpi-contract-rows` (`scripts/acceptance.d/cloudspec-contract-blocks.sh`) read their
+  wants from cloudspec's files.
 
 ## Decided: block groups (2026-11-28)
 

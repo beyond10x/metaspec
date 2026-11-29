@@ -19,7 +19,7 @@
       "required": ["id"],
       "properties": {
         "id": { "type": "string", "minLength": 1 },
-        "block": { "type": "string", "description": "The block the KPI belongs to, as written; a block the pack does not have is planned." },
+        "block": { "type": "string", "description": "The block the KPI belongs to, as written; a word that is neither a block nor a contract block of the pack is planned." },
         "measure": { "type": "string", "description": "The measure kind, in the pack's words." },
         "unit": { "type": "string" },
         "summary": { "type": "string" },
@@ -44,7 +44,7 @@
         "reads": { "type": "array", "items": { "type": "string" }, "description": "The events of the blocks the KPI reads." },
         "status": { "type": "string", "description": "The row's status, in the pack's words." },
         "extra": { "type": "object", "description": "The pack's other columns, as text." },
-        "layer": { "type": ["integer", "null"], "description": "On a KPI page: the layer number of the block, null for a planned block." },
+        "layer": { "type": ["integer", "null"], "description": "On a KPI page: the layer number of the block or contract block, null for a planned block." },
         "planned": { "type": "boolean", "description": "On a KPI page: the block is planned." },
         "route": { "type": ["string", "null"], "description": "On a KPI page: the address of the block's KPIs." }
       }

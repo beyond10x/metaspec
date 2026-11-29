@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Contract files beside the documents are contract blocks (`story:contract-files-beside`).
+  `blocks.contracts` of `metaspec-pack/1`, the version unchanged, gains the optional
+  `also: [<glob>, ...]` and `strip: <suffix>` (D207): every `.yaml` or `.yml` file a glob
+  matches is a contract block named after its stem without `strip`, under the rules of `path`; a
+  match outside the pack refuses it (`path_leaves_pack`). `packs/cloudspec.yaml` declares
+  `also: [architectures/*.contract.yaml]`, `strip: .contract`. A KPI row whose block is a
+  contract block is no planned block, in `pack check` and in the site (D208): on cloudspec
+  7cc0c24 `planned_blocks` goes from 2 to 0, and the site draws `credential_pool` and
+  `model_endpoint` in the contract layer's group and colour (`contracts:unknown_colour` 1 to 0).
+  The quality measure `planned` reads contract blocks the same way (D212; on 7cc0c24 25 to 0), and
+  a quality report's `source_digest` reads them when the pack has any. New acceptance rows
+  `contracts:also`, `contracts:planned`, `contracts:kpi-contract-rows` and
+  `contracts:quality-planned`.
+
 - `metaspec search` runs over cloudspec's architectures (`story:cloudspec-runs`). The `check` verb
   of `packs/cloudspec.yaml` declares `batch: { args: [check, --json, --batch, --binding-beside],
   limit: 256, at: /results }`. On `architectures/journeys.yaml` of cloudspec main e48329b (2

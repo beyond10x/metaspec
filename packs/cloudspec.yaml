@@ -10,7 +10,11 @@ blocks:
   path: blocks
   strip_prefix: cloud.
   field: [block, kind]
-  contracts: { path: contracts, layer: { number: 1, name: contracts } }
+  contracts:
+    path: contracts
+    also: [architectures/*.contract.yaml]
+    strip: .contract
+    layer: { number: 1, name: contracts }
   aliases:
     group: architecture
     node_pool: infrastructure
