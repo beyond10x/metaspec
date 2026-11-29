@@ -128,11 +128,46 @@ types:
       summary: >-
         The focus pages a parts-links/1 class writes: without the manifest's `focus` (or with
         `true`) one per part, with `{min_links: <n>}` one per part that is an end of n links of
-        the document or more (1 or more; schema metaspec-pack-1).
+        the document or more (1 or more; schema metaspec-pack-1), with `sides` drawn in the
+        layout sides. The object form names one key or both.
     fields:
       - name: min_links
         type: Integer
         summary: The fewest links a part is an end of for its focus page; 0 for every part.
+      - name: sides
+        type: Optional<metaspec.documents.FocusSides>
+        summary: Absent for focus pages drawn in the layout of the document's first view.
+
+  - name: metaspec.documents.FocusSides
+    kind: struct
+    naming:
+      summary: >-
+        How the focus pages of a class draw in the layout sides (D223 to D229): the part's
+        callers left in sections, the part as a card in the middle, its callees right in
+        sections. A side is callers or callees; a part that is both is on both sides. A section
+        is owned by its side, one per value of `by`, and holds one to many parts or groups; a
+        part is in one section of a side. A group is the parts of one section that share their
+        `in` holder, two or more, on a side of more than `group_over` parts.
+    fields:
+      - name: by
+        type: Optional<String>
+        summary: >-
+          The part field whose scalar value names a part's section; a part without one is in
+          `other`. Absent: one section per side.
+      - name: order
+        type: List<String>
+        summary: The values of `by` whose sections come first; empty without `by`.
+      - name: label
+        type: List<String>
+        summary: >-
+          The link fields an edge is labelled by, the first that holds a scalar; else the link's
+          name.
+      - name: card
+        type: List<String>
+        summary: The part fields the card shows, one line each with the value, in this order.
+      - name: group_over
+        type: Integer
+        summary: The most parts a side draws without groups, 1 or more; 8 when not given.
 
   - name: metaspec.documents.Table
     kind: struct

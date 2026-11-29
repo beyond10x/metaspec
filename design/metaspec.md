@@ -289,7 +289,8 @@ Rules of the manifest:
   files elsewhere in the pack (see "Decided: contract files beside the documents").
 - A `parts-links/1` class may name `focus`: `false` writes no focus page of its documents,
   `{ min_links: <n> }` one only for a part with n links or more; without it every part has one
-  (see "Decided: focus pages").
+  (see "Decided: focus pages"); `sides` draws them with the callers left and the callees right
+  (see "Decided: focus pages in sides").
 - A `parts-links/1` class may name `ignore: [<key>]`: top-level keys of its documents left unread
   on purpose. Any other top-level key metaspec does not read is a finding `unread_key` that does
   not gate (see "Decided: what metaspec does not read").
@@ -2081,6 +2082,53 @@ to a page.
   index.html`. The acceptance counts document pages at `<class>/<stem>.html` only, and a row
   `focus:pages` per pack: one focus page per part of each drawn document.
 - `spec/`: `DocumentClass` has the field `focus`. The tests are named `focus_<case>`.
+
+## Decided: focus pages in sides (2026-11-29)
+
+`story:focus-sections` of `epic:cloudspec-pack` (D223 to D230, D253 to D256): the focus page of
+one part with its callers left and its callees right, each side in sections, grouped by holder
+within a section, with a card and a selector.
+
+- `focus` takes `{ min_links?, sides?: { by?, order?, label?, card?, group_over? } }`, one key or
+  more; `sides` takes one key or more, `order` needs `by`, `label` and `card` are non-empty
+  lists, `group_over` is 1 or more (8 by default) (D224).
+- `sides` is a layout of focus pages only (D223): no declared view names it, and neither
+  `ViewSpec`, `Layout` nor `fold` change. The focus pages of a class with `sides` draw in it;
+  the view's id is `focus`, its layout `sides`.
+- Three columns (D225): the callers (parts with a link to the part) left, the part in the middle,
+  the callees right; a part that is both is on both sides, a self link and a link between two
+  neighbours are not drawn and stay in the page's graph and table of links (D227). Each side is
+  cut into container boxes `side:<side>:<value>`, one per value of the part field `by` (a scalar;
+  `other` for a part without one), the values of `order` first, the others in the document's
+  order; without `by` one section `all`. A section without parts is not drawn. One straight edge
+  of two points per link, labelled by the first entry of `label` the link holds a scalar in, in
+  the listed order; the entry `carries` reads the link's name, not one of its fields (D254); else
+  by its name in the pack's words. A box is at least as tall as its edges need: one label height
+  and a gap per edge, so the label boxes of one box's edges do not overlap (D256).
+- A side of more than `group_over` parts (D226) draws the parts that share their `in` holder and
+  their `by` value, two or more, as one box `group:<holder>` in that value's section (D253: a
+  group never crosses a section, so every `by` value of a side keeps its section). Box ids stay
+  unique (D257): a group is `group:<holder>` when its holder has one group on the page, else
+  `group:<holder>:<value>` by its section's value, and `group:<holder>:<side>:<value>` when the
+  holder has a group of that value on both sides. A part both caller and callee is the one box
+  drawn twice under its id (D225); the drawings number their elements, so no HTML id repeats.
+  Its parts are in the
+  box's lines and in `members`; it carries its members' findings and their marks, as `fold` does
+  for a collapsed group (D255); one edge labelled by the sorted, distinct labels of its links and
+  `×<k>`, `count` k and `links` their ids.
+- The middle box is the card (D228): one line `<field>: <value>` per `card` field the part holds,
+  `<n> callers`, `<m> callees` (distinct parts, before grouping), one line per finding about the
+  part, `<rule>: <message>` and ` · <field>: <value>` per field of the finding (a line cut to 72
+  characters, the hover text whole).
+- A focus page in sides lists every finding about its parts and links, each drawn in the focus
+  view when the scene marks it. It ends with a selector (D229): links to the focus pages of the
+  document's regions (the parts other parts are `in`), then of the parts of this part's region
+  (the part when it holds parts, else its holder), each only when it has a focus page;
+  `metaspec-document/1` carries it as `selector`. The docs site writes the same lists with links
+  to the pages it writes. `DocumentPage.graph` stays the neighbourhood (D230).
+- Tests: on hand-built graphs (layout), on a manifest made in scratch from the harbor fixture
+  (command line); no fixture pack changes. The acceptance rows `sides:*` read their wants from
+  cloudspec's files.
 
 ## Decided: structured part fields (2026-11-29)
 

@@ -393,6 +393,7 @@ fn view(h: &mut String, s: &Scene) {
         meta.push(' ');
         meta.push_str(&metaspec_docs::documents::group_sentence(groups));
     }
+    let meta = metaspec_layout::sides::sentence(s).unwrap_or(meta);
     let _ = writeln!(h, "<p class=\"meta\">{}</p>", esc(&meta));
     // The SVG prefix is the view's key (`svg::view_key`: every byte outside `[A-Za-z0-9_/-]`
     // escaped as `~xx`, so no two views share it and it holds no whitespace) with `/` as `.`,
@@ -688,29 +689,68 @@ pub fn focus(doc: &DocumentPage, f: &Focus) -> String {
         .iter()
         .find(|s| s.view.layout != Layout::Lanes.as_str())
         .map_or("", |s| s.view.title.as_str());
-    let _ = writeln!(
-        h,
-        "<p class=\"note\">{}</p>",
-        esc(&format!(
+    let note = if p.selector.is_some() {
+        format!(
+            "The part {}, the {near} part(s) one link away from it in either direction, and the {} link(s) among them: its callers left, the part in the middle, its callees right; a link between two of its neighbours is in the table of links only. The findings are those of the document's check about these parts and links, numbered as on the document's page.",
+            f.part,
+            p.graph.links.len()
+        )
+    } else {
+        format!(
             "The part {}, the {near} part(s) one link away from it in either direction, and the {} link(s) among them, in the layout of the document's first view, {first}. The findings are those of the document's check about these parts and links, numbered as on the document's page.",
             f.part,
             p.graph.links.len()
-        ))
-    );
+        )
+    };
+    let _ = writeln!(h, "<p class=\"note\">{}</p>", esc(&note));
     for s in &p.scenes {
         view(&mut h, s);
     }
     findings(&mut h, p);
-    parts(&mut h, p, &|id| {
+    let page_of = |id: &str| {
         doc.focus
             .iter()
             .find(|x| x.part == id)
             .map(|x| rel_file(&p.page, &x.page.page))
-    });
+    };
+    parts(&mut h, p, &page_of);
     links(&mut h, p);
     tables(&mut h, p);
+    if let Some(s) = &p.selector {
+        selector(&mut h, s, &page_of);
+    }
     end(&mut h, p);
     h
+}
+
+/// The selector a focus page in the layout `sides` ends with (D229): a list of the regions of the
+/// document, then a list of the parts of this part's region, each a link to its focus page.
+fn selector(
+    h: &mut String,
+    s: &metaspec_docs::document::Selector,
+    page_of: &dyn Fn(&str) -> Option<String>,
+) {
+    h.push_str("<section id=\"selector\" aria-labelledby=\"selector-h\"><h2 id=\"selector-h\">Regions</h2>\n");
+    let list = |h: &mut String, ids: &[String]| {
+        if ids.is_empty() {
+            h.push_str("<p>None.</p>\n");
+            return;
+        }
+        h.push_str("<ul>");
+        for id in ids {
+            let _ = write!(h, "<li>{}</li>", part_id(id, page_of(id).as_deref()));
+        }
+        h.push_str("</ul>\n");
+    };
+    list(h, &s.regions);
+    match &s.region {
+        Some(r) => {
+            let _ = writeln!(h, "<h3>Parts in <code>{}</code></h3>", esc(r));
+            list(h, &s.members);
+        }
+        None => h.push_str("<h3>Parts of its region</h3>\n<p>The part is in no region.</p>\n"),
+    }
+    h.push_str("</section>\n");
 }
 
 /// The tables of a focus page, `{title, at, key, columns, rows}` each; none when it has none.

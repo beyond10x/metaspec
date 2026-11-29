@@ -20,6 +20,7 @@ mod search_run;
 mod search_score;
 mod search_score_adversary;
 mod search_simulate;
+mod sides;
 mod unread;
 mod unread_adversary;
 

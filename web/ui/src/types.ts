@@ -159,6 +159,8 @@ export interface SceneBox extends Rect {
   collapsed?: {parts: number; view: string; findings: number[]; members?: string[]; by?: {field: string; value: string}};
   /** The route of the part's focus page, which its box opens; absent for a ghost, a collapsed region or a group. */
   focus?: string;
+  /** For a group box `group:<holder>[:<side>][:<value>]` of the layout sides: the ids of the parts it stands for. */
+  members?: string[];
   findings: number[];
   title: string;
 }

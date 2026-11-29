@@ -15,5 +15,7 @@ mod regions_hubs;
 mod scenes;
 mod selectors;
 mod selectors_adversary;
+mod sides;
+mod sides_adversary;
 mod wrap;
 mod wrap_adversary;

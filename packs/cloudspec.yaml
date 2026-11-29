@@ -46,6 +46,7 @@ documents:
     refs:
       - { field: "provides[].via", carries: contract, split: "." }
     sequences: { at: journeys, name: name, start: from, steps: path, findings: { by: journey, part: part, reason: reason } }
+    focus: { sides: { by: kind, label: [protocol, carries], card: [kind, in, replicas] } }
     views:
       - id: architecture
         title: Architecture
@@ -72,6 +73,7 @@ documents:
     refs:
       - { field: "provides[].via", carries: contract, split: "." }
     sequences: { at: journeys, name: name, start: from, steps: path, findings: { by: journey, part: part, reason: reason } }
+    focus: { sides: { by: kind, label: [protocol, carries], card: [kind, in, replicas] } }
     views:
       - id: architecture
         title: Architecture

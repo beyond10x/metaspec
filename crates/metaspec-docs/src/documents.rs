@@ -110,16 +110,28 @@ fn focus_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage, f: &Focus) -> 
         .iter()
         .find(|x| x.view.layout != Layout::Lanes.as_str())
         .map_or("", |x| x.view.title.as_str());
-    let _ = writeln!(
-        s,
-        "The part {} of [{}]({}), {} one link away from it in either direction, and {} among them, in the layout of the document's first view, {}. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n",
-        code(&f.part),
-        text(&d.name),
-        rel(&id, &d.page),
-        plural(near, "part", "parts"),
-        plural(links, "link", "links"),
-        text(first)
-    );
+    if fp.selector.is_some() {
+        let _ = writeln!(
+            s,
+            "The part {} of [{}]({}), {} one link away from it in either direction, and {} among them: its callers left, the part in the middle, its callees right; a link between two of its neighbours is in the table of links only. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n",
+            code(&f.part),
+            text(&d.name),
+            rel(&id, &d.page),
+            plural(near, "part", "parts"),
+            plural(links, "link", "links")
+        );
+    } else {
+        let _ = writeln!(
+            s,
+            "The part {} of [{}]({}), {} one link away from it in either direction, and {} among them, in the layout of the document's first view, {}. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n",
+            code(&f.part),
+            text(&d.name),
+            rel(&id, &d.page),
+            plural(near, "part", "parts"),
+            plural(links, "link", "links"),
+            text(first)
+        );
+    }
     for (n, scene) in fp.scenes.iter().enumerate() {
         let _ = writeln!(s, "## {}\n", text(&scene.view.title));
         let meta = match &scene.matrix {
@@ -175,6 +187,42 @@ fn focus_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage, f: &Focus) -> 
         }
         p.data
             .insert(String::from("tables"), Value::Array(fp.tables.clone()));
+    }
+    // The selector of the layout `sides` ends the page (D229): the regions, then the parts of
+    // this part's region, each a link to its focus page.
+    if let Some(sel) = &fp.selector {
+        let page_of = |part: &str| {
+            d.focus
+                .iter()
+                .find(|x| x.part == part)
+                .map(|x| rel(&id, &x.page.page))
+        };
+        let list = |s: &mut String, ids: &[String]| {
+            if ids.is_empty() {
+                s.push_str("None.\n\n");
+                return;
+            }
+            for part in ids {
+                match page_of(part) {
+                    Some(target) => {
+                        let _ = writeln!(s, "- [{}]({target})", code(part));
+                    }
+                    None => {
+                        let _ = writeln!(s, "- {}", code(part));
+                    }
+                }
+            }
+            s.push('\n');
+        };
+        s.push_str("## Regions\n\n");
+        list(&mut s, &sel.regions);
+        match &sel.region {
+            Some(r) => {
+                let _ = writeln!(s, "### Parts in {}\n", code(r));
+                list(&mut s, &sel.members);
+            }
+            None => s.push_str("### Parts of its region\n\nThe part is in no region.\n\n"),
+        }
     }
     p.markdown = s;
     p
@@ -462,6 +510,9 @@ fn matrix_sentence(m: &metaspec_layout::scene::Matrix) -> String {
 /// What a drawn view shows, in one paragraph: its layout, parts, links and finding marks,
 /// and its dashed boxes, hubs, regions and groups.
 fn scene_meta(scene: &metaspec_layout::scene::Scene) -> String {
+    if let Some(sentence) = metaspec_layout::sides::sentence(scene) {
+        return sentence;
+    }
     // A part a lanes scene draws twice is one part, a dashed box of one name one box.
     let distinct = |ghost: bool| {
         scene

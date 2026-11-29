@@ -213,6 +213,10 @@ pub struct SceneBox {
     /// collapsed region or a group, and in a scene as the layout makes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub focus: Option<String>,
+    /// For a group box of the layout `sides`, `group:<holder>`: the ids of the parts it stands
+    /// for, in the document's order. Absent for every other box.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub members: Vec<String>,
     /// The numbers of the findings about this part.
     pub findings: Vec<usize>,
     /// The text shown on hover: the identifiers and the fields.

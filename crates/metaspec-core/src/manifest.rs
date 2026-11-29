@@ -310,7 +310,16 @@ impl DocumentClass {
         match &self.focus {
             None | Some(Focus::On(true)) => Some(0),
             Some(Focus::On(false)) => None,
-            Some(Focus::Limit(limit)) => Some(limit.min_links),
+            Some(Focus::Limit(limit)) => Some(limit.min_links.unwrap_or(0)),
+        }
+    }
+
+    /// How the focus pages of the class draw in the layout `sides`; none draws them in the
+    /// layout of the document's first view that is not lanes.
+    pub fn focus_sides(&self) -> Option<&FocusSides> {
+        match &self.focus {
+            Some(Focus::Limit(limit)) => limit.sides.as_ref(),
+            _ => None,
         }
     }
 }
@@ -340,7 +349,8 @@ impl Ref {
     }
 }
 
-/// `focus` of a document class: `true` or `false`, or `{ min_links: <n> }`, n 1 or more.
+/// `focus` of a document class: `true` or `false`, or `{ min_links?: <n>, sides?: {...} }` with
+/// one key or both, n 1 or more.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum Focus {
@@ -348,11 +358,52 @@ pub enum Focus {
     Limit(FocusLimit),
 }
 
-/// `focus: { min_links: <n> }`: a focus page for each part that is an end of n links or more.
+/// `focus: { min_links?: <n>, sides?: {...} }`: a focus page for each part that is an end of n
+/// links or more (every part without `min_links`), drawn in the layout `sides` with `sides`.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct FocusLimit {
-    pub min_links: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_links: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sides: Option<FocusSides>,
+}
+
+/// `focus.sides`: a focus page draws its part's callers left, the part as a card in the middle
+/// and its callees right (D223 to D228). Each name is a field, read from the parts or links;
+/// none is a word of metaspec. The schema holds at least one key, `by` beside `order`, a
+/// non-empty `label` and `card`, and `group_over` 1 or more.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FocusSides {
+    /// The part field each side is split into sections by: one per value, `other` for a part
+    /// without a scalar in it. None draws each side as one section.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+    /// The values of `by` whose sections come first, in this order; the other values follow in
+    /// the order of the document.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub order: Vec<String>,
+    /// The link fields an edge is labelled by, the first that holds a scalar; else the link's
+    /// name.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub label: Vec<String>,
+    /// The part fields the middle card shows, `name: value`, in this order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub card: Vec<String>,
+    /// A side of more parts than this draws the parts that share their `in` holder as one box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_over: Option<usize>,
+}
+
+impl FocusSides {
+    /// `group_over` when the manifest names none.
+    pub const GROUP_OVER: usize = 8;
+
+    /// The most parts a side draws without grouping.
+    pub fn group_over(&self) -> usize {
+        self.group_over.unwrap_or(Self::GROUP_OVER)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]

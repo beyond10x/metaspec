@@ -33,6 +33,7 @@ pub mod nested;
 pub mod palette;
 pub mod rows;
 pub mod scene;
+pub mod sides;
 pub mod svg;
 pub mod text;
 
@@ -1592,6 +1593,7 @@ pub fn scene_box(
         hub: false,
         collapsed: None,
         focus: None,
+        members: Vec::new(),
         findings: Vec::new(),
         title: card.title.clone(),
     }

@@ -539,14 +539,29 @@
           }
         },
         "focus": {
-          "description": "For a parts-links/1 class: the focus pages, one per part of a document, each with the part, every part one link away and the links among them, drawn in the layout of the document's first view. Without `focus` (or `true`) every part has one; `false` writes none; `{ min_links: <n> }` only for a part that is an end of n links of the document or more.",
+          "description": "For a parts-links/1 class: the focus pages, one per part of a document, each with the part, every part one link away and the links among them, drawn in the layout of the document's first view that is not lanes. Without `focus` (or `true`) every part has one; `false` writes none; `{ min_links: <n> }` only for a part that is an end of n links of the document or more. `sides` draws each focus page in the layout `sides`: the part's callers left, the part as a card in the middle, its callees right, each side in sections by the part field `by` (the values of `order` first, the others in the document's order, `other` for a part without a scalar in it; one section without `by`), one straight edge per link labelled by the first entry of `label` the link holds a scalar in (the entry `carries` reads the link's name), else by the link's name, spaced so the labels of one box do not overlap; a side of more than `group_over` parts (8 by default) draws the parts that share their `in` holder and their `by` value, two or more, as one box in that section that carries the marks of their findings; the card shows the part fields `card` names, the counts of callers and callees and the findings about the part; the page ends with links to the focus pages of the document's regions and of the parts of this part's region.",
           "oneOf": [
             { "type": "boolean" },
             {
               "type": "object",
               "additionalProperties": false,
-              "required": ["min_links"],
-              "properties": { "min_links": { "type": "integer", "minimum": 1 } }
+              "minProperties": 1,
+              "properties": {
+                "min_links": { "type": "integer", "minimum": 1 },
+                "sides": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "minProperties": 1,
+                  "dependentRequired": { "order": ["by"] },
+                  "properties": {
+                    "by": { "$ref": "#/$defs/key" },
+                    "order": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 } },
+                    "label": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/key" } },
+                    "card": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/key" } },
+                    "group_over": { "type": "integer", "minimum": 1 }
+                  }
+                }
+              }
             }
           ]
         },
