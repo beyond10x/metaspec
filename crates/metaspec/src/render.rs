@@ -73,6 +73,11 @@ pub fn write(pack: &Pack, rendered: &Rendered, out: &Path) -> Result<Vec<String>
         _ => {}
     }
     for class in &rendered.classes {
+        let manifest_class = pack
+            .manifest
+            .documents
+            .iter()
+            .find(|c| c.class == class.class);
         for p in &class.pages {
             let path = out.join(&p.page);
             if let Some(dir) = path.parent() {
@@ -96,7 +101,7 @@ pub fn write(pack: &Pack, rendered: &Rendered, out: &Path) -> Result<Vec<String>
                     std::fs::create_dir_all(dir)
                         .map_err(|e| format!("{} cannot be made: {e}", dir.display()))?;
                 }
-                std::fs::write(&path, page::focus(p, f))
+                std::fs::write(&path, page::focus(p, f, manifest_class))
                     .map_err(|e| format!("{} cannot be written: {e}", path.display()))?;
             }
             let drawn = p.findings.iter().filter(|f| !f.drawn_in.is_empty()).count();

@@ -290,7 +290,8 @@ Rules of the manifest:
 - A `parts-links/1` class may name `focus`: `false` writes no focus page of its documents,
   `{ min_links: <n> }` one only for a part with n links or more; without it every part has one
   (see "Decided: focus pages"); `sides` draws them with the callers left and the callees right
-  (see "Decided: focus pages in sides").
+  (see "Decided: focus pages in sides"); `fold` writes their tables of parts and links folded
+  (see "Decided: folded focus tables").
 - A `parts-links/1` class may name `ignore: [<key>]`: top-level keys of its documents left unread
   on purpose. Any other top-level key metaspec does not read is a finding `unread_key` that does
   not gate (see "Decided: what metaspec does not read").
@@ -2170,6 +2171,36 @@ within a section, with a card and a selector.
 - Tests: on hand-built graphs (layout), on a manifest made in scratch from the harbor fixture
   (command line); no fixture pack changes. The acceptance rows `sides:*` read their wants from
   cloudspec's files.
+
+## Decided: folded focus tables (2026-11-29)
+
+`story:focus-fold` of `epic:cloudspec-pack` (D262 to D264, D293 to D295): a consumer that extends
+the cloudspec pack reported a focus page 7421 px tall, about 5100 px of it the tables of parts
+and links. A link between two neighbours is not drawn on a page in sides and is in the table of
+links only, so a table is folded, never dropped.
+
+- D262: `focus` takes `fold: [parts, links]`, one name or both, each once, beside `min_links`
+  and `sides`. A listed table is written inside a closed `<details>` below its heading, whose
+  `<summary>` names the table and its row count, `<Parts|Links> · <n> row(s)`: on the static page
+  (`<details><summary>…</summary>` around the table's wrapper, inside its section) and on the
+  docs site's focus page (a `<details>` block around the Markdown table). The rows are those
+  written without `fold`. The document page never folds. The class key `tables`
+  keeps its meaning and is not folded. Without `fold` every page and the committed site are as
+  before, byte for byte.
+- D263: the pack schema refuses any other name in `fold`, an empty list and a name twice.
+- D293: a listed table without rows (a part without links: 276 of 562 focus pages of cloudspec
+  7a52ba1) is not folded: it is written as without `fold`, so no page holds a closed
+  `Links · 0 rows`. `DocumentClass::focus_folds(table, rows)` is the one rule of the static page
+  and the docs site.
+- D294: the row `focus:fold` counts a row as folded only when its section ends
+  `</details></section>` (the table closes inside its details), and its wants have a floor
+  from cloudspec's files: the focus pages expected are the parts of the documents, read with yq.
+- D264: no new fixture pack. Tests on manifests made in scratch from the fixture manifests
+  (`focus_fold_*`); the acceptance rows `focus:fold*` (`scripts/acceptance.d/cloudspec-focus-fold.sh`)
+  on a scratch copy of `packs/cloudspec.yaml` with `fold: [parts, links]`, rendered in a state
+  directory of its own, against the pages of `packs/cloudspec.yaml` itself. `packs/cloudspec.yaml`
+  is not changed.
+- `spec/`: `Focus` has the field `fold`, a list of `FocusTable` (`parts`, `links`).
 
 ## Decided: structured part fields (2026-11-29)
 
