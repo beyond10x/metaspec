@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-score
 kind: story
-status: active
+status: implemented
 title: 'Score a document through check: validity, findings and KPI values in the direction of the catalogue'
 summary: metaspec score prints a metaspec-score/1 of one document from the check adapter; first for agenticspec; adds kpis.directions to the manifest.
 relations:
@@ -51,10 +51,11 @@ scope:
   path: scripts/replay-answers.sh
 - confidence: inferred
   path: scripts/replay-answers.test.sh
-revision: 28
+revision: 29
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:10Z", actor: "human:operator", revision: 24}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:10Z", actor: "human:operator", revision: 25}
+- {from: "active", to: "implemented", at: "2026-11-29T02:18:06Z", actor: "human:operator", revision: 29, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # Score a document through check: validity, findings and KPI values in the direction of the catalogue
 

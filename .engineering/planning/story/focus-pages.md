@@ -56,7 +56,7 @@ scope:
   path: scripts/acceptance.sh
 - confidence: inferred
   path: spec/domains/documents.yaml
-revision: 28
+revision: 29
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T13:54:28Z", actor: "human:operator", revision: 2}
 - {from: "proposed", to: "active", at: "2026-11-28T13:54:29Z", actor: "human:operator", revision: 3}
@@ -94,9 +94,9 @@ It lands after story:band-wrap (D61, the consumer's gaps first): both edit `crat
 ## Consumer notice (not sent)
 
 Not sent: the consumer's session is stopped on the operator's order (2026-11-28); a message would
-start it again. To send when it runs, once this story is on main (<sha>):
+start it again. To send when it runs:
 
-- story:focus-pages is on metaspec main at <sha>.
+- story:focus-pages is on metaspec main at 43887f5.
 - Each document gets one focus page per part: the part, every part one link away and the links
   among them, in the layout of the class's first view without its selection, hubs and collapse.
 - Each part in the Parts table and each box of a part in the drawings links its focus page; region
