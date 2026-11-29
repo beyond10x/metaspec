@@ -14,7 +14,9 @@
 //! A round with a candidate makes a move; one without makes none. After each round
 //! [`run::stop_reason`] decides whether the search stops. A point is scored once, so the baseline
 //! and the members of earlier beams are never candidates again; every scored point is a variant,
-//! in the order scored.
+//! in the order scored. The front, feasible and better are those of the run's order
+//! ([`Run::order`], [`order::front_by`], [`order::better_by`]): with a reference, dominance over
+//! the distance (`story:reference-ranking`).
 
 use crate::pack::Pack;
 use crate::search::neighbours;
@@ -96,11 +98,13 @@ pub fn beam_search(
 }
 
 /// The next beam from the candidates of a round, `round` in the order scored, each with its
-/// score in `known`; a shuffle that draws sets [`Run::drew`].
+/// score in `known`, in the run's order ([`Run::order`]); a shuffle that draws sets
+/// [`Run::drew`].
 fn next_beam(run: &mut Run, known: &HashMap<u64, Score>, round: &[u64], width: usize) -> Vec<u64> {
+    let by = run.order();
     let scores: Vec<&Score> = round.iter().map(|p| &known[p]).collect();
-    if scores.iter().any(|s| score::feasible(s)) {
-        let mut front: Vec<u64> = order::front(&scores)
+    if scores.iter().any(|s| order::feasible_by(by, s)) {
+        let mut front: Vec<u64> = order::front_by(by, &scores)
             .into_iter()
             .map(|n| round[n])
             .collect();
@@ -116,9 +120,11 @@ fn next_beam(run: &mut Run, known: &HashMap<u64, Score>, round: &[u64], width: u
     rng::shuffle(&mut run.rng, &mut left);
     let mut next = Vec::new();
     while next.len() < width {
-        let top = left
-            .iter()
-            .position(|p| !left.iter().any(|q| order::better(&known[q], &known[p])));
+        let top = left.iter().position(|p| {
+            !left
+                .iter()
+                .any(|q| order::better_by(by, &known[q], &known[p]))
+        });
         let Some(top) = top else { break };
         next.push(left.remove(top));
     }

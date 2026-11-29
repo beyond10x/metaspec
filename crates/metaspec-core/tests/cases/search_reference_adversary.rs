@@ -23,7 +23,7 @@ const SHAPE_STUB: &str = r#"#!/bin/sh
 [ -f "$2" ] || { printf '{"fault": "no answer"}\n'; exit 2; }
 first=$(tr -d ' \t\r\n' < "$2" | cut -c1)
 case "$first" in '[') gap=1 ;; *) gap=0 ;; esac
-printf '{"whole": {"zz_shape": {"call": "%s", "gap": %s, "seen": 0, "model": %s}}}\n' "$first" "$gap" "$gap"
+printf '{"whole": {"zz_shape": {"call": "%s", "gap": %s, "seen": 0, "zz_model": %s}}}\n' "$first" "$gap" "$gap"
 "#;
 
 /// A copy of a fixture pack with a reference file at `reference`, and the path of the shape stub.
@@ -47,7 +47,7 @@ fn shape_compare(stub_path: &str) -> CompareAdapter {
         "verdict": "/call",
         "difference": "/gap",
         "measured": "/seen",
-        "simulated": "/model"
+        "simulated": "/zz_model"
     }))
     .unwrap()
 }

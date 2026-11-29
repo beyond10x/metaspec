@@ -37,16 +37,16 @@ const PLACE_A: [(&str, &str, &str); 2] = [
 const K: [u64; 16] = [0, 3, 3, 0, 3, 3, 2, 1, 3, 1, 4, 5, 0, 2, 6, 9];
 
 /// The grid of one fixture pack: the copy of the pack, its document and its two places.
-struct Grid {
-    name: String,
-    copy: PathBuf,
-    document: String,
-    a: (String, String),
-    b: (String, String),
+pub(super) struct Grid {
+    pub(super) name: String,
+    pub(super) copy: PathBuf,
+    pub(super) document: String,
+    pub(super) a: (String, String),
+    pub(super) b: (String, String),
 }
 
 /// The grid of the fixture pack `name` in `dir`, written into a scratch copy tagged `tag`.
-fn grid(name: &str, dir: &Path, tag: &str) -> Grid {
+pub(super) fn grid(name: &str, dir: &Path, tag: &str) -> Grid {
     let path = repo().join(format!("fixtures/expected/space/{name}.json"));
     let space: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let document = space["document"].as_str().unwrap().to_string();
@@ -140,7 +140,7 @@ fn golden(path: &Path, text: &str) {
 }
 
 /// The point of a variant's edits on the grid: n = 4a + b, a place without an edit at 0.
-fn point_of(grid: &Grid, edits: &[Edit]) -> u64 {
+pub(super) fn point_of(grid: &Grid, edits: &[Edit]) -> u64 {
     let (mut a, mut b) = (0, 0);
     for edit in edits {
         let Edit::SetField {

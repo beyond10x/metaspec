@@ -6,6 +6,6 @@ groups:
 verdict: /call
 difference: /gap
 measured: /seen
-simulated: /model
+simulated: /zz_model
 unit: /unit
 reason: /why

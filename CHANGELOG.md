@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- A search with a reference ranks by distance (`story:reference-ranking`, D282, D283, D307,
+  D308). With `--reference`, the `front`, `best` and the moves of `hill_climb` and `beam` compare
+  two feasible candidates by dominance over their `distance`: over the figures both compared
+  (the comparable entries, keyed by group, subject and id), one is nowhere farther and somewhere
+  nearer; a figure not compared takes no part, and the KPIs and figures stay in each score
+  without ranking. A candidate whose check, simulation or compare failed, or that has no
+  `distance`, is never in the front and never `best`. `metaspec-result/1`, the version unchanged,
+  gains the optional `order` (`distance`) and `reference` (`{path, digest}`, the reference's path
+  inside the pack and `sha256:` of its bytes as read), each requiring the other; reading a result
+  back recomputes `front` and `best` in its `order`, and a result without `order` is ordered by
+  the KPIs as before. Without `--reference` a search is as before, byte for byte. Dominance on
+  distance is not transitive, so `hill_climb` moves only to a neighbour not on its path and stops
+  `no_better_neighbour` when every better one is (D310); beam search never revisits a point.
+  `search::order` gains `Order`, `dominates_on_distance` and `feasible_by`, `better_by`,
+  `front_by` and `rank_by`. New stub `fixtures/search/stub-simulate-grid.sh` and acceptance rows
+  `compare:front`, `compare:front-without` and `compare:read-back`
+  (`scripts/acceptance.d/cloudspec-compare.sh`).
 - A score measures its distance from a measured reference (`story:reference-distance`, D277 to
   D281). `metaspec-pack/1`, the version unchanged: a tool may declare the verb `compare`
   (`$defs/compare_adapter`; a manifest with it has `simulate`): complete `args` with the

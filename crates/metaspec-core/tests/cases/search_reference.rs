@@ -566,9 +566,9 @@ fn exit(code: i32, stdout: Value) -> Exit {
 fn reference_adapter_reads_groups_and_entries_and_fails_what_it_cannot_read() {
     let a: CompareAdapter = serde_json::from_value(compare_text()).unwrap();
     let answer = json!({
-        "each": {"zz_s": {"zz_b": {"call": "far", "gap": -3, "seen": 5, "model": 2}}},
+        "each": {"zz_s": {"zz_b": {"call": "far", "gap": -3, "seen": 5, "zz_model": 2}}},
         "whole": {
-            "zz_a": {"call": "near", "gap": 0.25, "seen": 1, "model": 1.25, "unit": "zz_u"},
+            "zz_a": {"call": "near", "gap": 0.25, "seen": 1, "zz_model": 1.25, "unit": "zz_u"},
             "zz_c": {"call": "unknown", "why": "zz no answer", "seen": 4}
         }
     });
@@ -616,15 +616,15 @@ fn reference_adapter_reads_groups_and_entries_and_fails_what_it_cannot_read() {
         exit(0, json!({"whole": {"zz_a": 1}})),
         exit(
             0,
-            json!({"whole": {"zz_a": {"gap": 1, "seen": 1, "model": 2}}}),
+            json!({"whole": {"zz_a": {"gap": 1, "seen": 1, "zz_model": 2}}}),
         ),
         exit(
             0,
-            json!({"whole": {"zz_a": {"call": "x", "gap": "1", "seen": 1, "model": 2}}}),
+            json!({"whole": {"zz_a": {"call": "x", "gap": "1", "seen": 1, "zz_model": 2}}}),
         ),
         exit(
             0,
-            json!({"whole": {"zz_a": {"call": "x", "gap": 1, "model": 2}}}),
+            json!({"whole": {"zz_a": {"call": "x", "gap": 1, "zz_model": 2}}}),
         ),
         exit(0, json!({"each": {"zz_s": 1}})),
     ];
@@ -649,7 +649,7 @@ fn reference_adapter_reads_a_group_listed_apart_whose_entries_have_no_verdict() 
         json!({"at": "/zz_apart/each", "per_subject": true, "verdict": "zz_apart"});
     let a: CompareAdapter = serde_json::from_value(value).unwrap();
     let answer = json!({
-        "whole": {"zz_a": {"call": "near", "gap": 0.5, "seen": 1, "model": 1.5}},
+        "whole": {"zz_a": {"call": "near", "gap": 0.5, "seen": 1, "zz_model": 1.5}},
         "zz_apart": {
             "whole": {"zz b": {"zz_value": 12, "unit": "zz_u", "why": "zz no KPI yet"}},
             "each": {"zz_s": {"zz_c": {"zz_value": 3, "unit": "zz_v", "why": "zz no KPI either"}}}
