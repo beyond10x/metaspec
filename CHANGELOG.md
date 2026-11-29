@@ -57,6 +57,40 @@
   issue names the member it refuses by its JSON pointer. No
   command writes a result yet. The recorded files `fixtures/result/valid-search.json` and
   `fixtures/result/refused-*.json` (one per refusal) are invented.
+- The two forms of `vary` are pinned: `$defs/marker.vary` of `schema/metaspec-graph-1.schema.json`
+  is `oneOf` a non-empty list of values of any JSON type, or a mapping of `min`, `max` and
+  optionally `step`, each a number, or each a text of a number and the same unit suffix (`2`,
+  `0.5`, `3s`); the format stays `metaspec-graph/1`. The range of a mapping is `min`,
+  `min + step`, ... up to `max` (`step` above 0, a text `step` of zero refused by the schema too,
+  `min` not above `max`, a compound unit not read), counted exactly in decimal: integers beyond
+  2^53 stay exact, a large `min` reaches `max`, `1e-6` has 6 decimals, and no text is written
+  `-0`. A value equal to `min` or `max` is written as that bound is (`1s`, not `1.0s`). Without
+  `step` the step is 1 in the unit of `min` (`1` for a number, `1s` for `2s`): decision D96, since
+  the story said `{min, max, step}` and real documents write `{ min: 2, max: 8 }`. The original
+  `value` is always in the range: inserted before the first greater entry when it and every
+  entry are numbers, else appended. Two values are the same when they are equal numbers, or texts
+  with an equal number and the same unit (`1s` and `1.0s`); a list keeps each value once. A
+  mapping gives at most 100000 values, the original value included; a mapping of exactly `value`
+  and `vary` whose `vary` is in neither form, or over that bound, is no marker: the reader leaves
+  it as the field it is. A marked place
+  in a field `blocks.field` lists (`block: { value, vary }` by default) is a marker with that
+  field as its path, and its value is that field's word in listed order: a marked first field
+  wins over a plain second; a marker whose value is an empty text, and a malformed one, is passed
+  over to the next listed field. `metaspec_core::search::space::Space` reads the candidate space
+  of a document: its places in document order (parts, then links, then the document), each
+  `{ subject, path, value, range }` with `subject` `part:<name>`, `link:<id>` or `document`; the
+  `ignored` places with the reason (a malformed `vary`; a `{ value, vary }` in a link's `from`,
+  `to` or `carries`, which make its id; a second place whose path is taken, as a key with `.`
+  writes the path of a nested key: `path already taken`); `size()`, the product of the range
+  lengths, saturating;
+  `point(n)`, point 0 every place at its original value and points 1 upward the other
+  combinations in odometer order, the last place fastest; and `candidate(n)`, the document with
+  each place set, `vary` kept, and its `set_field` edits from the original as a
+  `metaspec-patch/1`. `Candidate::write` writes a candidate as YAML under the file name of the
+  original into a new directory under `<state>/search/` (`$XDG_STATE_HOME/metaspec/search/`),
+  removed when it is dropped; comments of the original are not kept. No command reads a space
+  yet; `fixtures/expected/space/<pack>.json` holds the space of each fixture pack's marked
+  document, for the tests.
 - `--deadline` of `score`, `render`, `docs build`, `quality kpis` and `quality spec`: a number of
   seconds too large for a duration (above 18446744073709551615) is bad usage, exit 2, where
   `render`, `docs build` and the quality commands panicked before.

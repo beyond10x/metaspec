@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:search-candidate-space
 kind: story
-status: active
+status: implemented
 title: 'The candidate space: the marked places of a document, in both forms of vary, and the candidates they make'
 summary: Pins vary as a list or {min,max,step} in the graph schema, reads a marked block, builds candidates as set_field patches; shown by tests, no command.
 relations:
@@ -29,10 +29,11 @@ scope:
   path: schema/metaspec-graph-1.schema.json
 - confidence: cited
   path: spec/domains/documents.yaml
-revision: 21
+revision: 22
 transitions:
 - {from: "draft", to: "proposed", at: "2026-11-28T15:48:10Z", actor: "human:operator", revision: 15}
 - {from: "proposed", to: "active", at: "2026-11-28T15:48:10Z", actor: "human:operator", revision: 16}
+- {from: "active", to: "implemented", at: "2026-11-29T03:41:04Z", actor: "human:operator", revision: 22, decided_on: {"recorded":{"test_result":1,"review_outcome":1}}}
 ---
 # The candidate space: the marked places of a document, in both forms of vary, and the candidates they make
 

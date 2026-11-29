@@ -72,8 +72,40 @@
       "properties": {
         "path": { "type": "string", "minLength": 1 },
         "value": {},
-        "vary": {}
+        "vary": {
+          "description": "The values the place may take, in one of two forms; the original value is always among them (inserted before the first greater entry when it and every entry are numbers, else appended). A mapping of exactly value and vary whose vary is in neither form is no marker: it stays the field it is.",
+          "oneOf": [
+            { "description": "A non-empty list of values of any JSON type.", "type": "array", "minItems": 1 },
+            {
+              "description": "A range of numbers: min, min + step, ... up to max, at most 100000 values with the original value; a value equal to min or max is written as that bound is; min not above max. Without step the step is 1.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["min", "max"],
+              "properties": {
+                "min": { "type": "number" },
+                "max": { "type": "number" },
+                "step": { "type": "number", "exclusiveMinimum": 0 }
+              }
+            },
+            {
+              "description": "A range of texts of a number and one unit suffix, the same in each one written (`2`, `0.5`, `3s`): min, min + step, ... up to max, at most 100000 values with the original value; a value equal to min or max is written as that bound is; step above 0, min not above max. Without step the step is 1 in the unit of min (`1s` for `2s`). A compound unit (two suffixes) is not read.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["min", "max"],
+              "properties": {
+                "min": { "$ref": "#/$defs/unit_number" },
+                "max": { "$ref": "#/$defs/unit_number" },
+                "step": { "description": "Above 0: a digit other than 0 somewhere.", "type": "string", "pattern": "^([0-9]*[1-9][0-9]*(\\.[0-9]+)?|[0-9]+\\.[0-9]*[1-9][0-9]*)[A-Za-z%]*$" }
+              }
+            }
+          ]
+        }
       }
+    },
+    "unit_number": {
+      "description": "A text of a number and a unit suffix of letters or %, which may be empty.",
+      "type": "string",
+      "pattern": "^-?[0-9]+(\\.[0-9]+)?[A-Za-z%]*$"
     }
   }
 }
