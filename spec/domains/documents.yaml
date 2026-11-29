@@ -118,9 +118,13 @@ types:
       - name: by
         type: Optional<String>
         summary: >-
-          The name of a part field; a scalar value (text, number, boolean) names the box. A part
-          without it, with a list or mapping in it, or with an empty text is in the box
-          `<block>=`, titled `<block> (no <by>)`.
+          A path of a part field: keys joined with `.`, plain digits as a list writes a position
+          (`0`, not `01`) a list position; a key that is the whole path wins. A scalar (text,
+          number, boolean) names the box by its text; a list of scalars is the set of its items,
+          deduplicated and sorted by text, and names the box by them, its title joined with `, `.
+          A part without the path, or with a mapping,
+          null, an empty text or an empty list at it, is in the box `<block>=`, titled
+          `<block> (no <by>)`.
 
   - name: metaspec.documents.Focus
     kind: struct

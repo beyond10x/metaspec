@@ -1326,6 +1326,59 @@ pub fn where_selects(
     })
 }
 
+/// The value a group's `by` names in a part with the fields `fields` (D350, D351, D358), read by
+/// the layout and by `metaspec pack check` alike: the items of [`group_by_items`] joined with
+/// `, `. `None` when the path does not resolve; the empty text for no value.
+pub fn group_by_value(fields: &serde_json::Map<String, Value>, by: &str) -> Option<String> {
+    group_by_items(fields, by).map(|items| items.join(", "))
+}
+
+/// The items a group's `by` names in a part with the fields `fields` (D350, D351, D357, D358):
+/// the identity of the part's group (D359). `by` is a path: an exact key of `fields` first, else
+/// keys joined with `.`, a segment of plain digits equal to `i.to_string()` a position `i` in a
+/// list ([`crate::graph::Marker`]'s convention; `+0`, `01` read nothing on a list), any segment
+/// a key on a mapping. `None` when the path does not resolve (a segment is not there); else the
+/// items: a scalar is one, its text (a string as it is, a number or a boolean as its text); a
+/// list of scalars is a set, its items' texts deduplicated and sorted by their bytes. A mapping,
+/// null, an empty text, an empty list and a list with an item that is no scalar or an empty text
+/// resolve with no item: no value.
+pub fn group_by_items(fields: &serde_json::Map<String, Value>, by: &str) -> Option<Vec<String>> {
+    let value = match fields.get(by) {
+        Some(value) => value,
+        None => {
+            let mut segments = by.split('.');
+            let first = fields.get(segments.next()?)?;
+            segments.try_fold(first, |value, segment| match value {
+                Value::Object(map) => map.get(segment),
+                Value::Array(items) => segment
+                    .parse::<usize>()
+                    .ok()
+                    .filter(|i| i.to_string() == segment)
+                    .and_then(|i| items.get(i)),
+                _ => None,
+            })?
+        }
+    };
+    let scalar = |value: &Value| match value {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        Value::Bool(b) => Some(b.to_string()),
+        _ => None,
+    };
+    let mut items = match value {
+        Value::Array(items) => items
+            .iter()
+            .map(|item| scalar(item).filter(|s| !s.is_empty()))
+            .collect::<Option<Vec<String>>>()
+            .unwrap_or_default(),
+        other => scalar(other).into_iter().collect(),
+    };
+    items.retain(|s| !s.is_empty());
+    items.sort();
+    items.dedup();
+    Some(items)
+}
+
 /// The `blocks` of a manifest that names none, for [`Manifest::blocks`].
 static NO_BLOCKS: Blocks = Blocks {
     path: String::new(),

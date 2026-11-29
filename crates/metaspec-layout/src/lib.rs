@@ -494,14 +494,17 @@ pub use metaspec_core::manifest::REGION_EDGES;
 pub struct Region {
     /// The region, an index of the graph's parts; none for a group, which is no part.
     pub part: Option<usize>,
-    /// The id of the box: the region's part id, or `<block>` or `<block>=<value>` of a group
-    /// (`#<n>` after it when a part, a name no part has or another box has that id).
+    /// The id of the box: the region's part id, or `<block>` or `<block>=<items>` of a group,
+    /// its items as `group_id_text` writes them (`#<n>` after it when a part, a name no part has
+    /// or another box has that id).
     pub id: String,
     /// The block of a group; none for a region.
     pub block: Option<String>,
-    /// The field a group is split by and the value of its members, empty for none.
+    /// The path a group is split by and the value of its members, their items joined with `, `,
+    /// empty for none.
     pub by: Option<(String, String)>,
-    /// The first line of the box's title: its id, or `<block> (no <by>)`.
+    /// The first line of the box's title: `<block>=<value>` (`#<n>` as the id), `<block> (no
+    /// <by>)`, or the id.
     pub title: String,
     /// The shown parts inside the region through `in`, at any depth, or the members of the
     /// group, in the graph's order.
@@ -605,8 +608,9 @@ fn regions(graph: &Graph, shown: &[usize], collapse: &Collapse) -> Vec<Region> {
     out
 }
 
-/// The value of a part's field that names its group: a scalar as text, else the empty text (no
-/// value: the field absent, a list, a mapping, or an empty text).
+/// The value of a part's field `cards.summary` names: a scalar as text, else the empty text (no
+/// value: the field absent, a list, a mapping, or an empty text). A group's `by` is a path read
+/// by [`manifest::group_by_value`] (D353).
 fn group_value(value: Option<&serde_json::Value>) -> String {
     match value {
         Some(serde_json::Value::String(s)) => s.clone(),
@@ -640,6 +644,7 @@ fn groups(
         index.entry(graph.parts[i].id.as_str()).or_insert(i);
     }
     let mut out: Vec<Region> = Vec::new();
+    let mut keys: Vec<(String, Option<Vec<String>>)> = Vec::new();
     for &i in shown {
         let part = &graph.parts[i];
         let Some(block) = &part.block else { continue };
@@ -655,28 +660,53 @@ fn groups(
         if parents.contains_key(&i) || holders.contains(&i) || hosted || hub {
             continue;
         }
-        let by = group
+        let items = group
             .by
             .as_ref()
-            .map(|field| (field.clone(), group_value(part.fields.get(field))));
-        let id = match &by {
-            None => block.clone(),
-            Some((_, value)) => format!("{block}={value}"),
-        };
-        match out.iter_mut().find(|r| r.id == id) {
-            Some(r) => r.inside.push(i),
-            None => out.push(Region {
-                part: None,
-                id,
-                block: Some(block.clone()),
-                by,
-                inside: vec![i],
-                ..Region::default()
-            }),
+            .map(|path| manifest::group_by_items(&part.fields, path).unwrap_or_default());
+        // A group is its block and its item list (D359), not the text of its id.
+        let key = (block.clone(), items.clone());
+        match keys.iter().position(|k| *k == key) {
+            Some(k) => out[k].inside.push(i),
+            None => {
+                let id = match &items {
+                    None => block.clone(),
+                    Some(items) => format!("{block}={}", group_id_text(items)),
+                };
+                let by = group
+                    .by
+                    .as_ref()
+                    .zip(items.as_ref())
+                    .map(|(path, items)| (path.clone(), items.join(", ")));
+                keys.push(key);
+                out.push(Region {
+                    part: None,
+                    id,
+                    block: Some(block.clone()),
+                    by,
+                    inside: vec![i],
+                    ..Region::default()
+                });
+            }
         }
     }
     out.retain(|r| r.inside.len() > 1 && r.id != REGION_EDGES);
     out
+}
+
+/// The part of a group's box id after `<block>=` for its items (D359): one item is its text, so a
+/// scalar keeps the id it had; two or more are their texts, each with `\` and `,` escaped by a
+/// `\`, joined with `,`, so two lists have one id only when they are the same list. An id that
+/// an earlier box took takes a number ([`name_groups`]).
+fn group_id_text(items: &[String]) -> String {
+    match items {
+        [one] => one.clone(),
+        _ => items
+            .iter()
+            .map(|s| s.replace('\\', "\\\\").replace(',', "\\,"))
+            .collect::<Vec<_>>()
+            .join(","),
+    }
 }
 
 /// Gives each group an id no part, name a link gives that no part has, part id a finding names
@@ -687,17 +717,20 @@ fn name_groups(graph: &Graph, ghosts: &[String], unknown: &[String], collapsed: 
     taken.extend(unknown.iter().cloned());
     for r in collapsed.iter_mut() {
         if r.is_group() {
+            let mut number = String::new();
             if taken.contains(&r.id) {
                 let mut n = 2;
                 while taken.contains(&format!("{}#{n}", r.id)) {
                     n += 1;
                 }
-                r.id = format!("{}#{n}", r.id);
+                number = format!("#{n}");
+                r.id = format!("{}{number}", r.id);
             }
             r.title = match (&r.by, &r.block) {
                 (Some((field, value)), Some(block)) if value.is_empty() => {
                     format!("{block} (no {field})")
                 }
+                (Some((_, value)), Some(block)) => format!("{block}={value}{number}"),
                 _ => r.id.clone(),
             };
         }

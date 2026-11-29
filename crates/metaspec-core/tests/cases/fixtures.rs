@@ -3,7 +3,7 @@
 
 use super::common::{
     block_names, codes, expected, load_changed, load_pack, load_with_aliases, packs, repo,
-    schema_errors,
+    schema_errors, scratch,
 };
 use metaspec_core::report::ToolState;
 use metaspec_core::words::{Kind, words};
@@ -413,6 +413,73 @@ fn group_unknown_block_and_field_are_named() {
             "{name}: {:?}",
             report.warnings
         );
+    }
+}
+
+/// D352: `view_unknown_group_field` reads `by` as the layout does, a path: it fires when no part
+/// of the block resolves the path (a key at every segment; an empty list and a mapping count;
+/// on a list only a position written as `Marker.path` writes it, D357).
+/// On a copy of each fixture pack with a document of invented words beside a document of the
+/// first class.
+#[test]
+fn group_by_path_is_known_when_a_part_resolves_it() {
+    for (name, fixture) in packs() {
+        let pack = load_pack(&fixture).1.expect("loads");
+        let class = &pack.manifest.documents[0];
+        let block = pack.documents[0]
+            .iter()
+            .filter_map(|d| d.value.as_ref())
+            .flat_map(|v| metaspec_core::graph::read(class, "d.yaml", v).parts)
+            .find_map(|p| p.block)
+            .expect("a part with a block");
+        let field = pack.manifest.blocks().fields()[0].clone();
+        let folder = pack.documents[0][0]
+            .path
+            .rsplit_once('/')
+            .map(|(d, _)| d.to_string())
+            .expect("a folder");
+        let key = class.name.clone();
+        let dir = scratch(&format!("group-by-path-{name}")).join(&name);
+        super::common::copy_dir(&fixture, &dir);
+        std::fs::write(
+            dir.join(&folder).join("zz_path.yaml"),
+            format!(
+                "{key}: zz_path\nparts:\n  zz_one: {{ {field}: {block}, zz_nest: {{ zz_list: [zz_a, zz_b], zz_empty: [] }} }}\n  zz_two: {{ {field}: {block}, zz_nest: {{ zz_list: [zz_a] }} }}\n"
+            ),
+        )
+        .unwrap();
+        let warned = |by: &str| {
+            let (report, _) = load_changed(&dir, |m| {
+                let view = m.documents[0].views.first_mut().expect("a view");
+                view.blocks.clear();
+                view.hubs = None;
+                view.collapse = Some(groups(&[(block.as_str(), Some(by))]));
+            });
+            assert!(report.valid, "{name}: {:?}", report.errors);
+            report
+                .warnings
+                .iter()
+                .filter(|w| w.code == "view_unknown_group_field")
+                .count()
+        };
+        for by in [
+            "zz_nest.zz_list",
+            "zz_nest.zz_list.0",
+            "zz_nest.zz_list.1",
+            "zz_nest.zz_empty",
+            "zz_nest",
+        ] {
+            assert_eq!(warned(by), 0, "{name}: a part resolves {by}");
+        }
+        for by in [
+            "zz_nest.zz_nope",
+            "zz_nest.zz_list.2",
+            "zz_nest.zz_list.zz_a",
+            "zz_nest.zz_list.01",
+            "zz_nest.zz_list.+0",
+        ] {
+            assert_eq!(warned(by), 1, "{name}: no part resolves {by}");
+        }
     }
 }
 

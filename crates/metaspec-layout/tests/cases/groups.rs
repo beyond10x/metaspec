@@ -189,12 +189,243 @@ fn group_split_by_field_makes_one_box_per_value() {
         assert_eq!((by.field.as_str(), by.value.as_str()), ("draught", ""));
         parts["v7"] = json!({ "block": "lima", "draught": "" });
         parts["v8"] = json!({ "block": "lima", "draught": ["2m"] });
+        parts["v9"] = json!({ "block": "lima", "draught": { "at": "2m" } });
         let g = graph_of(&c, parts, json!([]));
         let s = scene(&g, &c, "v", &[]);
         assert_eq!(
             group_boxes(&s),
-            vec![("lima=2m", 2), ("lima=3m", 2), ("lima=", 4)],
-            "{l:?}: an empty text and a list are no value"
+            vec![("lima=2m", 3), ("lima=3m", 2), ("lima=", 4)],
+            "{l:?}: an empty text and a mapping are no value; a list of one item is its item (D351)"
+        );
+    }
+}
+
+/// D350, D351, D354, D358, D359: `by` is a path; a list of scalars is the set of its items, its
+/// box id their texts joined with `,` and its value and title joined with `, `; a part without
+/// the path, or with an empty list at it, is in `<block>=`, titled `<block> (no <path>)`; the
+/// scene's `by.field` is the path text.
+#[test]
+fn group_by_path_makes_one_box_per_list_of_scalars() {
+    let views = "{ id: v, title: V, layout: LAYOUT, collapse: { groups: [{ block: lima, by: rigs.fitted }] } }, { id: w, title: W, layout: LAYOUT, collapse: { groups: [{ block: lima, by: rigs.fitted.0 }] } }, { id: x, title: X, layout: LAYOUT, collapse: { groups: [{ block: lima, by: rigs.mast }] } }";
+    for (l, c) in layouts(views) {
+        let g = graph_of(
+            &c,
+            json!({
+                "k1": { "block": "lima", "rigs": { "fitted": ["sloop"], "mast": "one" } },
+                "k2": { "block": "lima", "rigs": { "fitted": ["sloop"], "mast": "one" } },
+                "k3": { "block": "lima", "rigs": { "fitted": ["ketch"] } },
+                "k4": { "block": "lima", "rigs": { "fitted": ["sloop", "ketch"] } },
+                "k5": { "block": "lima", "rigs": { "fitted": ["sloop", "ketch"] } },
+                "k6": { "block": "lima" },
+                "k7": { "block": "lima", "rigs": { "refused": ["yawl"] } },
+                "k8": { "block": "lima", "rigs": { "fitted": [] } },
+            }),
+            json!([]),
+        );
+        let s = scene(&g, &c, "v", &[]);
+        assert_eq!(
+            group_boxes(&s),
+            vec![("lima=sloop", 2), ("lima=ketch,sloop", 2), ("lima=", 3)],
+            "{l:?}"
+        );
+        assert!(
+            one(&s, "k3").collapsed.is_none(),
+            "{l:?}: one ketch stays a plain part"
+        );
+        assert_eq!(
+            one(&s, "lima=sloop").collapsed.as_ref().unwrap().members,
+            vec!["k1", "k2"],
+            "{l:?}"
+        );
+        let none = one(&s, "lima=");
+        assert!(
+            none.title.starts_with("lima (no rigs.fitted)"),
+            "{l:?}: {}",
+            none.title
+        );
+        let both = one(&s, "lima=ketch,sloop");
+        assert!(
+            both.title.starts_with("lima=ketch, sloop\n"),
+            "{l:?}: {}",
+            both.title
+        );
+        let by = both
+            .collapsed
+            .as_ref()
+            .unwrap()
+            .by
+            .clone()
+            .expect("the field and value");
+        assert_eq!(
+            (by.field.as_str(), by.value.as_str()),
+            ("rigs.fitted", "ketch, sloop"),
+            "{l:?}"
+        );
+
+        let s = scene(&g, &c, "w", &[]);
+        assert_eq!(
+            group_boxes(&s),
+            vec![("lima=sloop", 4), ("lima=", 3)],
+            "{l:?}: the first item alone"
+        );
+        assert!(one(&s, "k3").collapsed.is_none(), "{l:?}");
+
+        let s = scene(&g, &c, "x", &[]);
+        assert_eq!(
+            group_boxes(&s),
+            vec![("lima=one", 2), ("lima=", 6)],
+            "{l:?}: a scalar below a key"
+        );
+    }
+}
+
+/// D350: a part field whose key holds a `.` is read by that key before the path.
+#[test]
+fn group_by_exact_dotted_key_wins_over_the_path() {
+    let views = "{ id: v, title: V, layout: LAYOUT, collapse: { groups: [{ block: lima, by: rig.kind }] } }";
+    for (l, c) in layouts(views) {
+        let g = graph_of(
+            &c,
+            json!({
+                "k1": { "block": "lima", "rig.kind": "sloop", "rig": { "kind": "ketch" } },
+                "k2": { "block": "lima", "rig.kind": "sloop", "rig": { "kind": "ketch" } },
+                "k3": { "block": "lima", "rig": { "kind": "ketch" } },
+                "k4": { "block": "lima", "rig": { "kind": "ketch" } },
+            }),
+            json!([]),
+        );
+        let s = scene(&g, &c, "v", &[]);
+        assert_eq!(
+            group_boxes(&s),
+            vec![("lima=sloop", 2), ("lima=ketch", 2)],
+            "{l:?}"
+        );
+    }
+}
+
+/// D358: a list of scalars is a set, its items deduplicated and sorted by their text, and one
+/// item is the item. D359: a group is its item list, not its joined text: the box id escapes `\`
+/// and `,` in each item and joins them with `,`, the value and the title join them with `, `.
+/// Two lists whose joined text is equal are two boxes; a scalar keeps its text as its id, and an
+/// id a box earlier in order took takes a number.
+#[test]
+fn group_by_list_is_a_set_named_by_its_items() {
+    let views =
+        "{ id: v, title: V, layout: LAYOUT, collapse: { groups: [{ block: lima, by: rigs }] } }";
+    for (l, c) in layouts(views) {
+        let g = graph_of(
+            &c,
+            json!({
+                "k1": { "block": "lima", "rigs": ["sloop", "ketch"] },
+                "k2": { "block": "lima", "rigs": ["ketch", "sloop"] },
+                "k3": { "block": "lima", "rigs": ["ketch", "sloop", "sloop"] },
+                "k4": { "block": "lima", "rigs": ["ketch", "ketch"] },
+                "k5": { "block": "lima", "rigs": "ketch" },
+                "k6": { "block": "lima", "rigs": ["ketch, sloop"] },
+                "k7": { "block": "lima", "rigs": "ketch, sloop" },
+                "k8": { "block": "lima", "rigs": ["brig, cog", "yawl"] },
+                "k9": { "block": "lima", "rigs": ["yawl", "brig, cog"] },
+                "k10": { "block": "lima", "rigs": ["brig", "cog, yawl"] },
+                "k11": { "block": "lima", "rigs": ["cog, yawl", "brig"] },
+                "k12": { "block": "lima", "rigs": ["junk\\", "brig"] },
+                "k13": { "block": "lima", "rigs": ["brig", "junk\\"] },
+                "k14": { "block": "lima", "rigs": "ketch,sloop" },
+                "k15": { "block": "lima", "rigs": "ketch,sloop" },
+            }),
+            json!([]),
+        );
+        let s = scene(&g, &c, "v", &[]);
+        assert_eq!(
+            group_boxes(&s),
+            vec![
+                ("lima=ketch,sloop", 3),
+                ("lima=ketch", 2),
+                ("lima=ketch, sloop", 2),
+                ("lima=brig\\, cog,yawl", 2),
+                ("lima=brig,cog\\, yawl", 2),
+                ("lima=brig,junk\\\\", 2),
+                ("lima=ketch,sloop#2", 2),
+            ],
+            "{l:?}"
+        );
+        let value = |id: &str| {
+            let b = one(&s, id);
+            let by = b.collapsed.as_ref().unwrap().by.clone().unwrap();
+            (b.title.lines().next().unwrap().to_string(), by.value)
+        };
+        let two = |a: &str, b: &str| (a.to_string(), b.to_string());
+        assert_eq!(
+            value("lima=ketch,sloop"),
+            two("lima=ketch, sloop", "ketch, sloop"),
+            "{l:?}"
+        );
+        assert_eq!(value("lima=ketch"), two("lima=ketch", "ketch"), "{l:?}");
+        assert_eq!(
+            value("lima=ketch, sloop"),
+            two("lima=ketch, sloop", "ketch, sloop"),
+            "{l:?}"
+        );
+        assert_eq!(
+            value("lima=brig\\, cog,yawl"),
+            two("lima=brig, cog, yawl", "brig, cog, yawl"),
+            "{l:?}"
+        );
+        assert_eq!(
+            value("lima=brig,cog\\, yawl"),
+            two("lima=brig, cog, yawl", "brig, cog, yawl"),
+            "{l:?}"
+        );
+        assert_eq!(
+            value("lima=brig,junk\\\\"),
+            two("lima=brig, junk\\", "brig, junk\\"),
+            "{l:?}"
+        );
+        assert_eq!(
+            value("lima=ketch,sloop#2"),
+            two("lima=ketch,sloop#2", "ketch,sloop"),
+            "{l:?}"
+        );
+        let views = views_of(&c, &g);
+        assert_eq!(
+            view_of(&views, "v/lima=ketch,sloop").title,
+            "V: group lima=ketch, sloop",
+            "{l:?}"
+        );
+    }
+}
+
+/// D351, D358: a number is its text, as a scalar and as an item of a list; a list of numbers is
+/// sorted by that text, so `10` comes before `9`.
+#[test]
+fn group_by_number_names_the_box_by_its_text() {
+    let views =
+        "{ id: v, title: V, layout: LAYOUT, collapse: { groups: [{ block: lima, by: draught }] } }";
+    for (l, c) in layouts(views) {
+        let g = graph_of(
+            &c,
+            json!({
+                "n1": { "block": "lima", "draught": 2 },
+                "n2": { "block": "lima", "draught": 2 },
+                "n3": { "block": "lima", "draught": [2, 2] },
+                "n4": { "block": "lima", "draught": [10, 9] },
+                "n5": { "block": "lima", "draught": [9, 10, 9] },
+                "n6": { "block": "lima", "draught": 1.5 },
+                "n7": { "block": "lima", "draught": 1.5 },
+                "n8": { "block": "lima", "draught": [9, "9"] },
+            }),
+            json!([]),
+        );
+        let s = scene(&g, &c, "v", &[]);
+        assert_eq!(
+            group_boxes(&s),
+            vec![("lima=2", 3), ("lima=10,9", 2), ("lima=1.5", 2)],
+            "{l:?}"
+        );
+        let by = one(&s, "lima=10,9").collapsed.as_ref().unwrap().by.clone();
+        assert_eq!(by.unwrap().value, "10, 9", "{l:?}");
+        assert!(
+            one(&s, "n8").collapsed.is_none(),
+            "{l:?}: 9 and \"9\" are one item, a group of one part"
         );
     }
 }
