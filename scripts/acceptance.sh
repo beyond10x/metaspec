@@ -26,7 +26,7 @@
 #                  of the catalogue at the manifest's kpis.path);
 #                  architectures: the pages its generator wrote, docs/architectures/*.md
 #                  without index.md.
-#   cloudspec      level: L3 (blocks, documents and the verb check); blocks: the domains of
+#   cloudspec      level: L4 (blocks, documents, check and simulate); blocks: the domains of
 #                  blocks/system.yaml and those `ess specify compile` prints; layers: the
 #                  numbered directories under blocks/; architectures and broken architectures:
 #                  the files `cloudspec check --json` reads as an architecture (an entry with
@@ -205,7 +205,7 @@ row agenticspec documents:architecture "$(documents agenticspec architecture)" "
 # --- cloudspec ---
 (cd "$cloud" && cargo build --quiet --locked --bin cloudspec)
 check cloudspec "$cloud" cloudspec
-row cloudspec level "$(of cloudspec .level)" L3 "blocks, documents and the verb check"
+row cloudspec level "$(of cloudspec .level)" L4 "blocks, documents and the verbs check and simulate"
 own=$(yq '.domains | length' "$cloud/blocks/system.yaml")
 row cloudspec blocks "$(of cloudspec .counts.blocks)" "$own" "domains of blocks/system.yaml"
 own=$(cd "$cloud/blocks" && ess specify compile --path . --format json | jq '.domains | length')

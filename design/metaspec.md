@@ -790,11 +790,18 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   of its `kpis/counts.yaml` are the manifest's `counts` and enter no score
   (`story:pack-kpi-catalogues`). The KPI catalogues of its packs (`packs/*/kpis.yaml`, 25 KPIs at
   its main) are not named and not read.
-- **cloudspec** (L3). Its manifest reads `cloudspec check --json <architecture>`, a list with
-  one entry per file. No KPI catalogue yet, so no `kpis:`: the answer's `kpis` is a count per
-  rule and is read as `counts`. A violation whose subject names no part and no link of the
-  document (a border, a contract, a parity scope, the architecture itself) is a finding on the
-  document, its message led by the subject. `architectures/` also holds bindings
+- **cloudspec** (L4). Its manifest reads `cloudspec check --json <architecture>`, a list with
+  one entry per file. Its KPI catalogue `kpis/catalogue.yaml` has 93 rows (6 `simulated`, 87
+  `checked`), each `higher` or `lower`, mapped by `kpis.directions`. The answer's `kpis` is a
+  count per rule, read as `counts` and as `kpis`: every rule id it answers is a `checked` row of
+  the catalogue, so the manifest has no `counts`. Its manifest declares `simulate` as `cloudspec
+  simulate --load architectures/journeys.load.yaml --seed 1` (cloudspec main 74a1185 or later;
+  exit 0 answered, 1 refused at `/error`), which answers the 6 `simulated` KPIs at `/kpis` and
+  per part at `/per_part` (`per_journey` is not read), with a `batch` of at most 144
+  architectures (`story:cloudspec-simulate`). The profile names the journeys of
+  `architectures/journeys.yaml`; another architecture is refused by it. A violation whose
+  subject names no part and no link of the document (a border, a contract, a parity scope, the
+  architecture itself) is a finding on the document, its message led by the subject. `architectures/` also holds bindings
   (`*.binding.yaml`) and contracts (`*.contract.yaml`); the manifest's `exclude` leaves them out,
   so a contract (`cloudspec-contract/1`) is neither drawn nor checked. A view may select parts
   by a field (`where`) and links by a name prefix (`carries: [store.*]`, "Decided: view
@@ -803,8 +810,8 @@ tool, its own documents) or in a neutral format, never by code for one pack.
   targets of many links reads with `hubs` (story:hub-badges); `packs/cloudspec.yaml` declares no
   view with hubs, so its pages are as before. Not compared: its own page,
   `cloudspec render html` (no parity script as for agenticspec). Its own search stays: metaspec's
-  search runs on its `check`. Its runs are `story:cloudspec-runs`: a `simulate` adapter needs a
-  verb of cloudspec that reads an architecture and answers in JSON.
+  search runs on its `check` and `simulate`. Its search and the `batch` of `check` are
+  `story:cloudspec-runs`: a search needs a public architecture with a marked place.
 
 ## What moves and what stays
 
@@ -1456,7 +1463,7 @@ wave 2.
 ## Decided: the cloudspec manifest (2026-11-28)
 
 `story:cloudspec-manifest` of `epic:cloudspec-pack`: metaspec knows cloudspec
-(`packs/cloudspec.yaml`, levels L0, L2 and L3).
+(`packs/cloudspec.yaml`, levels L0, L2, L3 and L4).
 
 - A document class takes `exclude: [<glob>]` (`metaspec-pack/1`, optional, a list of paths
   inside the pack): a file its `paths` match and an `exclude` glob matches is not read. The glob
@@ -1466,7 +1473,7 @@ wave 2.
 - Broken documents are a second class of the same shape, `broken-architecture`
   (`architectures/broken/*.yaml`), as the acceptance does for orgspec's broken designs with a
   manifest of its run; a class of its own puts them on the site.
-- The acceptance takes cloudspec as the third real pack: level L3; blocks against the domains of
+- The acceptance takes cloudspec as the third real pack: level L4; blocks against the domains of
   `blocks/system.yaml` and of `ess specify compile`; layers against the numbered directories of
   `blocks/`; each class against the files `cloudspec check --json` reads as an architecture; one
   page per document of each class; per page the rule ids equal to `cloudspec check --json`, and
