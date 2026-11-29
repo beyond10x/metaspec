@@ -44,6 +44,7 @@ fn ran(up: i64, down: i64, gate: i64) -> Score {
             kpi("zz_up", up, Direction::Higher),
         ]),
         figures: None,
+        distance: None,
         verdicts: None,
         gate_failed: None,
         feasible: None,

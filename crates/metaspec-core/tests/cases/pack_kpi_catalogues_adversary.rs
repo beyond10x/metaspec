@@ -270,6 +270,7 @@ fn pack_kpi_catalogues_adversary_a_gated_row_listed_in_counts_fails_no_gate_and_
                     )]),
                     figures: BTreeMap::new(),
                 }),
+                answer: None,
             },
         );
         assert_eq!(joined.kpis.as_deref().map(<[_]>::len), Some(0), "{name}");

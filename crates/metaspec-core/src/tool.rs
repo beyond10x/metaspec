@@ -9,9 +9,9 @@
 //! resolves inside its tool root. The tool answers in the pack's own format;
 //! the manifest's adapter maps that answer (`crate::adapter`).
 
-use crate::adapter::{self, Exit, Mapped, Simulated};
+use crate::adapter::{self, Compared, Exit, Mapped, Simulated};
 use crate::graph::Graph;
-use crate::manifest::Tool;
+use crate::manifest::{REFERENCE_PLACEHOLDER, SIMULATED_PLACEHOLDER, Tool};
 use crate::pack::Pack;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -427,13 +427,16 @@ pub fn check_as(
     }
 }
 
-/// The simulation of one document: its state as a check's, why it did not answer, and the KPI
-/// values it answered.
+/// The simulation of one document: its state as a check's, why it did not answer, the KPI
+/// values it answered, and the answer they were read from.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Simulation {
     pub state: CheckState,
     pub message: Option<String>,
     pub values: Option<adapter::Values>,
+    /// The answer of the document as the tool gave it, when it answered values: stdout of its
+    /// run, or its entry of a batch run written as JSON. A compare reads it ([`compare`]).
+    pub answer: Option<Vec<u8>>,
 }
 
 impl Simulation {
@@ -442,6 +445,7 @@ impl Simulation {
             state,
             message: Some(message.into()),
             values: None,
+            answer: None,
         }
     }
 }
@@ -471,6 +475,7 @@ pub fn simulate(
                 state: CheckState::Ran,
                 message: None,
                 values: Some(values),
+                answer: result_at(&exit.stdout, &spec.at),
             },
             Simulated::Refused(error) => Simulation::without(CheckState::Refused, error),
             Simulated::Failed(why) => Simulation::without(CheckState::Failed, why),
@@ -589,14 +594,21 @@ pub fn simulate_batch(
     match launch(pack, tool, &batch.args, documents, state, deadline) {
         Err((state, why)) => every(state, why),
         Ok(Answer::Exited(exit)) => {
+            // The entries the adapter read, each the answer of its document.
+            let entries: Vec<Value> = serde_json::from_slice::<Value>(&exit.stdout)
+                .ok()
+                .and_then(|a| a.pointer(&batch.at).and_then(Value::as_array).cloned())
+                .unwrap_or_default();
             match adapter::simulate_batch(spec, batch, &exit, documents.len()) {
                 Ok(read) => read
                     .into_iter()
-                    .map(|s| match s {
+                    .enumerate()
+                    .map(|(n, s)| match s {
                         Simulated::Values(values) => Simulation {
                             state: CheckState::Ran,
                             message: None,
                             values: Some(values),
+                            answer: entries.get(n).and_then(|e| serde_json::to_vec(e).ok()),
                         },
                         Simulated::Refused(error) => {
                             Simulation::without(CheckState::Refused, error)
@@ -615,6 +627,152 @@ pub fn simulate_batch(
             ),
         ),
         Ok(Answer::Failed(why)) => every(CheckState::Failed, why),
+    }
+}
+
+/// The compare of one document's simulation with a reference: its state as a check's, why it did
+/// not answer, and the figures it answered.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Comparison {
+    pub state: CheckState,
+    pub message: Option<String>,
+    pub distances: Option<Vec<adapter::Distance>>,
+}
+
+impl Comparison {
+    fn without(state: CheckState, message: impl Into<String>) -> Comparison {
+        Comparison {
+            state,
+            message: Some(message.into()),
+            distances: None,
+        }
+    }
+}
+
+/// Compares the simulation of one document of a loaded pack with `reference` (a path inside the
+/// pack) with the pack's tool, when the manifest declares the verb `compare` and the user trusts
+/// the tool: writes `answer`, the simulation's answer, into a new file in `dir`, runs `<tool.run>
+/// <args>` with [`REFERENCE_PLACEHOLDER`] and [`SIMULATED_PLACEHOLDER`] replaced in each
+/// argument and no document appended, reads the figures of its answer with the manifest's
+/// compare adapter, and removes the file.
+pub fn compare(
+    pack: &Pack,
+    reference: &str,
+    answer: &[u8],
+    dir: &Path,
+    state: Option<&Path>,
+    deadline: Duration,
+) -> Comparison {
+    let Some(tool) = &pack.manifest.tool else {
+        return Comparison::without(CheckState::NoTool, "the manifest names no tool");
+    };
+    let Some(spec) = &tool.verbs.compare else {
+        return Comparison::without(CheckState::Failed, "the manifest declares no verb compare");
+    };
+    let file = match write_new(dir, answer) {
+        Ok(file) => file,
+        Err(e) => {
+            return Comparison::without(
+                CheckState::Failed,
+                format!("the answer of the simulation cannot be written: {e}"),
+            );
+        }
+    };
+    let reference = named(pack, reference);
+    let simulated = file.to_string_lossy().into_owned();
+    let args: Vec<String> = spec
+        .args
+        .iter()
+        .map(|a| {
+            filled(
+                a,
+                &[
+                    (REFERENCE_PLACEHOLDER, reference.as_str()),
+                    (SIMULATED_PLACEHOLDER, simulated.as_str()),
+                ],
+            )
+        })
+        .collect();
+    let ran = launch(pack, tool, &args, &[], state, deadline);
+    let _ = std::fs::remove_file(&file);
+    match ran {
+        Err((state, why)) => Comparison::without(state, why),
+        Ok(Answer::Exited(exit)) => match adapter::compare(spec, &exit) {
+            Compared::Distances(distances) => Comparison {
+                state: CheckState::Ran,
+                message: None,
+                distances: Some(distances),
+            },
+            Compared::Failed(why) => Comparison::without(CheckState::Failed, why),
+        },
+        Ok(Answer::TimedOut(after)) => Comparison::without(
+            CheckState::TimedOut,
+            format!(
+                "the compare ran over its deadline of {} s and was killed",
+                after.as_secs_f64()
+            ),
+        ),
+        Ok(Answer::Failed(why)) => Comparison::without(CheckState::Failed, why),
+    }
+}
+
+/// The document's result in the answer of one simulate run, the value at the adapter's `at`,
+/// written as JSON: what an entry of a batch run is, so the compare of a document is given the
+/// same value whether its simulation ran alone or in a batch.
+fn result_at(stdout: &[u8], at: &str) -> Option<Vec<u8>> {
+    let answer: Value = serde_json::from_slice(stdout).ok()?;
+    serde_json::to_vec(answer.pointer(at)?).ok()
+}
+
+/// `text` with each placeholder of `values` replaced by its value, in one pass from the left: a
+/// value put in is never read again, so a value that holds a placeholder stays as it is.
+fn filled(text: &str, values: &[(&str, &str)]) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    'next: while !rest.is_empty() {
+        for (placeholder, value) in values {
+            if let Some(after) = rest.strip_prefix(placeholder) {
+                out.push_str(value);
+                rest = after;
+                continue 'next;
+            }
+        }
+        let c = rest.chars().next().expect("rest is not empty");
+        out.push(c);
+        rest = &rest[c.len_utf8()..];
+    }
+    out
+}
+
+/// Writes `bytes` into a file of `dir` that did not exist, `simulated-<n>.json`, and returns
+/// its path.
+fn write_new(dir: &Path, bytes: &[u8]) -> std::io::Result<PathBuf> {
+    use std::io::Write;
+    for n in 0u32.. {
+        let path = dir.join(format!("simulated-{n}.json"));
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+        {
+            Ok(mut file) => {
+                file.write_all(bytes)?;
+                return Ok(path);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Err(std::io::Error::other("no free file name"))
+}
+
+/// A path relative to the pack as the tool is given it: as it is, or by its whole path when an
+/// inherited tool runs in the base pack's directory.
+fn named(pack: &Pack, path: &str) -> String {
+    if pack.tool_root() != pack.root {
+        pack.root.join(path).to_string_lossy().into_owned()
+    } else {
+        path.to_string()
     }
 }
 
@@ -654,16 +812,7 @@ fn launch(
     }
     // An inherited tool runs in the base pack's directory; a document is the extending pack's,
     // so it is named by its whole path.
-    let named: Vec<String> = documents
-        .iter()
-        .map(|d| {
-            if root != pack.root {
-                pack.root.join(d).to_string_lossy().into_owned()
-            } else {
-                d.to_string()
-            }
-        })
-        .collect();
+    let named: Vec<String> = documents.iter().map(|d| named(pack, d)).collect();
     let mut args: Vec<&str> = verb_args.iter().map(String::as_str).collect();
     args.extend(named.iter().map(String::as_str));
     Ok(run(root, &tool.run, &args, deadline))

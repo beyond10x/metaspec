@@ -6,6 +6,8 @@
 //! or a word in neither list, has no direction. An id the manifest lists in `counts` is no KPI
 //! and is left out ([`is_count`]). A score with the simulation also holds its `figures`, the
 //! KPI values per subject of an axis ([`FigureScore`]), each with its row's direction and gate.
+//! A score with a reference also holds its `distance`, the figures of the compare of the
+//! simulation with the reference ([`crate::adapter::Distance`]).
 //!
 //! [`compare`] gives the verdict per KPI of a candidate's score against a reference's. How the
 //! verdicts of whole scores combine is not decided here.
@@ -163,6 +165,12 @@ pub struct Score {
     /// only in a score with the simulation that answered one or more.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub figures: Option<Vec<FigureScore>>,
+    /// The distance of each figure the compare of the simulation with a reference answered, in
+    /// the order of group, subject and KPI id ([`crate::adapter::Distance`]); only in a score
+    /// with a reference whose compare answered. A figure that is not comparable is listed with
+    /// its reason and no distance.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub distance: Option<Vec<crate::adapter::Distance>>,
     /// The verdict per KPI id, and per figure by its name ([`FigureScore::name`]), against the
     /// baseline ([`verdicts`]); only in the score of a variant of a search whose check ran.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -263,6 +271,7 @@ pub fn of_check(pack: &Pack, document: &str, check: Check) -> Score {
         findings: None,
         kpis: None,
         figures: None,
+        distance: None,
         verdicts: None,
         gate_failed: None,
         feasible: None,

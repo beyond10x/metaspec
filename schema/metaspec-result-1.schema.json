@@ -98,7 +98,7 @@
           "properties": { "format": { "const": "metaspec-patch/1" } }
         },
         "score": {
-          "description": "The score of the variant. When its check ran it has the verdict per KPI against the baseline; else only its state and message.",
+          "description": "The score of the variant. When its check ran it has the verdict per KPI against the baseline; else only its state and message. In a search with a reference (--simulate --reference) a score whose compare answered has its distance.",
           "$ref": "#/$defs/score",
           "if": { "required": ["state"], "properties": { "state": { "const": "ran" } } },
           "then": { "required": ["verdicts"] }

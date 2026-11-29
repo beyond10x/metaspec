@@ -111,6 +111,7 @@ fn joined(pack: &metaspec_core::Pack, id: &str, value: u64) -> score::Score {
                 per_part: BTreeMap::new(),
                 figures,
             }),
+            answer: None,
         },
     )
 }

@@ -69,6 +69,13 @@ pub struct SearchArgs {
     /// KPI values. A manifest without a simulate adapter refuses the flag with exit 1.
     #[arg(long)]
     simulate: bool,
+    /// With --simulate: a measured file inside the pack, relative to it, that the simulation of the
+    /// baseline and of every candidate is compared with by the pack's compare
+    /// (tool.verbs.compare). Each score holds the distance of each figure the compare answered; a
+    /// compare that ended outside its exit codes lists that candidate failed. Refused without
+    /// --simulate (exit 2), and with exit 1 without a compare adapter or outside the pack.
+    #[arg(long, value_name = "FILE", requires = "simulate")]
+    reference: Option<String>,
 }
 
 /// Runs the search and writes its result. Exit 0 when written, 1 when refused, 2 on bad usage.
@@ -101,6 +108,7 @@ pub fn run(args: SearchArgs) -> ExitCode {
         deadline_seconds: args.deadline,
         seed: args.seed,
         simulate: args.simulate,
+        reference: args.reference.clone(),
     };
     let state = tool::state_dir();
     let searched = match args.strategy {
