@@ -11,7 +11,7 @@
 use crate::report::Issue;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The format name a manifest carries.
 pub const FORMAT: &str = "metaspec-pack/1";
@@ -266,6 +266,40 @@ pub struct DocumentClass {
     /// finding `unread_key` names them (see [`crate::graph::Graph::unread`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ignore: Vec<String>,
+    /// For a `parts-links/1` class: where a document lists its sequences, each an ordered path
+    /// of link references (see [`crate::graph::Sequence`]). The key `at` is read, so it is no
+    /// `unread_key`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sequences: Option<Sequences>,
+}
+
+/// `sequences` of a `parts-links/1` class: the top-level key `at` of a document holds a list of
+/// entries; each entry's key `name` holds the sequence's name, `start` where it starts (a part
+/// id, optional), `steps` a list of link references in the order of the path. Each value is a
+/// key, not a pointer.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sequences {
+    pub at: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<String>,
+    pub steps: String,
+    /// How a finding binds to a sequence; none binds no finding.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub findings: Option<SequenceFindings>,
+}
+
+/// `sequences.findings`: the names of finding fields (a finding list's `fields`). A finding
+/// belongs to the sequence whose name equals its field `by`, is about the part its field `part`
+/// names there, and carries the text of its field `reason`. Each name is mapped by a finding
+/// list of the check, or the manifest is refused.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct SequenceFindings {
+    pub by: String,
+    pub part: String,
+    pub reason: String,
 }
 
 impl DocumentClass {
@@ -473,6 +507,8 @@ pub enum Layout {
     Nested,
     /// The targets as columns, the parts that link to them as rows, the link names in the cells.
     Matrix,
+    /// One band per sequence of the document, its path left to right.
+    Lanes,
 }
 
 impl Layout {
@@ -481,6 +517,7 @@ impl Layout {
             Layout::Rows => "rows",
             Layout::Nested => "nested",
             Layout::Matrix => "matrix",
+            Layout::Lanes => "lanes",
         }
     }
 }
@@ -758,6 +795,10 @@ pub struct FindingList {
     pub gate: Gate,
     pub message: String,
     pub subject: SubjectMap,
+    /// Named texts the finding keeps: per name a JSON pointer in the entry. A pointer the entry
+    /// lacks, or one at no text, number or boolean, leaves the field out.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fields: BTreeMap<String, String>,
 }
 
 /// What a finding is about: always the document, or a rule over the entry.
@@ -920,10 +961,78 @@ pub fn parse(text: &str) -> Result<Manifest, Vec<Issue>> {
             }
         }
     }
+    issues.extend(sequence_issues(&manifest));
     if !issues.is_empty() {
         return Err(issues);
     }
     Ok(manifest)
+}
+
+/// What refuses the `sequences` of a class: a class `ignore` that lists the key `at` (the
+/// sequences would be read and ignored at once), and a name of `findings` that no finding list
+/// of the check maps in its `fields` (no finding would ever bind, [`binding_issues`]). A
+/// manifest that inherits its tool through `extends` is checked against the tool it inherits
+/// when the inheritance is resolved ([`crate::pack::inherit`], D243).
+fn sequence_issues(manifest: &Manifest) -> Vec<Issue> {
+    let inherited = manifest.tool.is_none() && manifest.extends.is_some();
+    let mut issues = Vec::new();
+    for (c, class) in manifest.documents.iter().enumerate() {
+        let Some(sequences) = &class.sequences else {
+            continue;
+        };
+        if class.ignore.contains(&sequences.at) {
+            issues.push(Issue::new(
+                "manifest_invalid",
+                "manifest",
+                format!(
+                    "at /documents/{c}/ignore: the class reads the key {} as its sequences (sequences.at); it cannot be ignored too",
+                    sequences.at
+                ),
+            ));
+        }
+    }
+    if !inherited {
+        issues.extend(binding_issues(manifest));
+    }
+    issues
+}
+
+/// A name of a class's `sequences.findings` that no finding list of the manifest's check maps
+/// in its `fields`, against the tool the manifest has: its own, or the one it inherited.
+pub fn binding_issues(manifest: &Manifest) -> Vec<Issue> {
+    let mapped: BTreeSet<&str> = manifest
+        .tool
+        .as_ref()
+        .and_then(|t| t.verbs.check.as_ref())
+        .map(|c| {
+            c.findings
+                .iter()
+                .flat_map(|l| l.fields.keys().map(String::as_str))
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut issues = Vec::new();
+    for (c, class) in manifest.documents.iter().enumerate() {
+        let Some(bind) = class.sequences.as_ref().and_then(|s| s.findings.as_ref()) else {
+            continue;
+        };
+        for (word, field) in [
+            ("by", &bind.by),
+            ("part", &bind.part),
+            ("reason", &bind.reason),
+        ] {
+            if !mapped.contains(field.as_str()) {
+                issues.push(Issue::new(
+                    "manifest_invalid",
+                    "manifest",
+                    format!(
+                        "at /documents/{c}/sequences/findings/{word}: no finding list of the check maps the field {field} in its fields; no finding would bind to a sequence"
+                    ),
+                ));
+            }
+        }
+    }
+    issues
 }
 
 /// Whether a view's `carries` selects a link of the name `name`: `carries` is empty, or an entry

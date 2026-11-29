@@ -617,8 +617,9 @@ in agenticspec.
   `metaspec pack check`. No block is ever "other".
 - A view of a document class says which blocks and which link names it shows and how it is laid
   out: `rows` (a part's row is its block's layer or its family's row), `nested` (a part is
-  drawn inside the part that contains it) or `matrix` (a table of callers by targets, see
-  "Decided: matrix view"). A view may draw hubs apart (`hubs`): each hub once,
+  drawn inside the part that contains it), `matrix` (a table of callers by targets, see
+  "Decided: matrix view") or `lanes` (one band per sequence of the document, see "Decided:
+  sequences and lanes"). A view may draw hubs apart (`hubs`): each hub once,
   each link to it a badge on its caller. A view may collapse regions (`collapse`): each
   collapsed region one box, with a view of its own parts.
 - Words: a pack may rename a block or a link name for display (`vocabulary`). The identifier
@@ -2367,6 +2368,63 @@ should at least surface as a finding (the operator's direction, 2026-11-29).
   their recorded cases under `fixtures/answers/` show agenticspec's answer members
   (`architecture`, `format`, `links`, `parts`, ...) and orgspec's document keys (`type`,
   `origin`). Whether their manifests ignore some of them is left to a story of its own.
+
+## Decided: sequences and lanes (2026-11-29)
+
+`story:journey-lanes`. A document may list ordered paths through its parts (cloudspec main
+7a52ba1: `journeys` entries `{name, from, path}`, `path` a list of link references `from->to` or
+`from->to:carries`; 5 of 24 architectures hold the key, 8 journeys and 20 steps). Until now the
+key was an `unread_key`. metaspec reads it generically: code says sequence, start and step; the
+pack's words are the manifest's text.
+
+- **D217.** A step is a link reference in metaspec's link id grammar. `Graph::steps_of` resolves
+  it, among the links the document writes (no `added_by`), to the link with that id, else to
+  the one link with that `from->to` (and that `carries` when the step names one), as
+  cloudspec's own grammar does (D244, 2026-11-29: amended from "the first link"); none or several
+  such links are no link. A step that resolves to no link is drawn as a `?` edge to a
+  dashed box named after the step's `to` (the whole step when it has no `->`); a path whose
+  steps do not chain starts a new box without a connector.
+- **D218.** A `parts-links/1` class takes `sequences: { at, name, start?, steps, findings?: { by,
+  part, reason } }`, each a key, not a pointer. `metaspec-graph/1` gains `sequences` (optional,
+  `{name, start?, steps}` per entry that is a mapping, in the document's order; a missing name is
+  `?`). The key `at` is read, so it is no `unread_key`. Refused (`manifest_invalid`): a class
+  `ignore` that lists `at`, `sequences` on a `records/1` class, and a `findings.by`, `part` or
+  `reason` that no finding list of the check maps in its `fields`. A manifest that inherits its
+  tool through `extends` is checked against the inherited tool when the inheritance is resolved
+  (D243, 2026-11-29).
+- **D219.** A finding list takes `fields: { <name>: <pointer> }`: the finding keeps the text
+  (a number or boolean written out) at each pointer of the entry; a pointer the entry lacks, or
+  one at null, a list or a mapping, leaves the field out. `metaspec-findings/1` gains the
+  optional `fields` of a finding, not written when empty, so a manifest without `fields` writes
+  the findings of before. `fields` lies in `tool`, so the trust digest covers it.
+- **D220.** A view may say `layout: lanes`: one band per sequence, titled `<name> · <start> · <n>
+  links · <m> findings` (`<name> · <n> links · <m> findings` for a sequence without a start;
+  `n` the steps that name a link, `m` the findings bound to the sequence), its boxes in one row in the order of the path (the start, then each step's `to`), a
+  part as often as the path names it, a straight edge per step labelled as `link_label` labels
+  its link. A finding whose field `by` names the sequence marks the first box of the part its
+  field `part` names in that lane only, the text of its field `reason` a line of the box and of
+  its hover text; other findings mark nothing in a lanes scene. `wrap` cuts a lane into rows of
+  at most `wrap` boxes, each row's band titled `(k/m)` after the lane's title; the edge across a
+  row break runs from the bottom of one box to the top of the next. A lanes view keeps no
+  selection, `hubs`, `collapse` or `targets`. It is drawn only for a document with sequences,
+  counts for no part or link the declared views must show (so the implicit view of every part
+  follows a class whose only view is lanes), and a focus page draws in the first view that is
+  not lanes. The scene is an ordinary `metaspec-scene/1` scene (layout `lanes`; its box ids may
+  repeat); the static page, the docs site and the UI draw it unchanged, straight because its
+  layout is not `rows`. The sentence above a drawn view counts distinct parts and dashed boxes.
+- **D221.** `metaspec pack check` warns `sequence_empty` (no document of the class holds `at`),
+  `sequence_unknown_step` (per step that resolves to no link of its document) and
+  `view_lanes_no_sequences` (a lanes view on a class without `sequences`).
+- **D222.** No new fixture pack: tests write invented words and derive a manifest in scratch from
+  a fixture's; the committed fixture pages and site keep their bytes.
+- `packs/cloudspec.yaml` declares `sequences: { at: journeys, name: name, start: from, steps:
+  path, findings: { by: journey, part: part, reason: reason } }`, `fields: { journey, part,
+  reason }` on its `/warnings` list, and a view `lanes` (`wrap: 8`) after `layers` on both drawn
+  classes. Rows `lanes:*` (`scripts/acceptance.d/cloudspec-lanes.sh`) compare the lanes with the
+  journeys and warnings read from cloudspec's files and answers in cloudspec's own words
+  (`journeys`, `path`, the warning members `journey` and `part`), never from the manifest under
+  test, so a manifest that reads another key turns them red (D245, 2026-11-29); `unread:*` read
+  `journeys` as a known key.
 
 ## Open questions
 

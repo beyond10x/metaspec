@@ -326,6 +326,7 @@ fn view(layout_: Layout, hubs: Option<Hubs>) -> ViewSpec {
         wrap: None,
         targets: None,
         implicit: false,
+        bind: None,
     }
 }
 

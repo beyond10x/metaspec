@@ -2,7 +2,7 @@
 //! no script, no request), both themes by `prefers-color-scheme`, readable without colour.
 
 use crate::render::{DocumentPage, Focus, Rendered, state_word};
-use metaspec_core::manifest::Shape;
+use metaspec_core::manifest::{Layout, Shape};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::CheckState;
 use metaspec_docs::document::check_sentence;
@@ -346,8 +346,16 @@ fn view(h: &mut String, s: &Scene) {
         return;
     }
     let edges = s.edges.len();
-    let boxes = s.boxes.iter().filter(|b| !b.ghost).count();
-    let ghosts = s.boxes.len() - boxes;
+    // A part a lanes scene draws twice is one part, a dashed box of one name one box.
+    let distinct = |ghost: bool| {
+        s.boxes
+            .iter()
+            .filter(|b| b.ghost == ghost)
+            .map(|b| b.id.as_str())
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+    };
+    let (boxes, ghosts) = (distinct(false), distinct(true));
     let mut meta = format!(
         "Layout {}: {boxes} part(s), {edges} link(s), {} finding mark(s).",
         s.view.layout,
@@ -674,7 +682,12 @@ pub fn focus(doc: &DocumentPage, f: &Focus) -> String {
         esc(&p.document)
     );
     let near = p.graph.parts.iter().filter(|x| x.id != f.part).count();
-    let first = doc.scenes.first().map_or("", |s| s.view.title.as_str());
+    // The first view that is not lanes: a focus page draws in it.
+    let first = doc
+        .scenes
+        .iter()
+        .find(|s| s.view.layout != Layout::Lanes.as_str())
+        .map_or("", |s| s.view.title.as_str());
     let _ = writeln!(
         h,
         "<p class=\"note\">{}</p>",

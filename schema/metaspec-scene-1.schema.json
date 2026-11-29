@@ -16,14 +16,14 @@
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "title": { "type": "string", "minLength": 1 },
-        "layout": { "description": "A scene of layout matrix has no coordinates: width and height 0, no rows, boxes, edges, badges or marks, and its `matrix`.", "enum": ["rows", "nested", "matrix"] },
+        "layout": { "description": "A scene of layout matrix has no coordinates: width and height 0, no rows, boxes, edges, badges or marks, and its `matrix`. A scene of layout lanes has one row (band) per sequence, or per row of a sequence that wrapped, its boxes in the order of the path: a part may have several boxes, each edge is a straight line of two points, and a box marked by a finding bound to the sequence shows its reason.", "enum": ["rows", "nested", "matrix", "lanes"] },
         "implicit": { "description": "metaspec added the view because the declared views leave a part or link out.", "type": "boolean" }
       }
     },
     "width": { "type": "number", "minimum": 0 },
     "height": { "type": "number", "minimum": 0 },
     "rows": {
-      "description": "The rows of the layout rows, top to bottom.",
+      "description": "The rows of the layout rows, top to bottom; for the layout lanes the bands of its sequences, each titled `<name> · <start> · <n> links · <m> findings` and `(<k>/<m>)` after it on each row of a sequence that wrapped.",
       "type": "array",
       "items": {
         "type": "object",
@@ -44,7 +44,7 @@
         "additionalProperties": false,
         "required": ["id", "label", "lines", "colour", "group", "x", "y", "w", "h", "container", "on_border", "ghost", "findings", "title"],
         "properties": {
-          "id": { "description": "The part's id; for a ghost, the name a link gives that no part has.", "type": "string" },
+          "id": { "description": "The part's id; for a ghost, the name a link gives that no part has, or in the layout lanes the end of a step that names no link. Unique in a scene but in the layout lanes, which draws a part as often as a path names it.", "type": "string" },
           "block": { "type": "string" },
           "label": { "type": "string" },
           "lines": { "type": "array", "items": { "type": "string" } },

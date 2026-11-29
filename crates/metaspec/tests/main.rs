@@ -10,6 +10,7 @@ mod contract_blocks;
 mod focus;
 mod focus_adversary;
 mod kpi_catalogues_adversary;
+mod lanes;
 mod matrix_adversary;
 mod part_fields;
 mod search_beam_adversary;

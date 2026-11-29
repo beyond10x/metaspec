@@ -169,9 +169,63 @@ types:
       - name: split
         type: Optional<String>
 
+  - name: metaspec.documents.SequenceFindings
+    kind: struct
+    naming:
+      summary: >-
+        The `findings` of a class's `sequences`: the names of finding fields (a finding list's
+        `fields`). A finding whose field `by` equals a sequence's name marks the part its field
+        `part` names in that sequence's lane, with the text of its field `reason`. A name no
+        finding list maps refuses the manifest (D218).
+    fields:
+      - {name: by, type: String}
+      - {name: part, type: String}
+      - {name: reason, type: String}
+
+  - name: metaspec.documents.Sequences
+    kind: struct
+    naming:
+      summary: >-
+        The manifest's `sequences` of a parts-links/1 class: the top-level key `at` of a document
+        holds a list of entries, each with its name at the key `name`, the part it starts at at
+        `start` and its steps, link references in the order of the path, at `steps`. Each value
+        is a key, not a pointer; the key `at` is read, so it is no unread key, and a class
+        `ignore` that lists it refuses the manifest (D218).
+    fields:
+      - {name: at, type: String}
+      - {name: name, type: String}
+      - {name: start, type: Optional<String>}
+      - {name: steps, type: String}
+      - {name: findings, type: Optional<metaspec.documents.SequenceFindings>}
+
+  - name: metaspec.documents.Sequence
+    kind: struct
+    naming:
+      summary: >-
+        One sequence a document lists: an ordered path through its parts, owned by the document.
+        A step is a link reference `<from>-><to>` or a link's id; it names the link of that id
+        among the links the document writes, else the one such link from `<from>` to `<to>` (that
+        carries `<carries>` when the step names one); none or several are no link (D217, D244).
+        A part is in any number of sequences, as often as a path names it, and exists without
+        one.
+    fields:
+      - name: name
+        type: String
+        summary: The entry's name, `?` when it writes none.
+      - name: start
+        type: Optional<String>
+        summary: The part the sequence starts at, as written.
+      - name: steps
+        type: List<String>
+        summary: The steps as written; a step that names no link is kept.
+
   - name: metaspec.documents.Layout
     kind: enum
-    variants: [rows, nested, matrix]
+    naming:
+      summary: >-
+        `lanes`: one band per sequence of the document, its path left to right (D220); a view of
+        this layout is drawn only for a document with sequences.
+    variants: [rows, nested, matrix, lanes]
 
   - name: metaspec.documents.Targets
     kind: struct
@@ -271,6 +325,11 @@ entities:
           Top-level keys of a parts-links/1 document that metaspec leaves unread on purpose: no
           finding unread_key names them. Empty when the manifest names none, and for a records/1
           class, which takes none.
+      - name: sequences
+        type: Optional<metaspec.documents.Sequences>
+        summary: >-
+          Where a parts-links/1 document lists its sequences. Absent when the manifest names
+          none, and for a records/1 class, which takes none.
       - name: expect
         type: Optional<metaspec.documents.Expect>
         summary: >-
@@ -340,7 +399,8 @@ entities:
         summary: >-
           Absent for a view that draws every band of `rows` in one row; else 2 or more, the
           most boxes in one row, a band of more cut into rows in the order of its boxes. The
-          views made of the view have the same; layouts nested and matrix ignore it.
+          views made of the view have the same; layouts nested and matrix ignore it, and layout
+          lanes cuts each lane the same.
       - name: targets
         type: Optional<metaspec.documents.Targets>
         summary: >-
@@ -391,9 +451,16 @@ entities:
         type: List<String>
         summary: >-
           The JSON pointer of each top-level key of a parts-links/1 document that metaspec does
-          not read: not format, summary, parts, links, border, the key the class names or a key
-          of the class's ignore, and holding no marked place. A check that ran lists each as a
-          finding unread_key that does not gate. Empty for a records/1 document.
+          not read: not format, summary, parts, links, border, the key the class names, the key
+          its sequences.at names or a key of the class's ignore, and holding no marked place. A
+          check that ran lists each as a finding unread_key that does not gate. Empty for a
+          records/1 document.
+      - name: sequences
+        type: List<metaspec.documents.Sequence>
+        summary: >-
+          The sequences the document lists at the key its class's sequences.at names, in the
+          document's order; the document owns them. Empty for a class without sequences and for
+          a records/1 document.
     relations:
       # A document exists only as a file a class's paths select, which reads as `owns` from
       # the class. Both rows are read from files and no command deletes either, so the delete

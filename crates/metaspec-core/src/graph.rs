@@ -42,6 +42,30 @@ pub struct Graph {
     /// turns each into a finding `unread_key` that does not gate.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unread: Vec<String>,
+    /// The sequences the document lists at the class's `sequences.at`, in its order. Not written
+    /// when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sequences: Vec<Sequence>,
+}
+
+/// One sequence of a document: its name, the part it starts at, and its steps in the order of
+/// the path, each a link reference as written (`<from>-><to>` or a link's id,
+/// `<from>-><to>:<carries>`); [`Graph::steps_of`] resolves them. A step that names no link is
+/// kept as written.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Sequence {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<String>,
+    pub steps: Vec<String>,
+}
+
+/// The ends of a link reference `<from>-><to>` or `<from>-><to>:<carries>`; none for a text
+/// without `->` or with an empty end.
+pub fn step_ends(step: &str) -> Option<(&str, &str)> {
+    let (from, rest) = step.split_once("->")?;
+    let to = rest.split_once(':').map_or(rest, |(to, _)| to);
+    (!from.is_empty() && !to.is_empty()).then_some((from, to))
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -112,6 +136,32 @@ impl Graph {
 
     pub fn link(&self, id: &str) -> Option<&Link> {
         self.links.iter().find(|l| l.id == id)
+    }
+
+    /// The link each step of `sequence` names, in the order of its steps (D217, D244): among
+    /// the links the document writes (no `added_by`), the link whose id is the step; else the
+    /// links from the step's `<from>` to its `<to>` ([`step_ends`]) that carry its `<carries>`
+    /// when it names one, when they are exactly one. None when no link is the step or several
+    /// are.
+    pub fn steps_of(&self, sequence: &Sequence) -> Vec<Option<&Link>> {
+        sequence
+            .steps
+            .iter()
+            .map(|step| {
+                let written = || self.links.iter().filter(|l| l.added_by.is_none());
+                written().find(|l| l.id == *step).or_else(|| {
+                    let (from, to) = step_ends(step)?;
+                    let carries = step.split_once("->")?.1.split_once(':').map(|(_, c)| c);
+                    let mut named = written().filter(|l| {
+                        l.from.as_deref() == Some(from)
+                            && l.to.as_deref() == Some(to)
+                            && carries.is_none_or(|c| l.carries.as_deref() == Some(c))
+                    });
+                    let one = named.next()?;
+                    named.next().is_none().then_some(one)
+                })
+            })
+            .collect()
     }
 }
 
@@ -839,13 +889,40 @@ pub(crate) fn read_found(
             walk.unmark(value, key, &pointer);
             let known = matches!(key.as_str(), "format" | "summary" | "border")
                 || *key == class.name
-                || class.ignore.contains(key);
+                || class.ignore.contains(key)
+                || class.sequences.as_ref().is_some_and(|s| *key == s.at);
             if !known && walk.markers.len() == before {
                 unread.push(pointer);
             }
         }
     }
     let markers = walk.markers;
+
+    // The sequences: each entry of the list at `at` that is a mapping, its name a scalar (`?`
+    // without), its start a scalar, its steps every entry of the list at `steps` as written (a
+    // scalar as its text, anything else as its JSON).
+    let mut sequences = Vec::new();
+    if let Some(spec) = &class.sequences
+        && let Some(Value::Array(entries)) = doc.get(&spec.at)
+    {
+        for entry in entries {
+            let Value::Object(entry) = entry else {
+                continue;
+            };
+            let steps = match entry.get(&spec.steps) {
+                Some(Value::Array(items)) => items
+                    .iter()
+                    .map(|v| name_of(Some(v)).unwrap_or_else(|| v.to_string()))
+                    .collect(),
+                _ => Vec::new(),
+            };
+            sequences.push(Sequence {
+                name: name_of(entry.get(&spec.name)).unwrap_or_else(|| String::from("?")),
+                start: spec.start.as_ref().and_then(|k| name_of(entry.get(k))),
+                steps,
+            });
+        }
+    }
 
     let graph = Graph {
         format: FORMAT.to_string(),
@@ -858,6 +935,7 @@ pub(crate) fn read_found(
         border,
         markers,
         unread,
+        sequences,
     };
     (graph, found)
 }
