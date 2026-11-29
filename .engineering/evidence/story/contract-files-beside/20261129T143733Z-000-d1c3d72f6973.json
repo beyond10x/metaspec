@@ -1,0 +1,14 @@
+{
+  "at": "2026-11-29T14:37:33Z",
+  "actor": "human:operator",
+  "artifact": "story:contract-files-beside",
+  "kind": "story",
+  "revision": 4,
+  "change": {
+    "change": "evidence",
+    "kind": "review_outcome",
+    "source": "review-result:adversary-contract-files-beside-pass-1",
+    "review": "review-result:adversary-contract-files-beside-pass-1",
+    "outcome": "fixed"
+  }
+}

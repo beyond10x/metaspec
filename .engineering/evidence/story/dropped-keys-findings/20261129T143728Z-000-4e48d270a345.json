@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-29T14:37:28Z",
+  "actor": "human:operator",
+  "artifact": "story:dropped-keys-findings",
+  "kind": "story",
+  "revision": 8,
+  "change": {
+    "change": "evidence",
+    "kind": "test_result",
+    "source": "task check and three-pack acceptance (agenticspec 7e9c076, cloudspec 7a52ba1) on 6cd62bb: 605 tests, 135 scenarios, 68 vitest, 256 rows equal"
+  }
+}
