@@ -1,0 +1,411 @@
+//! One search run over a marked document (see `architecture-decision-record:shared-search`):
+//! the baseline, then candidates of its [`Space`], each scored by one `check` run of the pack's
+//! tool under the budget, the time limit of the whole search and the deadline of one run, and
+//! the result, `metaspec-result/1`.
+//!
+//! [`score_points`] scores a list of points; every strategy scores through it. [`stop_reason`]
+//! decides when a search stops; a strategy calls it after each step and decides no stop itself.
+//! [`enumerate`] is bounded enumeration: the points from 1 up, or, when there are more of them
+//! than the budget, a sample of them drawn by the run's stream ([`crate::search::rng`]).
+
+use crate::graph;
+use crate::manifest::{DocumentClass, Shape};
+use crate::pack::Pack;
+use crate::paths::{relative_inside, resolved_inside, shown};
+use crate::search::result::{self, Baseline, Patch, SearchResult, Step, Stop, Variant, Verb};
+use crate::search::rng::{Rng, Sample};
+use crate::search::score::{self, Score};
+use crate::search::space::Space;
+use crate::tool::{self, CheckState};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+/// The number of candidates a search scores when none is given.
+pub const BUDGET: u64 = 50;
+
+/// The wall clock of a whole search, in seconds, when none is given.
+pub const TIME_LIMIT_SECONDS: u64 = 300;
+
+/// The deadline of one tool run, in seconds, when none is given: that of `render`.
+pub const DEADLINE_SECONDS: u64 = tool::DEADLINE.as_secs();
+
+/// Why a search stopped, the member `stop.reason` of `metaspec-result/1`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StopReason {
+    /// The time limit of the search passed.
+    Deadline,
+    /// The budget is used.
+    Budget,
+    /// The step made no move and points are left unscored.
+    NoBetterNeighbour,
+    /// Every point is scored.
+    Exhausted,
+}
+
+impl StopReason {
+    /// The word of the result schema.
+    pub fn word(self) -> String {
+        serde_json::to_value(self)
+            .ok()
+            .and_then(|v| v.as_str().map(String::from))
+            .expect("a stop reason is a word")
+    }
+}
+
+/// Whether a search stops after a step, and why: `Deadline` when the time limit passed; else
+/// `Budget` when `scored` (the scored candidates, the baseline not counted) reached `budget`;
+/// else `NoBetterNeighbour` when the step made no move and `unscored` points are left; else
+/// `Exhausted` when no point is left; else none, and the search goes on. `unscored` is the space
+/// size, less the baseline, less `scored`. A strategy without steps passes `moved` true.
+pub fn stop_reason(
+    deadline_hit: bool,
+    scored: usize,
+    budget: usize,
+    moved: bool,
+    unscored: usize,
+) -> Option<StopReason> {
+    if deadline_hit {
+        Some(StopReason::Deadline)
+    } else if scored >= budget {
+        Some(StopReason::Budget)
+    } else if !moved && unscored > 0 {
+        Some(StopReason::NoBetterNeighbour)
+    } else if unscored == 0 {
+        Some(StopReason::Exhausted)
+    } else {
+        None
+    }
+}
+
+/// The bounds and the seed of a search.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Options {
+    /// The number of candidates the search may score, at least 1.
+    pub budget: u64,
+    /// The wall clock of the whole search, in seconds, at least 1.
+    pub time_limit_seconds: u64,
+    /// The deadline of one tool run, in seconds, at least 1.
+    pub deadline_seconds: u64,
+    /// The state of the run's stream at its start.
+    pub seed: u64,
+}
+
+impl Default for Options {
+    fn default() -> Options {
+        Options {
+            budget: BUDGET,
+            time_limit_seconds: TIME_LIMIT_SECONDS,
+            deadline_seconds: DEADLINE_SECONDS,
+            seed: 0,
+        }
+    }
+}
+
+/// A search in progress over one document.
+pub struct Run<'a> {
+    pack: &'a Pack,
+    state: &'a Path,
+    class: &'a DocumentClass,
+    /// The path of the document inside the pack.
+    document: String,
+    /// The document as read.
+    original: Value,
+    /// `sha256:` and the digest of the document as read.
+    digest: String,
+    pub space: Space,
+    pub options: Options,
+    started: Instant,
+    /// The tool runs so far, the baseline's included.
+    pub runs: u64,
+    /// The candidates scored so far, the baseline not counted.
+    pub scored: u64,
+    /// Whether the time limit of the search passed.
+    pub deadline_hit: bool,
+    /// The one stream of the run.
+    pub rng: Rng,
+    /// Whether the search draws from the stream; a result of a search that draws none writes
+    /// `seed` null.
+    pub drew: bool,
+}
+
+/// One scored candidate.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Scored {
+    pub point: u64,
+    /// The edits from the original document.
+    pub edits: Patch,
+    /// The score, without verdicts.
+    pub score: Score,
+}
+
+impl<'a> Run<'a> {
+    /// Starts a search of `document` (a path inside the pack): refused when the manifest has no
+    /// `check` adapter, the pack's tool is not trusted in `state`, the document is no
+    /// `parts-links/1` document of the pack or it has no marked place. The clock starts here.
+    pub fn start(
+        pack: &'a Pack,
+        document: &str,
+        state: Option<&'a Path>,
+        options: &Options,
+    ) -> Result<Run<'a>, String> {
+        if options.budget == 0 || options.time_limit_seconds == 0 || options.deadline_seconds == 0 {
+            return Err(String::from(
+                "the budget, the time limit and the deadline are each at least 1",
+            ));
+        }
+        let Some(tool) = pack
+            .manifest
+            .tool
+            .as_ref()
+            .filter(|t| t.verbs.check.is_some())
+        else {
+            return Err(format!(
+                "the manifest of {} has no check adapter; a search scores each candidate with the pack's check",
+                pack.manifest.pack
+            ));
+        };
+        let Some(state) = state.filter(|s| tool::trusted(s, &pack.root, tool)) else {
+            return Err(format!(
+                "the tool of {} is not trusted; metaspec trust trusts it",
+                pack.manifest.pack
+            ));
+        };
+        let path = relative_inside(document)
+            .and_then(|()| resolved_inside(&pack.root, &pack.root.join(document)))
+            .map(|resolved| shown(&pack.root, &resolved))
+            .unwrap_or_else(|_| document.to_string());
+        let found = pack
+            .manifest
+            .documents
+            .iter()
+            .zip(&pack.documents)
+            .filter(|(class, _)| class.shape == Shape::PartsLinks)
+            .find_map(|(class, documents)| {
+                let value = documents.iter().find(|d| d.path == path)?.value.as_ref()?;
+                Some((class, value))
+            });
+        let Some((class, original)) = found else {
+            return Err(format!(
+                "{document} is no parts-links/1 document of {}",
+                pack.manifest.pack
+            ));
+        };
+        let bytes = std::fs::read(pack.root.join(&path))
+            .map_err(|e| format!("{document} cannot be read: {e}"))?;
+        let hex: String = Sha256::digest(&bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let blocks = pack.manifest.blocks();
+        let space = Space::read(class, &path, original, &blocks.fields(), &blocks.aliases);
+        if space.places.is_empty() {
+            return Err(format!(
+                "{document} has no marked place; a search varies only marked values"
+            ));
+        }
+        if space.size() == u64::MAX {
+            return Err(format!(
+                "the space of {document} has more points than {} can number; mark fewer places or fewer values",
+                u64::MAX
+            ));
+        }
+        Ok(Run {
+            pack,
+            state,
+            class,
+            document: path,
+            original: original.clone(),
+            digest: format!("sha256:{hex}"),
+            space,
+            options: *options,
+            started: Instant::now(),
+            runs: 0,
+            scored: 0,
+            deadline_hit: false,
+            rng: Rng::new(options.seed),
+            drew: false,
+        })
+    }
+
+    /// The number of candidates of the space: its points less the baseline.
+    pub fn candidates(&self) -> u64 {
+        self.space.size().saturating_sub(1)
+    }
+
+    /// The points not scored.
+    pub fn unscored(&self) -> u64 {
+        self.candidates().saturating_sub(self.scored)
+    }
+
+    /// The deadline of the next tool run, the smaller of the run deadline and the time left,
+    /// and whether it is the time left; none when no time is left.
+    fn next_deadline(&self) -> Option<(Duration, bool)> {
+        let limit = Duration::from_secs(self.options.time_limit_seconds);
+        let left = limit.saturating_sub(self.started.elapsed());
+        if left.is_zero() {
+            return None;
+        }
+        let own = Duration::from_secs(self.options.deadline_seconds);
+        Some(if left <= own {
+            (left, true)
+        } else {
+            (own, false)
+        })
+    }
+
+    /// One `check` run of the document `doc`, the file `file` (the original, or a written
+    /// candidate), scored as the document of the search. A run killed at the time left sets
+    /// `deadline_hit` and says so in a fixed message, without the fraction of time it had.
+    fn check(&mut self, file: &str, doc: &Value, deadline: Duration, limited: bool) -> Score {
+        let blocks = self.pack.manifest.blocks();
+        let graph = graph::read_with_aliases(
+            self.class,
+            &self.document,
+            doc,
+            &blocks.fields(),
+            &blocks.aliases,
+        );
+        let mut check = tool::check(self.pack, file, Some(&graph), Some(self.state), deadline);
+        self.runs += 1;
+        if limited && check.state == CheckState::TimedOut {
+            self.deadline_hit = true;
+            check.message = Some(format!(
+                "the check was killed at the time limit of {} s",
+                self.options.time_limit_seconds
+            ));
+        }
+        score::of_check(self.pack, &self.document, check)
+    }
+
+    /// The score of the original document, the first run of a search.
+    pub fn baseline(&mut self) -> Score {
+        let (deadline, limited) = self.next_deadline().unwrap_or((Duration::ZERO, true));
+        let (file, doc) = (self.document.clone(), self.original.clone());
+        self.check(&file, &doc, deadline, limited)
+    }
+
+    /// The result of the run: `baseline` and each scored candidate as a variant, `v1` up in the
+    /// order scored, with its verdicts against the baseline.
+    pub fn result(&self, baseline: Score, scored: Vec<Scored>, reason: StopReason) -> SearchResult {
+        let variants: Vec<Variant> = scored
+            .into_iter()
+            .enumerate()
+            .map(|(n, s)| Variant::new(&format!("v{}", n + 1), s.edits, &baseline, s.score))
+            .collect();
+        let trace = variants
+            .iter()
+            .enumerate()
+            .map(|(n, v)| Step {
+                eval: n as u64 + 1,
+                variant: v.id.clone(),
+            })
+            .collect();
+        SearchResult {
+            format: result::FORMAT.to_string(),
+            pack: self.pack.manifest.pack.clone(),
+            document: self.document.clone(),
+            digest: self.digest.clone(),
+            verb: Verb::Search,
+            baseline: Baseline { score: baseline },
+            seed: self.drew.then_some(self.options.seed),
+            budget: self.options.budget,
+            deadline_seconds: self.options.deadline_seconds,
+            time_limit_seconds: Some(self.options.time_limit_seconds),
+            runs: self.runs,
+            stop: Stop {
+                reason: reason.word(),
+                evaluated: variants.len() as u64,
+            },
+            variants,
+            trace,
+        }
+    }
+}
+
+/// Scores `points` in the given order, one `check` run each on the candidate written into the
+/// scratch directory of the state directory, under the budget and the time limit: it stops when
+/// the budget is used or the time limit passed, so when less budget remains than there are
+/// points, the first points up to the budget are scored. A point past the last of the space is
+/// passed over. A candidate whose run timed out, was refused or failed is scored in that state.
+pub fn score_points(run: &mut Run, points: &[u64]) -> Vec<Scored> {
+    let mut out = Vec::new();
+    for &point in points {
+        if run.deadline_hit || run.scored >= run.options.budget {
+            break;
+        }
+        let Some(candidate) = run.space.candidate(point) else {
+            continue;
+        };
+        let Some((deadline, limited)) = run.next_deadline() else {
+            run.deadline_hit = true;
+            break;
+        };
+        let score = match candidate.write(run.state, &run.document) {
+            Ok(written) => {
+                let file = written.path().to_string_lossy().into_owned();
+                run.check(&file, &candidate.document, deadline, limited)
+            }
+            Err(e) => score::of_check(
+                run.pack,
+                &run.document,
+                tool::Check {
+                    state: CheckState::Failed,
+                    message: Some(format!("the candidate cannot be written: {e}")),
+                    result: None,
+                },
+            ),
+        };
+        run.scored += 1;
+        out.push(Scored {
+            point,
+            edits: candidate.edits,
+            score,
+        });
+    }
+    out
+}
+
+/// Bounded enumeration of `document` (a path inside the pack), refused as [`Run::start`]
+/// refuses: the baseline, then one point per step. When the candidates fit the budget, the
+/// points from 1 up in odometer order and no draw; when there are more of them than the budget,
+/// the points of a [`Sample`] of the run's stream, one draw per point. After each step
+/// [`stop_reason`] decides whether the search goes on. Every scored candidate is a variant; no
+/// best is picked.
+pub fn enumerate(
+    pack: &Pack,
+    document: &str,
+    state: Option<&Path>,
+    options: &Options,
+) -> Result<SearchResult, String> {
+    let mut run = Run::start(pack, document, state, options)?;
+    let candidates = run.candidates();
+    let mut sample = (candidates > options.budget).then(|| Sample::new(candidates));
+    run.drew = sample.is_some();
+    let baseline = run.baseline();
+    let mut scored = Vec::new();
+    let mut odometer = 1..=candidates;
+    let reason = loop {
+        let at = |n: u64| usize::try_from(n).unwrap_or(usize::MAX);
+        let unscored = run.unscored();
+        if let Some(reason) = stop_reason(
+            run.deadline_hit,
+            at(run.scored),
+            at(options.budget),
+            true,
+            at(unscored),
+        ) {
+            break reason;
+        }
+        let point = match &mut sample {
+            Some(s) => s.next(&mut run.rng),
+            None => odometer.next(),
+        }
+        .expect("a point is left while points are unscored");
+        scored.extend(score_points(&mut run, &[point]));
+    };
+    Ok(run.result(baseline, scored, reason))
+}

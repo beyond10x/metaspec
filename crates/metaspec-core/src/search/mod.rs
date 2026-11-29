@@ -7,7 +7,12 @@
 //!
 //! [`result`]: the result of a search, `metaspec-result/1`, and the patch of a variant,
 //! `metaspec-patch/1`.
+//!
+//! [`run`]: one search run, its scoring path, its stop reasons and bounded enumeration;
+//! [`rng`]: its random stream.
 
 pub mod result;
+pub mod rng;
+pub mod run;
 pub mod score;
 pub mod space;

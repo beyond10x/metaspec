@@ -49,6 +49,10 @@ pub struct SearchResult {
     pub seed: Option<u64>,
     pub budget: u64,
     pub deadline_seconds: u64,
+    /// The wall clock of the whole search, in seconds; written by every search, absent in a
+    /// result of an older writer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_limit_seconds: Option<u64>,
     /// The number of tool runs the search used.
     pub runs: u64,
     pub variants: Vec<Variant>,

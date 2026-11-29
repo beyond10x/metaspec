@@ -6,6 +6,7 @@ mod quality;
 mod quality_page;
 mod render;
 mod score;
+mod search;
 
 use clap::{Args, Parser, Subcommand};
 use metaspec_core::{Issue, Manifest, Report, ess_compile, known, pack, tool, words};
@@ -83,6 +84,22 @@ enum Command {
         #[arg(long, value_name = "SECONDS", default_value_t = 30.0)]
         deadline: f64,
     },
+    /// Search the marked values of one document: score the original (the baseline), then the
+    /// candidates of its space, each by one run of the pack's check, and write every scored
+    /// candidate as metaspec-result/1.
+    ///
+    /// `[NAME | --manifest FILE] --pack DIR DOCUMENT`; DOCUMENT is a parts-links/1 document
+    /// inside the pack, relative to DIR, with at least one marked place. Strategy enumerate: the
+    /// points of the space from 1 up; when there are more than --budget, --budget of them drawn
+    /// without repeat by the stream of --seed (SplitMix64; the result then records the seed, else
+    /// null). A space of more points than a 64-bit number holds is refused. A run over its deadline
+    /// (the smaller of --deadline and the time left of --time-limit) is killed and its candidate
+    /// listed as timed_out; a refused or failed check is listed in its state. No best is picked.
+    /// The original document is not changed. The result goes to --out or stdout. Exits 0 when a
+    /// result is written, 1 when the pack is refused, its tool not trusted (`metaspec trust`),
+    /// its manifest without a check adapter, the document no parts-links/1 document of the pack
+    /// or without a marked place, 2 on bad usage.
+    Search(search::SearchArgs),
     /// The docs site of a pack.
     Docs {
         #[command(subcommand)]
@@ -229,18 +246,18 @@ struct ScoreArgs {
 
 impl ScoreArgs {
     /// The pack and the document, or why the words do not name them.
-    fn split(self) -> Result<(PackArgs, String), String> {
+    fn split(self, verb: &str) -> Result<(PackArgs, String), String> {
         let mut words = self.words;
         let document = words.pop().unwrap_or_default();
         let name = match (words.pop(), &self.manifest) {
             (None, None) => {
-                return Err(String::from(
-                    "metaspec score takes a pack name and a document, or --manifest and a document",
+                return Err(format!(
+                    "metaspec {verb} takes a pack name and a document, or --manifest and a document"
                 ));
             }
             (Some(_), Some(_)) => {
-                return Err(String::from(
-                    "after --manifest, metaspec score takes the document alone",
+                return Err(format!(
+                    "after --manifest, metaspec {verb} takes the document alone"
                 ));
             }
             (name, _) => name,
@@ -446,7 +463,7 @@ fn main() -> ExitCode {
                 Ok(deadline) => deadline,
                 Err(code) => return code,
             };
-            let (pack, document) = match args.split() {
+            let (pack, document) = match args.split("score") {
                 Ok(split) => split,
                 Err(why) => return usage(NotRead::Usage(why)),
             };
@@ -497,6 +514,7 @@ fn main() -> ExitCode {
             docs::build(&loaded, &out, check, deadline, started)
         }
         Command::Quality { command } => quality::run(command),
+        Command::Search(args) => search::run(args),
         Command::Render {
             pack,
             out,

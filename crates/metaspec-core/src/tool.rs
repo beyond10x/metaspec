@@ -20,6 +20,7 @@ use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// The format of the trust file.
@@ -111,8 +112,32 @@ pub enum Answer {
     Failed(String),
 }
 
+/// How long the pipes of a run that exited are read at least, past its deadline if need be.
+const PIPE_GRACE: Duration = Duration::from_millis(50);
+
+/// One pipe of a run, read by a thread into a buffer.
+struct Reader {
+    thread: std::thread::JoinHandle<()>,
+    bytes: Arc<Mutex<Vec<u8>>>,
+}
+
+impl Reader {
+    /// The bytes read once the pipe closed, or what was read by `until`.
+    fn take_until(self, until: Instant) -> Vec<u8> {
+        while !self.thread.is_finished() && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(2));
+        }
+        if self.thread.is_finished() {
+            let _ = self.thread.join();
+        }
+        std::mem::take(&mut *self.bytes.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+}
+
 /// Runs `<argv> <args>` with the pack directory as working directory, no stdin, and kills it
-/// with everything it started when it runs over `deadline`.
+/// with everything it started when it runs over `deadline`. When it exits by itself, what it
+/// started and left in its process group is killed, and its pipes are read no longer than up to
+/// the deadline.
 pub fn run(root: &Path, argv: &[String], args: &[&str], deadline: Duration) -> Answer {
     use std::os::unix::process::CommandExt;
     let Some((program, prefix)) = argv.split_first() else {
@@ -136,14 +161,27 @@ pub fn run(root: &Path, argv: &[String], args: &[&str], deadline: Duration) -> A
         Ok(child) => child,
         Err(error) => return Answer::Failed(format!("{program} cannot be started: {error}")),
     };
+    // Each pipe is read into a shared buffer, so that what was read can be taken while a
+    // process that left the group still holds the pipe open.
     let reader = |pipe: Option<Box<dyn Read + Send>>| {
-        std::thread::spawn(move || {
-            let mut bytes = Vec::new();
-            if let Some(mut pipe) = pipe {
-                let _ = pipe.read_to_end(&mut bytes);
+        let bytes = Arc::new(Mutex::new(Vec::new()));
+        let into = Arc::clone(&bytes);
+        let thread = std::thread::spawn(move || {
+            let Some(mut pipe) = pipe else { return };
+            let mut chunk = [0u8; 8192];
+            loop {
+                match pipe.read(&mut chunk) {
+                    Ok(0) => break,
+                    Ok(n) => into
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .extend_from_slice(&chunk[..n]),
+                    Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                    Err(_) => break,
+                }
             }
-            bytes
-        })
+        });
+        Reader { thread, bytes }
     };
     let stdout = reader(
         child
@@ -166,20 +204,28 @@ pub fn run(root: &Path, argv: &[String], args: &[&str], deadline: Duration) -> A
             Err(error) => return Answer::Failed(format!("the run cannot be waited for: {error}")),
         }
     };
+    let group = child.id() as i32;
+    // SAFETY: kill(2) with a negative pid signals the process group the child led; it touches
+    // no memory of this process. After the leader exited, this kills what it started and left
+    // in its group, so that nothing of the run holds its pipes.
+    let kill_group = || unsafe {
+        libc::kill(-group, libc::SIGKILL);
+    };
     let Some(status) = status else {
-        let group = child.id() as i32;
-        // SAFETY: kill(2) with a negative pid signals the process group the child leads; it
-        // touches no memory of this process.
-        unsafe {
-            libc::kill(-group, libc::SIGKILL);
-        }
+        kill_group();
         let _ = child.wait();
-        let _ = stdout.join();
-        let _ = stderr.join();
+        // The answer of a killed run is not read; a reader still held by a process that left
+        // the group ends when that process closes the pipe.
+        drop((stdout, stderr));
         return Answer::TimedOut(deadline);
     };
-    let out = stdout.join().unwrap_or_default();
-    let err = stderr.join().unwrap_or_default();
+    kill_group();
+    // A process that left the group may hold a pipe open: the pipes are read up to the run's
+    // deadline (and for at least PIPE_GRACE after the exit, so that the last bytes the tool
+    // wrote are read), and what was read by then is the answer.
+    let until = (start + deadline).max(Instant::now() + PIPE_GRACE);
+    let out = stdout.take_until(until);
+    let err = stderr.take_until(until);
     Answer::Exited(Exit {
         code: status.code(),
         stdout: out,
