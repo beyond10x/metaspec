@@ -11,10 +11,10 @@
     "pack": { "type": "string", "minLength": 1 },
     "document": { "description": "The path of the document relative to the pack.", "type": "string", "minLength": 1 },
     "state": {
-      "description": "The state of the check, as a page shows it. ran: the tool answered. no_tool, no_check: the manifest names no tool or no verb check. not_trusted: the user has not trusted this tool section (metaspec trust). timed_out: the run went over its deadline and was killed. refused: the answer holds the text the adapter's error points at. failed: not started, or an answer the adapter cannot read.",
+      "description": "The state of the check, as a page shows it. ran: the tool answered. no_tool, no_check: the manifest names no tool or no verb check. not_trusted: the user has not trusted this tool section (metaspec trust). timed_out: the run went over its deadline and was killed. refused: the answer holds the text the adapter's error points at. failed: not started, or an answer the adapter cannot read. In a score with the simulation whose check ran, timed_out, refused and failed are the state of the simulation.",
       "enum": ["ran", "no_tool", "no_check", "not_trusted", "timed_out", "refused", "failed"]
     },
-    "message": { "description": "Why the check did not run or answer; only when the state is not ran.", "type": "string" },
+    "message": { "description": "Why the check, or the simulation, did not run or answer; only when the state is not ran.", "type": "string" },
     "valid": { "description": "Whether the tool found the document valid.", "type": "boolean" },
     "gated": { "description": "The number of gated findings.", "type": "integer", "minimum": 0 },
     "findings": {
@@ -41,7 +41,19 @@
   },
   "else": {
     "required": ["message"],
-    "properties": { "valid": false, "gated": false, "findings": false, "kpis": false, "verdicts": false }
+    "properties": { "kpis": false, "verdicts": false },
+    "if": { "properties": { "state": { "enum": ["timed_out", "refused", "failed"] } } },
+    "then": {
+      "description": "A score with the simulation (metaspec score --simulate, metaspec search --simulate) whose check ran and whose simulation did not answer: the state and message are the simulation's, and the validity, gated count and findings of the check are kept, all three or none.",
+      "dependentRequired": {
+        "valid": ["gated", "findings"],
+        "gated": ["valid", "findings"],
+        "findings": ["valid", "gated"]
+      }
+    },
+    "else": {
+      "properties": { "valid": false, "gated": false, "findings": false }
+    }
   },
   "$defs": {
     "kpi": {
@@ -55,7 +67,16 @@
           "description": "Which way the value is better: the `direction` of the catalogue row of the id, a word of the manifest's kpis.directions.higher or .lower (without kpis.directions: higher_is_better or lower_is_better). none: the catalogue has no row of the id, or its word is in neither list.",
           "enum": ["higher", "lower", "none"]
         },
-        "gate": { "description": "The `gate` of the catalogue row of the id; false without a row. Shown, not tested.", "type": "boolean" }
+        "gate": { "description": "The `gate` of the catalogue row of the id; false without a row. Shown, not tested.", "type": "boolean" },
+        "source": {
+          "description": "Only in a score with the simulation (metaspec score --simulate, metaspec search --simulate): the verb the value came from. A KPI id both the check and the simulation answered takes the simulated value.",
+          "enum": ["check", "simulate"]
+        },
+        "per_part": {
+          "description": "The value per part, by part name of the document, as the simulation answered it.",
+          "type": "object",
+          "additionalProperties": { "type": "number" }
+        }
       }
     }
   }

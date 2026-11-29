@@ -42,6 +42,13 @@ pub struct SearchArgs {
     /// The file the result is written to; stdout without it.
     #[arg(long, value_name = "FILE")]
     out: Option<PathBuf>,
+    /// Score the baseline and every candidate with the KPI values of the pack's simulation
+    /// (tool.verbs.simulate) as well: one check run and one simulate run each, a KPI both
+    /// answered taking the simulated value. Validity and findings still come from the check; a
+    /// candidate whose simulation was killed at the deadline is listed timed_out with them and no
+    /// KPI values. A manifest without a simulate adapter refuses the flag with exit 1.
+    #[arg(long)]
+    simulate: bool,
 }
 
 /// Runs the search and writes its result. Exit 0 when written, 1 when refused, 2 on bad usage.
@@ -64,6 +71,7 @@ pub fn run(args: SearchArgs) -> ExitCode {
         time_limit_seconds: args.time_limit,
         deadline_seconds: args.deadline,
         seed: args.seed,
+        simulate: args.simulate,
     };
     let state = tool::state_dir();
     let found = match run::enumerate(&loaded, &document, state.as_deref(), &options) {

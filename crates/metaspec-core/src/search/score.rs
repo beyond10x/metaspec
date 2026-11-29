@@ -37,7 +37,15 @@ pub enum Direction {
     Unordered,
 }
 
-/// One KPI value the check answered.
+/// The verb a KPI value came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Source {
+    Check,
+    Simulate,
+}
+
+/// One KPI value the check or the simulation answered.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct KpiScore {
     pub id: String,
@@ -45,6 +53,14 @@ pub struct KpiScore {
     pub direction: Direction,
     /// The `gate` of the catalogue row; false without a row. Shown, not tested.
     pub gate: bool,
+    /// The verb the value came from; only in a score with the simulation
+    /// ([`crate::search::simulate`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<Source>,
+    /// The value per part, by part name, as the simulation answered it; none when it answered
+    /// none for this KPI.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_part: Option<BTreeMap<String, Number>>,
 }
 
 /// The score of one document.
@@ -54,8 +70,10 @@ pub struct Score {
     pub pack: String,
     /// The path of the document relative to the pack.
     pub document: String,
+    /// The state of the check; in a score with the simulation, that of the simulation when the
+    /// check ran and the simulation did not answer.
     pub state: CheckState,
-    /// Why the check did not run or answer; none when it ran.
+    /// Why the check, or the simulation, did not run or answer; none when it ran.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -65,7 +83,7 @@ pub struct Score {
     pub gated: Option<usize>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub findings: Option<Findings>,
-    /// One entry per KPI value the check answered, in the order of the ids.
+    /// One entry per KPI value the check (or the simulation) answered, in the order of the ids.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub kpis: Option<Vec<KpiScore>>,
     /// The verdict per KPI id against the baseline ([`verdicts`]); only in the score of a
@@ -167,34 +185,40 @@ pub fn of_check(pack: &Pack, document: &str, check: Check) -> Score {
             return score;
         }
     };
-    let words = pack
-        .manifest
-        .kpis
-        .as_ref()
-        .map(|k| k.direction_words())
-        .unwrap_or_default();
     let kpis = result
         .kpis
         .iter()
         .flatten()
-        .map(|(id, value)| {
-            let row = pack
-                .kpis
-                .iter()
-                .find(|r| r.get("id").and_then(Value::as_str) == Some(id.as_str()));
-            KpiScore {
-                id: id.clone(),
-                value: value.clone(),
-                direction: direction(&words, row),
-                gate: row.and_then(|r| r.get("gate")) == Some(&Value::Bool(true)),
-            }
-        })
+        .map(|(id, value)| kpi(pack, id, value))
         .collect();
     score.valid = Some(result.valid);
     score.gated = Some(result.findings.iter().filter(|f| f.gate).count());
     score.findings = Some(result);
     score.kpis = Some(kpis);
     score
+}
+
+/// One KPI value of the pack, with the direction and the gate of its catalogue row, without a
+/// source.
+pub fn kpi(pack: &Pack, id: &str, value: &Number) -> KpiScore {
+    let words = pack
+        .manifest
+        .kpis
+        .as_ref()
+        .map(|k| k.direction_words())
+        .unwrap_or_default();
+    let row = pack
+        .kpis
+        .iter()
+        .find(|r| r.get("id").and_then(Value::as_str) == Some(id));
+    KpiScore {
+        id: id.to_string(),
+        value: value.clone(),
+        direction: direction(&words, row),
+        gate: row.and_then(|r| r.get("gate")) == Some(&Value::Bool(true)),
+        source: None,
+        per_part: None,
+    }
 }
 
 /// The direction of a catalogue row: its `direction` word in one of the lists of `words`.

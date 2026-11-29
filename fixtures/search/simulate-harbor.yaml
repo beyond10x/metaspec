@@ -1,0 +1,5 @@
+args: [forecast, --runs, "4"]
+at: /0
+error: /refusal
+kpis: { at: /forecast, value: /mean }
+per_part: { at: /per_vessel, value: /mean }

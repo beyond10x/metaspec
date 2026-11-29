@@ -83,6 +83,8 @@ enum Command {
         /// Seconds one run of the tool may take before it is killed.
         #[arg(long, value_name = "SECONDS", default_value_t = 30.0)]
         deadline: f64,
+        #[command(flatten)]
+        flags: score::Flags,
     },
     /// Search the marked values of one document: score the original (the baseline), then the
     /// candidates of its space, each by one run of the pack's check, and write every scored
@@ -458,6 +460,7 @@ fn main() -> ExitCode {
             args,
             json,
             deadline,
+            flags,
         } => {
             let deadline = match crate::deadline(deadline) {
                 Ok(deadline) => deadline,
@@ -475,7 +478,7 @@ fn main() -> ExitCode {
                 eprint!("{}", report.text());
                 return ExitCode::from(1);
             };
-            score::run(&loaded, &document, json, deadline)
+            score::run(&loaded, &document, json, deadline, &flags)
         }
         Command::Docs {
             command:

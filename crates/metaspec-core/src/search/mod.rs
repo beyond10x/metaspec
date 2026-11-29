@@ -10,9 +10,12 @@
 //!
 //! [`run`]: one search run, its scoring path, its stop reasons and bounded enumeration;
 //! [`rng`]: its random stream.
+//!
+//! [`simulate`]: the score of one document with the KPI values of the pack's simulation.
 
 pub mod result;
 pub mod rng;
 pub mod run;
 pub mod score;
+pub mod simulate;
 pub mod space;

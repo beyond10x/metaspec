@@ -1,7 +1,7 @@
 //! One search run over a marked document (see `architecture-decision-record:shared-search`):
 //! the baseline, then candidates of its [`Space`], each scored by one `check` run of the pack's
-//! tool under the budget, the time limit of the whole search and the deadline of one run, and
-//! the result, `metaspec-result/1`.
+//! tool (and, with [`Options::simulate`], one `simulate` run) under the budget, the time limit
+//! of the whole search and the deadline of one run, and the result, `metaspec-result/1`.
 //!
 //! [`score_points`] scores a list of points; every strategy scores through it. [`stop_reason`]
 //! decides when a search stops; a strategy calls it after each step and decides no stop itself.
@@ -15,8 +15,9 @@ use crate::paths::{relative_inside, resolved_inside, shown};
 use crate::search::result::{self, Baseline, Patch, SearchResult, Step, Stop, Variant, Verb};
 use crate::search::rng::{Rng, Sample};
 use crate::search::score::{self, Score};
+use crate::search::simulate;
 use crate::search::space::Space;
-use crate::tool::{self, CheckState};
+use crate::tool::{self, CheckState, Simulation};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -92,6 +93,9 @@ pub struct Options {
     pub deadline_seconds: u64,
     /// The state of the run's stream at its start.
     pub seed: u64,
+    /// Whether each document is scored with the KPI values of the pack's simulation
+    /// ([`crate::search::simulate`]): one `check` run and one `simulate` run each.
+    pub simulate: bool,
 }
 
 impl Default for Options {
@@ -101,6 +105,7 @@ impl Default for Options {
             time_limit_seconds: TIME_LIMIT_SECONDS,
             deadline_seconds: DEADLINE_SECONDS,
             seed: 0,
+            simulate: false,
         }
     }
 }
@@ -144,7 +149,7 @@ pub struct Scored {
 
 impl<'a> Run<'a> {
     /// Starts a search of `document` (a path inside the pack): refused when the manifest has no
-    /// `check` adapter, the pack's tool is not trusted in `state`, the document is no
+    /// `check` adapter (or, with [`Options::simulate`], no `simulate` adapter), the pack's tool is not trusted in `state`, the document is no
     /// `parts-links/1` document of the pack or it has no marked place. The clock starts here.
     pub fn start(
         pack: &'a Pack,
@@ -168,6 +173,12 @@ impl<'a> Run<'a> {
                 pack.manifest.pack
             ));
         };
+        if options.simulate && tool.verbs.simulate.is_none() {
+            return Err(format!(
+                "the manifest of {} declares no simulate adapter; --simulate scores each candidate with the pack's simulation",
+                pack.manifest.pack
+            ));
+        }
         let Some(state) = state.filter(|s| tool::trusted(s, &pack.root, tool)) else {
             return Err(format!(
                 "the tool of {} is not trusted; metaspec trust trusts it",
@@ -258,8 +269,10 @@ impl<'a> Run<'a> {
     }
 
     /// One `check` run of the document `doc`, the file `file` (the original, or a written
-    /// candidate), scored as the document of the search. A run killed at the time left sets
-    /// `deadline_hit` and says so in a fixed message, without the fraction of time it had.
+    /// candidate), scored as the document of the search; with `simulate`, then one `simulate`
+    /// run when the check answered, joined to it ([`simulate::join`]) under the deadline left. A
+    /// run killed at the time left sets `deadline_hit` and says so in a fixed message, without
+    /// the fraction of time it had.
     fn check(&mut self, file: &str, doc: &Value, deadline: Duration, limited: bool) -> Score {
         let blocks = self.pack.manifest.blocks();
         let graph = graph::read_with_aliases(
@@ -278,7 +291,32 @@ impl<'a> Run<'a> {
                 self.options.time_limit_seconds
             ));
         }
-        score::of_check(self.pack, &self.document, check)
+        let checked = score::of_check(self.pack, &self.document, check);
+        if !self.options.simulate || checked.state != CheckState::Ran {
+            return checked;
+        }
+        let Some((deadline, limited)) = self.next_deadline() else {
+            self.deadline_hit = true;
+            let simulation = Simulation {
+                state: CheckState::TimedOut,
+                message: Some(format!(
+                    "the time limit of {} s passed before the simulation ran",
+                    self.options.time_limit_seconds
+                )),
+                values: None,
+            };
+            return simulate::join(self.pack, checked, simulation);
+        };
+        let mut simulation = tool::simulate(self.pack, file, Some(self.state), deadline);
+        self.runs += 1;
+        if limited && simulation.state == CheckState::TimedOut {
+            self.deadline_hit = true;
+            simulation.message = Some(format!(
+                "the simulation was killed at the time limit of {} s",
+                self.options.time_limit_seconds
+            ));
+        }
+        simulate::join(self.pack, checked, simulation)
     }
 
     /// The score of the original document, the first run of a search.
@@ -326,8 +364,9 @@ impl<'a> Run<'a> {
     }
 }
 
-/// Scores `points` in the given order, one `check` run each on the candidate written into the
-/// scratch directory of the state directory, under the budget and the time limit: it stops when
+/// Scores `points` in the given order, one `check` run each (and one `simulate` run with
+/// [`Options::simulate`]) on the candidate written into the scratch directory of the state
+/// directory, under the budget and the time limit: it stops when
 /// the budget is used or the time limit passed, so when less budget remains than there are
 /// points, the first points up to the budget are scored. A point past the last of the space is
 /// passed over. A candidate whose run timed out, was refused or failed is scored in that state.

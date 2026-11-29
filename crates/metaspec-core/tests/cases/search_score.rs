@@ -521,6 +521,8 @@ fn kpi(id: &str, value: f64, direction: Direction) -> KpiScore {
         value: serde_json::Number::from_f64(value).unwrap(),
         direction,
         gate: false,
+        source: None,
+        per_part: None,
     }
 }
 
@@ -629,6 +631,8 @@ fn search_score_compare_reads_integers_and_fractions_alike() {
         value: serde_json::Number::from(1),
         direction: Direction::Higher,
         gate: true,
+        source: None,
+        per_part: None,
     }]);
     let candidate = ran(vec![kpi("zz_n", 1.5, Direction::Higher)]);
     assert_eq!(
