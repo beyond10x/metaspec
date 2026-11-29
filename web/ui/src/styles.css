@@ -263,3 +263,18 @@ svg.sa-scene { display: block; max-width: none; height: auto; font-family: var(-
 /* A box that scrolls sideways takes focus: its ring is the one of the cards. */
 .sa-life__frame:focus-visible, .sa-kpis__scroll:focus-visible, .sa-map__frame:focus-visible,
 .sa-graph__frame:focus-visible, .sa-table:focus-visible { outline: 2px solid var(--sa-link); outline-offset: 2px; }
+
+/* ---------- links to pages outside the pack ---------- */
+
+.sa-links {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+td .sa-links {
+  margin: 0;
+  flex-direction: column;
+}

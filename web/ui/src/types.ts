@@ -419,3 +419,14 @@ export interface ResultSectionsData {
   units?: Record<string, string>;
   written?: {subject: string; path: string; value: unknown}[];
 }
+
+/** One link of a page to a page outside the pack (D327). */
+export interface PageLink {
+  title: string;
+  href: string;
+}
+
+/** The data of PageLinks: the links of a page to pages outside the pack, in the manifest's order. */
+export interface PageLinksData {
+  links: PageLink[];
+}

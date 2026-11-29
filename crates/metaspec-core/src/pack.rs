@@ -500,6 +500,7 @@ fn load_inherited(
             ));
         }
     }
+    errors.extend(crate::links::issues(&manifest));
     if !errors.is_empty() {
         return (Report::refused(errors, warnings), None);
     }

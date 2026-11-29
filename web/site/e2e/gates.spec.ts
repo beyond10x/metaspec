@@ -51,6 +51,7 @@ const marker: Record<string, string> = {
   FindingsList: '.sa-findings, .sa-findings__none',
   RecordTable: '.sa-record',
   ResultSections: '.sa-result, .sa-result__none',
+  PageLinks: '.sa-links a[rel="noopener"]',
 };
 
 /**

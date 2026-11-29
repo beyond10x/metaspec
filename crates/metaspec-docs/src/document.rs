@@ -3,6 +3,7 @@
 //! writes it into its HTML pages; `metaspec docs build` into its generated pages.
 
 use metaspec_core::graph::{self, Graph};
+use metaspec_core::links::{self, Link};
 use metaspec_core::manifest::{FocusSides, Shape, Table, Visibility};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::{self, Check, CheckState, Finding, Subject};
@@ -59,6 +60,10 @@ pub struct DocumentPage {
     /// written otherwise.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub selector: Option<Selector>,
+    /// On a document page: the links of its class with the document put in (D327, D330). Not
+    /// written when empty, as on every focus page.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<Link>,
     /// The focus pages of its parts, in the order of the parts; not part of its data.
     #[serde(skip)]
     pub focus: Vec<Focus>,
@@ -147,6 +152,13 @@ pub fn page_names(dir: &str, paths: &[&str]) -> Vec<String> {
     out
 }
 
+/// The id of a document as its page path names it (D377): the last segment of its page name from
+/// [`page_names`], without an extension.
+pub fn page_id(page: &str) -> &str {
+    let last = page.rsplit('/').next().unwrap_or(page);
+    last.strip_suffix(".html").unwrap_or(last)
+}
+
 /// Reads every document of a `parts-links/1` class, runs the tool's check where the pack is
 /// trusted, and lays out each view. `dir_of` names the directory of a class's pages.
 pub fn build(
@@ -202,6 +214,7 @@ pub fn build(
                         not_run: f.not_run,
                     })
                     .collect();
+                let put = links::of_document(&class.links, &document.path, page_id(&page));
                 let mut drawn = DocumentPage {
                     format: FORMAT,
                     pack: pack.manifest.pack.clone(),
@@ -218,6 +231,7 @@ pub fn build(
                     scenes,
                     tables: Vec::new(),
                     selector: None,
+                    links: put,
                     focus: Vec::new(),
                 };
                 // A focus page draws in the layout `sides` when the class says so (D223), else in
@@ -521,6 +535,7 @@ fn focus_pages(
                     scenes: vec![scene],
                     tables,
                     selector,
+                    links: Vec::new(),
                     focus: Vec::new(),
                     pack: doc.pack.clone(),
                     title: doc.title.clone(),

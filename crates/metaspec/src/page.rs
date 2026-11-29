@@ -2,6 +2,7 @@
 //! no script, no request), both themes by `prefers-color-scheme`, readable without colour.
 
 use crate::render::{DocumentPage, Focus, Rendered, state_word};
+use metaspec_core::links::{self, Link};
 use metaspec_core::manifest::{DocumentClass, FocusTable, Layout, Shape};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::CheckState;
@@ -621,10 +622,14 @@ pub fn document(p: &DocumentPage) -> String {
     }
     let _ = writeln!(
         h,
-        "<h1>{}</h1>\n<p class=\"path\"><code>{}</code></p>\n</header>\n<main>",
+        "<h1>{}</h1>\n<p class=\"path\"><code>{}</code></p>",
         esc(&p.name),
         esc(&p.document)
     );
+    // A relative href is relative to the output root (D376): one `../` per directory of the page.
+    let up = "../".repeat(p.page.matches('/').count());
+    outside(&mut h, &links::drawn_from(&p.links, &up));
+    h.push_str("</header>\n<main>\n");
 
     let (sentence, bad) = check_sentence(p);
     let _ = writeln!(
@@ -703,6 +708,28 @@ pub fn document(p: &DocumentPage) -> String {
 
     end(&mut h, p);
     h
+}
+
+/// One link to a page outside the pack, opened with `rel="noopener"`, its title escaped (D328).
+fn anchor(l: &Link) -> String {
+    format!(
+        "<a href=\"{}\" rel=\"noopener\">{}</a>",
+        esc(&l.href),
+        esc(&l.title)
+    )
+}
+
+/// The links of a header to pages outside the pack; nothing without links, so such a page stays
+/// as it was (D329).
+fn outside(h: &mut String, links: &[Link]) {
+    if links.is_empty() {
+        return;
+    }
+    h.push_str("<nav aria-label=\"Outside the pack\"><ul>");
+    for l in links {
+        let _ = write!(h, "<li>{}</li>", anchor(l));
+    }
+    h.push_str("</ul></nav>\n");
 }
 
 /// The path from the page file `from` to the page file `to`, both relative to the output
@@ -874,6 +901,7 @@ pub fn index(pack: &Pack, rendered: &Rendered, quality: Option<&str>) -> String 
     if let Some(summary) = &pack.manifest.summary {
         let _ = writeln!(h, "<p>{}</p>", esc(summary));
     }
+    outside(&mut h, &pack.manifest.links);
     h.push_str("</header>\n<main>\n");
     if let Some(file) = quality {
         let _ = writeln!(
@@ -898,7 +926,12 @@ pub fn index(pack: &Pack, rendered: &Rendered, quality: Option<&str>) -> String 
             );
             continue;
         }
-        h.push_str("<div class=\"table-wrap\"><table><thead><tr><th>Document</th><th>Check</th><th>Findings</th><th>Views</th></tr></thead><tbody>\n");
+        let linked = class.pages.iter().any(|p| !p.links.is_empty());
+        h.push_str("<div class=\"table-wrap\"><table><thead><tr><th>Document</th><th>Check</th><th>Findings</th><th>Views</th>");
+        if linked {
+            h.push_str("<th>Outside the pack</th>");
+        }
+        h.push_str("</tr></thead><tbody>\n");
         for p in &class.pages {
             let gated = p.findings.iter().filter(|f| f.gate).count();
             let check = match (&p.check.state, &p.check.result) {
@@ -906,9 +939,9 @@ pub fn index(pack: &Pack, rendered: &Rendered, quality: Option<&str>) -> String 
                 (CheckState::Ran, _) => String::from("not valid"),
                 (state, _) => format!("not checked ({})", state_word(*state)),
             };
-            let _ = writeln!(
+            let _ = write!(
                 h,
-                "<tr><td><a href=\"{}\">{}</a><br><code>{}</code></td><td>{}</td><td>{} ({gated} gated)</td><td>{}</td></tr>",
+                "<tr><td><a href=\"{}\">{}</a><br><code>{}</code></td><td>{}</td><td>{} ({gated} gated)</td><td>{}</td>",
                 esc(&p.page),
                 esc(&p.name),
                 esc(&p.document),
@@ -916,6 +949,12 @@ pub fn index(pack: &Pack, rendered: &Rendered, quality: Option<&str>) -> String 
                 p.findings.len(),
                 p.scenes.len()
             );
+            if linked {
+                // The index is the output root: each href as put in (D376).
+                let anchors: Vec<String> = p.links.iter().map(anchor).collect();
+                let _ = write!(h, "<td>{}</td>", anchors.join("<br>"));
+            }
+            h.push_str("</tr>\n");
         }
         h.push_str("</tbody></table></div></section>\n");
     }

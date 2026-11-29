@@ -11,6 +11,7 @@ export {GraphView} from './GraphView.js';
 export {Icon, styleOf, word} from './Icon.js';
 export {KpiCatalogue} from './KpiCatalogue.js';
 export {LayerMap} from './LayerMap.js';
+export {PageLinks} from './PageLinks.js';
 export {Lifecycle} from './Lifecycle.js';
 export {RecordTable} from './RecordTable.js';
 export {ResultSections} from './ResultSections.js';

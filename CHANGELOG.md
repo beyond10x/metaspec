@@ -55,6 +55,24 @@
   `member-links:labels`, the last also counting a label over its head text or across a stub
   (D333), and `member-links:others`, the labels of other links across a box border against a
   render by metaspec at 33af574 (D370) (`scripts/acceptance.d/cloudspec-member-links.sh`).
+
+- A pack links its pages to pages outside it (`story:document-links`, D327 to D330, D376,
+  D377). `metaspec-pack/1`, the version unchanged, gains `links: [{ title, href }]` at the root
+  (drawn on the pack's index) and on a document class (drawn on each document page of the class
+  and beside the document in the index), on the static page and the docs site alike, each with
+  `rel="noopener"` and its title escaped. In a class's `href`, `{document}` is the document's id
+  as its page path names it (`index.yaml` gives `index-2`, `v1.2.yaml` gives `v1-2`) and
+  `{path}` its path inside the pack without `.yaml`, every path segment URL-encoded and `/` kept.
+  A relative `href` that starts with none of `/`, `#` and `?` is relative to the pack's output
+  root: the static index draws it as written, a static document page puts `../` before it once
+  per directory level, the docs site puts the pack's route base `/<pack>/` before it, so the
+  index row and the document page lead to the same place. An `href` is an absolute `http://` or
+  `https://` URL or a relative reference; another scheme, a leading `//`, a space, a control
+  character, a backslash or an unknown placeholder refuses the pack (`link_href_refused`, naming the key). New component
+  `PageLinks` of `@beyond10x/metaspec-ui`; `metaspec-page/1` names it, `metaspec-document/1`
+  gains the optional `links` of a document page. A pack without `links` draws every page as
+  before, byte for byte. The fixture pack orchard names links; its index, document, class and
+  record pages change.
 - A search with a reference ranks by distance (`story:reference-ranking`, D282, D283, D307,
   D308). With `--reference`, the `front`, `best` and the moves of `hill_climb` and `beam` compare
   two feasible candidates by dominance over their `distance`: over the figures both compared

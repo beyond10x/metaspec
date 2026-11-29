@@ -9,6 +9,8 @@ mod cards_adversary;
 mod check_companions;
 mod check_companions_adversary;
 mod contract_blocks;
+mod document_links;
+mod document_links_adversary;
 mod focus;
 mod focus_adversary;
 mod focus_fold;
