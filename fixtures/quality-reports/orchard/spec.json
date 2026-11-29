@@ -1,0 +1,477 @@
+{
+  "format": "metaspec-quality/1",
+  "pack": "orchard",
+  "question": "specification",
+  "source_digest": "sha256:f90f1925c8a3534021e8b3eb059e1121941e70f59aa59501c028ef6443d8a8ef",
+  "measurements": [
+    {
+      "measure": "validity.refusals",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 1
+      },
+      "behind": [
+        {
+          "kind": "finding",
+          "name": "ESS-SCENARIO-002 orchard.basket.StartBasket/twice"
+        }
+      ]
+    },
+    {
+      "measure": "validity.warnings",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 1
+      },
+      "behind": [
+        {
+          "kind": "finding",
+          "name": "ESS-ENTITY-019 entity orchard.harvest.Harvest.fields.tree_id"
+        }
+      ]
+    },
+    {
+      "measure": "layering",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "ess_completeness.unscenarioed",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 1
+      },
+      "behind": [
+        {
+          "kind": "finding",
+          "name": "ESS-SYNTH-003 outcome orchard.harvest.RetireHarvest/no-such-harvest"
+        }
+      ]
+    },
+    {
+      "measure": "ess_completeness.unanswered",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 2
+      },
+      "behind": [
+        {
+          "kind": "finding",
+          "name": "`orchard.grove.RetireGrove` declares no `wrong_state` outcome, so what it answers for a retired grove is undeclared and not checked"
+        },
+        {
+          "kind": "finding",
+          "name": "`orchard.tree.RetireTree` declares no `wrong_state` outcome, so what it answers for a retired tree is undeclared and not checked"
+        }
+      ]
+    },
+    {
+      "measure": "ess_completeness.outside",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 1
+      },
+      "behind": [
+        {
+          "kind": "scenario",
+          "name": "orchard.picker.RetirePicker/outcome/retired"
+        }
+      ]
+    },
+    {
+      "measure": "conformance.synthesized",
+      "unit": "count",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "conformance.passed",
+      "unit": "count",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "conformance.known_failing",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "conformance.skipped",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.score",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.from-drop",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.transition-to",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.guard-boundary",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.sets-retarget",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.guard-negate",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.guard-connective",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.error-swap",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.emit-drop",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.order-flip",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.sets-drop",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.precedence-swap",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.emit-swap",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.grant-drop",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "mutation.grant-add",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "honesty",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0
+      },
+      "behind": []
+    },
+    {
+      "measure": "refusal_power",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "document_health",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "adoption_level",
+      "unit": "level",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 3
+      },
+      "behind": []
+    },
+    {
+      "measure": "drift",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    }
+  ],
+  "gaps": [
+    {
+      "kind": "measure",
+      "feature": "layering",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "conformance.synthesized",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "conformance.passed",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "conformance.known_failing",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "conformance.skipped",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.score",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.from-drop",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.transition-to",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.guard-boundary",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.sets-retarget",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.guard-negate",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.guard-connective",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.error-swap",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.emit-drop",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.order-flip",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.sets-drop",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.precedence-swap",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.emit-swap",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.grant-drop",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "mutation.grant-add",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "refusal_power",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "document_health",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "drift",
+      "needs": null,
+      "summary": "not built yet"
+    }
+  ]
+}

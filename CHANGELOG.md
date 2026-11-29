@@ -1127,6 +1127,18 @@
   `quality:page-link` for the four packs (`scripts/acceptance.d/kpi-quality-page.sh`). Every
   render removes a `quality.html` an earlier render left in `--out` before it writes its pages,
   so a refused report or a render without `--quality` leaves no page with old numbers.
+- The quality page shows the specification report beside the KPI report
+  (`story:spec-quality-page`): recorded reports `fixtures/quality-reports/{harbor,orchard}/spec.json`
+  (what `quality spec --json` printed for the fixture packs with the stub `fixtures/ess/ess`; the
+  test names the command that writes them again), and the goldens
+  `fixtures/expected/{harbor,orchard}/pages/quality.html` rendered from both recorded reports, so
+  a measure story of the specification question changes neither. A test checks that each
+  recorded report names the `source_digest` of its fixture pack as loaded now and names the
+  command that writes it again when not; the recorded `kpis.json` of both packs, whose digest an
+  earlier fixture change had left behind, is written again (only the digest changed). Acceptance rows
+  `quality:spec-page`, `quality:spec-page-sections`, `quality:spec-page-kpis`,
+  `quality:spec-page-spec`, `quality:spec-page-catalogue` and `quality:spec-page-readings` for the
+  four packs (`scripts/acceptance.d/spec-quality-page.sh`).
 - `metaspec quality spec <NAME | --manifest FILE> --pack <DIR> [--json] [--deadline SECONDS]`
   measures a pack's specification on the shared format `metaspec-quality/1` (question
   `specification`). Seven measures are built (`story:spec-quality-static`): `validity.refusals`

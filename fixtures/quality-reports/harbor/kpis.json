@@ -2,7 +2,7 @@
   "format": "metaspec-quality/1",
   "pack": "harbor",
   "question": "kpi_catalogue",
-  "source_digest": "sha256:36221a79c16a6d4883796edef9e47c56b681319f056ace1f6540833663a955e9",
+  "source_digest": "sha256:f3580a83760503b5580f0dce3e1bd34d3cb5e10e86ae05ca17d7185158654499",
   "measurements": [
     {
       "measure": "coverage.blocks",
