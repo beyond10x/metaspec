@@ -1932,6 +1932,8 @@ dominates a feasible baseline or stands beside an infeasible one, and is absent 
 `strategy` (`enumerate`, `hill_climb`, `beam`; absent means `enumerate`) and `beam_width` (at least
 1), the last two written by the strategy stories. `search::result::validate` recomputes `front` and
 `best` of a result that records either, with the gate test of each variant computed afresh.
+`beam_width` goes with `strategy` `beam` only: the schema requires it beside `beam` and refuses it
+beside any other strategy or none, and `search::result::validate` names either fault at `/beam_width`.
 
 Hill climbing (`story:search-hill-climb`, `--strategy hill_climb`, `search::climb`): a neighbour of
 a point is the point in which exactly one marked place takes the next or the previous value of its

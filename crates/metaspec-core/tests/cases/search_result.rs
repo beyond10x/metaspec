@@ -50,6 +50,9 @@ const REFUSED: &[(&str, &str)] = &[
     ("refused-subject.json", "/variants/0/edits/edits/0/subject"),
     ("refused-path.json", "/variants/0/edits/edits/0/path"),
     ("refused-move-kind.json", "/variants/2/edits/edits/4/kind"),
+    ("refused-beam-width-missing.json", "/beam_width"),
+    ("refused-beam-width-climb.json", "/beam_width"),
+    ("refused-beam-width-enumerate.json", "/beam_width"),
 ];
 
 fn dir() -> PathBuf {
@@ -299,4 +302,97 @@ fn search_result_the_schema_owns_the_four_stop_reasons() {
     let mut value = json("valid-search.json");
     value["seed"] = Value::Null;
     assert_eq!(result::validate(&value), Ok(()), "a null seed");
+}
+
+/// What `validate` answers for the recorded search with `strategy` and `beam_width` set as
+/// given, `None` for an absent member.
+fn with_strategy(
+    strategy: Option<&str>,
+    width: Option<u64>,
+) -> Result<(), Vec<metaspec_core::Issue>> {
+    let mut value = json("valid-search.json");
+    let map = value.as_object_mut().unwrap();
+    if let Some(s) = strategy {
+        map.insert(String::from("strategy"), Value::from(s));
+    }
+    if let Some(w) = width {
+        map.insert(String::from("beam_width"), Value::from(w));
+    }
+    result::validate(&value)
+}
+
+#[test]
+fn search_result_beam_width_goes_with_strategy_beam_and_no_other() {
+    for (strategy, width) in [
+        (Some("beam"), None),
+        (Some("hill_climb"), Some(2)),
+        (Some("enumerate"), Some(2)),
+        (None, Some(2)),
+    ] {
+        let issues = with_strategy(strategy, width)
+            .expect_err(&format!("strategy {strategy:?} with beam_width {width:?}"));
+        let subjects: BTreeSet<&str> = issues.iter().map(|i| i.subject.as_str()).collect();
+        assert_eq!(subjects, BTreeSet::from(["/beam_width"]), "{issues:#?}");
+        for i in &issues {
+            assert_eq!(i.code, "result_invalid", "{i:?}");
+            assert!(i.message.starts_with("at /beam_width: "), "{}", i.message);
+        }
+    }
+    for (strategy, width) in [
+        (Some("beam"), Some(1)),
+        (Some("hill_climb"), None),
+        (Some("enumerate"), None),
+        (None, None),
+    ] {
+        assert_eq!(
+            with_strategy(strategy, width),
+            Ok(()),
+            "strategy {strategy:?} with beam_width {width:?}"
+        );
+    }
+}
+
+#[test]
+fn search_result_every_recorded_result_of_a_search_is_valid() {
+    // Every file under `fixtures/expected/search/` is JSON in the format `metaspec-result/1`,
+    // read by `result::read`, or `metaspec-score/1`, valid against its schema (the scores of
+    // `gate/`). A file in any other format, or no JSON, fails the test by its path.
+    fn walk(dir: &std::path::Path, out: &mut Vec<PathBuf>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                walk(&path, out);
+            } else {
+                out.push(path);
+            }
+        }
+    }
+    let root = repo().join("fixtures/expected/search");
+    let mut files = Vec::new();
+    walk(&root, &mut files);
+    files.sort();
+    let (mut results, mut scores, mut other) = (0, 0, Vec::new());
+    for path in &files {
+        let at = path.strip_prefix(&root).unwrap().display().to_string();
+        let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{at}: {e}"));
+        let value = serde_json::from_str::<Value>(&text).unwrap_or(Value::Null);
+        match value["format"].as_str() {
+            Some(result::FORMAT) => {
+                result::read(&text).unwrap_or_else(|i| panic!("{at}: {i:#?}"));
+                results += 1;
+            }
+            Some("metaspec-score/1") => {
+                no_errors("metaspec-score-1.schema.json", &value, &at);
+                scores += 1;
+            }
+            _ => other.push(at),
+        }
+    }
+    assert_eq!(
+        other,
+        Vec::<String>::new(),
+        "files under fixtures/expected/search/ neither metaspec-result/1 nor metaspec-score/1"
+    );
+    assert_eq!(results, 21, "the recorded results of a search");
+    assert_eq!(scores, 5, "the recorded scores of gate/");
 }

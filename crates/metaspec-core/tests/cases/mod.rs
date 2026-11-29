@@ -24,6 +24,7 @@ mod search_order;
 mod search_order_adversary;
 mod search_result;
 mod search_result_adversary;
+mod search_result_beam_width_adversary;
 mod search_run;
 mod search_run_adversary;
 mod search_score;
