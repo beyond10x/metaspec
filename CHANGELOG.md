@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- A rows view orders its bands (`story:rows-band-order`, D340 to D344). `metaspec-pack/1`, the
+  version unchanged: a view may say `order: [<word>, ...]`, one word or more, each once; a band's
+  word is its title without the number (a layer name, a family name, or one of `hubs`, `names no
+  part has`, `no layer`, `no block` and `block the pack does not have`). The bands it names come
+  first, in its order, the others after them in layer order; a band that wrapped stays together.
+  It moves whole bands and changes nothing else: the boxes, their widths and the edges stay. Under
+  `wrap_width` each band is cut against the band drawn above it, so a band's split into `(k/m)`
+  rows may differ from the split without `order` (D344). The views made of a view share it; the
+  focus view does not take it. `metaspec pack check` warns `view_unknown_band` for a word of a
+  rows view that is no layer name, family name or fixed word of the pack, and
+  `view_order_ignored` on a view of layout nested, matrix, lanes or cards
+  (`metaspec-pack-check/1` names both). Without `order` the scenes are as before, byte for byte.
+  `manifest::BAND_WORDS` holds the fixed words. Acceptance rows `band-order:*`
+  (`scripts/acceptance.d/cloudspec-band-order.sh`).
 - A search with a reference ranks by distance (`story:reference-ranking`, D282, D283, D307,
   D308). With `--reference`, the `front`, `best` and the moves of `hill_climb` and `beam` compare
   two feasible candidates by dominance over their `distance`: over the figures both compared

@@ -3,6 +3,7 @@
 //! milliseconds each). A fixture pack's manifest is `fixtures/manifests/<name>.yaml`, given
 //! with `--manifest`; the pack directory is given with `--pack`.
 
+mod band_order;
 mod block_field_adversary;
 mod cards;
 mod cards_adversary;

@@ -31,6 +31,7 @@ fn view(layout_: Layout, blocks: &[&str]) -> ViewSpec {
         of: None,
         wrap: None,
         wrap_width: None,
+        order: Vec::new(),
         targets: None,
         cells: None,
         implicit: false,

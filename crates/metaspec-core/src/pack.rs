@@ -670,6 +670,21 @@ fn load_inherited(
         }
     }
 
+    // The words a view's `order` may name: the layer names of the blocks and contract blocks,
+    // the family names and the fixed band words.
+    let band_words: BTreeSet<&str> = blocks
+        .iter()
+        .chain(&contracts)
+        .filter_map(|b| b.layer.as_ref().map(|l| l.name.as_str()))
+        .chain(
+            manifest
+                .presentation
+                .iter()
+                .flat_map(|p| p.families.keys().map(String::as_str)),
+        )
+        .chain(crate::manifest::BAND_WORDS)
+        .collect();
+
     // The documents.
     let mut documents = Vec::new();
     for class in &manifest.documents {
@@ -771,6 +786,32 @@ fn load_inherited(
                         view.layout.as_str()
                     ),
                 ));
+            }
+            // `order` names bands of layout rows by their words: a layer name, a family name or
+            // a fixed word. The other layouts ignore it.
+            if !view.order.is_empty() && view.layout != crate::manifest::Layout::Rows {
+                warnings.push(Issue::new(
+                    "view_order_ignored",
+                    format!("view:{}/{}", class.class, view.id),
+                    format!(
+                        "order applies to layout rows; layout {} ignores it",
+                        view.layout.as_str()
+                    ),
+                ));
+            } else {
+                for word in view
+                    .order
+                    .iter()
+                    .filter(|w| !band_words.contains(w.as_str()))
+                {
+                    warnings.push(Issue::new(
+                        "view_unknown_band",
+                        format!("view:{}/{}", class.class, view.id),
+                        format!(
+                            "order names the band {word}, which is no layer name, family name or band word of the pack"
+                        ),
+                    ));
+                }
             }
             if view.hubs.is_some() && matrix {
                 warnings.push(Issue::new(

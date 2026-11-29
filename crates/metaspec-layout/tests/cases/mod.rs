@@ -1,3 +1,5 @@
+mod band_order;
+mod band_order_adversary;
 mod cards;
 mod cards_adversary;
 mod collapse_root;

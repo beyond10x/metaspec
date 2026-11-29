@@ -18,6 +18,12 @@
 //! would pass that width; a box wider stands alone. With both, the earlier cut wins. A row (or a
 //! row of labels) the placement spreads past that width is pulled in from the right.
 //!
+//! A view with `order: [<word>, ...]` draws the bands it names first, in its order, and the
+//! others after them in the order above; a band's word is its title without the number. The
+//! rows of a band that wrapped stay together. `order` moves whole bands and changes nothing
+//! else; under `wrap_width` each band is cut against the band drawn above it, so a band's split
+//! into `(k/m)` rows may differ from the split without `order`.
+//!
 //! The idea and the placement are lifted from agenticspec's renderer and made generic: rows come
 //! from the layers of the pack, not from a table of block names.
 
@@ -210,28 +216,45 @@ pub fn layout(
         }
     };
 
-    // Rows, highest first.
-    let row_key = |n: &Node| -> (i64, String) {
+    // Rows, highest first; the bands the view's `order` names by their word (the title without
+    // the number) before the others, in its order.
+    let row_key = |n: &Node| -> (i64, String, String) {
         let Some(i) = n.part else {
-            return (-2, String::from("names no part has"));
+            let word = String::from("names no part has");
+            return (-2, word.clone(), word);
         };
         if elision.hubs.contains(&i) {
-            return (-3, String::from("hubs"));
+            return (-3, String::from("hubs"), String::from("hubs"));
         }
         let s = style.block(parts[i].block.as_deref());
         if view.rows == RowsBy::Family
             && let Some(family) = &s.family
         {
-            return (s.family_rank.map_or(-1, i64::from), family.clone());
+            return (
+                s.family_rank.map_or(-1, i64::from),
+                family.clone(),
+                family.clone(),
+            );
         }
         match &s.layer {
-            Some((number, name)) => (i64::from(*number), crate::layer_title(*number, name)),
-            None => (-1, s.group.clone()),
+            Some((number, name)) => (
+                i64::from(*number),
+                crate::layer_title(*number, name),
+                name.clone(),
+            ),
+            None => (-1, s.group.clone(), s.group.clone()),
         }
     };
-    let mut keys: Vec<(i64, String)> = nodes.iter().map(row_key).collect();
+    let mut keys: Vec<(i64, String, String)> = nodes.iter().map(row_key).collect();
     keys.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
     keys.dedup();
+    let listed = |k: &(i64, String, String)| {
+        view.order
+            .iter()
+            .position(|w| *w == k.2)
+            .unwrap_or(view.order.len())
+    };
+    keys.sort_by_key(listed);
     let band_of: Vec<usize> = nodes
         .iter()
         .map(|n| {
@@ -262,7 +285,7 @@ pub fn layout(
     };
     let mut titles: Vec<String> = Vec::new();
     let mut row_of: Vec<usize> = vec![0; nodes.len()];
-    for (band, (_, title)) in keys.iter().enumerate() {
+    for (band, (_, title, _)) in keys.iter().enumerate() {
         let members: Vec<usize> = (0..nodes.len()).filter(|&k| band_of[k] == band).collect();
         // The row above the first row of this band: the last row of the bands above.
         let above: Vec<usize> = (0..nodes.len())

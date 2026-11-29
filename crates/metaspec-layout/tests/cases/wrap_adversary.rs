@@ -30,6 +30,7 @@ fn view(wrap: Option<usize>) -> ViewSpec {
         of: None,
         wrap,
         wrap_width: None,
+        order: Vec::new(),
         targets: None,
         cells: None,
         implicit: false,

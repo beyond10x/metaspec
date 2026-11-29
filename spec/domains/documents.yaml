@@ -498,6 +498,14 @@ entities:
           accumulated width of its boxes in their order, a box wider standing alone, and with
           `wrap` the earlier cut wins. The views made of the view have the same; layouts nested
           and matrix ignore it.
+      - name: order
+        type: List<String>
+        summary: >-
+          Empty for a view whose bands of `rows` follow the order of their layers; else the
+          words of the bands drawn first, in this order, each once: a band's title without the
+          number, a layer or family name or a fixed word such as `hubs`. The others follow in
+          the order of their layers, and a band that wrapped stays together. The views made of
+          the view have the same; the focus view has none; the other layouts ignore it.
       - name: targets
         type: Optional<metaspec.documents.Targets>
         summary: >-

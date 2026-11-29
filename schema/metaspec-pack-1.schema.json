@@ -557,6 +557,13 @@
                 "type": "integer",
                 "minimum": 1
               },
+              "order": {
+                "description": "For layout rows: the bands drawn first, top to bottom, in this order, each named by its word, its title without the number: a layer name, a family name (with `rows: family`, or for a family's block without a layer), or one of `hubs`, `names no part has`, `no layer`, `no block` and `block the pack does not have`. The other bands follow in the order of their layers. A band that wrapped keeps its rows `(k/m)` together. It moves whole bands and changes nothing else: the same boxes of the same widths and the same edges. Under `wrap_width` each band is cut against the band drawn above it, so a band's split into `(k/m)` rows may differ from the split without it. The views made of this view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) share it, and a word that names no band of one of them is skipped there; the focus view does not take it. Without it the scenes are as before. A word that is no layer name, family name or fixed word of the pack is `view_unknown_band` of `metaspec pack check`; layouts nested, matrix, lanes and cards ignore it (`view_order_ignored`).",
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "type": "string", "minLength": 1 }
+              },
               "blocks": { "type": "array", "items": { "$ref": "#/$defs/key" } },
               "carries": {
                 "description": "The link names the view shows; without it every link. An entry is a link name, or a prefix pattern: text that ends in `*` and holds no other `*`, which selects every link whose name starts with the text before the `*` (`store.*`). A link is shown when its name is selected and both its ends are shown or are no part at all. Selection happens before collapse, roll-up and wrap; the views made of the view select the same.",
