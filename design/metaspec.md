@@ -759,8 +759,9 @@ one variant incomparable with it, no best) are its test data.
 
 The components are a package, `@beyond10x/metaspec-ui`: `LayerMap`, `BlockHeader`, `Lifecycle`,
 `KpiCatalogue`, `GraphView` (draws a `metaspec-scene/1` as SVG in the page, no frame),
-`FindingsList`, `RecordTable`, `ResultSections`, `PageLinks`. They take data and a presentation table and
-know no pack.
+`FindingsList`, `RecordTable`, `ResultSections`, `PageLinks`, `pairSelection` (no component: what
+one view selected, as the refs another view marks; "Decided: paired views"). They take data and a
+presentation table and know no pack.
 
 ## Studio
 
@@ -3682,6 +3683,71 @@ the owner's default.
   (`web/site/e2e/element.spec.ts`). Adversary cases: `web/ui/test/element-adversary.test.tsx`,
   `web/ui/test/element-jsx.test.tsx`, `web/site/e2e/element-adversary.spec.ts`,
   `scripts/publish-ui-adversary.test.sh`.
+
+## Decided: paired views (2026-11-30)
+
+`story:graph-paired-layers`: a host draws two views of one system side by side (a design and its
+deployment, say) and pairs their parts by id, so a selection in one view marks its pairs in the
+other.
+
+- **D480.** The pairing is one pure function of `web/ui`, `pairSelection(pairs, side, selection)`
+  (`web/ui/src/pair.ts`, exported with the types `Pairs` and `Side` from the package's main entry
+  and from its `./element` entry, D486). It takes a selection or a list of them and returns the `SelectionRef[]` for the other
+  view's `selected`. It imports only the types `Selection` and `SelectionRef` of `types.ts` and
+  touches no DOM; no component calls it. Layout stays the host's: there is no paired component and
+  no two-document scene.
+- **D481.** The host builds the pairs from its own data: `[id in view a, id in view b]`, many to
+  many. metaspec does not read a pack's translation file or any other source of pairs. The sides
+  are `a` and `b`, neutral words.
+- **D482.** A part id in a pair on the selecting side pairs with each id across, in the order of
+  the pairs. A part id that no pair names on that side pairs with the same id, so two views of one
+  document pair without a map. A pair for an id replaces that identity: `[d1, u1]` maps `d1` to
+  `u1` only.
+- **D483.** A link pairs with the same link id only. A link id is built from part ids, and
+  deriving one from a pair of parts would be a guess. A rolled-up edge or badge pairs its own id and
+  each of its `links`; a group box its own id and each of its `members`.
+- **D484.** The result holds each ref once, in the order of the selections and then of the pairs.
+  A ref that names no box of the other view (absent, or inside a collapsed region) marks nothing
+  there and raises no error; there is no roll-up to the region.
+- **D485.** Deselecting is the host's: metaspec emits no deselect event. Setting `selected` emits
+  no event, so the two listeners below cannot call each other.
+- **D486.** `pairSelection`, `Pairs` and `Side` are also exported from the `./element` entry
+  (`dist/element.js`, the one file a plain page loads), and the recipe below and the README import
+  the function from `@beyond10x/metaspec-ui/element`. The main entry reaches React, which ships
+  CommonJS only, so a page with no bundler cannot import it; this replaces the story's first
+  reason (P1) for the main entry, that a page could tree-shake the helper out of it.
+  `scripts/check-ui-package.sh` bundles and typechecks a consumer that imports `pairSelection`
+  from `@beyond10x/metaspec-ui/element` out of the tarball, and fails when the tarball's
+  `dist/element.js` does not export it.
+- **D487.** A side other than `'a'` or `'b'` throws a `TypeError` that names the side. A plain-JS
+  host could pass the name of its element (`'left'`); reading every other word as `'b'` would
+  pair the wrong way without a sign.
+- **D488.** No selection, `null` (what the element's `selected` holds after a deselect), pairs
+  with `[]`; the signature takes `null`.
+- **D489.** `web/ui/README.md` names `pairSelection` in its components section, with the recipe of
+  the two listeners below.
+
+The host recipe, with two `<metaspec-graph>` elements (`left` is view `a`, `right` view `b`):
+
+```js
+import {pairSelection} from '@beyond10x/metaspec-ui/element';
+const pairs = [['zz_d1', 'zz_u1'], ['zz_d2', 'zz_u1']];
+left.addEventListener('metaspec-select', (e) => {
+  left.selected = e.detail;
+  right.selected = pairSelection(pairs, 'a', e.detail);
+});
+right.addEventListener('metaspec-select', (e) => {
+  right.selected = e.detail;
+  left.selected = pairSelection(pairs, 'b', e.detail);
+});
+```
+
+With React, two `GraphView`s in `interaction="select"` share one state the same way, through
+`onSelect` and `selected`. Tests: `web/ui/test/pair.test.tsx` on invented ids: the function, two
+`GraphView`s in one React host, and two `<metaspec-graph>` elements with the listeners above;
+`web/ui/test/pair-adversary.test.tsx`: ids named on one side only, empty and `Object.prototype`
+ids, a wrong side, `null`, the attribute path, and the recipe's import read against what a page
+loading only `dist/element.js` can load.
 
 ## Open questions
 
