@@ -241,17 +241,30 @@ fn adversary_metadata_a_document_summary_is_held_against_its_name_key_then_its_s
 fn adversary_metadata_a_link_is_held_against_its_carries_and_a_repeat_is_named_with_its_count() {
     let mut pack = harbor();
     let d = doc(&mut pack, COVE);
-    d["links"][0]["description"] = json!("Moors at.");
+    // the link's name as the document writes it, `<from>-><to>:<carries>`
+    let id = |l: &Value| {
+        let text = |key: &str| l[key].as_str().unwrap().to_string();
+        format!("{}->{}:{}", text("from"), text("to"), text("carries"))
+    };
+    let first = id(&d["links"][0]);
+    let second = id(&d["links"][1]);
+    assert_ne!(first, second);
+    // carries in another case with spaces and punctuation: no description
+    let carries = d["links"][0]["carries"].as_str().unwrap().replace('_', " ");
+    let mut echo = carries[..1].to_uppercase();
+    echo.push_str(&carries[1..]);
+    echo.push('.');
+    d["links"][0]["description"] = json!(echo);
     d["links"][1]["summary"] = json!("zz_link text");
     let repeat = d["links"][1].clone();
     d["links"].as_array_mut().unwrap().push(repeat);
     let (got, behind) = value(LINKS, &pack);
     assert!(
-        behind.contains(&named("link", &format!("{COVE}#skiff->berth_a:moors_at"))),
+        behind.contains(&named("link", &format!("{COVE}#{first}"))),
         "a description that repeats carries: {behind:?}"
     );
-    assert!(!behind.contains(&named("link", &format!("{COVE}#skiff->berth_b:moors_at"))));
-    assert!(!behind.contains(&named("link", &format!("{COVE}#skiff->berth_b:moors_at#2"))));
+    assert!(!behind.contains(&named("link", &format!("{COVE}#{second}"))));
+    assert!(!behind.contains(&named("link", &format!("{COVE}#{second}#2"))));
     assert_eq!(got, 2.0 / 18.0, "harbor writes 17 links, one more repeated");
     // the repeat without its text is named with its count
     doc(&mut pack, COVE)["links"][3]
@@ -260,7 +273,7 @@ fn adversary_metadata_a_link_is_held_against_its_carries_and_a_repeat_is_named_w
         .remove("summary");
     let (_, behind) = value(LINKS, &pack);
     assert!(
-        behind.contains(&named("link", &format!("{COVE}#skiff->berth_b:moors_at#2"))),
+        behind.contains(&named("link", &format!("{COVE}#{second}#2"))),
         "{behind:?}"
     );
 }
