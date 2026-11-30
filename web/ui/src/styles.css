@@ -210,6 +210,16 @@ svg.sa-scene { display: block; max-width: none; height: auto; font-family: var(-
 .sa-scene__box--collapsed > .sa-scene__body { stroke-width: 3; }
 .sa-scene__box--inside-marked > .sa-scene__body { stroke: var(--sa-finding); }
 .sa-scene__badge--marked .sa-scene__pill { stroke: var(--sa-finding); stroke-width: 1.6; }
+.sa-scene [role='button'] { cursor: pointer; }
+.sa-scene [role='button']:focus { outline: none; }
+.sa-scene [role='button']:focus-visible { outline: 2px solid var(--sa-link); outline-offset: 2px; }
+.sa-scene__edge-hits > path.sa-scene__edge-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; }
+.sa-scene__box--selected > .sa-scene__body { stroke: var(--sa-link); stroke-width: 3; }
+.sa-scene__edge--selected > path { stroke: var(--sa-link); stroke-width: 2.4; }
+.sa-scene__edge--selected .sa-scene__pill, .sa-scene__badge--selected .sa-scene__pill { stroke: var(--sa-link); stroke-width: 2; }
+.sa-matrix__select { font: inherit; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.sa-matrix__select[aria-pressed='true'] { outline: 2px solid var(--sa-link); outline-offset: 1px; border-radius: 3px; }
+.sa-matrix__select:focus-visible { outline: 2px solid var(--sa-link); outline-offset: 2px; }
 .sa-switch__choices { display: flex; gap: 6px; margin: 0.2rem 0 0.4rem; }
 .sa-switch__choice { font: inherit; font-size: 0.875rem; padding: 2px 10px; border: 1px solid var(--sa-line); border-radius: 6px; background: var(--sa-bg); color: var(--sa-fg); cursor: pointer; }
 .sa-switch__choice--on { border-color: var(--sa-link); box-shadow: inset 0 0 0 1px var(--sa-link); font-weight: 600; }

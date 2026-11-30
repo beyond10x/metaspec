@@ -5,7 +5,8 @@ import {Icon} from './Icon.js';
 import {MatrixTable} from './MatrixTable.js';
 import {fit, markWidth as markW} from './text.js';
 import {useScrollRegion} from './scroll.js';
-import type {Presentation, Scene} from './types.js';
+import {link, part, selectable, selectMode} from './select.js';
+import type {Presentation, Scene, SelectProps} from './types.js';
 
 /** The geometry of a box's text, the same as metaspec's layout measures it. */
 const PAD = 10;
@@ -42,10 +43,11 @@ function polyline(points: [number, number][]): string {
 
 /**
  * A view of a document (metaspec-scene/1): a drawing, or for layout matrix a table
- * ({@link MatrixTable}).
+ * ({@link MatrixTable}). With `interaction="select"` it opens nothing and tells the host what was
+ * selected through `onSelect` (D450 to D456).
  */
-export function GraphView({data, presentation}: {data: Scene; presentation?: Presentation}): ReactNode {
-  return data.matrix ? <MatrixTable data={data} presentation={presentation} /> : <Drawing data={data} presentation={presentation} />;
+export function GraphView({data, presentation, ...select}: {data: Scene; presentation?: Presentation} & SelectProps): ReactNode {
+  return data.matrix ? <MatrixTable data={data} presentation={presentation} {...select} /> : <Drawing data={data} presentation={presentation} {...select} />;
 }
 
 /**
@@ -54,8 +56,9 @@ export function GraphView({data, presentation}: {data: Scene; presentation?: Pre
  * identifiers on hover; a finding is a numbered mark (filled: gated; outlined: not gated) that
  * links to its row in the list of findings; the legend says what each colour and icon stands for.
  */
-function Drawing({data, presentation}: {data: Scene; presentation?: Presentation}): ReactNode {
+function Drawing({data, presentation, ...props}: {data: Scene; presentation?: Presentation} & SelectProps): ReactNode {
   const scene = data;
+  const select = selectMode(props);
   const frame = useRef<HTMLDivElement>(null);
   const region = useScrollRegion(frame, `${scene.view.title}, drawing`);
   const p = `sa-g${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -84,7 +87,7 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
           viewBox={`0 0 ${scene.width} ${scene.height}`}
           width={scene.width}
           height={scene.height}
-          role={scene.marks.length > 0 ? 'group' : 'img'}
+          role={select || scene.marks.length > 0 ? 'group' : 'img'}
           aria-labelledby={`${p}-t ${p}-d`}>
           <title id={`${p}-t`}>{`${scene.view.title} of ${scene.document}`}</title>
           <desc id={`${p}-d`}>
@@ -107,6 +110,16 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
               ))}
             </g>
           )}
+          {select && (
+            // Select mode: one layer of wide transparent paths, one along each edge, beneath the
+            // boxes, so a click on a box or on a pill reaches it and a click beside a line reaches
+            // the edge (D455, D457).
+            <g className="sa-scene__edge-hits" aria-hidden="true">
+              {scene.edges.map((e, i) => (
+                <path key={`${e.id}-${i}`} className="sa-scene__edge-hit" d={curved ? curve(e.points) : polyline(e.points)} onClick={() => select.emit(link(e.id, e.links))} />
+              ))}
+            </g>
+          )}
           <g>
             {scene.boxes.map((b, i) => {
               const child = b.parent !== undefined && b.lines.length === 0;
@@ -118,9 +131,12 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
               if (b.hub) classes.push('sa-scene__box--hub');
               if (b.collapsed) classes.push('sa-scene__box--collapsed');
               if (b.collapsed && b.collapsed.findings.length > 0) classes.push('sa-scene__box--inside-marked');
+              // Select mode: a ghost and a section container of the layout sides are inert (D451).
+              const pick = select && !b.ghost && !b.id.startsWith('side:') ? part(b.id, b.members ?? b.collapsed?.members) : undefined;
+              if (select && pick && select.on(pick)) classes.push('sa-scene__box--selected');
               let lx = b.x + PAD;
               const box = (
-                <g key={`${b.id}-${i}`} className={classes.join(' ')} id={`${p}-b${i}`} data-id={b.id}>
+                <g key={`${b.id}-${i}`} className={classes.join(' ')} id={`${p}-b${i}`} data-id={b.id} {...(select && pick ? selectable(select, pick) : {})}>
                   <title>{b.title}</title>
                   {b.on_border && (
                     <rect className="sa-scene__border" x={px(b.x - 3)} y={px(b.y - 3)} width={px(b.w + 6)} height={px(b.h + 6)} rx={9} />
@@ -156,7 +172,10 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
                 </g>
               );
               // A collapsed region's box links the view of the region and its parts, a group's box the view of its parts.
-              return b.collapsed ? (
+              // In select mode no box links anything (D452).
+              return select ? (
+                box
+              ) : b.collapsed ? (
                 <a key={`${b.id}-${i}`} href={`#view-${viewKey(b.collapsed.view)}`}>
                   {box}
                 </a>
@@ -175,6 +194,8 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
               {badges.map((h, i) => {
                 const classes = ['sa-scene__badge'];
                 if (h.findings.length > 0) classes.push('sa-scene__badge--marked');
+                const pick = link(h.id, h.links);
+                if (select?.on(pick)) classes.push('sa-scene__badge--selected');
                 const marks = h.findings.reduce((sum, n) => sum + markWidth(`link:${h.id}`, n) + 3, 0);
                 const r = h.at;
                 // A badge cut to its caller's box draws its label with `…` and its title begins with the
@@ -182,7 +203,7 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
                 const room = r.w - h.findings.reduce((sum, n) => sum + markW(n) + 3, 0) - 14;
                 const label = fit(h.label, Math.max(room, 0), 11, false);
                 return (
-                  <g key={`${h.id}-${i}`} className={classes.join(' ')} id={`${p}-h${i}`} data-id={h.id}>
+                  <g key={`${h.id}-${i}`} className={classes.join(' ')} id={`${p}-h${i}`} data-id={h.id} {...(select ? selectable(select, pick) : {})}>
                     <title>{label === h.label ? h.title : `${h.label}\n${h.title}`}</title>
                     <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
                     <text className="sa-scene__edge-label" x={px(r.x + marks + (r.w - marks) / 2)} y={px(r.y + 13)} textAnchor="middle">
@@ -198,10 +219,12 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
               const classes = ['sa-scene__edge'];
               if (e.added_by) classes.push('sa-scene__edge--added');
               if (e.findings.length > 0) classes.push('sa-scene__edge--marked');
+              const pick = link(e.id, e.links);
+              if (select?.on(pick)) classes.push('sa-scene__edge--selected');
               const marks = e.findings.reduce((sum, n) => sum + markWidth(`link:${e.id}`, n) + 3, 0);
               const r = e.label_at;
               return (
-                <g key={`${e.id}-${i}`} className={classes.join(' ')} id={`${p}-e${i}`} data-id={e.id}>
+                <g key={`${e.id}-${i}`} className={classes.join(' ')} id={`${p}-e${i}`} data-id={e.id} {...(select ? selectable(select, pick) : {})}>
                   <title>{e.title}</title>
                   <path d={curved ? curve(e.points) : polyline(e.points)} markerEnd={`url(#${p}-arrow)`} />
                   <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
@@ -213,17 +236,26 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
             })}
           </g>
           <g>
-            {scene.marks.map((m) => (
-              <a key={`${m.finding}-${m.subject}`} href={`#finding-${m.finding}`}>
-                <g className={m.gate ? 'sa-scene__mark' : 'sa-scene__mark sa-scene__mark--note'}>
+            {scene.marks.map((m) => {
+              // In select mode a mark takes no pointer events: a click on it reaches the box or edge under it (D459).
+              const mark = (
+                <g key={`${m.finding}-${m.subject}`} className={m.gate ? 'sa-scene__mark' : 'sa-scene__mark sa-scene__mark--note'} pointerEvents={select ? 'none' : undefined}>
                   <title>{`finding ${m.finding}: ${m.rule} on ${m.subject}${m.gate ? '' : ' (not gated)'}`}</title>
                   <rect x={px(m.x - m.w / 2)} y={px(m.y - 8)} width={m.w} height={16} rx={8} />
                   <text x={m.x} y={px(m.y + 3.5)} textAnchor="middle">
                     {`!${m.finding}`}
                   </text>
                 </g>
-              </a>
-            ))}
+              );
+              // In select mode a finding mark links nothing (D452).
+              return select ? (
+                mark
+              ) : (
+                <a key={`${m.finding}-${m.subject}`} href={`#finding-${m.finding}`}>
+                  {mark}
+                </a>
+              );
+            })}
           </g>
         </svg>
       </div>

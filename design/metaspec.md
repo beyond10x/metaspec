@@ -3178,6 +3178,57 @@ On cloudspec main f0b606e the 580 focus scenes are at most 958 px wide, 13 of th
   left of it. 750 because at 700 three scenes sit within 29 px of the floor, at
   750 none. `packs/cloudspec.yaml` does not change.
 
+## Decided: the embedded graph tells the host what was selected (2026-11-30)
+
+`story:graph-select-out`: a host page outside metaspec draws a scene with `GraphView` and needs
+to know what the user picked, while the drawing itself opens nothing.
+
+- **D450.** `GraphView` and `GraphSwitch` take `interaction: 'navigate' | 'select'`, `onSelect`
+  and `selected` (`SelectProps` in `web/ui/src/types.ts`). The default is `navigate`: the view
+  draws as before and ignores `onSelect` and `selected`. The docs site sets none of them, so
+  every committed page draws as before, byte for byte.
+- **D451.** In select mode a part box emits `{kind: 'part', id}`, an edge and a hub badge
+  `{kind: 'link', id}`. A collapsed region emits its region id; a group box (`members`, or
+  `collapsed.members`) adds `members`; a rolled-up edge or badge (`links`) adds `links`. A ghost
+  and a section container `side:…` are inert. A part drawn twice emits one event per click.
+  The scene format does not change: every id it emits is in the scene.
+- **D452.** Select mode draws no `<a>` and no `href`: no box opens its focus page or its
+  region's view, and a finding mark is drawn without its link. The SVG's role is `group`. Each
+  part, edge and badge is one element with `role="button"`, `tabIndex` 0 and `aria-pressed`,
+  with nothing focusable inside it; Enter and Space emit what a click emits. The nesting of
+  links on the docs site stays as it is (`story:scene-nested-interactive`).
+- **D453.** `selected` lists parts and links by kind and id. Each element drawn for one of them
+  has `aria-pressed` true and the class `sa-scene__box--selected`, `sa-scene__edge--selected`
+  or `sa-scene__badge--selected`; a part drawn twice is marked twice. An element is also marked
+  when `selected` names a link it stands for or a member of its group (D459). A change of
+  `selected` emits nothing.
+- **D454.** A matrix in select mode draws its heads and the parts and links listed below it as
+  native buttons (`sa-matrix__select`) that emit `part` or `link`, and its finding marks as text,
+  not links; a cell is inert.
+- **D455.** An edge in select mode has a second path with the same `d`, transparent and 12 px
+  wide (`sa-scene__edge-hit`), so a thin line is easy to hit; its pill is a target too. The
+  hit paths lie in one layer beneath the boxes (D457).
+- **D456.** The web component over `GraphView` and its `metaspec-select` event belong to
+  `story:graph-renderer-embed`, which reads `onSelect`; this story ships the React props only.
+- **D457.** In select mode the hit paths of all edges are drawn in one layer
+  (`sa-scene__edge-hits`) above the bands and beneath the boxes; a click on one emits its edge.
+  A click on a box or on another edge's pill reaches that box or pill. The visible line and its
+  pill keep their order, above the boxes. Reason: drawn with its edge, a hit path covered the
+  middle of boxes that a nested view's edge runs through, and other edges' pills; in Chromium 11
+  box centres and 3 pills of the committed scenes selected another edge.
+- **D458.** One press emits one selection: a keydown with `repeat` set is ignored for Enter and
+  Space, and its default is still prevented, so a held Space does not scroll the page. A native
+  button of a matrix prevents the default of a repeated Enter or Space, since Chromium clicks a
+  button on each repeated keydown of a held Enter (5 clicks for 5 keydowns, 1 with the default
+  prevented).
+- **D459.** `selected` also marks an edge or badge whose `links` holds a selected link id, and a
+  group box whose `members` holds a selected part id, with `aria-pressed` and the selected
+  class; the same holds for a head or listed link of a matrix. An element is marked when
+  `selected` names any id its click emits. In select mode a finding mark takes no pointer
+  events, so a click on a mark reaches the box or edge under it.
+- A roving tabindex for a view with many parts is not part of this story; it goes to
+  `story:graph-viewport`.
+
 ## Open questions
 
 Each with the default this design takes.

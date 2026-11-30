@@ -1,14 +1,14 @@
 import {useState, type ReactNode} from 'react';
 import {viewKey} from './anchor.js';
 import {GraphView} from './GraphView.js';
-import type {GraphSwitchData, Presentation} from './types.js';
+import type {GraphSwitchData, Presentation, SelectProps} from './types.js';
 
 /**
  * A view with hubs and its view `<id>/edges` as one view with a switch: the first draws each link
  * to a hub as a badge on its caller, the second every link as an edge. Both views keep an anchor,
- * so a finding row that names either view links here.
+ * so a finding row that names either view links here. The select props reach the view it shows.
  */
-export function GraphSwitch({data, presentation}: {data: GraphSwitchData; presentation?: Presentation}): ReactNode {
+export function GraphSwitch({data, presentation, ...select}: {data: GraphSwitchData; presentation?: Presentation} & SelectProps): ReactNode {
   const [shown, setShown] = useState(0);
   const views = data.views;
   const choices = ['Hubs as badges', 'Every link an edge'];
@@ -27,7 +27,7 @@ export function GraphSwitch({data, presentation}: {data: GraphSwitchData; presen
           </button>
         ))}
       </div>
-      <GraphView key={views[shown].view.id} data={views[shown]} presentation={presentation} />
+      <GraphView key={views[shown].view.id} data={views[shown]} presentation={presentation} {...select} />
     </div>
   );
 }
