@@ -1,0 +1,18 @@
+[package]
+name = "metaspec-graph"
+description = "Pure predicates over a metaspec-graph/1 graph: cycles, reachability, layer pairs, projection, trees and diffs, in one deterministic order."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

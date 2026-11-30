@@ -1030,6 +1030,7 @@ spec/                   the ESS system `metaspec` and its ess-ui model
 crates/metaspec-core/   manifest, pack loading, the neutral model
 crates/metaspec-layout/ graph layout to a scene
 crates/metaspec-docs/   the generator
+crates/metaspec-graph/  pure predicates over a metaspec-graph/1 graph, for adopters (D580)
 crates/metaspec-server/ serve, the store, the tool runner
 crates/metaspec/        the CLI: pack check, docs build, serve, trust, mcp
 web/ui/                 @beyond10x/metaspec-ui (React)
@@ -4070,6 +4071,59 @@ Adversary pass 1 on the story, accepted by the coordinator:
   nested drawings included, whether a nested drawing is shown or not.
 - **D547.** D490's exit list names an `--out` that cannot be written: exit 1, its path and the
   error on stderr, nothing on stdout (`crates/metaspec/src/diff.rs`), as the code does.
+
+## Decided: a crate of graph predicates (2026-11-30)
+
+`story:graph-predicates`: an adopter whose documents follow the parts and links of
+`metaspec-graph/1` takes its graph checks from one crate instead of a private copy each.
+The decisions D1 to D12 of the story, each taken on its default.
+
+- **D580.** The crate is `metaspec-graph` (`crates/metaspec-graph`), named after the format. Its
+  functions: `cycles` (P1), `reachable`, `reaching` and `path` (P2, P3), `layers` (P4),
+  `project` (P5), `tree` (P6), `diff` (P7), and `nodes` and `edges`, what every one reads.
+- **D581.** It does not depend on `metaspec-core`, which pulls a schema validator and five more
+  libraries: it owns the three fields it reads (`Graph { parts: [Part { id }], links: [Link {
+  from, to, carries }] }`, `Deserialize` only, no `deny_unknown_fields`, so a whole
+  `metaspec-graph/1` document reads in) and depends on `serde` alone; `serde_json` only to test.
+- **D582.** A node is a distinct part id. An edge is the triple (from, to, carries): parallel
+  links with one triple are one edge, and a link with a missing field or an end that names no part
+  is no edge. `diff` compares triples, never link ids, whose `#<n>` is positional.
+- **D583.** `EdgeTypes` is `All` or `Only(set)`; an empty set follows no edge.
+- **D584.** P5 is `project` (every node, the chosen edges) and `path(from, to, types)`. `cycles`,
+  `reachable`, `reaching`, `path` and `tree` take the same `EdgeTypes`, and each equals its run on
+  `project` with `All`. `layers` and `diff` read every type; for a subset they run on `project`.
+- **D585.** P2's witness is `path`: of the shortest paths the least by its node ids, then by its
+  types. A breadth-first search over adjacency sorted by (to, carries) finds it directly: the
+  first edge to a node comes from the earliest node of the level before, which holds the least
+  path. `reachable` and `reaching` include their start; an id that is no node reaches nothing.
+- **D586.** P4 allows only the listed (from layer, to layer) pairs, one layer with itself only
+  when listed. An edge with an unmapped end is no violation, and that end is named in `unmapped`.
+- **D587.** P6 reads `from` as the parent (`Parent::From`) or `to` (`Parent::To`). A forest
+  passes. The report names the cycles of the chosen types, the nodes with more than one distinct
+  parent (sorted, each with its parents) and the roots, every node without a parent.
+- **D588.** One order for every output (`order.rs`): ids by bytes, edges by (from, to, carries),
+  paths in path order, each cycle sorted and the cycles by first member. Nodes are numbered in
+  byte order, so the index sorts numbers. Sorted collections only: the crate's `clippy.toml`
+  disallows `HashMap` and `HashSet`, which `task check:rust` runs. P1 is an iterative Tarjan,
+  so no recursion meets the small stack of the Windows target.
+- **D589.** The property cases use an inlined seeded generator (splitmix64; at most 16 nodes and
+  40 links, 1 to 3 types, self-loops, parallel links, repeated part ids, dangling ends, missing
+  fields) against naive oracles (closure and distance matrices, every shortest path listed), and
+  every committed `fixtures/expected/<pack>/graphs/*.json` with its own types and each part's
+  `block` as its layer. No new dependency (no `proptest`, `rand` or `petgraph`).
+- **D590.** The crate stays `publish = false`; an adopter takes it by the git tag of a release
+  (`crates/metaspec-graph/README.md`). Publishing it waits for the owner.
+- **D591.** The workspace version stays 0.2.0; the release step moves it to 0.3.0, the first
+  release with the crate.
+- **D592.** `Graph`, `Part` and `Link` are `#[non_exhaustive]`, so a field added after 0.3.0 (a
+  link id, a part's container) is no breaking change for an adopter. Their fields stay public
+  to read; a value is made by the serde reading or by `Graph::new(parts, links)`,
+  `Part::new(id)`, `Link::new(from, to, carries)` (all three set) and `Link::partial(from, to,
+  carries)` (each an `Option<&str>`, for a link with a missing field). The tests and the README
+  example build graphs only so.
+- Tests: `crates/metaspec-graph/tests/` (one binary; rows 4 to 12 of the story), among them
+  seven size cases, one per predicate, on 1,000 nodes and 20,000 edges in three shapes (random, a
+  chain whose witness has 999 edges, one component), each answer under 5 s, the build untimed.
 
 ## Open questions
 

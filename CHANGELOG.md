@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- A pure crate of graph predicates over `metaspec-graph/1` (`story:graph-predicates`, D580 to
+  D592), for an adopter that keeps such checks of its own. New crate `crates/metaspec-graph`,
+  its one dependency `serde`; it reads no file, no clock and no random source, and is not
+  published: an adopter depends on it by the git tag of this release, 0.3.0 (`tag = "0.3.0"`,
+  `crates/metaspec-graph/README.md`). A `Graph` of parts and links reads a whole
+  `metaspec-graph/1` document; a node is a distinct part id, an edge the triple (from, to,
+  carries), parallel links one edge, a link with a missing field or an end that names no part
+  none. `Graph`, `Part` and `Link` are `#[non_exhaustive]` (D592): public fields to read,
+  values built by `Graph::new`, `Part::new`, `Link::new` and `Link::partial`, so a field added
+  after 0.3.0 breaks no adopter. `EdgeTypes` (`All` or `Only` a set) chooses the types each
+  predicate follows: `cycles` (strongly connected components by an iterative Tarjan, a self-loop a cycle of one),
+  `reachable`, `reaching` and `path` (the shortest path least by node ids, then by types),
+  `project`, `layers` (the edges whose layer pair is not listed, and the ends without a layer),
+  `tree` (cycles, nodes with more than one parent and roots of a containment type, either end
+  the parent) and `diff` (added and removed nodes and edge triples, never by link id). Ids sort
+  by bytes, edges by (from, to, carries), paths in path order; the crate's `clippy.toml`
+  disallows `HashMap` and `HashSet`. New tests `crates/metaspec-graph/tests/` (one binary):
+  each predicate against a naive oracle on graphs of an inlined seeded generator and on every
+  committed `fixtures/expected/<pack>/graphs/*.json`, two runs and a shuffled copy equal, and
+  each predicate on 1,000 nodes and 20,000 edges under 5 s. The workspace version stays 0.2.0
+  until the release step.
+
 - The embedded graph dims inactive parts with their links (`story:graph-inactive-parts`, D530 to
   D542). `GraphView` and `GraphSwitch` of `web/ui` take `inactive`, a list of part ids (new type
   `InactiveProps`; new function `inactiveParts`). A named part's boxes, a group box whose parts are
