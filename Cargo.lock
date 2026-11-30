@@ -481,6 +481,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "metaspec-graph"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "metaspec-layout"
 version = "0.2.0"
 dependencies = [

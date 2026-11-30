@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/metaspec-core", "crates/metaspec-layout", "crates/metaspec-docs", "crates/metaspec"]
+members = ["crates/metaspec-core", "crates/metaspec-layout", "crates/metaspec-docs", "crates/metaspec-graph", "crates/metaspec"]
 
 [workspace.package]
 version = "0.2.0"
@@ -13,6 +13,7 @@ publish = false
 metaspec-core = { path = "crates/metaspec-core" }
 metaspec-layout = { path = "crates/metaspec-layout" }
 metaspec-docs = { path = "crates/metaspec-docs" }
+metaspec-graph = { path = "crates/metaspec-graph" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 serde_yaml_ng = "0.10"
