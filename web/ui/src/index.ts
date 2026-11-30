@@ -16,6 +16,7 @@ export {LayerMap} from './LayerMap.js';
 export {LiveMarks} from './LiveMarks.js';
 export {createLiveStore, livePart, type LiveEvent, type LiveLegend, type LivePart, type LiveStore, type LiveTone} from './live.js';
 export {PageLinks} from './PageLinks.js';
+export {pairSelection, type Pairs, type Side} from './pair.js';
 export {Lifecycle} from './Lifecycle.js';
 export {RecordTable} from './RecordTable.js';
 export {ResultSections} from './ResultSections.js';

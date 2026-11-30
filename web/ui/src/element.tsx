@@ -13,6 +13,9 @@
  *   const el = document.createElement('metaspec-graph');
  *   el.scene = page.data['scene-1'];
  *   el.addEventListener('metaspec-select', (e) => console.log(e.detail));
+ *
+ * It also exports `pairSelection` (D486), so two elements on a page with no bundler pair their
+ * selections from this one file.
  */
 import {Component, type DetailedHTMLProps, type HTMLAttributes, type ReactNode} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
@@ -24,6 +27,8 @@ import styles from './styles.css?raw';
 import type {GraphSwitchData, Presentation, Scene, Selection, SelectionRef, SelectProps} from './types.js';
 
 export type {Selection, SelectionRef} from './types.js';
+/** Paired views (D486): a page that loads only `dist/element.js` pairs two elements with this. */
+export {pairSelection, type Pairs, type Side} from './pair.js';
 
 /** What `selected` takes: one ref, several (a unit that stands for several parts), or none. */
 export type Selected = SelectionRef | readonly SelectionRef[] | null | undefined;

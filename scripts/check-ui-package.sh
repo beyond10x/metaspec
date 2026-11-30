@@ -7,12 +7,14 @@
 #      JSON of npm 10 and of npm 11 and later is read by scripts/ui-pack-files.mjs;
 #   2. a scratch consumer under target/ui-consumer holds only the unpacked tarball and React
 #      (react, react-dom, scheduler, copied from web/node_modules) and bundles two entries with
-#      its own esbuild call, no alias and no other package: one imports the element
-#      (`@beyond10x/metaspec-ui/element`), one the React components; every input of each bundle
+#      its own esbuild call, no alias and no other package: one imports the element and
+#      `pairSelection` from it (`@beyond10x/metaspec-ui/element`, D486; the tarball's
+#      dist/element.js must export it), one the React components; every input of each bundle
 #      lies in the consumer, and no bundle names @docusaurus, docs-system or this repository's
 #      path;
-#   3. the same consumer, with @types/react, typechecks a page in the README's React form against
-#      the tarball's types, with no skipLibCheck.
+#   3. the same consumer, with @types/react, typechecks a page in the README's React form, and
+#      `pairSelection` imported from the element entry, against the tarball's types, with no
+#      skipLibCheck.
 #
 #   scripts/check-ui-package.sh
 #
@@ -56,9 +58,12 @@ for dep in react react-dom scheduler; do
   [ -d "$web/node_modules/$dep" ] || fail "no $dep in web/node_modules"
   cp -R "$web/node_modules/$dep" "$out/node_modules/$dep"
 done
-printf '%s\n' "import '@beyond10x/metaspec-ui/element';" \
+grep -qE '[{,]([A-Za-z_$][A-Za-z0-9_$]* as )?pairSelection[,}]' "$out/node_modules/@beyond10x/metaspec-ui/dist/element.js" \
+  || fail "the tarball's dist/element.js does not export pairSelection (D486)"
+printf '%s\n' "import {pairSelection} from '@beyond10x/metaspec-ui/element';" \
   "const el = document.createElement('metaspec-graph');" \
-  "document.body.append(el);" > "$out/src/element.js"
+  "document.body.append(el);" \
+  "el.selected = pairSelection([['zz_a', 'zz_b']], 'a', {kind: 'part', id: 'zz_a'});" > "$out/src/element.js"
 printf '%s\n' "import {createElement} from 'react';" "import {createRoot} from 'react-dom/client';" \
   "import {GraphView, ICONS} from '@beyond10x/metaspec-ui';" \
   "createRoot(document.body).render(createElement(GraphView, {data: globalThis.scene, presentation: {blocks: {}, groups: [], icons: ICONS, vocabulary: {}}}));" \
@@ -83,8 +88,10 @@ for dep in @types/react csstype; do
   mkdir -p "$(dirname "$out/node_modules/$dep")"
   cp -R "$web/node_modules/$dep" "$out/node_modules/$dep"
 done
-printf '%s\n' "import '@beyond10x/metaspec-ui/element';" \
+printf '%s\n' "import {pairSelection, type Pairs, type Side} from '@beyond10x/metaspec-ui/element';" \
   "import type {GraphSwitchData, Scene} from '@beyond10x/metaspec-ui';" \
+  "const pairs: Pairs = [['zz_a', 'zz_b']];" "const side: Side = 'b';" \
+  "export const paired = pairSelection(pairs, side, null);" \
   "declare const scene: Scene;" "declare const pair: GraphSwitchData;" \
   "export const one = <metaspec-graph scene={scene} selected={{kind: 'part', id: 'a'}} className=\"g\" />;" \
   "export const two = <metaspec-graph scene={pair} presentation='{}' />;" \

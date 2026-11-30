@@ -69,6 +69,28 @@ page; React 19 and React DOM are its peers. They are optional, since the element
 React. Import `@beyond10x/metaspec-ui/styles.css` and `@beyond10x/metaspec-ui/palette.css`
 beside them. `ICONS` is metaspec's icon table.
 
+`pairSelection(pairs, side, selection)` is no component: it pairs two views of one system drawn
+side by side. The host lists the pairs of part ids, `[id in view a, id in view b]`, many to many;
+an id no pair names pairs with itself, and a link only with its own id. It returns the refs the
+other view's `selected` takes; `null` pairs with `[]`, and a side other than `'a'` or `'b'`
+throws a `TypeError`. The element entry exports it too, so a page with no bundler pairs two
+elements (`left` is view `a`, `right` view `b`):
+
+```js
+import {pairSelection} from '@beyond10x/metaspec-ui/element';
+const pairs = [['design-api', 'unit-1'], ['design-db', 'unit-1']];
+left.addEventListener('metaspec-select', (e) => {
+  left.selected = e.detail;
+  right.selected = pairSelection(pairs, 'a', e.detail);
+});
+right.addEventListener('metaspec-select', (e) => {
+  right.selected = e.detail;
+  left.selected = pairSelection(pairs, 'b', e.detail);
+});
+```
+
+Setting `selected` sends no event, so the two listeners do not call each other.
+
 ## Publishing
 
 `.github/workflows/publish-ui.yml` packs the package on every pull request that touches it and

@@ -149,6 +149,17 @@
   behind grounding with those the messages of orgspec's and agenticspec's own
   `scripts/check-kpis.sh` refuse (D406).
 
+- Two views side by side, their parts paired by id (`story:graph-paired-layers`, D480 to D489).
+  `@beyond10x/metaspec-ui` and its `./element` entry (`dist/element.js`, the file a plain page
+  loads) export `pairSelection(pairs, side, selection)` with the types `Pairs` and `Side`: a pure
+  function that turns what view `a` or `b` selected into the refs the other view's `selected`
+  takes. The host builds the pairs, many to many; an id no pair names pairs with itself, a link
+  pairs only by its own id, and a group's members are paired with it. No selection (`null`) pairs
+  with no refs; a side other than `a` or `b` throws a `TypeError` that names it. The README shows
+  the two listeners that pair two `<metaspec-graph>` elements, and the package check fails when
+  the tarball's element entry does not export `pairSelection`. metaspec reads no translation file
+  of a pack. No component calls it; every page is as before, byte for byte.
+
 - A badge never widens its box with its label (`story:badge-width`, D313, D314, D325, D326). The
   badges of a view with hubs wrap in the width their caller's box has without them; a badge
   wider than that is cut to it, its label drawn with `…` and its `<title>` beginning with the
