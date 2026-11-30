@@ -3949,6 +3949,66 @@ parts that are not running, and the drawing dims them and their links without a 
   `inactive:direct-pill` names each part of every scene of `fixtures/expected/route-direct` in
   turn. Adversary cases `web/ui/test/inactive-adversary.test.tsx`.
 
+## Decided: inactive dimming reaches nested drawings and the embed element (2026-11-30)
+
+`story:inactive-nested`: D530 to D542 dimmed only the top-level drawing. The boxes and edges of an
+expanded nested drawing, the expand buttons and `<metaspec-graph>` were left out.
+
+- **D600.** The one flat list `inactive` names parts at any depth by id. `inactiveParts` runs on
+  each nested document on its own, on its boxes, edges and badges (its parameter is
+  `Pick<Scene, 'boxes' | 'edges' | 'badges'>`, which a `SceneNested` is); D531 to D534 hold inside
+  it as outside. A nested id equal to an outer id dims both, as D531 does for two boxes with one id.
+- **D601.** A dimmed part does not dim its open nested drawing as a whole: the drawing follows its
+  own ids, as D531 leaves a container's children undimmed. The room and every group of the drawing
+  carry no `--inactive` unless the list names them.
+- **D602.** The expand button of a dimmed part takes `sa-scene__expand--inactive`,
+  `data-inactive="true"` and a last title line `inactive` (D536). It stays a button with its tab
+  stop, `aria-expanded` and no `aria-disabled`, and opens and closes its drawing by click, Enter
+  and Space (D537). The dim rule and the `:focus-visible` rule of D540 list the class, so it takes
+  `--sa-inactive-opacity` and full opacity while focused. At 0.7 on the committed palette its sign
+  (`--sa-fg` on its `--sa-bg` square, dimmed over a dimmed fill, the band or the page) keeps at
+  least 6.57:1 (light) and 7.82:1 (dark). A nested `NestLayer` takes the dimmed set of its own
+  drawing.
+- **D603.** Edges and badges inside a nested drawing follow their end boxes there (D533); an edge
+  to the nesting part is a top-level edge and follows that part's box.
+- **D604.** `<metaspec-graph>` takes `inactive` as a property (a list of strings) and as an
+  attribute (its JSON text), read by `readInactive` beside `readSelected`; `null`, `undefined` and
+  no attribute are none. Any other value is `metaspec-error` with its reason (`inactive is not
+  JSON: ...`, `inactive is not a list of part ids`) and dims nothing; it is not in `#refused`, so
+  the scene and every other input are still drawn. It passes on to `GraphView` and `GraphSwitch`
+  with the select props.
+- **D605.** `inactive` joins `INPUTS` (so a value set before the element was upgraded is taken,
+  over the attribute in the markup too, by D608) and `observedAttributes`, now `scene`, `presentation`, `selected`, `inactive`, `follow`,
+  `min-label-px`; the pin in `element.test.tsx` moved with it. `MetaspecGraphProps` has
+  `inactive`.
+- **D606.** With `inactive` absent or empty every drawing is byte for byte as before, nested ones
+  included: the digests of the committed nest scenes expanded at every depth in both modes, and of
+  every committed scene of `fixtures/expected/site`, 93 in all, are equal before and after this
+  story. No committed file moved.
+- **D607.** The element reads an attribute only when its text changes, for every input alike
+  (`scene`, `presentation`, `selected`, `inactive`, `follow`, `min-label-px`):
+  `attributeChangedCallback` returns when the old and the new text are equal. Writing the same text
+  again after a property write changes nothing; the property's value stays drawn. A page that
+  wants the attribute's value back writes the property, or removes the attribute and writes it
+  again.
+- **D608.** An input set both as an own property and as an attribute in the markup before the
+  element is upgraded is taken from the property, for every input of the upgrade loop (`scene`,
+  `presentation`, `selected`, `inactive`, `follow`, `minLabelPx`, `theme`). The upgrade runs the
+  attribute callbacks before `connectedCallback`, and a setter call there would write the own
+  property that hides the setter; so `attributeChangedCallback` reads no attribute of an input
+  whose own property is still there, and `connectedCallback` takes the property through the
+  setter. `theme` is no observed attribute; its setter writes the attribute, so the property wins
+  there as well.
+- **D609.** The other nine adversary cases of `web/ui/test/inactive-nested-adversary.test.tsx`
+  stay as written.
+- Tests on stub scenes: rows `inactive:nested-*` in `web/ui/test/inactive.test.tsx`
+  (`inactive:nested-no-layout` expands every committed scene of `fixtures/expected/nests`),
+  `inactive:element*` in `web/ui/test/element.test.tsx`, and row 15 of
+  `web/ui/test/determinism.test.tsx`. Adversary cases
+  `web/ui/test/inactive-nested-adversary.test.tsx`; `adv:attr-after-prop-every` (D607) and
+  `adv:upgrade-both`, `adv:upgrade-both-selected` and `adv:upgrade-both-every` (D608) cover each
+  input.
+
 ## Decided: paired views (2026-11-30)
 
 `story:graph-paired-layers`: a host draws two views of one system side by side (a design and its

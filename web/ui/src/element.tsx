@@ -3,7 +3,8 @@
  * framework of the page's own (plain HTML, Vue, React). It takes the data the docs site's
  * `GraphView` and `GraphSwitch` take, as properties or as attributes of JSON text: `scene` (a
  * `metaspec-scene/1`, or a `GraphSwitchData` of a view with hubs and its `/edges` view),
- * `presentation` (optional) and `selected`. It draws in an open shadow root with its own styles
+ * `presentation` (optional), `selected` and `inactive` (part ids drawn dimmed with their links,
+ * nested drawings included). It draws in an open shadow root with its own styles
  * and palette, so the page's styles neither reach the drawing nor are reached by it. A part or
  * link the reader picks is the event `metaspec-select` (bubbling, composed) with the selection as
  * its `detail`; input it cannot draw is the event `metaspec-error` with `{reason}`, and nothing is
@@ -209,6 +210,19 @@ export function readSelected(input: unknown): Read<Selected> {
   return {ok: false, reason: "selected is not a ref {kind: 'part' | 'link', id} or a list of them"};
 }
 
+/**
+ * Reads what `inactive` was given (D604): a list of part ids, its JSON text, or none (`undefined`,
+ * `null`). Anything else is the reason it is not.
+ */
+export function readInactive(input: unknown): Read<readonly string[] | undefined> {
+  if (input == null) return {ok: true, value: undefined};
+  const text = parsed('inactive', input);
+  if (!text.ok) return text;
+  const v = text.value;
+  if (Array.isArray(v) && v.every((id) => typeof id === 'string')) return {ok: true, value: v as readonly string[]};
+  return {ok: false, reason: 'inactive is not a list of part ids'};
+}
+
 /** The presentation the element draws with: the given one, with metaspec's icons where it names none. */
 function withIcons(p: Presentation | undefined): Presentation {
   if (!p) return {blocks: {}, groups: [], icons: {...ICONS}, vocabulary: {}};
@@ -260,7 +274,7 @@ function Settled({onCommit}: {onCommit: () => void}): null {
 // A page without DOM (a server render) may import the module; it defines nothing there.
 const Base: typeof HTMLElement = typeof HTMLElement === 'undefined' ? (class {} as unknown as typeof HTMLElement) : HTMLElement;
 
-const INPUTS = ['scene', 'presentation', 'selected'] as const;
+const INPUTS = ['scene', 'presentation', 'selected', 'inactive'] as const;
 type Input = (typeof INPUTS)[number];
 
 /** The viewport's attributes and the properties they set (story:graph-viewport, D525, D520). */
@@ -283,6 +297,7 @@ export class MetaspecGraph extends Base {
   #scene: Scene | GraphSwitchData | undefined;
   #presentation: Presentation | undefined;
   #selected: Selected;
+  #inactive: readonly string[] | undefined;
   #follow = false;
   #minLabelPx: number | undefined;
   /** The inputs whose last value was not taken; while `scene` or `presentation` is one, nothing is drawn. */
@@ -339,6 +354,22 @@ export class MetaspecGraph extends Base {
     this.#render();
   }
 
+  /**
+   * The parts drawn dimmed with their links, nested drawings included (D530, D600); the attribute
+   * `inactive` is its JSON text. A value that is no list of ids is `metaspec-error` and dims nothing;
+   * it blocks no other input (D604).
+   */
+  get inactive(): readonly string[] | undefined {
+    return this.#inactive;
+  }
+
+  set inactive(value: readonly string[] | string | null | undefined) {
+    const read = readInactive(value);
+    if (!read.ok) dispatchError(this, read.reason);
+    this.#inactive = read.ok ? read.value : undefined;
+    this.#render();
+  }
+
   /** Dims every part, edge and badge outside the neighbourhood of the selected parts; the attribute `follow` (D525). */
   get follow(): boolean {
     return this.#follow;
@@ -371,8 +402,14 @@ export class MetaspecGraph extends Base {
     else this.setAttribute('theme', String(value));
   }
 
+  /**
+   * An attribute is read only when its text changes (D607). While a property the page set before
+   * the upgrade still hides the setter, the attribute is not read: `connectedCallback` takes the
+   * property, which wins over the markup (D608).
+   */
   attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     if (old === value) return;
+    if (Object.prototype.hasOwnProperty.call(this, VIEWPORT[name as keyof typeof VIEWPORT] ?? name)) return;
     if (name === 'follow') {
       this.follow = value !== null;
       return;
@@ -387,6 +424,7 @@ export class MetaspecGraph extends Base {
 
   connectedCallback(): void {
     // A property a page set before the element was defined is an own property that hides the setter.
+    // The upgrade's attribute callbacks skipped its input, so it wins over the markup (D608).
     for (const key of [...INPUTS, ...Object.values(VIEWPORT), 'theme']) {
       if (Object.prototype.hasOwnProperty.call(this, key)) {
         const value = (this as Record<string, unknown>)[key];
@@ -453,7 +491,7 @@ export class MetaspecGraph extends Base {
     }
     this.#root ??= createRoot(this.#mount);
     const presentation = withIcons(this.#presentation);
-    const select = {...selectProps(this, this.#selected), follow: this.#follow, minLabelPx: this.#minLabelPx};
+    const select = {...selectProps(this, this.#selected), inactive: this.#inactive, follow: this.#follow, minLabelPx: this.#minLabelPx};
     const onError = (error: unknown) => dispatchError(this, `scene could not be drawn: ${error instanceof Error ? error.message : String(error)}`);
     const n = this.#begin();
     this.#root.render(
@@ -474,6 +512,7 @@ export interface MetaspecGraphProps extends DetailedHTMLProps<HTMLAttributes<Met
   scene?: Scene | GraphSwitchData | string;
   presentation?: Presentation | string;
   selected?: Selected | string;
+  inactive?: readonly string[] | string;
   follow?: boolean;
   minLabelPx?: number;
   theme?: Theme;

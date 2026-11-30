@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Inactive dimming reaches nested drawings and the embedded graph (`story:inactive-nested`, D600 to
+  D609). The one list `inactive` names parts at any depth: an expanded nested drawing dims its own
+  boxes, edges and badges by it, and a dimmed part does not dim its open drawing. The expand button
+  of a dimmed part takes `sa-scene__expand--inactive`, `data-inactive` and the title line
+  `inactive`, and still opens and closes its drawing. `<metaspec-graph>` takes `inactive` as a
+  property (a list of part ids) and an attribute (its JSON text); a malformed value is
+  `metaspec-error` and dims nothing, and `observedAttributes` now includes `inactive`. With
+  `inactive` absent or empty every drawing is byte for byte as before. `inactiveParts` takes any
+  `{boxes, edges, badges}`, so a `SceneNested` too. New rows `inactive:nested-*` and
+  `inactive:element*`, and row 15 of `determinism.test.tsx`. The element reads an attribute only
+  when its text changes, for every input (D607). An input set before the upgrade both as a property
+  and as an attribute in the markup is now taken from the property, for every input; before, the
+  markup's attribute won (D608).
+
 - Three fixes of the embedded graph, across the stories of this batch. The live strips (D445) keep
   clear of the curves of a `route: direct` drawing too: an arc through its `bend` and a line as wide
   as its weight draws it, and the arrowhead of a direct scene at its size in px

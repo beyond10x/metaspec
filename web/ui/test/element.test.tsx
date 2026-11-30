@@ -7,7 +7,7 @@
 import {act, fireEvent} from '@testing-library/react';
 import {afterEach, beforeAll, describe, expect, it, vi} from 'vitest';
 import '../src/element.js';
-import {dispatchSelect, MetaspecGraph, readPresentation, readScene, selectProps, shadowCss} from '../src/element.js';
+import {dispatchSelect, MetaspecGraph, readInactive, readPresentation, readScene, selectProps, shadowCss} from '../src/element.js';
 import type {GraphSwitchData, Matrix, MatrixHead, Scene, SceneBox, SceneEdge} from '../src/index.js';
 
 beforeAll(() => {
@@ -365,7 +365,7 @@ describe('<metaspec-graph> input (D478)', () => {
   });
 
   it('takes scene, presentation and selected from their attributes, and draws again when one changes', async () => {
-    expect(MetaspecGraph.observedAttributes).toEqual(['scene', 'presentation', 'selected', 'follow', 'min-label-px']);
+    expect(MetaspecGraph.observedAttributes).toEqual(['scene', 'presentation', 'selected', 'inactive', 'follow', 'min-label-px']);
     const el = document.createElement('metaspec-graph') as MetaspecGraph;
     const w = watch(el);
     try {
@@ -557,5 +557,108 @@ describe('<metaspec-graph> input (D478)', () => {
     }
     expect(scenes).toBeGreaterThan(50);
     expect(presentations).toBe(2);
+  });
+});
+
+describe('<metaspec-graph> inactive (story:inactive-nested, D604, D605)', () => {
+  /** The ids of the dimmed box groups in the element's shadow root. */
+  const dimmedBoxes = (el: Element) => [...shadow(el).querySelectorAll('g.sa-scene__box.sa-scene__box--inactive')].map((g) => g.getAttribute('data-id'));
+
+  it('inactive:element: the attribute of JSON text and the property dim the parts they name; removing the attribute removes the dimming', async () => {
+    const el = document.createElement('metaspec-graph') as MetaspecGraph;
+    const w = watch(el);
+    try {
+      await act(async () => {
+        el.setAttribute('scene', JSON.stringify(stub()));
+        el.setAttribute('inactive', '["zz_alpha"]');
+        document.body.append(el);
+      });
+      expect(dimmedBoxes(el)).toEqual(['zz_alpha']);
+      expect(shadow(el).querySelector('g.sa-scene__box[data-id="zz_alpha"]')!.getAttribute('data-inactive')).toBe('true');
+      expect(shadow(el).querySelectorAll('g.sa-scene__edge--inactive').length).toBe(1);
+      expect(el.inactive).toEqual(['zz_alpha']);
+      await act(async () => {
+        el.inactive = ['zz_bravo', 'zz_charlie'];
+      });
+      expect(dimmedBoxes(el)).toEqual(['zz_bravo', 'zz_charlie']);
+      await act(async () => {
+        el.setAttribute('inactive', '["zz_charlie"]');
+      });
+      expect(dimmedBoxes(el)).toEqual(['zz_charlie']);
+      await act(async () => {
+        el.removeAttribute('inactive');
+      });
+      expect(dimmedBoxes(el)).toEqual([]);
+      expect(shadow(el).querySelector('[data-inactive]')).toBeNull();
+      expect(el.inactive).toBeUndefined();
+      await act(async () => {
+        el.inactive = JSON.stringify(['zz_bravo']);
+      });
+      expect(dimmedBoxes(el)).toEqual(['zz_bravo']);
+      await act(async () => {
+        el.inactive = null;
+      });
+      expect(dimmedBoxes(el)).toEqual([]);
+      expect(w.reasons).toEqual([]);
+    } finally {
+      w.stop();
+    }
+  });
+
+  it('inactive:element-error: a malformed inactive sends metaspec-error with its reason, draws no dimming and keeps the scene drawn', async () => {
+    const el = await mount(stub());
+    const w = watch(el);
+    try {
+      const bad: unknown[] = ['zz_alpha', '{"zz_alpha": true}', [1], ['zz_alpha', null], {id: 'zz_alpha'}, 5, 'null'];
+      for (const input of bad) {
+        await act(async () => {
+          el.inactive = ['zz_alpha'];
+        });
+        expect(dimmedBoxes(el)).toEqual(['zz_alpha']);
+        await act(async () => {
+          (el as {inactive: unknown}).inactive = input;
+        });
+        expect(drawn(el), String(input)).toBe(1);
+        expect(dimmedBoxes(el), String(input)).toEqual([]);
+        expect(el.inactive).toBeUndefined();
+      }
+      await act(async () => {
+        el.setAttribute('inactive', 'zz_alpha');
+      });
+      expect(drawn(el)).toBe(1);
+      expect(dimmedBoxes(el)).toEqual([]);
+      expect(w.reasons.length).toBe(bad.length + 1);
+      for (const r of w.reasons) expect(r).toMatch(/^inactive\b/);
+      expect(w.page).toEqual([]);
+      // A refused inactive blocks no other input (D604).
+      await act(async () => {
+        el.selected = {kind: 'part', id: 'zz_bravo'};
+      });
+      expect(shadow(el).querySelector('g[data-id="zz_bravo"]')!.getAttribute('aria-pressed')).toBe('true');
+    } finally {
+      w.stop();
+    }
+  });
+
+  it('inactive:element-upgrade: an inactive set on the element before it was upgraded is taken', async () => {
+    const other = document.implementation.createHTMLDocument('');
+    const el = other.createElement('metaspec-graph') as unknown as {scene?: Scene; inactive?: string[]};
+    el.scene = stub();
+    el.inactive = ['zz_charlie'];
+    await act(async () => {
+      document.body.append(document.adoptNode(el as unknown as Element));
+    });
+    expect(el).toBeInstanceOf(MetaspecGraph);
+    expect(dimmedBoxes(el as unknown as Element)).toEqual(['zz_charlie']);
+  });
+
+  it('inactive:element-read: readInactive takes a list of strings or its JSON text, and none for null or undefined', () => {
+    expect(readInactive(undefined)).toEqual({ok: true, value: undefined});
+    expect(readInactive(null)).toEqual({ok: true, value: undefined});
+    expect(readInactive(['zz_a'])).toEqual({ok: true, value: ['zz_a']});
+    expect(readInactive('[]')).toEqual({ok: true, value: []});
+    expect(readInactive('["zz_a","zz_b"]')).toEqual({ok: true, value: ['zz_a', 'zz_b']});
+    expect(readInactive('zz_a')).toEqual({ok: false, reason: expect.stringMatching(/^inactive is not JSON/)});
+    expect(readInactive([1])).toEqual({ok: false, reason: 'inactive is not a list of part ids'});
   });
 });
