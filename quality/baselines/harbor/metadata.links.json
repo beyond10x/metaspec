@@ -1,0 +1,8 @@
+{
+  "format": "metaspec-quality-baseline/1",
+  "pack": "harbor",
+  "measure": "metadata.links",
+  "value": 0.0,
+  "direction": "higher_is_better",
+  "source_digest": "sha256:4a90a887ac98188f409553bb8adc439931f09e3ae9d4011576a12d5423347e94"
+}

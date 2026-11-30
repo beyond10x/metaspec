@@ -1,0 +1,47 @@
+{
+  "measure": "metadata.fields",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0.0
+  },
+  "behind": [
+    {
+      "kind": "field",
+      "name": "orchard.basket.Basket.picker_id"
+    },
+    {
+      "kind": "field",
+      "name": "orchard.basket.Basket.started_at"
+    },
+    {
+      "kind": "field",
+      "name": "orchard.grove.Grove.started_at"
+    },
+    {
+      "kind": "field",
+      "name": "orchard.harvest.Harvest.tree_id"
+    },
+    {
+      "kind": "field",
+      "name": "orchard.harvest.Harvest.started_at"
+    },
+    {
+      "kind": "field",
+      "name": "orchard.picker.Picker.grove_id"
+    },
+    {
+      "kind": "field",
+      "name": "orchard.picker.Picker.started_at"
+    },
+    {
+      "kind": "field",
+      "name": "orchard.tree.Tree.grove_id"
+    },
+    {
+      "kind": "field",
+      "name": "orchard.tree.Tree.started_at"
+    }
+  ]
+}

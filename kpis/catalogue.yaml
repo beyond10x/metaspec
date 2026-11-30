@@ -483,3 +483,80 @@ kpis:
     modes: {}
     reads: []
     status: measured
+
+  - id: metadata.blocks
+    block: quality
+    measure: specification
+    unit: share
+    summary: Share of the pack's blocks whose summary describes them.
+    how: The domains of the compiled blocks whose `naming.summary` is not blank after trimming and whose ASCII letters and digits, lower case, are not those of the domain's last segment, over the domains.
+    direction: higher_is_better
+    modes: {}
+    reads: []
+    status: measured
+
+  - id: metadata.declarations
+    block: quality
+    measure: specification
+    unit: share
+    summary: Share of the pack's entities, commands, events and authored types whose summary describes them.
+    how: The entities, commands, events and types of the compiled blocks, less the state type each entity names, whose `naming.summary` is not blank after trimming and whose ASCII letters and digits, lower case, are not those of the last segment of the qualified name, over those declarations.
+    direction: higher_is_better
+    modes: {}
+    reads: []
+    status: measured
+
+  - id: metadata.fields
+    block: quality
+    measure: specification
+    unit: share
+    summary: Share of the fields of the pack's entities whose summary describes them.
+    how: The fields of the entities of the compiled blocks whose `naming.summary` is not blank after trimming and whose ASCII letters and digits, lower case, are not those of the field's name, over those fields.
+    direction: higher_is_better
+    modes: {}
+    reads: []
+    status: measured
+
+  - id: metadata.documents
+    block: quality
+    measure: specification
+    unit: share
+    summary: Share of the pack's documents whose summary describes them.
+    how: The documents whose value is a mapping, of every class but those of `expect` `invalid`, whose top-level `summary` is not blank after trimming and whose ASCII letters and digits, lower case, are not those of the document's name, over those documents.
+    direction: higher_is_better
+    modes: {}
+    reads: []
+    status: measured
+
+  - id: metadata.parts
+    block: quality
+    measure: specification
+    unit: share
+    summary: Share of the parts of the pack's documents that carry a description.
+    how: The parts of the documents of the classes of shape `parts-links/1`, but those of `expect` `invalid`, whose first field of the class's `describe` (default `summary`, `description`) held as a text that is not blank has ASCII letters and digits, lower case, other than those of the part's id, over those parts.
+    direction: higher_is_better
+    modes: {}
+    reads: []
+    status: measured
+
+  - id: metadata.links
+    block: quality
+    measure: specification
+    unit: share
+    summary: Share of the links of the pack's documents that carry a description.
+    how: The links the documents of the classes of shape `parts-links/1` write, but those of `expect` `invalid`, whose first field of the class's `describe` (default `summary`, `description`) held as a text that is not blank has ASCII letters and digits, lower case, other than those of the link's `carries`, over those links.
+    direction: higher_is_better
+    modes: {}
+    reads: []
+    status: measured
+
+  - id: metadata.kpis
+    block: quality
+    measure: specification
+    unit: share
+    summary: Share of the pack's KPIs that say what they measure and how.
+    how: The rows of the pack's KPI catalogues whose `summary` and `how` are both not blank after trimming and whose ASCII letters and digits, lower case, are not those of the KPI's id, over the rows.
+    direction: higher_is_better
+    modes: {}
+    reads: []
+    status: measured

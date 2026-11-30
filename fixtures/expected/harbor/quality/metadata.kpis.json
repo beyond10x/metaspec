@@ -1,0 +1,27 @@
+{
+  "measure": "metadata.kpis",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0.0
+  },
+  "behind": [
+    {
+      "kind": "kpi",
+      "name": "berth_idle_share"
+    },
+    {
+      "kind": "kpi",
+      "name": "vessel_unmoored_count"
+    },
+    {
+      "kind": "kpi",
+      "name": "tug_wait_minutes"
+    },
+    {
+      "kind": "kpi",
+      "name": "crane_lift_rate"
+    }
+  ]
+}

@@ -166,10 +166,20 @@ fn tunability_builds_its_four_measures_in_its_own_file_and_its_rows_are_measured
 #[test]
 fn tunability_equals_the_marks_of_the_documents_and_its_golden_on_both_fixture_packs() {
     let catalogue = catalogue::embedded().expect("metaspec's catalogue loads");
-    let only: Vec<(&'static str, &'static registry::Module)> = BUILT_HERE
+    // The modules of every measured row: a hand-picked list fails the registry check as soon as
+    // another story lands a measured row.
+    let only: Vec<(&'static str, &'static registry::Module)> = registry::REGISTRY
         .iter()
-        .map(|id| (*id, registry::entry(id).unwrap()))
+        .copied()
+        .filter(|(id, _)| {
+            catalogue
+                .get(id)
+                .is_some_and(|row| row.status == "measured")
+        })
         .collect();
+    for id in BUILT_HERE {
+        assert!(only.iter().any(|(i, _)| *i == id), "{id} is measured");
+    }
     for (name, dir) in packs() {
         let pack = pack_of(&dir);
         let docs = documents(&pack);

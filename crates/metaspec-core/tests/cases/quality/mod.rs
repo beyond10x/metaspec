@@ -12,6 +12,8 @@ mod kpis;
 mod kpis_adversary;
 mod layering;
 mod layering_adversary;
+mod metadata;
+mod metadata_adversary;
 mod mutation;
 mod ratchet;
 mod ratchet_adversary;

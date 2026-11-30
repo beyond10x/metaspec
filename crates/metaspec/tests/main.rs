@@ -2159,7 +2159,9 @@ fn render_with_the_recorded_reports_writes_the_committed_quality_page() {
                     ),
                 }
                 for b in m["behind"].as_array().unwrap() {
-                    let behind = format!("<code>{}</code>", b["name"].as_str().unwrap());
+                    // A name as the page writes it: a link's id holds `->`.
+                    let behind =
+                        format!("<code>{}</code>", matrix_esc(b["name"].as_str().unwrap()));
                     assert!(section.contains(&behind), "{name} {measure}: {behind}");
                 }
             }

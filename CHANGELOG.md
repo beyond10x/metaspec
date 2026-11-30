@@ -73,6 +73,23 @@
   `crates/metaspec-layout/tests/cases/wrap_width_labels.rs` and
   `crates/metaspec-layout/tests/cases/wrap_width_labels_adversary.rs`.
 
+- `metaspec quality spec` reports whether a pack carries meaningful metadata
+  (`story:spec-quality-metadata`, D570 to D578): seven shares, status `measured`,
+  `metadata.blocks`, `metadata.declarations` (entities, commands, events and authored types) and
+  `metadata.fields` (entity fields) by `naming.summary` of the compiled model pack loading holds,
+  `metadata.documents` by a document's top-level `summary`, `metadata.parts` and
+  `metadata.links` by the first field of the class's new `describe` a part or link holds as a
+  text (without it `summary`, then `description`), and `metadata.kpis` by `summary` and `how`.
+  A text that is blank or repeats the item's own name describes nothing; a name without an ASCII
+  letter or digit matches no text. A KPI's id is read as the graph reads a name (a number as its
+  text), and a mapping of `value` and `vary` that is no marker is no text. Behind each share,
+  every item without a description. Classes of `expect: invalid` take no part. Without `kpis`,
+  `metadata.kpis` is a gap that needs L1; without a document class the three document rows are
+  gaps that need L2. `metaspec-pack/1` takes the optional `describe: [<field>, ...]` on a document
+  class (`packs/orgspec.yaml` names `describe: [purpose]`); `metaspec-quality/1` takes
+  `declaration`, `field`, `part` and `link` as kinds of `behind`. New acceptance rows
+  `quality:metadata.*` (`scripts/acceptance.d/spec-quality-metadata.sh`).
+
 - The embedded graph dims inactive parts with their links (`story:graph-inactive-parts`, D530 to
   D542). `GraphView` and `GraphSwitch` of `web/ui` take `inactive`, a list of part ids (new type
   `InactiveProps`; new function `inactiveParts`). A named part's boxes, a group box whose parts are

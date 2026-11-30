@@ -383,6 +383,293 @@
         "value": 0
       },
       "behind": []
+    },
+    {
+      "measure": "metadata.blocks",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 1.0
+      },
+      "behind": []
+    },
+    {
+      "measure": "metadata.declarations",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0.0
+      },
+      "behind": [
+        {
+          "kind": "declaration",
+          "name": "orchard.basket.Basket"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.grove.Grove"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.harvest.Harvest"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.picker.Picker"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.tree.Tree"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.basket.RetireBasket"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.basket.StartBasket"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.grove.RetireGrove"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.grove.StartGrove"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.harvest.RetireHarvest"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.harvest.StartHarvest"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.picker.RetirePicker"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.picker.StartPicker"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.tree.RetireTree"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.tree.StartTree"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.basket.BasketRetired"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.basket.BasketStarted"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.grove.GroveRetired"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.grove.GroveStarted"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.harvest.HarvestRetired"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.harvest.HarvestStarted"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.picker.PickerRetired"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.picker.PickerStarted"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.tree.TreeRetired"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.tree.TreeStarted"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.seedbank.BasketId"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.seedbank.GroveId"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.seedbank.HarvestId"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.seedbank.PickerId"
+        },
+        {
+          "kind": "declaration",
+          "name": "orchard.seedbank.TreeId"
+        }
+      ]
+    },
+    {
+      "measure": "metadata.fields",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0.0
+      },
+      "behind": [
+        {
+          "kind": "field",
+          "name": "orchard.basket.Basket.picker_id"
+        },
+        {
+          "kind": "field",
+          "name": "orchard.basket.Basket.started_at"
+        },
+        {
+          "kind": "field",
+          "name": "orchard.grove.Grove.started_at"
+        },
+        {
+          "kind": "field",
+          "name": "orchard.harvest.Harvest.tree_id"
+        },
+        {
+          "kind": "field",
+          "name": "orchard.harvest.Harvest.started_at"
+        },
+        {
+          "kind": "field",
+          "name": "orchard.picker.Picker.grove_id"
+        },
+        {
+          "kind": "field",
+          "name": "orchard.picker.Picker.started_at"
+        },
+        {
+          "kind": "field",
+          "name": "orchard.tree.Tree.grove_id"
+        },
+        {
+          "kind": "field",
+          "name": "orchard.tree.Tree.started_at"
+        }
+      ]
+    },
+    {
+      "measure": "metadata.documents",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 1.0
+      },
+      "behind": []
+    },
+    {
+      "measure": "metadata.parts",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0.0
+      },
+      "behind": [
+        {
+          "kind": "part",
+          "name": "orchards/hillside.yaml#upper"
+        },
+        {
+          "kind": "part",
+          "name": "orchards/hillside.yaml#apple"
+        },
+        {
+          "kind": "part",
+          "name": "orchards/hillside.yaml#plum"
+        },
+        {
+          "kind": "part",
+          "name": "orchards/hillside.yaml#picker"
+        },
+        {
+          "kind": "part",
+          "name": "orchards/hillside.yaml#basket"
+        },
+        {
+          "kind": "part",
+          "name": "orchards/hillside.yaml#crop"
+        }
+      ]
+    },
+    {
+      "measure": "metadata.links",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0.0
+      },
+      "behind": [
+        {
+          "kind": "link",
+          "name": "orchards/hillside.yaml#picker->apple:tends"
+        },
+        {
+          "kind": "link",
+          "name": "orchards/hillside.yaml#picker->basket:fills"
+        },
+        {
+          "kind": "link",
+          "name": "orchards/hillside.yaml#basket->crop:hauls_to"
+        },
+        {
+          "kind": "link",
+          "name": "orchards/hillside.yaml#picker->crop:hauls_to"
+        },
+        {
+          "kind": "link",
+          "name": "orchards/hillside.yaml#picker->crop:tends"
+        }
+      ]
+    },
+    {
+      "measure": "metadata.kpis",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0.0
+      },
+      "behind": [
+        {
+          "kind": "kpi",
+          "name": "tree_yield_kilograms"
+        },
+        {
+          "kind": "kpi",
+          "name": "basket_overflow_count"
+        },
+        {
+          "kind": "kpi",
+          "name": "grove_unpicked_share"
+        }
+      ]
     }
   ],
   "gaps": [

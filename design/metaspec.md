@@ -309,6 +309,9 @@ Rules of the manifest:
   part fields").
 - A `parts-links/1` class may name `nests: { field }`, the part field whose text is the digest of
   a document the part nests (see "Decided: a part that nests a document").
+- A class may name `describe: [<field>, ...]`, the fields whose text describes a part or a link,
+  the first one held as a text that is not blank; without it `summary`, then `description` (see
+  "Decided: whether a pack carries meaningful metadata").
 - `presentation` is optional. Without it a block's row is the layer of its domain and its colour
   is the colour of its layer, from a palette of metaspec. This is the one place a pack states a
   colour or an icon; a pack that needs none writes none.
@@ -2880,6 +2883,101 @@ Decided while building:
   it reads D432, D433, a second place at a taken path and the bound of 100000 values as the
   reader does. This replaces D431's reading of a range. Above 2^53 points jq's numbers are not
   exact; no pack is near.
+
+## Decided: whether a pack carries meaningful metadata (2026-11-30)
+
+`story:spec-quality-metadata` of `epic:spec-quality`: seven rows of the question `specification`
+say whether a pack's items carry a description. Accepted P1 to P9:
+
+- P1. Blocks and declarations are read from the compiled model pack loading already holds
+  (`Pack.model`, `naming.summary`): no new `ess` call, no synthesis, no cache, no YAML read of the
+  blocks. A `#` comment is no metadata: the compile drops it.
+- P2. A text describes an item when it is not blank after trimming and its ASCII letters and
+  digits, lower case, are not those of the item's own short name (a summary that repeats the name
+  says nothing more). Placeholders and length are not judged.
+- P3. Seven shares, `higher_is_better`, no `gate`: `metadata.blocks` (the compiled domains),
+  `metadata.declarations` (entities, commands, events and authored types, every type but the
+  `state_type` an entity names), `metadata.fields` (entity fields, `<entity>.<field>`),
+  `metadata.documents` (documents whose value is a mapping, by their top-level `summary`),
+  `metadata.parts` and `metadata.links` (parts and links of `parts-links/1` documents, by the
+  field P4 names) and `metadata.kpis` (KPI rows with both `summary` and `how`). Left out: errors
+  (ESS requires their summary), views, actors and state types (derived), lifecycle states and
+  transitions (the compile drops their summaries), command inputs, event fields, entity identity
+  fields and the manifest's titles (the schema requires them).
+- P4. The field that describes a part or a link is the class's: a new optional
+  `describe: [<field>, ...]` of a document class (`metaspec-pack/1`, version kept: an additive
+  key), a non-empty list of names that are not blank, without repeats. The first listed field a
+  part or link holds as a text that is not blank is its description; without the key, `summary`
+  and then `description`. `packs/orgspec.yaml` names `describe: [purpose]` on its two classes of
+  shape `parts-links/1`; the other packs keep the default.
+- P5. Gaps: `metadata.kpis` without a `kpis` section (L1); `metadata.documents`,
+  `metadata.parts` and `metadata.links` without a class (L2); a share over nothing is a gap of the
+  level its input belongs to (L0 for the blocks, L1 for the KPIs, L2 for the documents).
+- P6. Behind, every item without a description, no cap: kinds `block`, `declaration` (the
+  qualified name as compiled), `field`, `document` (the path), `part` and `link`
+  (`<document>#<part id>`, `<document>#<link id>`) and `kpi`. `declaration`, `field`, `part` and
+  `link` are added to the enum of `behind.kind` of `metaspec-quality/1`, an additive change: the
+  format keeps its version.
+- P7. The question is `specification`, as asked; `metadata.kpis` reads columns no row of
+  `kpi_catalogue` reads.
+- P8. The rows land `status: measured` with their function in `quality/spec/metadata.rs`.
+- P9. Ordered after `story:spec-quality-tunability` and `story:quality-ratchet`.
+
+Decided while building:
+
+- D570: the classes whose `expect` is `invalid` take no part in `metadata.documents`,
+  `metadata.parts` and `metadata.links`: their documents are broken examples, meant to fail a
+  rule, and the story's table of the five packs counts without them (harbor 7 documents, 30
+  parts, 17 links; orgspec 177 parts and 174 links of its 8 organizations, not the 652 parts of
+  its 63 broken designs). A manifest whose only classes are such classes is the gap of P5.
+  Reversible: drop the filter.
+- D571: the own name P2 holds a text against: a domain's and a declaration's last segment of the
+  qualified name, a field's name, a document's name as the graph reads it (the key the class
+  names, else the file's stem), a part's id, a link's `carries` (a link without one has the empty
+  name), and a KPI's id as written, against which both `summary` and `how` are held. "As
+  written" is D575; a name without an ASCII letter or digit is D577.
+- D572: `metadata.links` reads the links a document writes; a link a `refs` field adds
+  (`added_by`) has no field of its own to describe it and takes no part. A part's and a link's
+  fields are those the graph reads (`Part.fields`, `Link.fields`), a marked place read as its
+  value.
+- D573: a share over nothing of the compiled model is a gap that needs L0 (`the compiled blocks
+  have no domain`, `... declare no entity, command, event or type`, `the entities ... have no
+  field`), so a pack without a field is never read as a 0.
+- D574: the acceptance (`scripts/acceptance.d/spec-quality-metadata.sh`) is sourced before
+  `spec-quality-static.sh` (name order) and writes its own reports to `$work/metadata/<pack>/`,
+  outside `$work/quality/`, as `spec-quality-layering.sh` does; the ratchet holds the rows
+  through the reports of `spec-quality-static.sh`, and `quality:spec-page-catalogue` of
+  `spec-quality-page.sh` holds the seven rows of the quality page. cloudspec runs with
+  `METASPEC_ESS_DEADLINE=1` (D431) and has no committed baselines. orgspec main `1f7853f` reads 32
+  domains, 156 of 603 declarations and 75 of 421 fields: the story's table (30, 139/554, 70/374)
+  was read from an earlier orgspec; the rows read the wants from the pack files, so they hold
+  either.
+
+Adversary pass 1 on the story, accepted by the coordinator:
+
+- **D575.** A KPI's id is read as the graph reads a name (`graph::name_of`): a text as it is, a
+  number or a boolean as its text. A row with `id: 7` is held against `7` and listed behind as
+  `7`. A row whose id is none (missing, null, a list, a mapping) or blank is listed as
+  `#<index>`, its place among the rows of every catalogue, and its texts are held against the
+  empty name (D577). This is what D571 means by "as written". The acceptance reads the id with
+  `nm` and lists such a row as `#<index>` too.
+- **D576.** The measure follows the graph. A marked place is read as its value. A mapping of
+  exactly `value` and `vary` whose `vary` is in neither form of `range` is no marker
+  (`graph::marked`): the graph keeps it as a mapping, a mapping is no text, and a part or link
+  whose describing field holds one is not described. The acceptance's `unmark` reads a marker by
+  the same rule, that of `points` in `spec-quality-tunability.sh`. It also leaves a part's key
+  `block` out of its fields when `block` is a block field, and names a document whose stem is
+  empty (`.hidden`) by its whole file name, as the graph does.
+- **D577.** A name with no ASCII letter or digit after P2's folding matches no text. A link
+  without `carries`, a part whose id has no ASCII letter or digit, and a KPI row without an id
+  are described by any text that is not blank. The gap that remains: a repeat in letters P2 does
+  not fold (a Cyrillic id written again as its summary) is not detected. The acceptance's `ok`
+  holds the same rule.
+- **D578.** The adversary's cases stay
+  (`crates/metaspec-core/tests/cases/quality/metadata_adversary.rs`). They kill the 16 of 30
+  mutants of `metadata.rs` that the first cases missed: the repeat-name checks of fields,
+  documents, links and a KPI's `how`, the document-name fallbacks, the gap level of every share
+  over nothing, and the filter on shape `parts-links/1`.
 
 ## Decided: the documents beside a check (2026-11-29)
 
