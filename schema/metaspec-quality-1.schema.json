@@ -58,7 +58,7 @@
             "required": ["kind", "name"],
             "properties": {
               "kind": {
-                "enum": ["kpi", "rule", "document", "finding", "block", "lifecycle", "event", "scenario", "mutant", "marker", "edge", "file"]
+                "enum": ["kpi", "rule", "document", "finding", "block", "lifecycle", "event", "scenario", "mutant", "marker", "edge", "file", "place"]
               },
               "name": { "type": "string", "minLength": 1 }
             }

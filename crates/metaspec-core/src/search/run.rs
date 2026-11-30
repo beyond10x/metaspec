@@ -239,7 +239,7 @@ impl<'a> Run<'a> {
                 "{document} has no marked place; a search varies only marked values"
             ));
         }
-        if space.size() == u64::MAX {
+        if space.too_large() {
             return Err(format!(
                 "the space of {document} has more points than {} can number; mark fewer places or fewer values",
                 u64::MAX

@@ -1,0 +1,8 @@
+{
+  "format": "metaspec-quality-baseline/1",
+  "pack": "agenticspec",
+  "measure": "tunability.dimensions",
+  "value": 23,
+  "direction": "higher_is_better",
+  "source_digest": "sha256:fc57b6de01b34fd0b84e63de5fe760e8632bdecb523559e8d5845ab84237fcd6"
+}

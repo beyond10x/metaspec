@@ -439,3 +439,47 @@ kpis:
     modes: {}
     reads: []
     status: planned
+
+  - id: tunability.dimensions
+    block: quality
+    measure: specification
+    unit: count
+    summary: Places of the pack's documents a search may vary.
+    how: The places `Space::read` finds in the documents of the classes of shape `parts-links/1`, as a search reads them, summed over the documents a search takes (not those whose space is `Space::too_large`).
+    direction: higher_is_better
+    modes: {}
+    reads: []
+    status: measured
+
+  - id: tunability.documents
+    block: quality
+    measure: specification
+    unit: share
+    summary: Share of the pack's `parts-links/1` documents that mark at least one place.
+    how: The documents of the classes of shape `parts-links/1` in which `Space::read` finds a place and whose space is not `Space::too_large`, over those documents.
+    direction: higher_is_better
+    modes: {}
+    reads: []
+    status: measured
+
+  - id: tunability.space
+    block: quality
+    measure: specification
+    unit: count
+    summary: Points of the spaces of the pack's documents, summed.
+    how: The sum of `Space::size` of the space `Space::read` reads from each document of the classes of shape `parts-links/1` that has a place and is not `Space::too_large`, the original point included, saturating.
+    direction: higher_is_better
+    modes: {}
+    reads: []
+    status: measured
+
+  - id: tunability.ignored
+    block: quality
+    measure: specification
+    unit: count
+    summary: Marks a search passes over, with the reason.
+    how: The marks `Space::read` lists as `Space::ignored` in the documents of the classes of shape `parts-links/1`, a mark nested in a mark among them, and the places of a space that is `Space::too_large`, each with its reason.
+    direction: lower_is_better
+    modes: {}
+    reads: []
+    status: measured

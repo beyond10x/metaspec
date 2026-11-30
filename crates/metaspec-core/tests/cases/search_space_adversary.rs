@@ -323,3 +323,150 @@ fn search_space_adv_written_candidate_stays_in_the_state_directory() {
     let left: Vec<_> = std::fs::read_dir(state.join("search")).unwrap().collect();
     assert!(left.is_empty(), "{left:?}");
 }
+
+/// Every mapping of exactly `value` and `vary` in a value, the value itself and nested ones
+/// included, as `yq '.. | select(tag == "!!map" and length == 2 and has("value") and
+/// has("vary"))'` counts them.
+fn marks_in(v: &Value) -> usize {
+    let own = usize::from(
+        v.as_object()
+            .is_some_and(|m| m.len() == 2 && m.contains_key("value") && m.contains_key("vary")),
+    );
+    own + match v {
+        Value::Object(m) => m.values().map(marks_in).sum(),
+        Value::Array(items) => items.iter().map(marks_in).sum(),
+        _ => 0,
+    }
+}
+
+/// D432 and its class: every mapping of exactly `value` and `vary` of a document is a place or
+/// passed over with a reason, wherever it is written: inside a mark's `value` or `vary`, inside
+/// a link's end or a part's block field, as a part, a link, `parts`, `links` or the document
+/// itself, and under a `parts` or `links` the graph does not read. The places are those a
+/// search varies: no mark inside a mark is one, so the candidates do not change.
+#[test]
+fn search_space_adv_every_mark_is_a_place_or_passed_over() {
+    let cases: [(&str, &str, &[&str]); 18] = [
+        (
+            "in a mark's value",
+            "parts:\n  a: { zz_f: { value: { value: 1, vary: [1, 2] }, vary: [3] } }\n",
+            &["part:a zz_f"],
+        ),
+        (
+            "in a mark's vary",
+            "parts:\n  a: { zz_f: { value: 1, vary: [1, { value: 2, vary: [2, 3] }] } }\n",
+            &["part:a zz_f"],
+        ),
+        (
+            "two deep in a mark",
+            "parts:\n  a: { zz_f: { value: { zz_k: [{ value: { value: 1, vary: [1] }, vary: [1] }] }, vary: [zz_w] } }\n",
+            &["part:a zz_f"],
+        ),
+        (
+            "in a malformed mark",
+            "parts:\n  a: { zz_f: { value: { value: 1, vary: [1, 2] }, vary: zz_one } }\n",
+            &[],
+        ),
+        (
+            "in a document key's mark",
+            "zz_top: { value: 1, vary: [1, { value: 2, vary: [2] }] }\n",
+            &["document zz_top"],
+        ),
+        (
+            "in a link field's mark",
+            "parts: { a: {}, b: {} }\nlinks:\n  - { from: a, to: b, zz_w: { value: { value: 1, vary: [1, 2] }, vary: [zz_x] } }\n",
+            &["link:a->b:? zz_w"],
+        ),
+        (
+            "inside a link's end",
+            "parts: { a: {}, b: {} }\nlinks:\n  - { from: a, to: b, carries: { zz_k: { value: 1, vary: [1, 2] } } }\n",
+            &[],
+        ),
+        (
+            "in a mark at a link's end",
+            "parts: { a: {}, b: {} }\nlinks:\n  - { from: a, to: b, carries: { value: { value: 1, vary: [1, 2] }, vary: [zz_c] } }\n",
+            &[],
+        ),
+        (
+            "inside a part's block field",
+            "parts:\n  a: { block: { zz_k: { value: 1, vary: [1, 2] } } }\n",
+            &[],
+        ),
+        (
+            "in a mark at a part's block field",
+            "parts:\n  a: { block: { value: zz_b, vary: [zz_b, { value: 1, vary: [1, 2] }] } }\n",
+            &["part:a block"],
+        ),
+        (
+            "a part that is a mark",
+            "parts:\n  a: { value: 1, vary: [1, 2] }\n",
+            &[],
+        ),
+        (
+            "in a part that is a mark",
+            "parts:\n  a: { value: { value: 1, vary: [1, 2] }, vary: [1] }\n",
+            &["part:a value"],
+        ),
+        (
+            "in a part that is a list",
+            "parts:\n  a: [{ value: 1, vary: [1, 2] }]\n",
+            &[],
+        ),
+        (
+            "parts that are a list",
+            "parts:\n  - { zz_f: { value: 1, vary: [1, 2] } }\n",
+            &[],
+        ),
+        (
+            "parts that are a mark",
+            "parts: { value: { zz_p: {} }, vary: [1] }\n",
+            &[],
+        ),
+        (
+            "a link that is a mark",
+            "parts: { a: {} }\nlinks:\n  - { value: 1, vary: [1, 2] }\n",
+            &[],
+        ),
+        (
+            "links that are a mapping",
+            "parts: { a: {} }\nlinks: { zz_l: { value: 1, vary: [1, 2] } }\n",
+            &[],
+        ),
+        (
+            "a document that is a mark",
+            "value: { zz_k: 1 }\nvary: [1, 2]\n",
+            &[],
+        ),
+    ];
+    for (case, text, places) in cases {
+        let doc = yaml(text);
+        let s = space_of(&doc);
+        let got: Vec<String> = s
+            .places
+            .iter()
+            .map(|p| format!("{} {}", p.subject, p.path))
+            .collect();
+        assert_eq!(got, places, "{case}: the places");
+        assert_eq!(
+            s.places.len() + s.ignored.len(),
+            marks_in(&doc),
+            "{case}: every mark is a place or passed over; ignored {:?}",
+            s.ignored
+        );
+        for i in &s.ignored {
+            assert!(!i.reason.trim().is_empty(), "{case}: {i:?}");
+        }
+    }
+    let s = space_of(&yaml(cases[0].1));
+    assert_eq!(s.ignored.len(), 1, "{:?}", s.ignored);
+    assert_eq!(
+        (s.ignored[0].subject.as_str(), s.ignored[0].path.as_str()),
+        ("part:a", "zz_f.value"),
+        "a nested mark is named below the mark that holds it"
+    );
+    assert!(
+        s.ignored[0].reason.contains("inside a mark's value"),
+        "{}",
+        s.ignored[0].reason
+    );
+}

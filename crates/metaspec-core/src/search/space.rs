@@ -36,8 +36,10 @@ pub struct Place {
 }
 
 /// A mapping of exactly `value` and `vary` that is no place: its `vary` is in neither form, it
-/// is a link's `from`, `to` or `carries`, or its subject and path are those of an earlier place
-/// (a key with `.` writes the same path as a nested key).
+/// is a link's `from`, `to` or `carries` or inside one, it is inside a mark's `value` or `vary`
+/// (D432), it is no field a search varies (a part, a link or the document itself, or under a
+/// `parts` or `links` the graph does not read), or its subject and path are those of an earlier
+/// place (a key with `.` writes the same path as a nested key).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Ignored {
     pub subject: String,
@@ -146,6 +148,12 @@ impl Space {
         self.places
             .iter()
             .fold(1u64, |n, p| n.saturating_mul(p.range.len() as u64))
+    }
+
+    /// Whether the points pass what a u64 numbers ([`Space::size`] saturates): `search::run`
+    /// refuses such a document, and the quality measure passes its places over (D433).
+    pub fn too_large(&self) -> bool {
+        self.size() == u64::MAX
     }
 
     /// The point whose positions in each range are `at`, one per place, the inverse of
