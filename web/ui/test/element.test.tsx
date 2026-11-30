@@ -146,19 +146,25 @@ describe('<metaspec-graph>', () => {
     expect(root.querySelector('figure.sa-graph')!.id).toBe('view-zz_v/edges');
   });
 
-  it('gives two embeds of one scene ids of their own; every aria-labelledby resolves in its root', async () => {
+  it('gives two embeds of one scene the same ids, each resolved inside its own shadow root (D510)', async () => {
     const a = shadow(await mount(stub()));
     const b = shadow(await mount(stub()));
-    const own = (r: ShadowRoot) => [...r.querySelectorAll('[id^="sa-g"]')].map((e) => e.id);
+    const own = (r: ShadowRoot) => [...r.querySelectorAll('[id]')].map((e) => e.id);
     for (const r of [a, b]) {
-      const ids = [...r.querySelectorAll('[id]')].map((e) => e.id);
+      const ids = own(r);
       expect(new Set(ids).size).toBe(ids.length);
-      const refs = [...r.querySelectorAll('[aria-labelledby]')].flatMap((e) => e.getAttribute('aria-labelledby')!.split(/\s+/));
-      expect(refs.length).toBeGreaterThan(0);
-      for (const ref of refs) expect(r.getElementById(ref), ref).not.toBeNull();
+      const refs = [
+        ...[...r.querySelectorAll('[aria-labelledby]')].flatMap((e) => e.getAttribute('aria-labelledby')!.split(/\s+/)),
+        ...[...r.querySelectorAll('[marker-end]')].map((e) => /^url\(#(.+)\)$/.exec(e.getAttribute('marker-end')!)![1]),
+      ];
+      expect(refs.length).toBeGreaterThan(2);
+      for (const ref of refs) {
+        expect(r.getElementById(ref), ref).not.toBeNull();
+        expect(document.getElementById(ref), ref).toBeNull();
+      }
     }
     expect(own(a).length).toBeGreaterThan(0);
-    expect(own(a).filter((id) => own(b).includes(id))).toEqual([]);
+    expect(own(b)).toEqual(own(a));
   });
 
   it('draws an icon of metaspec as its path with no presentation given', async () => {

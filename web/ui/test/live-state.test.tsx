@@ -363,9 +363,7 @@ describe('live state per part (story:graph-live-state)', () => {
     const data = three();
     const plain = render(<ui.GraphView data={data} />).container;
     expect(plain.querySelector('.sa-scene__live-layer')).toBeNull();
-    // Each render has an id of its own (useId); the rest is compared byte for byte.
-    const ids = (html: string) => html.replace(/sa-g[A-Za-z0-9_]*/g, 'sa-gID');
-    const want = ids(plain.innerHTML);
+    const want = plain.innerHTML;
     cleanup();
     const store = ui.createLiveStore({legend, scenes: data});
     const withStore = render(<ui.GraphView data={data} live={store} />).container;
@@ -373,7 +371,7 @@ describe('live state per part (story:graph-live-state)', () => {
     expect(layer.textContent).toBe('');
     expect(live(withStore, 'X').length).toBe(1);
     layer.remove();
-    expect(ids(withStore.innerHTML)).toBe(want);
+    expect(withStore.innerHTML).toBe(want);
   });
 
   it('a LiveMarks layer draws from a store outside GraphView too, and unsubscribes on unmount', () => {

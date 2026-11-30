@@ -57,6 +57,13 @@ table draws nothing and throws nothing; the element sends `metaspec-error` with 
 | `metaspec-select` (bubbles, composed) | `{kind: 'part' \| 'link', id, links?, members?}` |
 | `metaspec-error` (bubbles, composed) | `{reason}`: why the element draws nothing (or, for `selected`, no selection) |
 
+`await graph.updateComplete` settles once what was set is drawn in the shadow root. The same input
+draws the same bytes: the `outerHTML` of the drawing's `svg.sa-scene` depends only on `scene`,
+`presentation`, `selected` and what the reader expanded or switched, not on how many elements were
+made or mounted before, nor on the element's width. Its ids come from the view id (`v-` and the
+view's key, as on metaspec's static page); two elements of one view carry the same ids, each in
+its own shadow root, so a page can compare a drawing with a stored one byte for byte.
+
 In Vue, mark the tag as a custom element (`compilerOptions.isCustomElement: (tag) => tag ===
 'metaspec-graph'`) and bind the properties with `.prop`: `<metaspec-graph :scene.prop="scene"
 @metaspec-select="pick" />`. In React 19: `<metaspec-graph scene={scene} />`; importing the
@@ -68,6 +75,11 @@ element declares the tag for TypeScript (`React.JSX.IntrinsicElements`).
 page; React 19 and React DOM are its peers. They are optional, since the element bundles its own
 React. Import `@beyond10x/metaspec-ui/styles.css` and `@beyond10x/metaspec-ui/palette.css`
 beside them. `ICONS` is metaspec's icon table.
+
+A drawing's ids come from its view id, so a page holds one drawing per view id, unless
+`idPrefix` is set: a page that draws one view twice (a stored and a current drawing side by side)
+gives one of them its own, `<GraphView data={current} idPrefix="current" />`. `GraphSwitch`
+passes it to the view it shows.
 
 ## Publishing
 

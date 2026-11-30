@@ -3633,9 +3633,10 @@ the owner's default.
   `dist/element.js`, which a page loads with no bundler; `sideEffects` names it, so a
   consumer's bundler keeps its `customElements.define`. A React page that uses it carries a
   second React; the element's root is its own.
-- **D475.** Each element's React ids carry its own prefix (`identifierPrefix`), so two embeds of
-  one scene share no id; a removal unmounts the root after the task, a move keeps it; a property
-  set before the element was defined is taken when it upgrades.
+- **D475.** The ids of an element's drawing come from its view id (D510), not from a prefix per
+  element: two embeds of one scene carry the same ids, each in its own shadow root, where every
+  reference resolves. A removal unmounts the root after the task, a move keeps it; a property set
+  before the element was defined is taken when it upgrades.
 - **D476.** The package's version is the workspace version (`scripts/ui-version.sh check`, in
   `check:scripts` and the `version` job of `release.yml`; `sync` rewrites it and the two exact
   pins). `publish-ui.yml` runs `npm publish --dry-run` with no token on a pull request; the
@@ -3682,6 +3683,71 @@ the owner's default.
   (`web/site/e2e/element.spec.ts`). Adversary cases: `web/ui/test/element-adversary.test.tsx`,
   `web/ui/test/element-jsx.test.tsx`, `web/site/e2e/element-adversary.spec.ts`,
   `scripts/publish-ui-adversary.test.sh`.
+
+## Decided: the embedded graph draws the same bytes (2026-11-30)
+
+`story:graph-deterministic-embed`: the same input gives the same SVG bytes in the embedded
+component, so a host can compare a drawing with a stored one (gap 10 of the operator console's
+list). The coordinator took the scoper's defaults D1 to D7.
+
+- **D510.** The id prefix of a drawing is `v-` and the view's key with `/` as `.` (`viewPrefix`,
+  `web/ui/src/anchor.ts`), the static page's `view_prefix` (`crates/metaspec-layout/src/svg.rs`).
+  `GraphView` calls no `useId`, and the element sets no `identifierPrefix` and counts no
+  instances, so neither mount order nor an element made and dropped reaches the bytes; a switch
+  that remounts its view draws the same ids again. One drawing per view id per document scope,
+  unless `idPrefix` is set (D517). Ids are scoped by the shadow root in the
+  element and by the page on the docs site, which draws each view once: on every committed page
+  of both fixture packs no id occurs twice and every `aria-labelledby` and `url(#…)` resolves,
+  with each switch on either view. That `url(#…)` and `aria-labelledby` resolve inside a shadow
+  root is shown in Chromium only.
+- **D511.** The unit of the same bytes is the `outerHTML` of each `svg.sa-scene`, not the shadow
+  root's `innerHTML`: the frame around it becomes a focusable region when it scrolls (its width
+  is the host's), and the svg does not change with it.
+- **D512.** The element has `updateComplete`, a promise that settles once its last render is in
+  the DOM (a layout effect beside the drawing, which draws nothing) and one microtask after it;
+  with no render pending it settles at once, and a render a removal dropped is settled with the
+  unmount. A reader's click (expand, switch) is flushed by React before that microtask. No
+  `toSVG()` and no `flushSync`.
+- **D513.** A nested drawing's ids take `n<i>` per level after the drawing's prefix and `-`, with
+  no further `-` (its marker `v-<key>-n0arrow`, one level down `v-<key>-n0n1arrow`, before
+  `<prefix>-n0-arrow`). So the part of every id after its last `-` holds none, and two views
+  never share an id, as `a` and `a-n0` would.
+- **D514.** The expanded parts and the shown view of a switch stay state of the element; neither
+  is a property. The same clicks give the same bytes, and expanding and collapsing a part gives
+  the bytes of never expanding it. Setting them from outside is a story of its own.
+- **D515.** The element has no live input; the rows about live events run on `GraphView` with a
+  store (story:graph-live-state). The same events give the same bytes, an older `at` that
+  arrives later changes nothing, and events one by one equal a fresh view of the final state; no
+  `at` is drawn.
+- **D516.** The static writer is not changed and is not compared with the component's bytes
+  beyond the id scheme. Raw and rounded attributes stay as they are: the output is
+  deterministic, and a change would rewrite the docs site's markup.
+- **D517.** `GraphView` takes an optional `idPrefix`, and `GraphSwitch` passes it to the view it
+  shows. Without it the prefix is `viewPrefix(view.id)` as D510 says, so the docs site and the
+  element draw the same bytes as before. A host that draws one view twice in one document scope (a
+  stored and a current drawing side by side) gives one of them its own `idPrefix`; the nested
+  drawings' ids follow it as in D513. The figure's anchor `view-<key>` (and a switch's anchor of
+  its other view) is a link target of the docs site and keeps the view key.
+- **D518.** `updateComplete` settles only after the frame measurement (`useScrollRegion`) has run
+  for the last render, so the whole shadow root, not only the svg, is what the inputs set so far
+  draw: a frame that scrolls is a region when it settles, with no later change. The measurement
+  runs in a layout effect, whose update React commits before the commit that drew the frame
+  returns, and so before the microtask that settles `updateComplete`. A later change of the host's
+  width (a `ResizeObserver` callback) is no input and may still change the frame.
+- **D519.** The test headers cite D510 to D519; the adversary's case of two `GraphView`s of one
+  view id in one React page sets `idPrefix` on one of the two drawings.
+- The docs site's React markup changes in its ids only (`sa-g` and React's id, `sa-g_r_0_-t`,
+  become `v-<key>-t`, and the nested markers as in D513); the committed site
+  `fixtures/expected/site` holds no React markup and does not change. The normalising step
+  `norm()` of `web/ui/test/select-out.test.tsx`, and the same in
+  `web/ui/test/live-state.test.tsx`, are gone.
+- Tests: `web/ui/test/determinism.test.tsx` (rows 1 to 13 of the story, on hand-written scenes of
+  invented words and on every committed page, and row 14 for D517: one view drawn twice in one
+  page, one with `idPrefix`, nested and switched), the rewritten row of
+  `web/ui/test/element.test.tsx` (two embeds of one scene: the same ids, each resolved in its own
+  root), and in the UX lane `web/site/e2e/determinism.spec.ts` (a second page load, elements made
+  before the first mount, references inside nested shadow roots, a narrow and a wide host).
+  Adversary cases: `web/ui/test/determinism-adversary.test.tsx`.
 
 ## Open questions
 

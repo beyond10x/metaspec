@@ -7,14 +7,15 @@
  * and palette, so the page's styles neither reach the drawing nor are reached by it. A part or
  * link the reader picks is the event `metaspec-select` (bubbling, composed) with the selection as
  * its `detail`; input it cannot draw is the event `metaspec-error` with `{reason}`, and nothing is
- * drawn.
+ * drawn. `await el.updateComplete` settles once what was set is drawn; the same input draws the
+ * same bytes, whatever was mounted before (D510 to D512).
  *
  *   import '@beyond10x/metaspec-ui/element';
  *   const el = document.createElement('metaspec-graph');
  *   el.scene = page.data['scene-1'];
  *   el.addEventListener('metaspec-select', (e) => console.log(e.detail));
  */
-import {Component, type DetailedHTMLProps, type HTMLAttributes, type ReactNode} from 'react';
+import {Component, useLayoutEffect, type DetailedHTMLProps, type HTMLAttributes, type ReactNode} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 import {GraphSwitch} from './GraphSwitch.js';
 import {GraphView} from './GraphView.js';
@@ -226,10 +227,14 @@ class Guard extends Component<GuardProps, {failed: boolean; inputs: readonly unk
   }
 }
 
+/** Draws nothing; calls `onCommit` once the render it is part of is in the DOM. */
+function Settled({onCommit}: {onCommit: () => void}): null {
+  useLayoutEffect(onCommit);
+  return null;
+}
+
 // A page without DOM (a server render) may import the module; it defines nothing there.
 const Base: typeof HTMLElement = typeof HTMLElement === 'undefined' ? (class {} as unknown as typeof HTMLElement) : HTMLElement;
-
-let instances = 0;
 
 const INPUTS = ['scene', 'presentation', 'selected'] as const;
 type Input = (typeof INPUTS)[number];
@@ -243,19 +248,28 @@ export class MetaspecGraph extends Base {
   /** The inputs whose last value was not taken; while `scene` or `presentation` is one, nothing is drawn. */
   readonly #refused = new Set<Input>();
   #root: Root | null = null;
+  /** The render not yet in the DOM, by its number; `updateComplete` waits on its promise. */
+  #pending: {render: number; promise: Promise<void>; resolve: () => void} | null = null;
+  #renders = 0;
   readonly #mount: HTMLDivElement;
-  readonly #prefix: string;
 
   constructor() {
     super();
-    instances += 1;
-    // Each instance's React ids start with its own prefix, so two embeds never share an id.
-    this.#prefix = `mg${instances}-`;
     const shadow = this.attachShadow({mode: 'open'});
     const style = document.createElement('style');
     style.textContent = `${HOST_RESET}\n${shadowCss(styles, palette)}`;
     this.#mount = document.createElement('div');
     shadow.append(style, this.#mount);
+  }
+
+  /**
+   * Settles once the element's last render is in the DOM, and one microtask after it (D512): after
+   * `await el.updateComplete` the shadow root holds what the inputs set so far draw, the frame's
+   * scroll region included, which is measured in a layout effect of that render (D518). With no
+   * render pending (nothing set, or not attached) it settles at once.
+   */
+  get updateComplete(): Promise<void> {
+    return (this.#pending?.promise ?? Promise.resolve()).then(() => undefined);
   }
 
   get scene(): Scene | GraphSwitchData | undefined {
@@ -308,7 +322,32 @@ export class MetaspecGraph extends Base {
       if (this.isConnected || !this.#root) return;
       this.#root.unmount();
       this.#root = null;
+      // A render the unmount dropped is never committed; nothing is drawn, so it is settled.
+      this.#settle(this.#renders);
     });
+  }
+
+  /** The number of a new render; `updateComplete` waits for it from now on. */
+  #begin(): number {
+    this.#renders += 1;
+    if (this.#pending) {
+      this.#pending.render = this.#renders;
+    } else {
+      let resolve!: () => void;
+      const promise = new Promise<void>((r) => {
+        resolve = r;
+      });
+      this.#pending = {render: this.#renders, promise, resolve};
+    }
+    return this.#renders;
+  }
+
+  /** Render `n` is in the DOM: settles `updateComplete` when it is the last one begun. */
+  #settle(n: number): void {
+    const pending = this.#pending;
+    if (!pending || pending.render !== n) return;
+    this.#pending = null;
+    pending.resolve();
   }
 
   /** The value `read` took, noting `name` as refused (and sending `metaspec-error`) when it took none. */
@@ -326,17 +365,23 @@ export class MetaspecGraph extends Base {
     if (!this.isConnected) return;
     const data = this.#scene;
     if (data === undefined || this.#refused.has('scene') || this.#refused.has('presentation')) {
-      this.#root?.render(null);
+      if (!this.#root) return;
+      const n = this.#begin();
+      this.#root.render(<Settled onCommit={() => this.#settle(n)} />);
       return;
     }
-    this.#root ??= createRoot(this.#mount, {identifierPrefix: this.#prefix});
+    this.#root ??= createRoot(this.#mount);
     const presentation = withIcons(this.#presentation);
     const select = selectProps(this, this.#selected);
     const onError = (error: unknown) => dispatchError(this, `scene could not be drawn: ${error instanceof Error ? error.message : String(error)}`);
+    const n = this.#begin();
     this.#root.render(
-      <Guard inputs={[data, this.#presentation]} onError={onError}>
-        {isSwitch(data) ? <GraphSwitch data={data} presentation={presentation} {...select} /> : <GraphView data={data} presentation={presentation} {...select} />}
-      </Guard>,
+      <>
+        <Guard inputs={[data, this.#presentation]} onError={onError}>
+          {isSwitch(data) ? <GraphSwitch data={data} presentation={presentation} {...select} /> : <GraphView data={data} presentation={presentation} {...select} />}
+        </Guard>
+        <Settled onCommit={() => this.#settle(n)} />
+      </>,
     );
   }
 }

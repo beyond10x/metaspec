@@ -1,5 +1,5 @@
-import {useId, useRef, useState, type ReactNode} from 'react';
-import {viewKey} from './anchor.js';
+import {useRef, useState, type ReactNode} from 'react';
+import {viewKey, viewPrefix} from './anchor.js';
 import {route} from './config.js';
 import {Icon} from './Icon.js';
 import {MatrixTable} from './MatrixTable.js';
@@ -72,9 +72,13 @@ function polyline(points: [number, number][]): string {
  * ({@link MatrixTable}). With `interaction="select"` it opens nothing and tells the host what was
  * selected through `onSelect` (D450 to D459). Given a live store (`live`), a drawing shows the live
  * state of each part over its boxes ({@link LiveMarks}, D443); a table shows none.
+ *
+ * The drawing's ids start with `idPrefix`, by default {@link viewPrefix} of the view id (D510): one
+ * drawing per view id per document scope. A host that draws one view twice in one document (a
+ * stored and a current drawing side by side) gives one of them an `idPrefix` of its own (D517).
  */
-export function GraphView({data, presentation, live, ...select}: {data: Scene; presentation?: Presentation; live?: LiveStore} & SelectProps): ReactNode {
-  return data.matrix ? <MatrixTable data={data} presentation={presentation} {...select} /> : <Drawing data={data} presentation={presentation} live={live} {...select} />;
+export function GraphView({data, presentation, live, idPrefix, ...select}: {data: Scene; presentation?: Presentation; live?: LiveStore; idPrefix?: string} & SelectProps): ReactNode {
+  return data.matrix ? <MatrixTable data={data} presentation={presentation} {...select} /> : <Drawing data={data} presentation={presentation} live={live} idPrefix={idPrefix} {...select} />;
 }
 
 /**
@@ -83,12 +87,14 @@ export function GraphView({data, presentation, live, ...select}: {data: Scene; p
  * identifiers on hover; a finding is a numbered mark (filled: gated; outlined: not gated) that
  * links to its row in the list of findings; the legend says what each colour and icon stands for.
  */
-function Drawing({data, presentation, live, ...props}: {data: Scene; presentation?: Presentation; live?: LiveStore} & SelectProps): ReactNode {
+function Drawing({data, presentation, live, idPrefix, ...props}: {data: Scene; presentation?: Presentation; live?: LiveStore; idPrefix?: string} & SelectProps): ReactNode {
   const scene = data;
   const select = selectMode(props);
   const frame = useRef<HTMLDivElement>(null);
   const region = useScrollRegion(frame, `${scene.view.title}, drawing`);
-  const p = `sa-g${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  // The ids come from the view id, or the host's `idPrefix`, alone (D510, D517): no counter or
+  // mount order reaches the bytes.
+  const p = idPrefix ?? viewPrefix(scene.view.id);
   const curved = scene.view.layout === 'rows';
   const badges = scene.badges ?? [];
   const groups = scene.boxes.filter((b) => (b.collapsed?.members?.length ?? 0) > 0).length;
@@ -264,7 +270,7 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
               );
             })}
           </g>
-          <NestLayer boxes={scene.boxes} prefix={p} presentation={presentation} />
+          <NestLayer boxes={scene.boxes} prefix={`${p}-`} presentation={presentation} />
           {badges.length > 0 && (
             <g>
               {badges.map((h, i) => {
@@ -360,6 +366,8 @@ type Nesting = SceneBox & {nested: SceneNested};
  * top left of the room its box reserves, outside any link of the box, with `aria-expanded`; the
  * drawing of the nested document in that room while expanded. The room is in the scene whether the
  * drawing is shown or not, so expanding moves no other box. Nothing for boxes without one.
+ * `prefix` is the stem of the nested drawings' ids: the drawing's prefix and `-`, then `n<i>` per
+ * level, with no `-` after the drawing's prefix, so no id meets one of another view (D513).
  */
 function NestLayer({boxes, prefix, presentation}: {boxes: SceneBox[]; prefix: string; presentation?: Presentation}): ReactNode {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
@@ -378,7 +386,7 @@ function NestLayer({boxes, prefix, presentation}: {boxes: SceneBox[]; prefix: st
         const expanded = open.has(b.id);
         return (
           <g key={`${b.id}-${i}`}>
-            {expanded && <NestedDrawing part={b} prefix={`${prefix}-n${i}`} presentation={presentation} />}
+            {expanded && <NestedDrawing part={b} prefix={`${prefix}n${i}`} presentation={presentation} />}
             <g
               role="button"
               tabIndex={0}
@@ -413,7 +421,7 @@ function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: str
   return (
     <g className="sa-scene__nested" data-nests={part.id}>
       <defs>
-        <marker id={`${prefix}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <marker id={`${prefix}arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0L10 5L0 10z" className="sa-scene__arrowhead" />
         </marker>
       </defs>
@@ -492,7 +500,7 @@ function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: str
           return (
             <g key={`${e.id}-${i}`} className={classes.join(' ')} data-id={e.id}>
               <title>{e.title}</title>
-              <path d={curved ? curve(e.points) : polyline(e.points)} markerEnd={`url(#${prefix}-arrow)`} />
+              <path d={curved ? curve(e.points) : polyline(e.points)} markerEnd={`url(#${prefix}arrow)`} />
               <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
               <text className="sa-scene__edge-label" x={px(r.x + r.w / 2)} y={px(r.y + 13)} textAnchor="middle">
                 {e.label}
