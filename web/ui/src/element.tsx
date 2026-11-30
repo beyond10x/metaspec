@@ -10,7 +10,8 @@
  * drawn. `await el.updateComplete` settles once what was set is drawn; the same input draws the
  * same bytes, whatever was mounted before (D510 to D512). `follow` (a boolean attribute) dims all
  * but the neighbourhood of the selected parts, and `min-label-px` sets the floor of the zoom
- * (story:graph-viewport).
+ * (story:graph-viewport). The attribute `theme` (`light`, the default, or `dark`) picks the
+ * palette's set; the page and live variables set on the element override it.
  *
  *   import '@beyond10x/metaspec-ui/element';
  *   const el = document.createElement('metaspec-graph');
@@ -72,10 +73,26 @@ export const HOST_RESET = `:host {
   -webkit-text-stroke-width: 0;
 }`;
 
-/** The style sheet of the shadow root: the components' styles and the palette, `:root` as `:host`. */
+/**
+ * The style sheet of the shadow root: the components' styles and the palette, `:root` as `:host`
+ * and the docs site's dark theme `html[data-theme='dark']` as `:host([theme='dark'])` (D500, D501).
+ */
 export function shadowCss(components: string, colours: string): string {
-  return `${components}\n${colours}`.replace(/:root\b/g, ':host');
+  return `${components}\n${colours}`.replace(/:root\b/g, ':host').replace(/html\[data-theme='dark'\]/g, ":host([theme='dark'])");
 }
+
+/**
+ * The rules of a set theme (D504, D505, D556): a backdrop of the theme's page colour, and the
+ * theme's scrollbars: `color-scheme: light` for any set value, then `dark` for `dark`, so a light
+ * element on a dark page does not inherit the page's scheme.
+ * The host is inline unless the page says otherwise, and an inline box paints no background behind
+ * the block it holds, so the backdrop is painted on the mount box too.
+ */
+export const THEME_HOST =
+  ":host([theme]),:host([theme]) > div{background:var(--sa-bg)}\n:host([theme]){color-scheme:light}\n:host([theme='dark']){color-scheme:dark}";
+
+/** The themes the attribute `theme` names; anything else, or none, is light (D501). */
+export type Theme = 'light' | 'dark';
 
 /** Sends a selection from the element: `metaspec-select`, bubbling out of the shadow root. */
 export function dispatchSelect(host: EventTarget, detail: Selection): void {
@@ -280,7 +297,7 @@ export class MetaspecGraph extends Base {
     super();
     const shadow = this.attachShadow({mode: 'open'});
     const style = document.createElement('style');
-    style.textContent = `${HOST_RESET}\n${shadowCss(styles, palette)}`;
+    style.textContent = `${HOST_RESET}\n${shadowCss(styles, palette)}\n${THEME_HOST}`;
     this.#mount = document.createElement('div');
     shadow.append(style, this.#mount);
   }
@@ -344,6 +361,16 @@ export class MetaspecGraph extends Base {
     this.#render();
   }
 
+  /** `dark` while the attribute `theme` is `dark`, else `light`. Set, it writes the attribute; it draws nothing again (D502). */
+  get theme(): Theme {
+    return this.getAttribute('theme') === 'dark' ? 'dark' : 'light';
+  }
+
+  set theme(value: Theme | string | null | undefined) {
+    if (value == null) this.removeAttribute('theme');
+    else this.setAttribute('theme', String(value));
+  }
+
   attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     if (old === value) return;
     if (name === 'follow') {
@@ -360,7 +387,7 @@ export class MetaspecGraph extends Base {
 
   connectedCallback(): void {
     // A property a page set before the element was defined is an own property that hides the setter.
-    for (const key of [...INPUTS, ...Object.values(VIEWPORT)]) {
+    for (const key of [...INPUTS, ...Object.values(VIEWPORT), 'theme']) {
       if (Object.prototype.hasOwnProperty.call(this, key)) {
         const value = (this as Record<string, unknown>)[key];
         delete (this as Record<string, unknown>)[key];
@@ -449,6 +476,7 @@ export interface MetaspecGraphProps extends DetailedHTMLProps<HTMLAttributes<Met
   selected?: Selected | string;
   follow?: boolean;
   minLabelPx?: number;
+  theme?: Theme;
 }
 
 declare global {

@@ -441,13 +441,26 @@ fn presentation(ctx: &Ctx) -> Value {
 }
 
 /// The palette as CSS for a site whose dark theme is `html[data-theme='dark']`: per colour a
-/// class `sa-c-<name>` that sets `--sa-fill` and `--sa-stroke`, and the page colours of the
-/// drawings.
+/// class `sa-c-<name>` that sets `--sa-fill` and `--sa-stroke`, and the page colours and live
+/// tones (`--sa-live-<tone>`) of the drawings.
 pub fn palette_css() -> String {
     let page = |p: &palette::Page| {
         format!(
-            "--sa-bg:{};--sa-fg:{};--sa-muted:{};--sa-line:{};--sa-band:{};--sa-finding:{};--sa-finding-fg:{};--sa-link:{};",
-            p.background, p.text, p.muted, p.line, p.band, p.finding, p.finding_text, p.link
+            "--sa-bg:{};--sa-fg:{};--sa-muted:{};--sa-line:{};--sa-band:{};--sa-finding:{};--sa-finding-fg:{};--sa-link:{};\
+             --sa-live-ok:{};--sa-live-info:{};--sa-live-warn:{};--sa-live-bad:{};--sa-live-idle:{};",
+            p.background,
+            p.text,
+            p.muted,
+            p.line,
+            p.band,
+            p.finding,
+            p.finding_text,
+            p.link,
+            p.live_ok,
+            p.live_info,
+            p.live_warn,
+            p.live_bad,
+            p.live_idle
         )
     };
     let mut out = String::from(

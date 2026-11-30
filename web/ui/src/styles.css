@@ -1,8 +1,9 @@
 /*
  * The styles of @beyond10x/metaspec-ui. Colours are variables: a site's palette.css (written by
  * metaspec docs build) sets --sa-fill and --sa-stroke per colour class (.sa-c-<name>) and the page
- * variables --sa-bg, --sa-fg, --sa-muted, --sa-line, --sa-band, --sa-finding, --sa-finding-fg and
- * --sa-link, light and dark. Fonts follow the shell's variables when it has them.
+ * variables --sa-bg, --sa-fg, --sa-muted, --sa-line, --sa-band, --sa-finding, --sa-finding-fg,
+ * --sa-link and --sa-live-<tone>, light and dark. No other colour is written here but the fallbacks
+ * of the three derived tokens below (D506). Fonts follow the shell's variables when it has them.
  */
 
 :root {
@@ -11,6 +12,17 @@
   --sa-rule: color-mix(in srgb, var(--sa-line, #6b7280) 45%, transparent);
   --sa-sans: var(--b10x-font-sans, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   --sa-mono: var(--b10x-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  /* Declared here, so the element's :host sets it and an ancestor's value does not reach it (D555). */
+  --sa-inactive-opacity: 0.7;
+  --sa-follow-dim: 0.35;
+  /* The colours of a variant diff (D498), mixed from the palette like the three tokens above. */
+  --sa-change-added: var(--sa-link);
+  --sa-change-removed: var(--sa-finding);
+  --sa-change-changed: var(--sa-link);
+  --sa-change-inside: var(--sa-muted);
+  /* No value: the frame keeps its fallbacks until the element or the viewport sets them (D529). */
+  --sa-graph-height: initial;
+  --sa-graph-open-height: initial;
 }
 
 /* ---------- tags, badges, tables ---------- */
@@ -252,18 +264,18 @@ svg.sa-scene { display: block; max-width: none; height: auto; font-family: var(-
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
-  border: 1px solid var(--sa-band, #f8fafc);
+  border: 1px solid var(--sa-band);
   border-radius: 6px;
   box-sizing: border-box;
 }
 .sa-graph__frame--view:active { cursor: grabbing; }
 .sa-graph__frame--view > svg.sa-scene { width: 100%; height: 100%; }
 .sa-graph__tools { display: flex; gap: 6px; margin: 0 0 0.4rem; }
-.sa-graph__tool { font: inherit; font-size: 0.875rem; line-height: 1.2; min-width: 2rem; padding: 2px 10px; border: 1px solid var(--sa-line, #6b7280); border-radius: 6px; background: var(--sa-bg, #ffffff); color: var(--sa-fg, #111827); cursor: pointer; }
+.sa-graph__tool { font: inherit; font-size: 0.875rem; line-height: 1.2; min-width: 2rem; padding: 2px 10px; border: 1px solid var(--sa-line); border-radius: 6px; background: var(--sa-bg); color: var(--sa-fg); cursor: pointer; }
 .sa-graph__tool[aria-disabled='true'] { cursor: default; opacity: 0.55; }
-.sa-graph__tool[aria-pressed='true'] { border-color: var(--sa-link, #1d4ed8); box-shadow: inset 0 0 0 1px var(--sa-link, #1d4ed8); font-weight: 600; }
-.sa-graph__tool:focus-visible { outline: 2px solid var(--sa-link, #1d4ed8); outline-offset: 2px; }
-.sa-graph__follow { margin: 0.3rem 0 0; font-size: 0.875rem; color: var(--sa-muted, #4b5563); }
+.sa-graph__tool[aria-pressed='true'] { border-color: var(--sa-link); box-shadow: inset 0 0 0 1px var(--sa-link); font-weight: 600; }
+.sa-graph__tool:focus-visible { outline: 2px solid var(--sa-link); outline-offset: 2px; }
+.sa-graph__follow { margin: 0.3rem 0 0; font-size: 0.875rem; color: var(--sa-muted); }
 .sa-scene__box--dim, .sa-scene__edge--dim, .sa-scene__badge--dim { opacity: var(--sa-follow-dim, 0.35); }
 .sa-switch__choices { display: flex; gap: 6px; margin: 0.2rem 0 0.4rem; }
 .sa-switch__choice { font: inherit; font-size: 0.875rem; padding: 2px 10px; border: 1px solid var(--sa-line); border-radius: 6px; background: var(--sa-bg); color: var(--sa-fg); cursor: pointer; }
@@ -336,19 +348,19 @@ td .sa-links {
 
 /* ---------- live state per part (LiveMarks, D443, D444) ---------- */
 
-/* Five tones; a theme sets --sa-live-<tone>, else these defaults hold. */
+/* Five tones, --sa-live-<tone>, set per theme by the palette (D503). */
 .sa-scene__live-layer { pointer-events: none; }
 .sa-scene__live-status, .sa-scene__live-counter { pointer-events: auto; }
 .sa-scene__live-pill { fill: var(--sa-bg); stroke: var(--sa-line); stroke-width: 1; }
 .sa-scene__live-text { fill: var(--sa-fg); font-size: 10px; }
 .sa-scene__live-dot { fill: var(--sa-muted); }
-.sa-live--ok .sa-scene__live-dot { fill: var(--sa-live-ok, #16a34a); }
-.sa-live--info .sa-scene__live-dot { fill: var(--sa-live-info, #2563eb); }
-.sa-live--warn .sa-scene__live-dot { fill: var(--sa-live-warn, #d97706); }
-.sa-live--bad .sa-scene__live-dot { fill: var(--sa-live-bad, #dc2626); }
-.sa-live--idle .sa-scene__live-dot { fill: var(--sa-live-idle, #9ca3af); }
-.sa-live--ok .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-ok, #16a34a); }
-.sa-live--info .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-info, #2563eb); }
-.sa-live--warn .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-warn, #d97706); }
-.sa-live--bad .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-bad, #dc2626); stroke-width: 1.5; }
-.sa-live--idle .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-idle, #9ca3af); }
+.sa-live--ok .sa-scene__live-dot { fill: var(--sa-live-ok); }
+.sa-live--info .sa-scene__live-dot { fill: var(--sa-live-info); }
+.sa-live--warn .sa-scene__live-dot { fill: var(--sa-live-warn); }
+.sa-live--bad .sa-scene__live-dot { fill: var(--sa-live-bad); }
+.sa-live--idle .sa-scene__live-dot { fill: var(--sa-live-idle); }
+.sa-live--ok .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-ok); }
+.sa-live--info .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-info); }
+.sa-live--warn .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-warn); }
+.sa-live--bad .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-bad); stroke-width: 1.5; }
+.sa-live--idle .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-idle); }
