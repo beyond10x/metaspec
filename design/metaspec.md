@@ -1674,6 +1674,57 @@ metaspec", "or navigation". One site holds every pack; this replaces the site pe
     file; a measure read as a gap may keep an older file and is not counted against the row. A
     file of a measure no report of the pack names is.
 
+## Decided: grounding and lifecycle coverage (2026-11-30)
+
+`story:kpi-quality-grounding` builds `grounding` and `coverage.lifecycles` in
+`quality/kpis/grounding.rs`, the compiled blocks read in its child `grounding/model.rs` from
+`Pack::model`, the answer of `ess specify compile --format json` pack loading already has.
+
+- D400: `reads` is the shared column name of the events a KPI reads, as `block` and `unit` are;
+  the manifest maps no other name (`kpis.fields` names the measure and the modes only). It is
+  read as the KPI pages read it: a list of names, or one name; a blank name is no event, and an
+  event named twice in one row counts once. A catalogue with no `reads` on any row, and a
+  manifest without `kpis`, is a gap of both measures (`needs: L1`) naming the column or the
+  section. A catalogue whose every `reads` is empty is a gap of grounding (`L1`), never 0; a
+  pack whose compiled blocks have no entity lifecycle is a gap of coverage.lifecycles (`L0`).
+- D401: an entity lifecycle is an entity of the model's `entities` whose `lifecycle` is a
+  mapping, named as the model names the entity (`<domain>.<Entity>`, no `strip_prefix`). Its
+  events are the `emits` of each outcome whose `subject` is the entity with `effect` `creates`,
+  `updates` or `moves` (a transition is an update), and of each outcome that names the entity
+  in `affects`. An outcome that `deletes` or `preserves` its subject changes no lifecycle.
+- D402: a declared event is a key of the model's `events`, matched as the catalogue writes the
+  name (orgspec's `scripts/check-kpis.sh` rule 6 matches the qualified names of the blocks'
+  `events:` the same way). Behind grounding: the KPIs that read an undeclared event, in the
+  order of the catalogues (kind `kpi`, `#<index>` without an id), then each such event once, in
+  the order first read (kind `event`).
+- D403: metaspec reads the events of `blocks.path` only. Some of agenticspec's KPIs read events
+  of its session IR (`spec/domains/session.yaml`), which its own `scripts/check-kpis.sh` counts
+  as declared and its `blocks/` does not compile (on 7e9c076: 30 of 169 KPIs, 10 events), so
+  its grounding is below 1 and names those events: a reading of what the compiled blocks
+  declare, not a fault of its catalogue.
+- D404: a `reads` that is null, empty, of blank names only, or neither a list nor a name counts
+  as no `reads`. A catalogue where no row has one is the gap of both measures (`needs: L1`)
+  naming the column; this replaces D400's split, where an empty `reads` on every row was a gap
+  of grounding and coverage.lifecycles read 0. orgspec's `scripts/check-kpis.sh` reads a
+  `reads: null` as a missing `reads` the same way.
+- D405: an entity whose lifecycle has one state and no transition (`transitions` empty or
+  absent) has no lifecycle to cover: it is left out of coverage.lifecycles' numerator and
+  denominator, and named nowhere behind it. One state with a transition stays a lifecycle. The
+  compiled blocks give every entity a `lifecycle` mapping, so D401's test alone left out nothing.
+  A pack whose every lifecycle is of this kind is the `L0` gap of D400. On orgspec main and
+  agenticspec 7e9c076: orgspec 48 of 58 (0.827586) becomes 44 of 46 (0.956522), 12 entities left
+  out; agenticspec 46 of 73 (0.630137) becomes 35 of 51 (0.686275), 22 left out; harbor (3 of 4)
+  and orchard (3 of 5) have no such entity.
+- D406: the acceptance row `quality:grounding-own` compares the events behind grounding with the
+  events a pack's own `scripts/check-kpis.sh` names in its messages "reads X, which is not a
+  declared event", as sets, for the catalogues of `kpis.path`; `quality:grounding-own-exit`
+  keeps orgspec's comparison with the exit code. A message of another rule of that script is
+  printed and named in the rows' text and fails neither row: the exit row then wants what the
+  event messages say. A script that stops before its rules (exit 2 without yq, a catalogue that
+  does not parse) fails the row. agenticspec's script prints the same message under its rule 5
+  ("... it may read", per catalogue); its row first takes the events of its session IR, which
+  the script declares (D403), from the events behind grounding.
+
 ## Decided: containment by `in` and `per` at once (2026-11-28)
 
 `story:contain-in-and-per` of `epic:cloudspec-pack`: cloudspec places one part `in` a part and

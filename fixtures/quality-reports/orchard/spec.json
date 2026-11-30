@@ -1,8 +1,9 @@
 {
   "format": "metaspec-quality/1",
   "pack": "orchard",
+  "visibility": "private",
   "question": "specification",
-  "source_digest": "sha256:70d7c4c045ba13468e1b4a3b571d18ac1e9a69e077d3688072b3c0754714152a",
+  "source_digest": "sha256:9e9b261b55642dde833464f45320eb109a9cef7ab1207f355a34266a5f64e358",
   "measurements": [
     {
       "measure": "validity.refusals",

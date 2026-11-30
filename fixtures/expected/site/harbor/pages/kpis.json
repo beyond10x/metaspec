@@ -38,7 +38,10 @@
             }
           ],
           "gate": false,
-          "reads": [],
+          "reads": [
+            "harbor.berth.BerthStarted",
+            "harbor.berth.BerthRetired"
+          ],
           "status": "sketched",
           "extra": {},
           "layer": 1,
@@ -64,7 +67,10 @@
             }
           ],
           "gate": true,
-          "reads": [],
+          "reads": [
+            "harbor.vessel.VesselStarted",
+            "harbor.berth.BerthStarted"
+          ],
           "status": "sketched",
           "extra": {},
           "layer": 2,
@@ -90,7 +96,10 @@
             }
           ],
           "gate": false,
-          "reads": [],
+          "reads": [
+            "harbor.tug.TugStarted",
+            "harbor.tug.TugSignalled"
+          ],
           "status": "sketched",
           "extra": {},
           "layer": 2,

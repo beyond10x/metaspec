@@ -1,0 +1,15 @@
+{
+  "measure": "coverage.lifecycles",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0.75
+  },
+  "behind": [
+    {
+      "kind": "lifecycle",
+      "name": "harbor.quay.Quay"
+    }
+  ]
+}

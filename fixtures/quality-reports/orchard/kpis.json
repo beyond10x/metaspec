@@ -3,7 +3,7 @@
   "pack": "orchard",
   "visibility": "private",
   "question": "kpi_catalogue",
-  "source_digest": "sha256:f90f1925c8a3534021e8b3eb059e1121941e70f59aa59501c028ef6443d8a8ef",
+  "source_digest": "sha256:9e9b261b55642dde833464f45320eb109a9cef7ab1207f355a34266a5f64e358",
   "measurements": [
     {
       "measure": "coverage.blocks",
@@ -43,18 +43,27 @@
       "unit": "share",
       "direction": "higher_is_better",
       "reading": {
-        "kind": "gap",
-        "gap": "not built yet"
+        "kind": "value",
+        "value": 0.6
       },
-      "behind": []
+      "behind": [
+        {
+          "kind": "lifecycle",
+          "name": "orchard.grove.Grove"
+        },
+        {
+          "kind": "lifecycle",
+          "name": "orchard.picker.Picker"
+        }
+      ]
     },
     {
       "measure": "grounding",
       "unit": "share",
       "direction": "higher_is_better",
       "reading": {
-        "kind": "gap",
-        "gap": "not built yet"
+        "kind": "value",
+        "value": 1.0
       },
       "behind": []
     },
@@ -128,18 +137,6 @@
     {
       "kind": "measure",
       "feature": "coverage.rules",
-      "needs": null,
-      "summary": "not built yet"
-    },
-    {
-      "kind": "measure",
-      "feature": "coverage.lifecycles",
-      "needs": null,
-      "summary": "not built yet"
-    },
-    {
-      "kind": "measure",
-      "feature": "grounding",
       "needs": null,
       "summary": "not built yet"
     },

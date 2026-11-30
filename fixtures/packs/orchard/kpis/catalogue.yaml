@@ -8,6 +8,7 @@ kpis:
     direction: higher
     seasons: { spring: ignore, autumn: higher }
     gate: false
+    reads: [orchard.harvest.HarvestStarted, orchard.tree.TreeStarted]
     status: drafted
 
   - id: basket_overflow_count
@@ -18,6 +19,7 @@ kpis:
     direction: lower
     seasons: { spring: lower, autumn: lower }
     gate: true
+    reads: [orchard.basket.BasketStarted]
     status: drafted
 
   - id: grove_unpicked_share
