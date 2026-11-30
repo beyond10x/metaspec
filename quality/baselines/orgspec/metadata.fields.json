@@ -2,7 +2,7 @@
   "format": "metaspec-quality-baseline/1",
   "pack": "orgspec",
   "measure": "metadata.fields",
-  "value": 0.17814726840855108,
+  "value": 0.18716577540106952,
   "direction": "higher_is_better",
-  "source_digest": "sha256:a87d722ab4a2cb96889b0253891981081bed89cd5145274c2ff54adf69739968"
+  "source_digest": "sha256:e8512fa990985ba054fd1655f109d3f14dfa3eef96852330a317076f3d048959"
 }

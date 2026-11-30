@@ -2,7 +2,7 @@
   "format": "metaspec-quality-baseline/1",
   "pack": "harbor",
   "measure": "tunability.documents",
-  "value": 0.16666666666666666,
+  "value": 0.14285714285714285,
   "direction": "higher_is_better",
-  "source_digest": "sha256:f3580a83760503b5580f0dce3e1bd34d3cb5e10e86ae05ca17d7185158654499"
+  "source_digest": "sha256:4a90a887ac98188f409553bb8adc439931f09e3ae9d4011576a12d5423347e94"
 }

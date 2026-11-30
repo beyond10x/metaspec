@@ -2,7 +2,7 @@
   "format": "metaspec-quality-baseline/1",
   "pack": "agenticspec",
   "measure": "metadata.declarations",
-  "value": 0.29289940828402367,
+  "value": 0.2883156297420334,
   "direction": "higher_is_better",
-  "source_digest": "sha256:0c83be82ff078cabe00b2ef7e422f50cd6485b244834d69e40d8376773f45920"
+  "source_digest": "sha256:fc57b6de01b34fd0b84e63de5fe760e8632bdecb523559e8d5845ab84237fcd6"
 }
