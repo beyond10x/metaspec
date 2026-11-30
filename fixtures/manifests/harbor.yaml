@@ -53,6 +53,19 @@ documents:
         title: Callers by targets
         layout: matrix
         targets: { in_degree: 2 }
+  - class: broken
+    title: Broken plans
+    paths: [broken/*.yaml]
+    shape: parts-links/1
+    name: harbor
+    contain: { in: within, per: one_per }
+    expect: invalid
+    views:
+      - id: moorings
+        title: Moorings
+        layout: nested
+        blocks: [quay, berth, vessel]
+        carries: [moors_at]
   - class: bylaw
     title: Bylaws
     paths: [bylaws/*.yaml]

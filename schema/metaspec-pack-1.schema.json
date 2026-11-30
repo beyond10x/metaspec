@@ -695,6 +695,10 @@
           "type": "array",
           "items": { "$ref": "#/$defs/link" }
         },
+        "expect": {
+          "description": "What the pack's own check is meant to say of the documents of the class: `invalid` marks broken examples, each meant to fail a rule. `metaspec pack check` counts them as `counts.broken_documents`. Absent: no expectation.",
+          "enum": ["invalid"]
+        },
         "refs": {
           "description": "For a parts-links/1 class: the part fields whose values name parts. `field` is `<name>`, a field that holds a text or a list of texts, or `<name>[].<key>`, a field that holds a list of records whose key holds a text. Each text makes a link from the part that holds it to the part named by the text before the first `split` (the whole text without `split`); a name no part has is a ghost end. `carries` names the sibling key (of the record, or of the part for `<name>`) whose value is the link's name; the link's fields are the record's other keys. The link's `added_by` is `field`, so it is drawn as an added link. A marked place `{value, vary}` is read as its value.",
           "type": "array",

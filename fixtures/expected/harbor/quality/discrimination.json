@@ -1,0 +1,19 @@
+{
+  "measure": "discrimination",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0.3333333333333333
+  },
+  "behind": [
+    {
+      "kind": "kpi",
+      "name": "berth_idle_share"
+    },
+    {
+      "kind": "kpi",
+      "name": "crane_lift_rate"
+    }
+  ]
+}

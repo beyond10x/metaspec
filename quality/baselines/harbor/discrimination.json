@@ -1,0 +1,8 @@
+{
+  "format": "metaspec-quality-baseline/1",
+  "pack": "harbor",
+  "measure": "discrimination",
+  "value": 0.3333333333333333,
+  "direction": "higher_is_better",
+  "source_digest": "sha256:0b3a300ec496e3e8706a7d425cc5d61ff3983b22caf9999992d94468da4d5618"
+}

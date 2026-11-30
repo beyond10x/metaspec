@@ -1,0 +1,114 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "broken/no_quay.yaml",
+  "view": {
+    "id": "moorings",
+    "title": "Moorings",
+    "layout": "nested",
+    "implicit": false
+  },
+  "width": 310.0,
+  "height": 117.0,
+  "rows": [],
+  "boxes": [
+    {
+      "id": "open_berth",
+      "block": "berth",
+      "label": "open_berth",
+      "lines": [
+        "berth"
+      ],
+      "colour": "teal",
+      "icon": "anchor",
+      "group": "shore",
+      "x": 16.0,
+      "y": 16.0,
+      "w": 118.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [
+        1
+      ],
+      "title": "open_berth (block berth), shore"
+    },
+    {
+      "id": "dinghy",
+      "block": "vessel",
+      "label": "dinghy",
+      "lines": [
+        "vessel",
+        "on the border"
+      ],
+      "colour": "amber",
+      "icon": "sailboat",
+      "group": "craft",
+      "x": 182.0,
+      "y": 16.0,
+      "w": 112.0,
+      "h": 64.0,
+      "container": false,
+      "on_border": true,
+      "ghost": false,
+      "findings": [],
+      "title": "dinghy (block vessel), craft\ndraught: 1m"
+    }
+  ],
+  "edges": [
+    {
+      "id": "dinghy->open_berth:moors_at",
+      "from": "dinghy",
+      "to": "open_berth",
+      "carries": "moors_at",
+      "label": "moors at",
+      "points": [
+        [
+          182.0,
+          45.4
+        ],
+        [
+          134.0,
+          43.2
+        ]
+      ],
+      "label_at": {
+        "x": 127.4,
+        "y": 83.0,
+        "w": 61.3,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "dinghy->open_berth:moors_at"
+    }
+  ],
+  "marks": [
+    {
+      "finding": 1,
+      "rule": "berth_without_quay",
+      "gate": true,
+      "subject": "part:open_berth",
+      "x": 118.2,
+      "y": 16.0,
+      "w": 19.6
+    }
+  ],
+  "legend": [
+    {
+      "label": "shore",
+      "colour": "teal",
+      "icon": "anchor",
+      "blocks": [
+        "berth"
+      ]
+    },
+    {
+      "label": "craft",
+      "colour": "amber",
+      "icon": "sailboat",
+      "blocks": [
+        "vessel"
+      ]
+    }
+  ]
+}

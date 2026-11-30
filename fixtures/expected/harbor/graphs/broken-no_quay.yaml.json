@@ -1,0 +1,39 @@
+{
+  "format": "metaspec-graph/1",
+  "document": "broken/no_quay.yaml",
+  "class": "broken",
+  "name": "no_quay",
+  "parts": [
+    {
+      "id": "open_berth",
+      "block": "berth",
+      "fields": {},
+      "on_border": false,
+      "markers": []
+    },
+    {
+      "id": "dinghy",
+      "block": "vessel",
+      "fields": {
+        "draught": "1m"
+      },
+      "on_border": true,
+      "markers": []
+    }
+  ],
+  "links": [
+    {
+      "id": "dinghy->open_berth:moors_at",
+      "from": "dinghy",
+      "to": "open_berth",
+      "carries": "moors_at",
+      "fields": {},
+      "markers": []
+    }
+  ],
+  "groups": [],
+  "border": [
+    "dinghy"
+  ],
+  "markers": []
+}

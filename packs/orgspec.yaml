@@ -32,6 +32,23 @@ documents:
         title: Who answers for what
         layout: rows
         carries: [accountable, decides, approves, proposes, responsible, serves, demand, settles, funds]
+  - class: broken
+    title: Broken designs
+    paths: [organizations/broken/*.yaml]
+    shape: parts-links/1
+    name: organization
+    contain: { in: in }
+    expect: invalid
+    views:
+      - id: structure
+        title: Structure
+        layout: nested
+        blocks: [organization, unit, position]
+        carries: [reports_to, answers_to, escalates, delegates, hands_off]
+      - id: subjects
+        title: Who answers for what
+        layout: rows
+        carries: [accountable, decides, approves, proposes, responsible, serves, demand, settles, funds]
   - class: type
     title: Types
     paths: [types/*.yaml]

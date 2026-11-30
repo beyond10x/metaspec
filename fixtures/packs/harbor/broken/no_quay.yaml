@@ -1,0 +1,12 @@
+format: harbor-plan/1
+harbor: no_quay
+summary: An invented broken plan whose one berth lies within no quay; it is meant to fail one bylaw.
+
+parts:
+  open_berth: { block: berth }
+  dinghy:     { block: vessel, draught: 1m }
+
+links:
+  - { from: dinghy, to: open_berth, carries: moors_at }
+
+border: [dinghy]

@@ -30,7 +30,11 @@
           "$ref": "#/$defs/count"
         },
         "document_classes": { "$ref": "#/$defs/count" },
-        "documents": { "$ref": "#/$defs/count" }
+        "documents": { "$ref": "#/$defs/count" },
+        "broken_documents": {
+          "description": "The documents of the classes the manifest marks `expect: invalid`: broken examples, each meant to fail a rule of the pack's check. Optional for a reader: a report written before the field has none.",
+          "$ref": "#/$defs/count"
+        }
       }
     },
     "layers": {

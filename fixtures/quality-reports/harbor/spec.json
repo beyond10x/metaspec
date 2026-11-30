@@ -1,8 +1,9 @@
 {
   "format": "metaspec-quality/1",
   "pack": "harbor",
+  "visibility": "public",
   "question": "specification",
-  "source_digest": "sha256:f3580a83760503b5580f0dce3e1bd34d3cb5e10e86ae05ca17d7185158654499",
+  "source_digest": "sha256:0b3a300ec496e3e8706a7d425cc5d61ff3983b22caf9999992d94468da4d5618",
   "measurements": [
     {
       "measure": "validity.refusals",

@@ -7,6 +7,7 @@ use crate::kpis::{self, Kpi};
 use crate::md::{plural, text, yaml};
 use crate::model::Model;
 use crate::{blocks, catalogue, documents};
+use metaspec_core::manifest::Expect;
 use metaspec_core::pack::{Block, Pack};
 use metaspec_core::tool::CheckState;
 use metaspec_layout::{Style, icons, palette};
@@ -479,26 +480,49 @@ fn json_text(v: &Value) -> String {
 }
 
 /// The check of a pack's documents in the site's list of packs: how many the pack's tool found
-/// valid, refused, or did not check, and one word for the pack. `refused` when the tool refused
-/// one document; `valid` when it checked every drawn document and refused none; else
-/// `not checked`.
-fn check_summary(drawn: &Drawn) -> Value {
+/// valid, refused, or did not check, and one word for the pack (D417). A document of a class
+/// marked `expect: invalid` (a broken example) that the tool refuses is refused as expected;
+/// one it accepts is a finding, `broken_accepted`. The word: `refused` when the tool refused
+/// one document of another class; else `broken accepted` when it accepted a broken example;
+/// else `valid` when it checked every drawn document; else `not checked`.
+fn check_summary(pack: &Pack, drawn: &Drawn) -> Value {
     let (mut valid, mut refused, mut unchecked) = (0usize, 0usize, 0usize);
-    for page in drawn.classes.iter().flat_map(|c| c.pages.iter()) {
-        match (page.check.state, &page.check.result) {
-            (CheckState::Ran, Some(r)) if r.valid => valid += 1,
-            (CheckState::Ran, Some(_)) | (CheckState::Refused, _) => refused += 1,
-            _ => unchecked += 1,
+    let (mut as_expected, mut accepted) = (0usize, 0usize);
+    for class in &drawn.classes {
+        let broken = pack
+            .manifest
+            .documents
+            .iter()
+            .any(|c| c.class == class.class && c.expect == Some(Expect::Invalid));
+        for page in &class.pages {
+            match (page.check.state, &page.check.result, broken) {
+                (CheckState::Ran, Some(r), false) if r.valid => valid += 1,
+                (CheckState::Ran, Some(r), true) if r.valid => accepted += 1,
+                (CheckState::Ran, Some(_), false) | (CheckState::Refused, _, false) => refused += 1,
+                (CheckState::Ran, Some(_), true) | (CheckState::Refused, _, true) => {
+                    as_expected += 1
+                }
+                _ => unchecked += 1,
+            }
         }
     }
     let status = if refused > 0 {
         "refused"
-    } else if valid > 0 && unchecked == 0 {
+    } else if accepted > 0 {
+        "broken accepted"
+    } else if valid + as_expected > 0 && unchecked == 0 {
         "valid"
     } else {
         "not checked"
     };
-    json!({"status": status, "valid": valid, "refused": refused, "not_checked": unchecked})
+    json!({
+        "status": status,
+        "valid": valid,
+        "refused": refused,
+        "refused_as_expected": as_expected,
+        "broken_accepted": accepted,
+        "not_checked": unchecked,
+    })
 }
 
 /// Builds the pages of one pack, routed below `base` (`/<pack>`). The tool's `check` runs for a
@@ -629,7 +653,7 @@ fn build_pack(
         "route": base,
         "site": format!("{}/site.json", pack.manifest.pack),
         "counts": counts,
-        "check": check_summary(&ctx.drawn),
+        "check": check_summary(pack, &ctx.drawn),
     });
     PackBuilt {
         files,
@@ -664,7 +688,9 @@ fn index_page(entries: &[Value]) -> String {
         let status = check["status"].as_str().unwrap_or("not checked");
         let parts: Vec<(usize, &str)> = [
             ("refused", "refused"),
+            ("broken_accepted", "broken accepted"),
             ("valid", "valid"),
+            ("refused_as_expected", "refused as expected"),
             ("not_checked", "not checked"),
         ]
         .iter()
@@ -673,7 +699,10 @@ fn index_page(entries: &[Value]) -> String {
         .collect();
         let detail = match parts.as_slice() {
             [] => format!("{status} (no document to check)"),
-            [(n, _)] => format!("{status} ({})", plural(*n, "document", "documents")),
+            [(n, word)] if *word == status => {
+                format!("{status} ({})", plural(*n, "document", "documents"))
+            }
+            [(n, word)] => format!("{status} ({n} {word})"),
             _ => format!(
                 "{status} ({})",
                 parts
