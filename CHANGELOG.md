@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- The host sets light or dark on the embedded graph (`story:graph-theme-tokens`, D500 to D509,
+  D555 to D558). `<metaspec-graph>` takes `theme` (`light`, the default, or `dark`) as an attribute
+  and a property; the page and live variables set on the element override the theme's set, and a
+  change redraws nothing. With `theme` set the element paints a backdrop of `--sa-bg` and sets
+  `color-scheme` to the theme, so its scrollbars follow the theme and not the page. The page's
+  `data-theme`, its `prefers-color-scheme` and variables of an ancestor are not read, but the two
+  font variables; `--sa-inactive-opacity: 0.7` is now declared in `styles.css`, so an ancestor's
+  value no longer reaches the element. The five live tones moved into metaspec's palette:
+  `palette.css` now sets `--sa-live-<tone>` per theme (the light idle tone is the line colour,
+  `#6b7280`, at 4.83:1; each dark tone differs from its light one), and `styles.css` holds no
+  colour literal but its three derived tokens. **A site regenerates its `palette.css` with this
+  `styles.css`**: the fallbacks of the live tones are gone from `styles.css`, so with an older
+  `palette.css` the live dots and pill borders lose their tones. `web/ui/README.md` lists the
+  variables. New vitest `web/ui/test/theme.test.tsx` and `web/ui/test/theme-adversary.test.tsx`,
+  new UX specs `web/site/e2e/element-theme.spec.ts` and
+  `web/site/e2e/element-theme-adversary.spec.ts`; the palette test holds the live tones and the
+  link and finding colours on every fill, and `palette_adversary.rs` the form of every colour. The
+  inactive opacity stays 0.7 (D540).
+
 - The embedded graph dims inactive parts with their links (`story:graph-inactive-parts`, D530 to
   D542). `GraphView` and `GraphSwitch` of `web/ui` take `inactive`, a list of part ids (new type
   `InactiveProps`; new function `inactiveParts`). A named part's boxes, a group box whose parts are

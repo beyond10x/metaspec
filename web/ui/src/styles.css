@@ -1,8 +1,9 @@
 /*
  * The styles of @beyond10x/metaspec-ui. Colours are variables: a site's palette.css (written by
  * metaspec docs build) sets --sa-fill and --sa-stroke per colour class (.sa-c-<name>) and the page
- * variables --sa-bg, --sa-fg, --sa-muted, --sa-line, --sa-band, --sa-finding, --sa-finding-fg and
- * --sa-link, light and dark. Fonts follow the shell's variables when it has them.
+ * variables --sa-bg, --sa-fg, --sa-muted, --sa-line, --sa-band, --sa-finding, --sa-finding-fg,
+ * --sa-link and --sa-live-<tone>, light and dark. No other colour is written here but the fallbacks
+ * of the three derived tokens below (D506). Fonts follow the shell's variables when it has them.
  */
 
 :root {
@@ -11,6 +12,8 @@
   --sa-rule: color-mix(in srgb, var(--sa-line, #6b7280) 45%, transparent);
   --sa-sans: var(--b10x-font-sans, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif);
   --sa-mono: var(--b10x-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  /* Declared here, so the element's :host sets it and an ancestor's value does not reach it (D555). */
+  --sa-inactive-opacity: 0.7;
 }
 
 /* ---------- tags, badges, tables ---------- */
@@ -298,19 +301,19 @@ td .sa-links {
 
 /* ---------- live state per part (LiveMarks, D443, D444) ---------- */
 
-/* Five tones; a theme sets --sa-live-<tone>, else these defaults hold. */
+/* Five tones, --sa-live-<tone>, set per theme by the palette (D503). */
 .sa-scene__live-layer { pointer-events: none; }
 .sa-scene__live-status, .sa-scene__live-counter { pointer-events: auto; }
 .sa-scene__live-pill { fill: var(--sa-bg); stroke: var(--sa-line); stroke-width: 1; }
 .sa-scene__live-text { fill: var(--sa-fg); font-size: 10px; }
 .sa-scene__live-dot { fill: var(--sa-muted); }
-.sa-live--ok .sa-scene__live-dot { fill: var(--sa-live-ok, #16a34a); }
-.sa-live--info .sa-scene__live-dot { fill: var(--sa-live-info, #2563eb); }
-.sa-live--warn .sa-scene__live-dot { fill: var(--sa-live-warn, #d97706); }
-.sa-live--bad .sa-scene__live-dot { fill: var(--sa-live-bad, #dc2626); }
-.sa-live--idle .sa-scene__live-dot { fill: var(--sa-live-idle, #9ca3af); }
-.sa-live--ok .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-ok, #16a34a); }
-.sa-live--info .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-info, #2563eb); }
-.sa-live--warn .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-warn, #d97706); }
-.sa-live--bad .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-bad, #dc2626); stroke-width: 1.5; }
-.sa-live--idle .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-idle, #9ca3af); }
+.sa-live--ok .sa-scene__live-dot { fill: var(--sa-live-ok); }
+.sa-live--info .sa-scene__live-dot { fill: var(--sa-live-info); }
+.sa-live--warn .sa-scene__live-dot { fill: var(--sa-live-warn); }
+.sa-live--bad .sa-scene__live-dot { fill: var(--sa-live-bad); }
+.sa-live--idle .sa-scene__live-dot { fill: var(--sa-live-idle); }
+.sa-live--ok .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-ok); }
+.sa-live--info .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-info); }
+.sa-live--warn .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-warn); }
+.sa-live--bad .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-bad); stroke-width: 1.5; }
+.sa-live--idle .sa-scene__live-status .sa-scene__live-pill { stroke: var(--sa-live-idle); }

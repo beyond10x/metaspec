@@ -21,6 +21,7 @@ mod member_links_adversary;
 mod nests;
 mod nests_adversary;
 mod palette;
+mod palette_adversary;
 mod part_fields_adversary;
 mod regions;
 mod regions_hubs;

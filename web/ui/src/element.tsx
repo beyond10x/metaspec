@@ -7,7 +7,8 @@
  * and palette, so the page's styles neither reach the drawing nor are reached by it. A part or
  * link the reader picks is the event `metaspec-select` (bubbling, composed) with the selection as
  * its `detail`; input it cannot draw is the event `metaspec-error` with `{reason}`, and nothing is
- * drawn.
+ * drawn. The attribute `theme` (`light`, the default, or `dark`) picks the palette's set; the page
+ * and live variables set on the element override it.
  *
  *   import '@beyond10x/metaspec-ui/element';
  *   const el = document.createElement('metaspec-graph');
@@ -64,10 +65,26 @@ export const HOST_RESET = `:host {
   -webkit-text-stroke-width: 0;
 }`;
 
-/** The style sheet of the shadow root: the components' styles and the palette, `:root` as `:host`. */
+/**
+ * The style sheet of the shadow root: the components' styles and the palette, `:root` as `:host`
+ * and the docs site's dark theme `html[data-theme='dark']` as `:host([theme='dark'])` (D500, D501).
+ */
 export function shadowCss(components: string, colours: string): string {
-  return `${components}\n${colours}`.replace(/:root\b/g, ':host');
+  return `${components}\n${colours}`.replace(/:root\b/g, ':host').replace(/html\[data-theme='dark'\]/g, ":host([theme='dark'])");
 }
+
+/**
+ * The rules of a set theme (D504, D505, D556): a backdrop of the theme's page colour, and the
+ * theme's scrollbars: `color-scheme: light` for any set value, then `dark` for `dark`, so a light
+ * element on a dark page does not inherit the page's scheme.
+ * The host is inline unless the page says otherwise, and an inline box paints no background behind
+ * the block it holds, so the backdrop is painted on the mount box too.
+ */
+export const THEME_HOST =
+  ":host([theme]),:host([theme]) > div{background:var(--sa-bg)}\n:host([theme]){color-scheme:light}\n:host([theme='dark']){color-scheme:dark}";
+
+/** The themes the attribute `theme` names; anything else, or none, is light (D501). */
+export type Theme = 'light' | 'dark';
 
 /** Sends a selection from the element: `metaspec-select`, bubbling out of the shadow root. */
 export function dispatchSelect(host: EventTarget, detail: Selection): void {
@@ -253,7 +270,7 @@ export class MetaspecGraph extends Base {
     this.#prefix = `mg${instances}-`;
     const shadow = this.attachShadow({mode: 'open'});
     const style = document.createElement('style');
-    style.textContent = `${HOST_RESET}\n${shadowCss(styles, palette)}`;
+    style.textContent = `${HOST_RESET}\n${shadowCss(styles, palette)}\n${THEME_HOST}`;
     this.#mount = document.createElement('div');
     shadow.append(style, this.#mount);
   }
@@ -285,6 +302,16 @@ export class MetaspecGraph extends Base {
     this.#render();
   }
 
+  /** `dark` while the attribute `theme` is `dark`, else `light`. Set, it writes the attribute; it draws nothing again (D502). */
+  get theme(): Theme {
+    return this.getAttribute('theme') === 'dark' ? 'dark' : 'light';
+  }
+
+  set theme(value: Theme | string | null | undefined) {
+    if (value == null) this.removeAttribute('theme');
+    else this.setAttribute('theme', String(value));
+  }
+
   attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     if (old === value || !(INPUTS as readonly string[]).includes(name)) return;
     (this as Record<Input, unknown>)[name as Input] = value;
@@ -292,7 +319,7 @@ export class MetaspecGraph extends Base {
 
   connectedCallback(): void {
     // A property a page set before the element was defined is an own property that hides the setter.
-    for (const key of INPUTS) {
+    for (const key of [...INPUTS, 'theme']) {
       if (Object.prototype.hasOwnProperty.call(this, key)) {
         const value = (this as Record<string, unknown>)[key];
         delete (this as Record<string, unknown>)[key];
@@ -348,6 +375,7 @@ export interface MetaspecGraphProps extends DetailedHTMLProps<HTMLAttributes<Met
   scene?: Scene | GraphSwitchData | string;
   presentation?: Presentation | string;
   selected?: Selected | string;
+  theme?: Theme;
 }
 
 declare global {

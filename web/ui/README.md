@@ -48,14 +48,52 @@ height, alignment) are reset on the element.
 | `scene` | a scene, or `{views: [scene, edgesScene]}`, or its JSON text |
 | `presentation` | optional: the pack's presentation table, or its JSON text; without it the blocks are drawn by their colour and metaspec's icons |
 | `selected` | optional: the part or link drawn as selected, `{kind, id}`, a list of them, or its JSON text |
+| `theme` | optional: `light` (the default) or `dark` |
 
-Each is a property and an attribute (JSON text). Input that is not a scene or a presentation
+Each is a property and an attribute (JSON text, but `theme`). Input that is not a scene or a presentation
 table draws nothing and throws nothing; the element sends `metaspec-error` with the reason.
 
 | Event | `detail` |
 |---|---|
 | `metaspec-select` (bubbles, composed) | `{kind: 'part' \| 'link', id, links?, members?}` |
 | `metaspec-error` (bubbles, composed) | `{reason}`: why the element draws nothing (or, for `selected`, no selection) |
+
+### Light and dark
+
+The attribute (and property) `theme` picks the colours: `theme="dark"` draws the dark set of
+metaspec's palette, `theme="light"` and no attribute the light set; any other value is light. With
+`theme` set, the element paints its backdrop in the theme's `--sa-bg` and takes the theme's
+scrollbars (`color-scheme: light` or `dark`), whatever the page's `color-scheme` is. A change of
+`theme` or of a variable redraws nothing; no box moves.
+
+The element reads neither the page's `prefers-color-scheme` nor its `data-theme`: the host sets
+`theme`. It reads no variable an ancestor sets either, but the two font variables below: each
+variable of this table is declared inside the element, so a variable is set on the element itself
+(`metaspec-graph { --sa-bg: #fff }`, or `el.style.setProperty('--sa-bg', '#fff')`), where it wins
+over both sets of the palette.
+
+| Variable | What it colours |
+|---|---|
+| `--sa-bg` | the page: backdrop, pills, containers |
+| `--sa-fg` | text |
+| `--sa-muted` | secondary text: legend, band titles |
+| `--sa-line` | edges, arrowheads, pill borders |
+| `--sa-band` | the bands of the rows |
+| `--sa-finding` | finding marks and marked boxes and edges |
+| `--sa-finding-fg` | the text of a finding mark |
+| `--sa-link` | the selected part or link, focus rings |
+| `--sa-live-ok` | live status `ok`: dot and pill border |
+| `--sa-live-info` | live status `info` |
+| `--sa-live-warn` | live status `warn` |
+| `--sa-live-bad` | live status `bad` |
+| `--sa-live-idle` | live status `idle` |
+| `--sa-fill` | the fill of a box, set per colour class `.sa-c-<name>`, not on the element |
+| `--sa-stroke` | the border and icon of a box, set per colour class, not on the element |
+| `--sa-inactive-opacity` | the opacity of an inactive part and its links, default `0.7` |
+
+`--sa-card`, `--sa-edge` and `--sa-rule` are mixed from these. The fonts follow
+`--b10x-font-sans` and `--b10x-font-mono`, set on the element or on an ancestor; a font wider than the default may overflow a box,
+because the boxes are laid out by metaspec at build time. There are no size variables.
 
 In Vue, mark the tag as a custom element (`compilerOptions.isCustomElement: (tag) => tag ===
 'metaspec-graph'`) and bind the properties with `.prop`: `<metaspec-graph :scene.prop="scene"

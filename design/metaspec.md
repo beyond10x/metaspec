@@ -3786,6 +3786,76 @@ parts that are not running, and the drawing dims them and their links without a 
   `inactive:direct-pill` names each part of every scene of `fixtures/expected/route-direct` in
   turn. Adversary cases `web/ui/test/inactive-adversary.test.tsx`.
 
+## Decided: the host sets light or dark (2026-11-30)
+
+`story:graph-theme-tokens`: a host page that embeds `<metaspec-graph>` sets light or dark from the
+shared design tokens. The defaults of the story's decisions 1 to 10, but decision 5 (see D508).
+
+- **D500.** The attribute and property `theme` of `<metaspec-graph>` picks the set of the palette:
+  `dark`, or `light`. The page and live variables (`--sa-bg` to `--sa-link`, `--sa-live-<tone>`,
+  `--sa-inactive-opacity`) set on the element itself override both sets: a rule of the page on
+  `metaspec-graph`, or the element's `style`, comes from outside the shadow root and wins over
+  its `:host` rules. `web/ui/README.md` lists the variables; `theme:contract-list` holds the list
+  equal to those `styles.css` reads and `palette.css` sets.
+- **D501.** `palette.css` stays the docs site's file, byte for byte (D472). The shadow sheet
+  (`shadowCss`) writes its `:root` as `:host` and its `html[data-theme='dark']` as
+  `:host([theme='dark'])`, so it holds neither `:root` nor `html[data-theme`. With no `theme`, or
+  any value but `dark`, the element draws light, as before. It reads neither
+  `prefers-color-scheme` nor the page's `data-theme`; this replaces the last sentence of D472.
+- **D502.** `theme` redraws nothing: the getter reads the attribute, the setter writes it, and the
+  attribute is not observed, so a change is a change of the cascade only. A `theme` a page set
+  before the element was defined is taken when the element is attached, as `scene` is.
+- **D503.** The five live tones are fields of `palette::Page` (`live_ok` to `live_idle`), per
+  theme, so the contrast test of `palette.rs` holds them: each at least 3:1 on the page. The light
+  set keeps the former fallbacks of `styles.css` but idle, which is the line colour `#6b7280`
+  (the former `#9ca3af` was 2.54:1 on white); the dark set is `#4ade80`, `#60a5fa`, `#fbbf24`,
+  `#f87171` and `#9ca3af`. `palette_css` writes them as `--sa-live-<tone>` in both sets and
+  `styles.css` drops its fallbacks. `palette::css()` of the static page is unchanged: it draws no
+  live state. The same test holds the link and finding colours at 3:1 on every fill.
+- **D504.** With `theme` set, the element paints a backdrop of `--sa-bg`, on the host and on its
+  mount box: the host is inline unless the page says otherwise, and an inline box paints nothing
+  behind the block it holds (measured: on a black page the drawing lay on black). So the contrast
+  of the drawing holds on a page of any colour. Without `theme` nothing is painted, as before.
+- **D505.** `theme="dark"` sets `color-scheme: dark` on the host, so its scrollbars are dark.
+- **D506.** `styles.css` writes no colour but the fallbacks of its three derived tokens
+  (`--sa-card`, `--sa-edge`, `--sa-rule`); every other colour is a variable of the palette
+  (`theme:no-literal`).
+- **D507.** A variable set on an ancestor of the element is not read: the `:host` rules set every
+  page variable on the element, which wins over what it would inherit. The README says so and
+  `theme:ancestor-is-not-read` holds it.
+- **D508.** The opacity of an inactive part stays D540's `var(--sa-inactive-opacity, 0.7)`, in
+  both themes: decision 5's default of 0.4 is superseded, since 0.4 put text at 2.35:1. At 0.7 the
+  figures of D540 hold in the dark set the element draws, which is the docs site's dark set.
+- **D509.** No size variables and no JSON file of tokens. The fonts follow `--b10x-font-sans` and
+  `--b10x-font-mono`; a wider font may overflow a box, since boxes are laid out at build time. A
+  colour change moves no box (`theme:no-layout-change`).
+- **D555.** `--sa-inactive-opacity: 0.7` is declared in the `:root` rule of `styles.css`, which the
+  element writes as `:host`, so an ancestor's value does not reach the drawing, as the README and
+  D507 say; the docs site keeps reading it from its own `:root`. The rule stays D540's
+  `var(--sa-inactive-opacity, 0.7)`. Every variable the shadow sheet reads is declared on `:host`
+  or by a colour class, but `--b10x-font-sans` and `--b10x-font-mono`, which follow the page
+  (D509): `theme:host-declares-what-it-reads`, and `adv:host-sets-every-variable`,
+  `adv:ancestor-opacity`.
+- **D556.** `:host([theme])` sets `color-scheme: light`, ahead of the rule of D505, so a light
+  element on a dark page keeps light scrollbars (D501): `theme:shadow-css`, `adv:light-scheme`.
+  Without `theme` the element keeps the page's scheme, as before.
+- **D557.** Each of the five dark live tones differs from its light tone. `theme:palette-contrast`
+  asserts it per tone, so a dark tone set to the light one fails it (the adversary's mutant of
+  `DARK.live_warn`, which passed the comparison of the whole set).
+- **D558.** The CHANGELOG entry says that a site's `palette.css` is regenerated with this
+  `styles.css`: the live tones have no fallbacks there any more, so with an older `palette.css` the
+  live dots and pill borders lose their tones.
+- Tests on stub scenes of invented words: `web/ui/test/theme.test.tsx` (rows `theme:attr`,
+  `theme:upgrade`, `theme:no-rerender`, `theme:shadow-css`, `theme:host-declares-what-it-reads`,
+  `theme:contract-list`, `theme:no-literal`), `crates/metaspec-layout/tests/cases/palette.rs`
+  (`theme:palette-contrast`), and in the UX lane `web/site/e2e/element-theme.spec.ts` (the
+  colours, layout, override, both limits, backdrop, two elements, the four states and axe, in a
+  real browser). The four states (a live status, a selected part, a finding, an inactive part)
+  are drawn there by the built package's `GraphView` and put in the element's shadow root, since
+  the element takes no live store and no inactive list. Adversary cases
+  `web/ui/test/theme-adversary.test.tsx`, `web/site/e2e/element-theme-adversary.spec.ts` and
+  `crates/metaspec-layout/tests/cases/palette_adversary.rs`.
+
 ## Open questions
 
 Each with the default this design takes.

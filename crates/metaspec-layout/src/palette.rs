@@ -3,7 +3,8 @@
 //! fill; the stroke draws borders and icons on the page background.
 //!
 //! The contrast rules (WCAG 2): text on a fill at least 4.5:1, a stroke against the page
-//! background at least 3:1, in both themes. The tests hold them.
+//! background at least 3:1, a live tone against the page and the link and finding colours on
+//! every fill at least 3:1, in both themes. The tests hold them.
 
 /// The colour names. A block in no family takes them by layer, in this order but [`UNKNOWN`].
 pub const NAMES: &[&str] = &[
@@ -126,7 +127,8 @@ pub const COLOURS: &[Colour] = &[
     },
 ];
 
-/// The page colours of one theme.
+/// The page colours of one theme, and the five tones of a part's live status (the dot and the
+/// pill border of the live strip, on the page background).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Page {
     pub background: &'static str,
@@ -137,6 +139,11 @@ pub struct Page {
     pub finding: &'static str,
     pub finding_text: &'static str,
     pub link: &'static str,
+    pub live_ok: &'static str,
+    pub live_info: &'static str,
+    pub live_warn: &'static str,
+    pub live_bad: &'static str,
+    pub live_idle: &'static str,
 }
 
 pub const LIGHT: Page = Page {
@@ -148,6 +155,11 @@ pub const LIGHT: Page = Page {
     finding: "#b91c1c",
     finding_text: "#ffffff",
     link: "#1d4ed8",
+    live_ok: "#16a34a",
+    live_info: "#2563eb",
+    live_warn: "#d97706",
+    live_bad: "#dc2626",
+    live_idle: "#6b7280",
 };
 
 pub const DARK: Page = Page {
@@ -159,6 +171,11 @@ pub const DARK: Page = Page {
     finding: "#f87171",
     finding_text: "#0f1115",
     link: "#93c5fd",
+    live_ok: "#4ade80",
+    live_info: "#60a5fa",
+    live_warn: "#fbbf24",
+    live_bad: "#f87171",
+    live_idle: "#9ca3af",
 };
 
 /// The colour of a name; slate for a name the palette does not have.
