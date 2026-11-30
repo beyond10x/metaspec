@@ -2632,6 +2632,84 @@ paragraph here: the gate test's (`story:search-gate`), the order's (`story:searc
 hill climbing's (`story:search-hill-climb`) and beam search's (`story:search-beam`) are written
 above, and that of `story:search-result-best` is not written yet.
 
+## Decided: how much a pack offers to optimize (2026-11-29)
+
+`story:spec-quality-tunability` of `epic:spec-quality`: four rows of the question
+`specification` say what a search may vary in a pack. Accepted P1 to P9:
+
+- P1. The source is the search's own: `quality/spec/tunability.rs` calls `Space::read` on every
+  document of a class of shape `parts-links/1`, with the manifest's `blocks.fields()` and
+  `blocks.aliases`, as `search::run` does. No manifest key and no YAML read of its own, so measure
+  and search cannot disagree.
+- P2. `tunability.dimensions` (count): the places over all documents. `tunability.documents`
+  (share): the documents with at least one place over the documents. `tunability.space` (count):
+  the sum of `Space::size` (the original point included) over the documents with a place,
+  saturating at u64::MAX. `tunability.ignored` (count): `Space::ignored` over all documents.
+- P3. The first three are `higher_is_better`, `tunability.ignored` `lower_is_better`: the ratchet
+  only forbids a pack losing what it offers. No row sets `gate`.
+- P4. The documents are those of every class of shape `parts-links/1`, broken examples
+  included (no class says it holds broken examples, and no pack word may be read). A `records/1`
+  class, and a document whose value is no mapping, take no part.
+- P5. A manifest without `tool.verbs.check` makes the four rows gaps that need L3 (a search
+  needs the check); one without a class of shape `parts-links/1` gaps that need L2. Documents
+  without a mark score 0 on dimensions, space and ignored, a true zero; classes that hold no
+  document make `tunability.documents` a gap (a share over nothing).
+- P6. Behind, never blank: `tunability.dimensions` one `<document>#<subject>:<path> <n> values`
+  per place (kind `place`, the subject as `Place::subject` writes it); `tunability.documents` the
+  documents without a place (kind `document`); `tunability.space` `<document> <points>` per
+  document with a place (kind `document`); `tunability.ignored` `<document>#<subject>:<path>
+  <reason>` (kind `place`). `place` is a kind of `behind` of `metaspec-quality/1`, an additive
+  value of an enum: the format keeps its version.
+- P7. The rows land `status: measured` with their function; the registry check proves them.
+- P8. Which dimension reaches a KPI is not measured: a proxy through a part's block would guess.
+  The follow-up is a `slow`-lane measure over a `metaspec-result/1`.
+- P9. Ordered after `story:quality-ratchet` and before `story:spec-quality-metadata`.
+
+Decided while building:
+
+- D430: a mark the search passes over is read as the search reads it, so a link whose `to` (or
+  `from`, `carries`) is a mark is named by the id the graph gives it, `?` in place of the end
+  (`link:<from>->?:<carries>`), and the marks of its other fields carry that subject too. The
+  cases of the test's own copy make five marks (a part's field, a link's field, a malformed
+  `vary`, a link's `to`, the link's field again under a dotted key) and read 2 dimensions and 3
+  ignored, `dimensions + ignored` equal to the five.
+- D431: the acceptance (`scripts/acceptance.d/spec-quality-tunability.sh`) resolves the documents
+  from the manifest's `paths`, `exclude` and `formats` with the shell's globs and checks their
+  number against `metaspec pack check --json`; a `case` pattern lets `*` cross a slash, where the
+  manifest's does not, which no exclude of a known pack depends on. Its reading of a
+  `{min, max, step}` range is `floor((max-min)/step)+1`, so a value off the steps (which the
+  search adds to the range) and a second place at a taken path are not read there; no pack
+  writes either today. cloudspec's report is written to `$work/tunability/`, outside
+  `$work/quality/`, so the ratchet keeps no baselines of cloudspec, and with
+  `METASPEC_ESS_DEADLINE=1`: on 2026-11-30 `ess specify validate` of cloudspec's blocks ran over
+  the 600 s deadline, a run without an answer is never cached, so each acceptance would wait the
+  600 s again for five measures no row of the story reads (they are gaps in that report).
+- D432: a mark nested inside a mark, in its `value` or its `vary` at any depth, is passed over
+  with its reason (`a mark inside a mark's value is not searched`) and counted in
+  `tunability.ignored`, so `dimensions + ignored` is every mapping of exactly `value` and `vary`
+  of a document. `graph::read_found` lists it, below the subject of the outer mark at
+  `<path>.value...` or `<path>.vary...`; `Space::read` reads the same list, so measure and search
+  agree. The class is every mark the walk did not list: a mark inside a link's `from`, `to` or
+  `carries` that is no mark itself, inside a part's `block` field that is no mark, and a part, a
+  link, `parts`, `links` or the document that is one itself, or one under a `parts`, a part, a
+  `links` or a link of a shape the graph does not read. The walk lists each of them as no marker,
+  and a sweep after it lists any mark of the document not yet listed, so no mark falls outside
+  both counts. The places do not change: a search set a nested mark's value with its outer mark
+  and varied none of them before, and `search::run` reads `Space::places` and `Space::size`, never
+  `Space::ignored`. A part, a link or `parts` that is a mark is read as before, as a part, a
+  link or the parts, and only the mapping itself is passed over.
+- D433: a document whose space passes u64::MAX points (`Space::too_large`, which `search::run`
+  refuses with the same test) is no document a search takes: its places are passed over with
+  the reason `space too large to search` and counted in `tunability.ignored`, not in
+  `tunability.dimensions`; it is no document with a place in `tunability.documents`, and
+  `tunability.space` sums only the documents a search takes, saturating at u64::MAX.
+- D434: the acceptance counts a range's points exactly: `min`, `max` and `step` are scaled to
+  whole numbers by the most decimals any of them writes before the floor
+  (`{min: 0.1, max: 0.7, step: 0.1}` is 7 points), a `value` off the steps adds its point, and
+  it reads D432, D433, a second place at a taken path and the bound of 100000 values as the
+  reader does. This replaces D431's reading of a range. Above 2^53 points jq's numbers are not
+  exact; no pack is near.
+
 ## Decided: the documents beside a check (2026-11-29)
 
 `story:cloudspec-check-companions` of `epic:cloudspec-pack`. A read-only run of cloudspec main

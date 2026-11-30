@@ -17,4 +17,6 @@ mod refusal;
 mod rules;
 mod spec;
 mod spec_adversary;
+mod tunability;
+mod tunability_adversary;
 mod values;

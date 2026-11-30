@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- `metaspec quality spec` reports how much a pack offers to optimize
+  (`story:spec-quality-tunability`, D430 to D434): `tunability.dimensions` (the places a search
+  may vary), `tunability.documents` (the share of `parts-links/1` documents with a place),
+  `tunability.space` (the points of their spaces, summed) and `tunability.ignored` (the marks a
+  search passes over, with the reason, a mark nested in a mark and the places of a space too
+  large to search among them), read with the search's own `Space::read`; status
+  `measured`. Without `tool.verbs.check` the four rows are gaps that need L3, without a class of
+  shape `parts-links/1` gaps that need L2. `metaspec-quality/1` takes `place` as a kind of
+  `behind`. New acceptance rows `quality:tunability.*`, `quality:tunability-listed`, `-marks`,
+  `-per-document`, `-page` and `-report` (`scripts/acceptance.d/spec-quality-tunability.sh`).
+
 - A badge never widens its box with its label (`story:badge-width`, D313, D314, D325, D326). The
   badges of a view with hubs wrap in the width their caller's box has without them; a badge
   wider than that is cut to it, its label drawn with `…` and its `<title>` beginning with the

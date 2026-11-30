@@ -1,6 +1,7 @@
 {
   "format": "metaspec-quality/1",
   "pack": "harbor",
+  "visibility": "public",
   "question": "specification",
   "source_digest": "sha256:f3580a83760503b5580f0dce3e1bd34d3cb5e10e86ae05ca17d7185158654499",
   "measurements": [
@@ -325,6 +326,77 @@
       "reading": {
         "kind": "gap",
         "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "tunability.dimensions",
+      "unit": "count",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 1
+      },
+      "behind": [
+        {
+          "kind": "place",
+          "name": "harbors/inlet.yaml#part:barge:draught 3 values"
+        }
+      ]
+    },
+    {
+      "measure": "tunability.documents",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0.16666666666666666
+      },
+      "behind": [
+        {
+          "kind": "document",
+          "name": "harbors/cove.yaml"
+        },
+        {
+          "kind": "document",
+          "name": "harbors/lagoon.yaml"
+        },
+        {
+          "kind": "document",
+          "name": "harbors/marina.yaml"
+        },
+        {
+          "kind": "document",
+          "name": "harbors/reef.yaml"
+        },
+        {
+          "kind": "document",
+          "name": "charts/bay.yaml"
+        }
+      ]
+    },
+    {
+      "measure": "tunability.space",
+      "unit": "count",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 3
+      },
+      "behind": [
+        {
+          "kind": "document",
+          "name": "harbors/inlet.yaml 3"
+        }
+      ]
+    },
+    {
+      "measure": "tunability.ignored",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0
       },
       "behind": []
     }

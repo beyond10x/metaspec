@@ -12,7 +12,7 @@
 use crate::manifest::{DEFAULT_BLOCK_FIELD, DocumentClass, Ref};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 /// The format name of a graph.
 pub const FORMAT: &str = "metaspec-graph/1";
@@ -549,7 +549,7 @@ impl Walk<'_> {
             value: m.value,
             vary: m.vary,
         });
-        let value = marker.as_ref().ok().map(|m| m.value.clone());
+        let marked = marker.as_ref().ok().map(|m| m.value.clone());
         if let Ok(m) = &marker {
             self.markers.push(m.clone());
         }
@@ -559,21 +559,63 @@ impl Walk<'_> {
             pointer: pointer.to_string(),
             marker,
         });
-        Some(value)
+        self.inside(value, path, pointer);
+        Some(marked)
     }
 
-    /// A link's `from`, `to` or `carries`: a mapping of `value` and `vary` there is listed as no
-    /// marker, since the link's id is made of these.
+    /// The mappings of `value` and `vary` inside the `value` and the `vary` of the mark `mark`,
+    /// listed as no marker (D432): a search sets a mark's value whole and varies none of them.
+    fn inside(&mut self, mark: &Value, path: &str, pointer: &str) {
+        for key in ["value", "vary"] {
+            let Some(held) = mark.get(key) else { continue };
+            let reason = format!(
+                "a mark inside a mark's {key} is not searched: a search sets the outer mark's value whole"
+            );
+            self.pass_over(held, &join(path, key), &pointer_to(pointer, key), &reason);
+        }
+    }
+
+    /// Lists every mapping of `value` and `vary` in `value`, `value` itself included, as no
+    /// marker, for `reason`.
+    fn pass_over(&mut self, value: &Value, path: &str, pointer: &str, reason: &str) {
+        let mut at = Vec::new();
+        marks_in(value, path, pointer, &mut at);
+        for (path, pointer) in at {
+            self.found.push(Found {
+                subject: self.subject.clone(),
+                path,
+                pointer,
+                marker: Err(reason.to_string()),
+            });
+        }
+    }
+
+    /// A link's `from`, `to` or `carries`: a mapping of `value` and `vary` there, or inside it,
+    /// is listed as no marker, since the link's id is made of these.
     fn end(&mut self, value: &Value, path: &str, pointer: &str) {
+        let reason = format!("a link's {path} is not searched: the link's id is made of it");
         if marking(value).is_some() {
             self.found.push(Found {
                 subject: self.subject.clone(),
                 path: path.to_string(),
                 pointer: pointer.to_string(),
-                marker: Err(format!(
-                    "a link's {path} is not searched: the link's id is made of it"
-                )),
+                marker: Err(reason),
             });
+            self.inside(value, path, pointer);
+        } else {
+            self.pass_over(value, path, pointer, &reason);
+        }
+    }
+
+    /// A part's field `block` when it is one of the block fields: a marked place there, or else
+    /// every mapping of `value` and `vary` inside it listed as no marker, since the field names
+    /// the part's block.
+    fn block(&mut self, value: &Value, path: &str, pointer: &str) {
+        if self.place(value, path, pointer).is_none() {
+            let reason = format!(
+                "a mark inside a part's {path} is not searched: the field names the part's block"
+            );
+            self.pass_over(value, path, pointer, &reason);
         }
     }
 
@@ -585,17 +627,15 @@ impl Walk<'_> {
             Some(None) => return value.clone(),
             None => {}
         }
-        let join = |key: &str| {
-            if path.is_empty() {
-                key.to_string()
-            } else {
-                format!("{path}.{key}")
-            }
-        };
         match value {
             Value::Object(map) => Value::Object(
                 map.iter()
-                    .map(|(k, v)| (k.clone(), self.unmark(v, &join(k), &pointer_to(pointer, k))))
+                    .map(|(k, v)| {
+                        (
+                            k.clone(),
+                            self.unmark(v, &join(path, k), &pointer_to(pointer, k)),
+                        )
+                    })
                     .collect(),
             ),
             Value::Array(items) => Value::Array(
@@ -604,12 +644,43 @@ impl Walk<'_> {
                     .enumerate()
                     .map(|(i, v)| {
                         let key = i.to_string();
-                        self.unmark(v, &join(&key), &pointer_to(pointer, &key))
+                        self.unmark(v, &join(path, &key), &pointer_to(pointer, &key))
                     })
                     .collect(),
             ),
             other => other.clone(),
         }
+    }
+}
+
+/// `key` below the path `path`, joined with `.`; `key` alone below the empty path.
+fn join(path: &str, key: &str) -> String {
+    if path.is_empty() {
+        key.to_string()
+    } else {
+        format!("{path}.{key}")
+    }
+}
+
+/// The path and the pointer of every mapping of exactly `value` and `vary` in `value` at
+/// `path` and `pointer`, `value` itself included, in document order.
+fn marks_in(value: &Value, path: &str, pointer: &str, out: &mut Vec<(String, String)>) {
+    if marking(value).is_some() {
+        out.push((path.to_string(), pointer.to_string()));
+    }
+    match value {
+        Value::Object(map) => {
+            for (k, v) in map {
+                marks_in(v, &join(path, k), &pointer_to(pointer, k), out);
+            }
+        }
+        Value::Array(items) => {
+            for (i, v) in items.iter().enumerate() {
+                let key = i.to_string();
+                marks_in(v, &join(path, &key), &pointer_to(pointer, &key), out);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -718,8 +789,9 @@ pub fn read_with_aliases(
 }
 
 /// [`read_with_aliases`], with every mapping of exactly `value` and `vary` of the document in
-/// document order (parts, then links, then the document's own keys): a marker of the graph, or
-/// why it is none.
+/// document order (parts, then links, then the document's own keys, then every mapping no walk
+/// reached, D432): a marker of the graph, or why it is none. A mapping nested in another one is
+/// listed too, as none.
 pub(crate) fn read_found(
     class: &DocumentClass,
     path: &str,
@@ -750,7 +822,7 @@ pub(crate) fn read_found(
                 for (k, v) in written {
                     let at = pointer_to(&base, k);
                     if block_key_listed && k.as_str() == DEFAULT_BLOCK_FIELD {
-                        walk.place(v, k, &at);
+                        walk.block(v, k, &at);
                     } else {
                         fields.insert(k.clone(), walk.unmark(v, k, &at));
                     }
@@ -920,6 +992,27 @@ pub(crate) fn read_found(
                 name: name_of(entry.get(&spec.name)).unwrap_or_else(|| String::from("?")),
                 start: spec.start.as_ref().and_then(|k| name_of(entry.get(k))),
                 steps,
+            });
+        }
+    }
+
+    // Every other mapping of exactly `value` and `vary` (the class of D432): a part, a link,
+    // `parts`, `links` or the document that is one itself, and one under a `parts` that is no
+    // mapping, a part that is no mapping, a `links` that is no list or a link that is no
+    // mapping. A search reads none of them; each is listed as no marker, so every mark of the
+    // document is a place or passed over with its reason.
+    let listed: HashSet<String> = found.iter().map(|f| f.pointer.clone()).collect();
+    let mut rest = Vec::new();
+    marks_in(doc, "", "", &mut rest);
+    for (path, pointer) in rest {
+        if !listed.contains(&pointer) {
+            found.push(Found {
+                subject: String::from("document"),
+                path,
+                pointer,
+                marker: Err(String::from(
+                    "not searched: a search varies marks in the fields of parts and links and in the document's own keys",
+                )),
             });
         }
     }

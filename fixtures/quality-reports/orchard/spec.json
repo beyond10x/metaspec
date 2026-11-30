@@ -1,6 +1,7 @@
 {
   "format": "metaspec-quality/1",
   "pack": "orchard",
+  "visibility": "private",
   "question": "specification",
   "source_digest": "sha256:70d7c4c045ba13468e1b4a3b571d18ac1e9a69e077d3688072b3c0754714152a",
   "measurements": [
@@ -330,6 +331,56 @@
       "reading": {
         "kind": "gap",
         "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "tunability.dimensions",
+      "unit": "count",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 1
+      },
+      "behind": [
+        {
+          "kind": "place",
+          "name": "orchards/hillside.yaml#part:picker:hands 3 values"
+        }
+      ]
+    },
+    {
+      "measure": "tunability.documents",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 1.0
+      },
+      "behind": []
+    },
+    {
+      "measure": "tunability.space",
+      "unit": "count",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 3
+      },
+      "behind": [
+        {
+          "kind": "document",
+          "name": "orchards/hillside.yaml 3"
+        }
+      ]
+    },
+    {
+      "measure": "tunability.ignored",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0
       },
       "behind": []
     }

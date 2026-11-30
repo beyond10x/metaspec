@@ -96,9 +96,9 @@ fn subjects(issues: &[metaspec_core::Issue], code: &str) -> BTreeSet<String> {
 // --- the layout ---
 
 #[test]
-fn layout_the_registry_maps_each_of_the_40_ids_of_the_catalogue_to_a_function_or_a_stub() {
+fn layout_the_registry_maps_each_of_the_44_ids_of_the_catalogue_to_a_function_or_a_stub() {
     let ids: Vec<String> = embedded().measures.iter().map(|m| m.id.clone()).collect();
-    assert_eq!(ids.len(), 40, "metaspec's catalogue has 40 measures");
+    assert_eq!(ids.len(), 44, "metaspec's catalogue has 44 measures");
     for id in &ids {
         assert!(registry::entry(id).is_some(), "{id} has no registry entry");
     }
@@ -110,7 +110,7 @@ fn layout_the_registry_maps_each_of_the_40_ids_of_the_catalogue_to_a_function_or
     );
     assert_eq!(
         registry::REGISTRY.len(),
-        40,
+        44,
         "each id is mapped once in the registry"
     );
     for id in BUILT_HERE {

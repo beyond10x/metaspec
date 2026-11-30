@@ -1,0 +1,15 @@
+{
+  "measure": "tunability.space",
+  "unit": "count",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 3
+  },
+  "behind": [
+    {
+      "kind": "document",
+      "name": "harbors/inlet.yaml 3"
+    }
+  ]
+}
