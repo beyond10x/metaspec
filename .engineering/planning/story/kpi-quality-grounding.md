@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:kpi-quality-grounding
 kind: story
-status: draft
+status: implemented
 title: grounding and coverage.lifecycles from the events of the compiled blocks
 summary: KPIs that read only declared events, and lifecycles whose events some KPI reads.
 relations:
@@ -11,23 +11,47 @@ relations:
 - depends_on: story:quality-ratchet
 scope:
 - confidence: cited
+  path: CHANGELOG.md
+- confidence: cited
   path: crates/metaspec-core/src/quality/kpis/grounding
 - confidence: cited
   path: crates/metaspec-core/src/quality/kpis/grounding.rs
 - confidence: cited
   path: crates/metaspec-core/tests/cases/quality/grounding.rs
 - confidence: cited
+  path: crates/metaspec-core/tests/cases/quality/grounding_adversary.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/quality/mod.rs
+- confidence: cited
+  path: design/metaspec.md
+- confidence: cited
+  path: fixtures/expected/harbor/pages/quality.html
+- confidence: cited
   path: fixtures/expected/harbor/quality/coverage.lifecycles.json
 - confidence: cited
   path: fixtures/expected/harbor/quality/grounding.json
+- confidence: cited
+  path: fixtures/expected/orchard/pages/quality.html
 - confidence: cited
   path: fixtures/expected/orchard/quality/coverage.lifecycles.json
 - confidence: cited
   path: fixtures/expected/orchard/quality/grounding.json
 - confidence: cited
+  path: fixtures/expected/site/harbor/pages/kpis.json
+- confidence: cited
+  path: fixtures/expected/site/orchard/pages/kpis.json
+- confidence: cited
   path: fixtures/packs/harbor/kpis/catalogue.yaml
 - confidence: cited
   path: fixtures/packs/orchard/kpis/catalogue.yaml
+- confidence: cited
+  path: fixtures/quality-reports/harbor/kpis.json
+- confidence: cited
+  path: fixtures/quality-reports/harbor/spec.json
+- confidence: cited
+  path: fixtures/quality-reports/orchard/kpis.json
+- confidence: cited
+  path: fixtures/quality-reports/orchard/spec.json
 - confidence: cited
   path: quality/baselines/agenticspec/coverage.lifecycles.json
 - confidence: cited
@@ -46,7 +70,11 @@ scope:
   path: quality/baselines/orgspec/grounding.json
 - confidence: cited
   path: scripts/acceptance.d/kpi-quality-grounding.sh
-revision: 9
+revision: 14
+transitions:
+- {from: "draft", to: "proposed", at: "2026-11-29T22:51:09Z", actor: "human:operator", revision: 10, decided_on: {"recorded":{"review_outcome":2}}}
+- {from: "proposed", to: "active", at: "2026-11-29T22:51:09Z", actor: "human:operator", revision: 11, decided_on: {"recorded":{"review_outcome":2}}}
+- {from: "active", to: "implemented", at: "2026-11-30T06:54:38Z", actor: "human:operator", revision: 14, decided_on: {"recorded":{"test_result":1,"review_outcome":3}}}
 ---
 # grounding and coverage.lifecycles from the events of the compiled blocks
 
@@ -135,3 +163,13 @@ ESS spec: `spec/domains/` (lands with the spec pull request).
 `metaspec quality kpis` printing grounding and coverage.lifecycles as values for harbor, orchard,
 orgspec and agenticspec, with grounding 1 for orgspec, whose own `scripts/check-kpis.sh` refuses
 an event no block declares, and below 1 for harbor, naming its undeclared event.
+
+## Decisions in delivery (2026-11-30)
+
+- The adversary's cases in `grounding_adversary.rs` stay: one pins the order of the names behind
+  grounding, which a sorting mutant passed.
+- D404: a null or empty `reads` is no `reads`; with none on any row both measures are the gap.
+- D405: an entity with one state and no transitions has no lifecycle to cover and is left out of
+  coverage.lifecycles.
+- D406: the `-own` row compares the events orgspec's own check names as undeclared with the events
+  behind grounding, not only its exit code.

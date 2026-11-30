@@ -18,6 +18,8 @@ relations:
 - depends_on: story:spec-quality-mutation
 - depends_on: story:spec-quality-refusal
 - depends_on: story:spec-quality-drift
+- depends_on: story:spec-quality-tunability
+- depends_on: story:spec-quality-metadata
 scope:
 - confidence: cited
   path: Taskfile.yml

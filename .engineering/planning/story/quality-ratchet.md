@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:quality-ratchet
 kind: story
-status: draft
+status: implemented
 title: 'Baseline and ratchet: the first run sets a baseline, a worse value fails'
 summary: 'One baseline file per pack and measure: committed in metaspec for public and fixture packs, in the user''s state directory for a private pack; better or equal is taken, worse exits 1; shared by both epics.'
 relations:
@@ -11,11 +11,37 @@ relations:
 - depends_on: story:spec-quality-static
 scope:
 - confidence: cited
+  path: CHANGELOG.md
+- confidence: cited
   path: crates/metaspec-core/src/quality/ratchet.rs
+- confidence: cited
+  path: crates/metaspec-core/src/quality/registry.rs
+- confidence: cited
+  path: crates/metaspec-core/src/quality/report.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/quality/mod.rs
 - confidence: cited
   path: crates/metaspec-core/tests/cases/quality/ratchet.rs
 - confidence: cited
+  path: crates/metaspec-core/tests/cases/quality/ratchet_adversary.rs
+- confidence: cited
+  path: crates/metaspec/src/quality/mod.rs
+- confidence: cited
   path: crates/metaspec/src/quality/ratchet.rs
+- confidence: cited
+  path: crates/metaspec/tests/main.rs
+- confidence: cited
+  path: crates/metaspec/tests/ratchet_adversary/mod.rs
+- confidence: cited
+  path: design/metaspec.md
+- confidence: cited
+  path: fixtures/expected/harbor/pages/quality.html
+- confidence: cited
+  path: fixtures/expected/orchard/pages/quality.html
+- confidence: cited
+  path: fixtures/quality-reports/harbor/kpis.json
+- confidence: cited
+  path: fixtures/quality-reports/orchard/kpis.json
 - confidence: cited
   path: fixtures/ratchet/harbor-kpis.json
 - confidence: cited
@@ -101,10 +127,16 @@ scope:
 - confidence: cited
   path: quality/baselines/orgspec/validity.warnings.json
 - confidence: cited
+  path: schema/metaspec-quality-1.schema.json
+- confidence: cited
   path: schema/metaspec-quality-baseline-1.schema.json
 - confidence: cited
   path: scripts/acceptance.d/zz-quality-ratchet.sh
-revision: 15
+revision: 20
+transitions:
+- {from: "draft", to: "proposed", at: "2026-11-29T21:14:14Z", actor: "human:operator", revision: 16, decided_on: {"recorded":{"review_outcome":6}}}
+- {from: "proposed", to: "active", at: "2026-11-29T21:14:14Z", actor: "human:operator", revision: 17, decided_on: {"recorded":{"review_outcome":6}}}
+- {from: "active", to: "implemented", at: "2026-11-30T06:54:35Z", actor: "human:operator", revision: 20, decided_on: {"recorded":{"test_result":1,"review_outcome":7}}}
 ---
 # Baseline and ratchet: the first run sets a baseline, a worse value fails
 
@@ -228,3 +260,16 @@ ESS spec: `spec/domains/` (lands with the spec pull request).
 file unchanged) and `private_pack_baseline` (a private pack writes under
 `$XDG_STATE_HOME/metaspec/quality/baselines/<pack>/` and nothing under the checkout's
 `quality/baselines/`) are named in Scope.
+
+## Decisions in delivery (2026-11-29)
+
+- D390: where a baseline goes is decided by the visibility of the manifest behind the report: a
+  `metaspec-quality/1` report carries `visibility` (additive); private or missing goes to the state
+  directory, public to the checkout; a private copy that keeps a public name stays out of it.
+- D391: with no checkout found, a report bound for the checkout exits 2.
+- D392: cases route a fixture pack and a public `packs/` manifest to the checkout.
+- D393: two integer values are compared exactly, any other pair as binary64.
+- D394: an equal value leaves the baseline file untouched; only a first or better value writes it.
+- D395: the row `quality:ratchet-files` wants a file for every measure read as a value; a measure
+  that is a gap may keep an older file.
+- Two runs of the ratchet on one directory at once are not supported (no lock).

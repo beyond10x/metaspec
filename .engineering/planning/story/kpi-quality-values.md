@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:kpi-quality-values
 kind: story
-status: draft
+status: implemented
 title: alive, discrimination and redundancy from the check of every document
 summary: A check pass over every document through the adapter, broken-example classes in the manifest, and three measures of KPI values.
 relations:
@@ -13,21 +13,39 @@ scope:
 - confidence: cited
   path: crates/metaspec-core/src/manifest.rs
 - confidence: cited
+  path: crates/metaspec-core/src/pack.rs
+- confidence: cited
   path: crates/metaspec-core/src/quality/check_pass.rs
 - confidence: cited
   path: crates/metaspec-core/src/quality/kpis/values.rs
 - confidence: cited
   path: crates/metaspec-core/src/report.rs
 - confidence: cited
+  path: crates/metaspec-core/tests/cases/check_companions.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/quality/mod.rs
+- confidence: cited
   path: crates/metaspec-core/tests/cases/quality/values.rs
 - confidence: cited
+  path: crates/metaspec-core/tests/cases/quality/values_adversary.rs
+- confidence: cited
+  path: crates/metaspec-docs/src/site.rs
+- confidence: cited
+  path: crates/metaspec/tests/main.rs
+- confidence: cited
+  path: design/metaspec.md
+- confidence: cited
   path: fixtures/expected/harbor.json
+- confidence: cited
+  path: fixtures/expected/harbor/graphs/broken-no_quay.yaml.json
 - confidence: cited
   path: fixtures/expected/harbor/pages/broken
 - confidence: cited
   path: fixtures/expected/harbor/pages/index.html
 - confidence: inferred
   path: fixtures/expected/harbor/pages/plan
+- confidence: cited
+  path: fixtures/expected/harbor/pages/quality.html
 - confidence: cited
   path: fixtures/expected/harbor/quality/alive.json
 - confidence: cited
@@ -45,11 +63,57 @@ scope:
 - confidence: cited
   path: fixtures/expected/orchard/quality/redundancy.json
 - confidence: cited
+  path: fixtures/expected/site/_index/index.mdx
+- confidence: cited
+  path: fixtures/expected/site/harbor/docs/blocks/1-shore/berth.mdx
+- confidence: cited
+  path: fixtures/expected/site/harbor/docs/blocks/2-craft/vessel.mdx
+- confidence: cited
+  path: fixtures/expected/site/harbor/docs/broken/index.mdx
+- confidence: cited
+  path: fixtures/expected/site/harbor/docs/broken/no_quay.mdx
+- confidence: cited
+  path: fixtures/expected/site/harbor/docs/broken/no_quay/focus/dinghy.mdx
+- confidence: cited
+  path: fixtures/expected/site/harbor/docs/broken/no_quay/focus/open_berth.mdx
+- confidence: cited
+  path: fixtures/expected/site/harbor/docs/index.mdx
+- confidence: cited
+  path: fixtures/expected/site/harbor/docs/rules.mdx
+- confidence: cited
+  path: fixtures/expected/site/harbor/pages/blocks/1-shore/berth.json
+- confidence: cited
+  path: fixtures/expected/site/harbor/pages/blocks/2-craft/vessel.json
+- confidence: cited
+  path: fixtures/expected/site/harbor/pages/broken/index.json
+- confidence: cited
+  path: fixtures/expected/site/harbor/pages/broken/no_quay.json
+- confidence: cited
+  path: fixtures/expected/site/harbor/pages/broken/no_quay/focus/dinghy.json
+- confidence: cited
+  path: fixtures/expected/site/harbor/pages/broken/no_quay/focus/open_berth.json
+- confidence: cited
+  path: fixtures/expected/site/harbor/pages/index.json
+- confidence: cited
+  path: fixtures/expected/site/harbor/pages/rules.json
+- confidence: cited
+  path: fixtures/expected/site/harbor/site.json
+- confidence: cited
+  path: fixtures/expected/site/index.json
+- confidence: cited
   path: fixtures/manifests/harbor.yaml
 - confidence: cited
   path: fixtures/packs/harbor/broken
 - confidence: cited
   path: fixtures/packs/harbor/tool/answers
+- confidence: cited
+  path: fixtures/quality-reports/harbor/kpis.json
+- confidence: cited
+  path: fixtures/quality-reports/harbor/spec.json
+- confidence: cited
+  path: fixtures/ratchet/harbor-kpis.json
+- confidence: cited
+  path: fixtures/ratchet/harbor-spec.json
 - confidence: cited
   path: packs/orgspec.yaml
 - confidence: cited
@@ -77,6 +141,8 @@ scope:
 - confidence: cited
   path: quality/baselines/orgspec/redundancy.json
 - confidence: cited
+  path: schema/metaspec-index-1.schema.json
+- confidence: cited
   path: schema/metaspec-pack-1.schema.json
 - confidence: cited
   path: schema/metaspec-pack-check-1.schema.json
@@ -84,7 +150,13 @@ scope:
   path: scripts/acceptance.d/kpi-quality-values.sh
 - confidence: cited
   path: scripts/acceptance.sh
-revision: 14
+- confidence: cited
+  path: web/docusaurus/src/index.ts
+revision: 20
+transitions:
+- {from: "draft", to: "proposed", at: "2026-11-29T22:51:10Z", actor: "human:operator", revision: 15, decided_on: {"recorded":{"review_outcome":2}}}
+- {from: "proposed", to: "active", at: "2026-11-29T22:51:10Z", actor: "human:operator", revision: 16, decided_on: {"recorded":{"review_outcome":2}}}
+- {from: "active", to: "implemented", at: "2026-11-30T06:54:39Z", actor: "human:operator", revision: 20, decided_on: {"recorded":{"test_result":1,"review_outcome":3}}}
 ---
 # alive, discrimination and redundancy from the check of every document
 
@@ -108,8 +180,8 @@ documents of the pack (`expect: invalid`), which `story:kpi-quality-rules` and
   behind: the flat KPIs.
 - redundancy: the number of pairs of KPIs that are not flat and agree on every document; behind:
   both KPIs of each pair.
-- Gaps, each naming the missing input: no check adapter (agenticspec today, its checker prints
-  text); a check adapter without `counts` (orchard); a tool the user has not trusted (naming
+- Gaps, each naming the missing input: no check adapter (a run whose manifest names no tool;
+  agenticspec declares one, amended in delivery, D414); a check adapter without `counts` (orchard); a tool the user has not trusted (naming
   `metaspec trust`).
 - Broken examples: an optional field of a document class in `metaspec-pack/1`, `expect: invalid`
   (the documents of the class are examples meant to fail a rule). `metaspec pack check --json`
@@ -208,4 +280,17 @@ script, exits 0 with rows showing `metaspec pack check orgspec --json` counting 
 over orgspec's 38 documents printing alive equal to the catalogue ids among the keys of
 `orgspec check --json` `kpis` (19 of 111 on 2026-11-28), discrimination and redundancy as values
 there and on harbor, and all three as gaps naming the missing counts on orchard and the missing
-check adapter on agenticspec.
+check adapter on a run of agenticspec whose manifest names no tool (amended in delivery: agenticspec
+declares a check adapter, D414).
+
+## Decisions in delivery (2026-11-30)
+
+- D414 accepted: agenticspec declares a check adapter and reads values; the missing-adapter gap is
+  shown on a run whose manifest names no tool. The story's text is amended to say so.
+- The adversary's cases in `values_adversary.rs` stay: they catch three mutants the story's own
+  tests passed.
+- D415: a KPI is alive when the tool reports a value for it, at the adapter's `kpis` pointer or in
+  `counts`, 0 included.
+- D416: documents of a class marked `expect: invalid` count only as broken documents, not in the
+  three measures.
+- D417: the docs site's check summary takes a refused document of such a class as expected.

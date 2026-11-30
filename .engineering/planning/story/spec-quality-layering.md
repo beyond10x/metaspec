@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:spec-quality-layering
 kind: story
-status: draft
+status: implemented
 title: 'layering: dependency edges that point to a higher layer or form a cycle inside one'
 summary: Edges between blocks from the compiled model, measured against the layers for every pack.
 relations:
@@ -11,11 +11,27 @@ relations:
 - depends_on: story:quality-ratchet
 scope:
 - confidence: cited
+  path: CHANGELOG.md
+- confidence: cited
+  path: Taskfile.yml
+- confidence: cited
+  path: crates/metaspec-core/examples/layering_pairs.rs
+- confidence: cited
   path: crates/metaspec-core/src/quality/spec/layering.rs
 - confidence: cited
   path: crates/metaspec-core/tests/cases/quality/layering.rs
 - confidence: cited
+  path: crates/metaspec-core/tests/cases/quality/layering_adversary.rs
+- confidence: cited
+  path: crates/metaspec-core/tests/cases/quality/mod.rs
+- confidence: cited
+  path: design/metaspec.md
+- confidence: cited
   path: fixtures/ess/layering/compile.json
+- confidence: cited
+  path: fixtures/ess/layering/source.patch
+- confidence: cited
+  path: fixtures/ess/layering/sources.sha256
 - confidence: cited
   path: fixtures/expected/harbor/quality/layering.json
 - confidence: cited
@@ -30,7 +46,13 @@ scope:
   path: quality/baselines/orgspec/layering.json
 - confidence: cited
   path: scripts/acceptance.d/spec-quality-layering.sh
-revision: 10
+- confidence: cited
+  path: scripts/record-layering.sh
+revision: 15
+transitions:
+- {from: "draft", to: "proposed", at: "2026-11-29T22:51:10Z", actor: "human:operator", revision: 11, decided_on: {"recorded":{"review_outcome":3}}}
+- {from: "proposed", to: "active", at: "2026-11-29T22:51:10Z", actor: "human:operator", revision: 12, decided_on: {"recorded":{"review_outcome":3}}}
+- {from: "active", to: "implemented", at: "2026-11-30T06:54:37Z", actor: "human:operator", revision: 15, decided_on: {"recorded":{"test_result":1,"review_outcome":4}}}
 ---
 # layering: dependency edges that point to a higher layer or form a cycle inside one
 
@@ -107,3 +129,14 @@ ESS spec: `spec/domains/` (lands with the spec pull request).
 `cargo nextest run -p metaspec-core quality::layering` passes with its case showing layering 3 on
 the recorded compile answer `fixtures/ess/layering/compile.json`, naming its one upward edge and
 the two edges of its cycle inside one layer.
+
+## Decisions in delivery (2026-11-30)
+
+- The adversary's cases in `layering_adversary.rs` stay: they catch five mutants the story's own
+  tests passed.
+- D424: a model whose member tables are missing or are not maps makes layering a gap, never 0.
+- D425: the recorded layering compile is held to its sources by a digest a fast test compares.
+- D426: the `-own` rows compare the dependency pairs metaspec reads with the consumer's own
+  script, not only zero against nonzero.
+- As built: `quality:layering-pairs` compares count and digest of the pairs with the consumer
+  script's own edges list; `check:layering:slow` writes the recorded compile again.
