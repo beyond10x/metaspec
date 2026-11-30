@@ -3394,7 +3394,9 @@ On cloudspec main f0b606e the 580 focus scenes are at most 958 px wide, 13 of th
   823 px wide on every one: the doc column beside the table of contents is 855 px of the
   1140 px row, with 16 px of padding on each side. A drawing of 823 px does not scroll there, one of 824 px does; 1190 scrolls there by
   367 px. 1190 stays the value for the static page; on the docs site a drawing wider than
-  823 px scrolls inside its frame, and the page itself does not scroll sideways.
+  823 px scrolls inside its frame, and the page itself does not scroll sideways. (D520 to D529
+  replace the scroll: the frame clips, and a wider drawing opens fitted, at least at the floor
+  of 12 px for 11 px text, and zooms and pans.)
 - **D323.** When a focus drawing's width is over the bound, the finding lines of the card are
   cut to the room the bound leaves, with `…`, never below the card's width without findings;
   each line keeps as much of its text as that room holds. The full finding stays in the box's
@@ -4070,6 +4072,124 @@ Adversary pass 1 on the story, accepted by the coordinator:
   nested drawings included, whether a nested drawing is shown or not.
 - **D547.** D490's exit list names an `--out` that cannot be written: exit 1, its path and the
   error on stderr, nothing on stdout (`crates/metaspec/src/diff.rs`), as the code does.
+
+## Decided: a wide graph fits, zooms, pans and follows one part (2026-11-30)
+
+`story:graph-viewport`: a consumer found that a graph wider than its frame only scrolls sideways,
+and that the packs' own renderers open their pages at 24 to 31 % zoom, which its owner called
+unreadable (gap 8 of the embed consumer: 40 and more parts readable, with pan and zoom, labels
+at least 12 px on screen). The coordinator accepted the scoper's defaults D1 to D10 of the story.
+
+- **D520.** The floor of the zoom is the scale at which 11 px text (box lines, edge labels, band
+  titles, a child's label) draws at `minLabelPx`, a prop of `GraphView` and `GraphSwitch` and the
+  attribute `min-label-px` of `<metaspec-graph>`: 12 by default, so 12/11 = 1.091. A drawing
+  opens at max(floor, min(fit, 1)), fit being the frame's width over the scene's; zoom out stops
+  at the floor. `minLabelPx` 0 turns the floor off; the least scale is then the open one. A
+  finding mark and the live strip (10 px) do not count: counting them would put the floor at 1.2.
+  A `min-label-px` that is no number of 0 or more is `metaspec-error`, and the default holds;
+  its text is trimmed first, and an empty or blank one is no number (D552).
+- **D521.** ctrl or meta and the wheel (and a trackpad's pinch, which the browser sends so)
+  zoom about the pointer, by 1.25 per 100 of `deltaY`; shift and the wheel pan sideways; a plain
+  wheel is the page's and scrolls it. A drag of one pointer pans by its length, once it moved
+  4 px; two pointers zoom by the ratio of their distances about the point between them. A click
+  that ends a drag or a pinch selects and opens nothing; a click of a key is never one (D548).
+  The frame has `touch-action: none`, so
+  one finger pans the drawing; the reader scrolls the page by touching outside it.
+- **D522.** Zoom and pan change one transform, `translate(x y) scale(s)` of the world group
+  `g.sa-scene__world` that holds everything drawn (the title and description stay on the svg);
+  the viewport (`web/ui/src/viewport.ts`) writes it through a ref, so a wheel tick or a key
+  renders nothing and changes no other element. At least 64 px of the scene stay in the frame
+  (in a frame smaller than that, the frame stays filled, D553).
+  The frame (`sa-graph__frame--view`) clips, `overflow: clip`, and never scrolls; the svg fills
+  it. No layout runs in the page.
+- **D523.** The stops of a drawing (`web/ui/src/stops.ts`): in select mode each part box (not a
+  ghost, not a section container `side:`), each edge at its pill and each badge; in navigate
+  mode each box that is a link and each finding mark; in both the expand button of each part that
+  nests a document. Above 12 stops the drawing is one stop of the Tab key (the focused stop has
+  tabindex 0, the others -1) and the arrows move to the nearest stop in their direction (scored
+  by the distance along it plus twice the distance across), with no wrap; Home and End go to the
+  first and last stop in reading order (top to bottom, then left to right). At 12 or fewer every
+  stop keeps tabindex 0 and the arrows still move. A stop reached by the keyboard is panned into
+  view with 16 px around it; one a pointer presses is not moved, touch included, whose focus
+  follows its pointerup: the press counts until its click or the next press (D549). Enter and
+  Space do what they did.
+- **D524.** The toolbar (`web/ui/src/ViewportTools.tsx`) stands above the frame: three native
+  buttons, Zoom in, Zoom out and Fit, which do what `+` (or `=`), `-` (or `_`) and `0` do with
+  the focus in the frame; Fit returns to the open scale, not panned. Zoom out is off at the
+  floor and zoom in at the largest scale (`aria-disabled="true"`, D550), set by the viewport
+  without a render. A key with
+  ctrl, meta or alt is the browser's. A drawing with no stop makes its frame the one stop, a
+  region named after the view, whose arrows pan it by 40 px.
+- **D525.** Following parts keeps the boxes that stand for them (their own, or a group whose
+  `members` hold one), every edge and badge with one of those boxes at an end, the boxes at the
+  other ends, and the container of each kept box up to the top; a rolled-up edge follows its end
+  boxes only, not the links it stands for (`neighbourhood`, `web/ui/src/follow.ts`). A selection
+  that no drawn box stands for dims nothing (D551). The element
+  follows the parts its host selected when `follow` is set (a boolean attribute, or the
+  property); `selected` stays the host's. The docs site has a fourth button, Follow, a toggle
+  with `aria-pressed`: while on, the drawing is in select mode with a selection of its own (no
+  box is a link), and a caption under it names the part followed with a link "open its page" to
+  its focus page (a region: "open its view"). Off, the drawing is as before.
+- **D526.** What following leaves out has the class `sa-scene__box--dim`,
+  `sa-scene__edge--dim` or `sa-scene__badge--dim` and the opacity `--sa-follow-dim` (0.35); no
+  title line. It is not the dim of `story:graph-inactive-parts`. Finding marks and live strips
+  are not dimmed.
+- **D527.** The largest scale is 4; a button or key step is 1.25. A switch of `GraphSwitch`
+  draws the other view afresh (its key), fitted again: the two views differ.
+- **D528.** Before its first effect (a server render, the first render of a hydrated page) a
+  drawing is drawn as before: the svg at the scene's size with its `viewBox`, no world group, no
+  toolbar, every stop tabindex 0. While its frame has no width (jsdom, a hidden tab) the svg
+  keeps its size and there is no world group and no toolbar. The stops of D523 apply once the
+  drawing is mounted, also before its frame has a width (D554); the viewport once it has one,
+  which a resize observer notices. So the committed site `fixtures/expected/site`, the static
+  page and every page without script keep their bytes and their tab order.
+- **D529.** The frame's height is the scene's height times the open scale
+  (`--sa-graph-open-height`, written by the viewport), at most 70 vh; a host sets
+  `--sa-graph-height` to override both. When capped, the reader pans vertically too. New colours
+  of the toolbar are custom properties of the palette, each with a fallback.
+
+The adversary's pass on the story found eight cases red (2026-11-30); the coordinator decided
+D548 to D554 for them.
+
+- **D548.** A click with `detail` 0 (a key such as Enter on a link, or assistive technology) is
+  never swallowed, whatever drag came before it. The swallow a drag or a pinch sets ends after
+  its pointerup, in the next task, when no click followed it (a touch pan sends none); a click
+  or the next press ends it too (`web/ui/src/viewport.ts`).
+- **D549.** A stop that a pointer press focuses, touch included, is not panned into view. The
+  viewport remembers the press until its click or the next press, since a touch tap focuses
+  with its compatibility mousedown after its pointerup; a drag, a pinch or a cancelled pointer
+  is forgotten with its swallow (D548), as no click follows it. D523 says so.
+- **D550.** Zoom in at the largest scale and Zoom out at the floor take `aria-disabled="true"`
+  (removed again off the end) and ignore a press, instead of the native `disabled` of D524: a
+  native disabled button drops the keyboard focus that pressed it to the page, so the next Tab
+  started at the top of the page. The buttons keep their focus and their tab order; the
+  viewport still writes the attribute without a render, and only when it changes.
+- **D551.** A `follow` selection that no drawn box stands for (not a box's id, not in a group's
+  or a region's `members`) dims nothing; with some ids drawn and some not, the drawn ones are
+  followed. `neighbourhood` starts from the boxes that stand for the ids, never from a bare id.
+  D525 says so.
+- **D552.** `min-label-px` is trimmed before it is read; an empty or blank value is no number,
+  so it is `metaspec-error` and the default holds, as D520 says for any value that is not a
+  number of 0 or more. No attribute (or `null`, `undefined`) is the default with no error.
+- **D553.** The pan bounds never cross: on each axis the part of the scene kept in the frame is
+  the least of 64 px, the drawn scene and the frame, so in a frame lower (or narrower) than
+  64 px every part of a zoomed scene can still be shown.
+- **D554.** D528's text matches the code: the stops of D523 apply once the drawing is mounted,
+  also before its frame has a width. Above 12 stops one of them is the tab stop and the arrows
+  move between them from the first effect; at 12 or fewer every stop keeps tabindex 0 and the
+  arrows move once the viewport is active. Only the viewport (the world group, the toolbar,
+  panning a stop into view) waits for the width.
+- Adversary cases: `web/ui/test/viewport-adversary.test.tsx`,
+  `web/site/e2e/viewport-adversary.spec.ts`.
+- Tests on hand-written scenes of invented words: `web/ui/test/viewport.test.tsx` (the frame's
+  size stubbed; a MutationObserver and a React `Profiler` show that a zoom changes only the
+  world group and renders nothing; a server render hydrates with no mismatch),
+  `web/ui/test/roving.test.tsx`, `web/ui/test/follow.test.tsx`. The UX lane
+  (`web/site/e2e/viewport.spec.ts`) opens the widest drawing of the committed docs site, found by
+  scanning `fixtures/expected/site`, at 1440x900 and a stub of 45 parts in `<metaspec-graph>`
+  900 px wide: no scrollbar, every label of 11 px or more at 11.99 px or more on screen, ctrl and
+  the wheel, a drag, the keys, a pinch (Chromium touch events), follow, and axe-core in both
+  themes.
 
 ## Open questions
 

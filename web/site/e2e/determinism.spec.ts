@@ -134,20 +134,27 @@ test('row 6: two elements in shadow roots of their own resolve every reference i
   expect(name).toBe('v-zz_v-t v-zz_v-d');
 });
 
-test('row 12: a narrow host and a wide host draw the same svg; only the frame differs', async ({page}) => {
+test('row 12: a narrow host and a wide host draw the same svg, measured once updateComplete settles', async ({page}) => {
   await open(page, '<div style="width: 200px"><metaspec-graph id="narrow"></metaspec-graph></div><div style="width: 1200px"><metaspec-graph id="wide"></metaspec-graph></div>');
   const [narrow, wide] = await drawAll(page, 'metaspec-graph');
-  // The narrow frame scrolls sideways, so it becomes a focusable region; the wide one does not.
-  await expect(page.locator('#narrow .sa-graph__frame')).toHaveAttribute('role', 'region');
-  await expect(page.locator('#wide .sa-graph__frame')).not.toHaveAttribute('role', 'region');
+  // Each frame is a viewport (story:graph-viewport, D522): it clips and does not scroll. The frame
+  // measurement is in the bytes once `updateComplete` settles (D518): both hosts open at the floor
+  // of 12 px labels (12 / 11, D520), above the fit of the 480 px scene to either width.
+  const world = (svg: string) => /<g class="sa-scene__world" transform="([^"]*)"/.exec(svg)?.[1];
+  expect(world(narrow)).toBe('translate(0 0) scale(1.0909)');
+  expect(world(wide)).toBe('translate(0 0) scale(1.0909)');
   const frames = await page.evaluate(() =>
     ['narrow', 'wide'].map((id) => {
       const f = document.getElementById(id)!.shadowRoot!.querySelector('.sa-graph__frame')!;
       return {attrs: f.getAttributeNames().map((n) => `${n}=${f.getAttribute(n)}`).join(' '), svg: f.querySelector('svg.sa-scene')!.outerHTML};
     }),
   );
-  expect(frames[0].attrs).not.toBe(frames[1].attrs);
-  expect(frames[0].svg).toBe(frames[1].svg);
-  expect(narrow).toBe(wide);
+  for (const f of frames) {
+    expect(f.attrs).toContain('sa-graph__frame--view');
+    expect(f.attrs).toContain('--sa-graph-open-height: 175px');
+  }
+  // Nothing changes after `updateComplete`, and the two hosts draw the same bytes.
   expect(frames[0].svg).toBe(narrow);
+  expect(frames[1].svg).toBe(wide);
+  expect(narrow).toBe(wide);
 });

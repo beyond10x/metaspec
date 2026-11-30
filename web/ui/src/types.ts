@@ -383,6 +383,20 @@ export interface InactiveProps {
   inactive?: readonly string[];
 }
 
+/**
+ * The viewport of a drawing of `GraphView` and `GraphSwitch` (story:graph-viewport). Once its
+ * frame has a width it opens fitted to it, never below `minLabelPx`, and zooms and pans.
+ */
+export interface ViewportProps {
+  /**
+   * In select mode: dim every box, edge and badge outside the neighbourhood of the selected parts
+   * (D525). The docs site has a Follow toggle in the toolbar instead.
+   */
+  follow?: boolean;
+  /** The least size on screen, in px, of the drawing's 11 px text: the floor of the zoom (D520). Default 12; 0 turns the floor off. */
+  minLabelPx?: number;
+}
+
 export interface FindingRow {
   n: number;
   rule: string;

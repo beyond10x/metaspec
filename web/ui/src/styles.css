@@ -243,6 +243,28 @@ svg.sa-scene { display: block; max-width: none; height: auto; font-family: var(-
 .sa-scene__edge--new .sa-scene__pill, .sa-scene__badge--new .sa-scene__pill { stroke: var(--sa-change-added, var(--sa-link)); stroke-width: 3; }
 .sa-scene__edge--removed .sa-scene__pill, .sa-scene__badge--removed .sa-scene__pill { stroke: var(--sa-change-removed, var(--sa-finding)); stroke-width: 2; stroke-dasharray: 6 3; }
 .sa-scene__edge--inside .sa-scene__pill, .sa-scene__badge--inside .sa-scene__pill { stroke: var(--sa-change-inside, var(--sa-muted)); stroke-width: 2; stroke-dasharray: 2 3; }
+/* The viewport (story:graph-viewport): a frame that clips, its own height, one finger pans (D522, D526, D529). */
+.sa-graph__frame--view {
+  overflow: hidden;
+  overflow: clip;
+  height: var(--sa-graph-height, min(var(--sa-graph-open-height, 480px), 70vh));
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  border: 1px solid var(--sa-band, #f8fafc);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+.sa-graph__frame--view:active { cursor: grabbing; }
+.sa-graph__frame--view > svg.sa-scene { width: 100%; height: 100%; }
+.sa-graph__tools { display: flex; gap: 6px; margin: 0 0 0.4rem; }
+.sa-graph__tool { font: inherit; font-size: 0.875rem; line-height: 1.2; min-width: 2rem; padding: 2px 10px; border: 1px solid var(--sa-line, #6b7280); border-radius: 6px; background: var(--sa-bg, #ffffff); color: var(--sa-fg, #111827); cursor: pointer; }
+.sa-graph__tool[aria-disabled='true'] { cursor: default; opacity: 0.55; }
+.sa-graph__tool[aria-pressed='true'] { border-color: var(--sa-link, #1d4ed8); box-shadow: inset 0 0 0 1px var(--sa-link, #1d4ed8); font-weight: 600; }
+.sa-graph__tool:focus-visible { outline: 2px solid var(--sa-link, #1d4ed8); outline-offset: 2px; }
+.sa-graph__follow { margin: 0.3rem 0 0; font-size: 0.875rem; color: var(--sa-muted, #4b5563); }
+.sa-scene__box--dim, .sa-scene__edge--dim, .sa-scene__badge--dim { opacity: var(--sa-follow-dim, 0.35); }
 .sa-switch__choices { display: flex; gap: 6px; margin: 0.2rem 0 0.4rem; }
 .sa-switch__choice { font: inherit; font-size: 0.875rem; padding: 2px 10px; border: 1px solid var(--sa-line); border-radius: 6px; background: var(--sa-bg); color: var(--sa-fg); cursor: pointer; }
 .sa-switch__choice--on { border-color: var(--sa-link); box-shadow: inset 0 0 0 1px var(--sa-link); font-weight: 600; }

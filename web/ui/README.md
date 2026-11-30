@@ -48,9 +48,13 @@ height, alignment) are reset on the element.
 | `scene` | a scene, or `{views: [scene, edgesScene]}`, or its JSON text |
 | `presentation` | optional: the pack's presentation table, or its JSON text; without it the blocks are drawn by their colour and metaspec's icons |
 | `selected` | optional: the part or link drawn as selected, `{kind, id}`, a list of them, or its JSON text |
+| `follow` | optional, a boolean attribute or property: dims all but the selected parts, their links and the parts at the other ends; a selection that no drawn box stands for dims nothing |
+| `min-label-px` | optional, property `minLabelPx`: the least size on screen of 11 px text, the floor of the zoom; 12 by default, 0 turns the floor off |
 
-Each is a property and an attribute (JSON text). Input that is not a scene or a presentation
-table draws nothing and throws nothing; the element sends `metaspec-error` with the reason.
+`scene`, `presentation` and `selected` are each a property and an attribute (JSON text). Input
+that is not a scene or a presentation table draws nothing and throws nothing; the element sends
+`metaspec-error` with the reason. A `min-label-px` that is no number of 0 or more, an empty or
+blank one too, is `metaspec-error`, and the default holds.
 
 | Event | `detail` |
 |---|---|
