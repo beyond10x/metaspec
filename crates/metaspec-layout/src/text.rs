@@ -17,6 +17,23 @@ pub fn width(s: &str, size: f64, bold: bool) -> f64 {
     em * size * if bold { 1.07 } else { 1.0 }
 }
 
+/// `s` as it fits in `room` pixels ([`width`]): whole when it fits (to a hundredth of a
+/// pixel), else its longest beginning that fits with `…` after it, or `…` alone.
+pub fn fit(s: &str, room: f64, size: f64, bold: bool) -> String {
+    if width(s, size, bold) <= room + 0.01 {
+        return s.to_string();
+    }
+    let mut cut = String::new();
+    for c in s.chars() {
+        cut.push(c);
+        if width(&format!("{cut}…"), size, bold) > room + 0.01 {
+            cut.pop();
+            break;
+        }
+    }
+    format!("{}…", cut.trim_end())
+}
+
 /// Text for an HTML or SVG text node or a quoted attribute.
 pub fn esc(s: &str) -> String {
     let mut out = String::with_capacity(s.len());

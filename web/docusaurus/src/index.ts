@@ -46,7 +46,14 @@ export interface IndexEntry {
   route: string;
   site: string;
   counts: Record<string, number>;
-  check: {status: 'valid' | 'refused' | 'not checked'; valid: number; refused: number; not_checked: number};
+  check: {
+    status: 'valid' | 'refused' | 'broken accepted' | 'not checked';
+    valid: number;
+    refused: number;
+    refused_as_expected?: number;
+    broken_accepted?: number;
+    not_checked: number;
+  };
 }
 
 /** `index.json` (metaspec-index/1): the site's title and its packs. */

@@ -130,6 +130,12 @@ export interface KpiCatalogueData {
   kpis: KpiRow[];
 }
 
+/**
+ * How a part or link differs between two variants of a document (`metaspec diff`, metaspec-diff/1): only the
+ * other document has it, only the base has it, a field of it differs, or a part of the document it nests differs.
+ */
+export type Change = 'added' | 'removed' | 'changed' | 'inside';
+
 export interface Rect {
   x: number;
   y: number;
@@ -173,6 +179,33 @@ export interface SceneBox extends Rect {
   members?: string[];
   findings: number[];
   title: string;
+  /**
+   * For the box of a part that nests a document: that document's drawing in the room the box
+   * reserves (`x`, `y`, `w`, `h`), in the coordinates of the scene. GraphView shows or hides it in
+   * place; no other box moves.
+   */
+  nested?: SceneNested;
+  /**
+   * Set by `metaspec diff` only (D495): how the part differs between two variants of the document.
+   * GraphView draws a class (`sa-scene__box--new`, `--removed`, `--changed`, `--inside`), `data-change`, a
+   * word in the title and an outline; nothing moves. Absent in every scene without a diff.
+   */
+  change?: Change;
+}
+
+/** The drawing of the document a part nests, inside the part's box. */
+export interface SceneNested extends Rect {
+  /** `sha256:` and the SHA-256 of the nested document's bytes. */
+  digest: string;
+  document: string;
+  view: string;
+  /** `nested` or `rows`. */
+  layout: string;
+  /** For layout `rows`: the bands of the drawing, each across the room. */
+  rows?: {title: string; y: number; h: number}[];
+  boxes: SceneBox[];
+  edges: SceneEdge[];
+  badges?: SceneBadge[];
 }
 
 export interface SceneEdge {
@@ -190,6 +223,18 @@ export interface SceneEdge {
   count?: number;
   /** For an edge across the border of a collapsed region: the links it stands for. */
   links?: string[];
+  /**
+   * For an edge of a view with `route: direct`: the links it stands for, its `count` or 1. Written for
+   * every edge of such a view and no other, so a scene with it is drawn direct.
+   */
+  weight?: number;
+  /**
+   * For a direct edge between two boxes of one row (or a box and itself): the height of both control points of
+   * its curve, an arc over the row or under it. Absent for every other edge.
+   */
+  bend?: number;
+  /** Set by `metaspec diff` only: how the link differs between two variants of the document; `inside` for an edge that stands for several links of which one differs. */
+  change?: Change;
 }
 
 /** A link to a hub drawn as a badge inside its caller's box. */
@@ -207,6 +252,8 @@ export interface SceneBadge {
   count?: number;
   /** For a badge of a link across the border of a collapsed region: the links it stands for. */
   links?: string[];
+  /** Set by `metaspec diff` only, as on an edge. */
+  change?: Change;
 }
 
 export interface SceneMark {
@@ -299,6 +346,55 @@ export interface Scene {
 /** A view with hubs and its view `<id>/edges`, drawn as one view with a switch. */
 export interface GraphSwitchData {
   views: [Scene, Scene];
+}
+
+/** What a click on a view does: open what it links (the docs site), or tell the host what was selected. */
+export type Interaction = 'navigate' | 'select';
+
+/** A part or a link of a scene, by its id. */
+export interface SelectionRef {
+  kind: 'part' | 'link';
+  id: string;
+}
+
+/** What a click, Enter or Space selected in select mode. */
+export interface Selection extends SelectionRef {
+  /** For a rolled-up edge or badge: the ids of the links it stands for. */
+  links?: string[];
+  /** For a group box: the ids of the parts it stands for. */
+  members?: string[];
+}
+
+/**
+ * The select mode of `GraphView` and `GraphSwitch`. With `interaction: 'select'` the view draws no
+ * link, calls `onSelect` and marks what `selected` names; the default `navigate` ignores both.
+ */
+export interface SelectProps {
+  interaction?: Interaction;
+  onSelect?: (selection: Selection) => void;
+  selected?: readonly SelectionRef[];
+}
+
+/**
+ * The parts a host marks inactive, by part id (D530): `GraphView` and `GraphSwitch` draw their boxes
+ * and the edges and badges at them dimmed. A matrix ignores it.
+ */
+export interface InactiveProps {
+  inactive?: readonly string[];
+}
+
+/**
+ * The viewport of a drawing of `GraphView` and `GraphSwitch` (story:graph-viewport). Once its
+ * frame has a width it opens fitted to it, never below `minLabelPx`, and zooms and pans.
+ */
+export interface ViewportProps {
+  /**
+   * In select mode: dim every box, edge and badge outside the neighbourhood of the selected parts
+   * (D525). The docs site has a Follow toggle in the toolbar instead.
+   */
+  follow?: boolean;
+  /** The least size on screen, in px, of the drawing's 11 px text: the floor of the zoom (D520). Default 12; 0 turns the floor off. */
+  minLabelPx?: number;
 }
 
 export interface FindingRow {
@@ -418,4 +514,15 @@ export interface ResultSectionsData {
   result: ResultData;
   units?: Record<string, string>;
   written?: {subject: string; path: string; value: unknown}[];
+}
+
+/** One link of a page to a page outside the pack (D327). */
+export interface PageLink {
+  title: string;
+  href: string;
+}
+
+/** The data of PageLinks: the links of a page to pages outside the pack, in the manifest's order. */
+export interface PageLinksData {
+  links: PageLink[];
 }

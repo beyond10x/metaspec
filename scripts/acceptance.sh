@@ -39,7 +39,7 @@
 # trusted in a state directory of this run (target/acceptance/state): one page per document
 # (fixture packs: the drawn documents of pack check; orgspec: `orgspec check --json`;
 # agenticspec: architectures/*.yaml). For every broken design of orgspec
-# (organizations/broken/*.yaml, through a manifest of this run made from packs/orgspec.yaml)
+# (organizations/broken/*.yaml, the class broken of packs/orgspec.yaml, `expect: invalid`)
 # and every example, the rule ids in the page data equal those `orgspec check --json` reports,
 # and every finding about a part or link is marked in a scene. The findings come from
 # `orgspec check --json` itself, mapped by the adapter in packs/orgspec.yaml. The same for
@@ -277,7 +277,8 @@ for manifest in "$root"/fixtures/manifests/*.yaml; do
   focus_row "$name" "$work/pages-$name"
 done
 
-n=$(pages orgspec "$org" "$work/pages-orgspec" orgspec)
+pages orgspec "$org" "$work/pages-orgspec" orgspec > /dev/null
+n=$(find "$work/pages-orgspec/organization" -maxdepth 1 -name '*.html' | wc -l | tr -d ' ')
 own=$(cd "$org" && { target/debug/orgspec check --json organizations/*.yaml || true; } | jq length)
 row orgspec pages:organization "$n" "$own" "orgspec check --json organizations/*.yaml"
 n=$(pages agenticspec "$agentic" "$work/pages-agenticspec" agenticspec)
@@ -341,14 +342,12 @@ rule_rows() {
   row "$1" "$2:findings-drawn" "$(awk '{ s += $4 } END { print s + 0 }' "$3")" "$(awk '{ s += $5 } END { print s + 0 }' "$3")" "findings on a part or link marked in a scene"
 }
 
-# broken designs: a manifest of this run, made from packs/orgspec.yaml, whose organizations are
-# organizations/broken/*.yaml
-sed 's#organizations/\*\.yaml#organizations/broken/*.yaml#' "$root/packs/orgspec.yaml" > "$work/orgspec-broken.yaml"
-grep -q 'organizations/broken/\*\.yaml' "$work/orgspec-broken.yaml" || { echo "acceptance: cannot point a manifest at organizations/broken" >&2; exit 2; }
-n=$(pages orgspec-broken "$org" "$work/pages-orgspec-broken" "$work/orgspec-broken.yaml")
+# broken designs: the class broken of packs/orgspec.yaml (`expect: invalid`), drawn by the render
+# of orgspec above
+n=$(find "$work/pages-orgspec/broken" -maxdepth 1 -name '*.html' | wc -l | tr -d ' ')
 own=$(find "$org/organizations/broken" -maxdepth 1 -name '*.yaml' | wc -l | tr -d ' ')
 row orgspec pages:broken "$n" "$own" "organizations/broken/*.yaml"
-(cd "$org" && rules orgspec "$work/pages-orgspec-broken" organization organizations/broken/*.yaml) > "$work/broken.rows"
+(cd "$org" && rules orgspec "$work/pages-orgspec" broken organizations/broken/*.yaml) > "$work/broken.rows"
 rule_rows orgspec broken "$work/broken.rows" "orgspec check --json"
 (cd "$org" && rules orgspec "$work/pages-orgspec" organization organizations/*.yaml) > "$work/examples.rows"
 rule_rows orgspec examples "$work/examples.rows" "orgspec check --json"

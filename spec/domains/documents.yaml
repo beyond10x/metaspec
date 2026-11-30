@@ -118,9 +118,13 @@ types:
       - name: by
         type: Optional<String>
         summary: >-
-          The name of a part field; a scalar value (text, number, boolean) names the box. A part
-          without it, with a list or mapping in it, or with an empty text is in the box
-          `<block>=`, titled `<block> (no <by>)`.
+          A path of a part field: keys joined with `.`, plain digits as a list writes a position
+          (`0`, not `01`) a list position; a key that is the whole path wins. A scalar (text,
+          number, boolean) names the box by its text; a list of scalars is the set of its items,
+          deduplicated and sorted by text, and names the box by them, its title joined with `, `.
+          A part without the path, or with a mapping,
+          null, an empty text or an empty list at it, is in the box `<block>=`, titled
+          `<block> (no <by>)`.
 
   - name: metaspec.documents.Focus
     kind: struct
@@ -328,6 +332,15 @@ types:
     kind: enum
     variants: [layer, family]
 
+  - name: metaspec.documents.Route
+    kind: enum
+    naming:
+      summary: >-
+        How layout rows draws an edge. layered: through a label in a row of labels and a gap in
+        every row of boxes it crosses. direct: one curve between two ports, its line wider by the
+        links it stands for, no label row and no gap.
+    variants: [layered, direct]
+
   - name: metaspec.documents.Expect
     kind: enum
     naming:
@@ -497,7 +510,24 @@ entities:
           in px of layouts rows, cards and lanes: a band (a lane) is cut into rows by the
           accumulated width of its boxes in their order, a box wider standing alone, and with
           `wrap` the earlier cut wins. The views made of the view have the same; layouts nested
-          and matrix ignore it.
+          and matrix ignore it. The focus pages of a class with `focus.sides` keep to the bound
+          of its first view that is neither lanes nor cards, whatever that view's layout: a
+          wider one has the finding lines of its card cut to the room the bound leaves.
+      - name: order
+        type: List<String>
+        summary: >-
+          Empty for a view whose bands of `rows` follow the order of their layers; else the
+          words of the bands drawn first, in this order, each once: a band's title without the
+          number, a layer or family name or a fixed word such as `hubs`. The others follow in
+          the order of their layers, and a band that wrapped stays together. The views made of
+          the view have the same; the focus view has none; the other layouts ignore it.
+      - name: route
+        type: metaspec.documents.Route
+        summary: >-
+          How the view of layout `rows` draws its edges; `layered` without the key. With
+          `direct` each link is one curve between a port of each box, a row is as wide as its
+          boxes and an edge draws a pill only with a finding. The views made of the view have the
+          same; the focus view is layered; the other layouts ignore it.
       - name: targets
         type: Optional<metaspec.documents.Targets>
         summary: >-

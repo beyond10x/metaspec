@@ -1,0 +1,8 @@
+{
+  "format": "metaspec-quality-baseline/1",
+  "pack": "harbor",
+  "measure": "layering",
+  "value": 0,
+  "direction": "lower_is_better",
+  "source_digest": "sha256:f3580a83760503b5580f0dce3e1bd34d3cb5e10e86ae05ca17d7185158654499"
+}

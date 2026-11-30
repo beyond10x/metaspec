@@ -8,6 +8,7 @@ kpis:
     direction: lower
     tides: { flood: lower, ebb: ignore }
     gate: false
+    reads: [harbor.berth.BerthStarted, harbor.berth.BerthRetired]
     status: sketched
 
   - id: vessel_unmoored_count
@@ -18,6 +19,7 @@ kpis:
     direction: lower
     tides: { flood: lower, ebb: lower }
     gate: true
+    reads: [harbor.vessel.VesselStarted, harbor.berth.BerthStarted]
     status: sketched
 
   - id: tug_wait_minutes
@@ -28,6 +30,7 @@ kpis:
     direction: lower
     tides: { flood: lower, ebb: ignore }
     gate: false
+    reads: [harbor.tug.TugStarted, harbor.tug.TugSignalled]
     status: sketched
 
   - id: crane_lift_rate

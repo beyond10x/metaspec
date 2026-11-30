@@ -1,0 +1,22 @@
+format: metaspec-pack/1
+pack: orchard-nests
+title: Orchard plots
+summary: An invented pack that extends the invented orchard pack, for the tests of a part that nests a document in metaspec. It names its documents and inherits the blocks, the KPI catalogue and the tool.
+visibility: private
+extends: orchard
+
+documents:
+  - class: plot
+    title: Plots
+    paths: [plots/*.yaml]
+    shape: parts-links/1
+    name: plot
+    contain: { per: each }
+    nests: { field: plants }
+    views:
+      - id: work
+        title: Work
+        layout: rows
+      - id: nested
+        title: Nested
+        layout: nested

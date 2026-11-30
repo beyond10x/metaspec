@@ -325,6 +325,8 @@ fn view(layout_: Layout, hubs: Option<Hubs>) -> ViewSpec {
         of: None,
         wrap: None,
         wrap_width: None,
+        order: Vec::new(),
+        route: metaspec_core::manifest::Route::Layered,
         targets: None,
         cells: None,
         implicit: false,
@@ -543,4 +545,200 @@ fn hub_view_whose_document_has_no_hub_adds_no_second_identical_drawing() {
         vec!["one"],
         "a view that elides nothing in this document needs no `/edges` twin: the page would draw the same drawing twice"
     );
+}
+
+/// The width of each box of a scene by its id, parent and ghost flag.
+fn widths(s: &Scene) -> BTreeMap<(String, Option<String>, bool), f64> {
+    s.boxes
+        .iter()
+        .map(|b| ((b.id.clone(), b.parent.clone(), b.ghost), b.w))
+        .collect()
+}
+
+/// The boxes of `with` wider than the same box of `without`.
+fn wider(with: &Scene, without: &Scene) -> Vec<String> {
+    let plain = widths(without);
+    widths(with)
+        .into_iter()
+        .filter(|(k, w)| plain.get(k).is_some_and(|p| *w > p + 0.05))
+        .map(|(k, w)| format!("{} {w} > {}", k.0, plain[&k]))
+        .collect()
+}
+
+/// The `<g>` of the badge of link `id` in an SVG.
+fn badge_svg<'a>(drawn: &'a str, id: &str) -> &'a str {
+    let key = format!("data-id=\"{}\"", id.replace('>', "&gt;"));
+    let at = drawn.find(&key).unwrap_or_else(|| panic!("no badge {id}"));
+    let start = drawn[..at].rfind("<g class=\"hublink").unwrap();
+    let end = at + drawn[at..].find("</g>").unwrap();
+    &drawn[start..end]
+}
+
+/// The text between `open` (up to its `>`) and the next `</`.
+fn element<'a>(g: &'a str, open: &str) -> &'a str {
+    let at = g.find(open).unwrap_or_else(|| panic!("no {open} in {g}"));
+    let from = at + g[at..].find('>').unwrap() + 1;
+    &g[from..from + g[from..].find("</").unwrap()]
+}
+
+/// Badges never widen a box (D313): every box of the fixture views with hubs is as wide as in
+/// its `<view>/edges` sibling, and on those views a badge is wider than its caller's room, so
+/// the case is not empty.
+#[test]
+fn hub_badges_leave_every_box_of_the_fixture_as_wide_as_its_edges_view() {
+    let docs = drawn();
+    let mut clipped = 0;
+    let cases = fixture_cases(&docs);
+    assert!(!cases.is_empty());
+    for c in cases {
+        let d = &docs[c.doc];
+        let id = format!("{}/edges", c.view.id);
+        let sibling = d.views.iter().find(|v| v.id == id).unwrap();
+        let with = layout(&d.graph, &c.view, &d.style, &d.findings);
+        let without = layout(&d.graph, sibling, &d.style, &d.findings);
+        assert_eq!(
+            wider(&with, &without),
+            Vec::<String>::new(),
+            "{} {}: boxes wider with hubs",
+            d.graph.document,
+            c.view.id
+        );
+        for b in &with.badges {
+            let caller = with.boxes.iter().find(|x| x.id == b.from).unwrap();
+            if metaspec_layout::label_width(&b.label, &b.findings).ceil()
+                > caller.w - 2.0 * metaspec_layout::PAD
+            {
+                clipped += 1;
+            }
+        }
+    }
+    assert!(clipped >= 1, "a fixture badge wider than its caller's room");
+}
+
+fn long_hub_graph() -> Graph {
+    graph_of(
+        json!({
+            "a": { "block": "lima" },
+            "host": { "block": "lima" },
+            "inner": { "block": "lima", "per": "host" },
+            "hub": { "block": "kilo" },
+        }),
+        json!([
+            { "from": "a", "to": "hub", "carries": "a_link_whose_name_is_far_wider_than_its_caller" },
+            { "from": "inner", "to": "hub", "carries": "another_link_whose_name_is_far_wider_than_its_host" },
+            { "from": "nobody", "to": "hub", "carries": "a_third_link_from_a_name_that_no_part_has" },
+        ]),
+    )
+}
+
+/// A badge wider than its box (D313) leaves the box as wide as without hubs, is clipped to the
+/// box's room, keeps its full label in the scene, and draws its label cut with an ellipsis and
+/// the full label in its `<title>`; in both layouts, for a part, a part drawn inside its host and
+/// a name no part has.
+#[test]
+fn hub_badge_wider_than_its_box_is_clipped_with_an_ellipsis_and_titled_with_its_full_label() {
+    let g = long_hub_graph();
+    let hubs = Hubs {
+        parts: vec![String::from("hub")],
+        ..Default::default()
+    };
+    for l in [Layout::Rows, Layout::Nested] {
+        let with = layout(&g, &view(l, Some(hubs.clone())), &Style::default(), &[]);
+        let without = layout(&g, &view(l, None), &Style::default(), &[]);
+        assert_eq!(widths(&with), widths(&without), "{l:?}: the same widths");
+        assert_eq!(with.badges.len(), 3, "{l:?}");
+        let drawn = svg::svg(&with, "v");
+        for b in &with.badges {
+            let link = g.links.iter().find(|k| k.id == b.id).unwrap();
+            let full = format!("→ hub · {}", link.carries.as_deref().unwrap());
+            assert_eq!(b.label, full, "{l:?}: the scene keeps the full label");
+            let caller = with.boxes.iter().find(|x| x.id == b.from).unwrap();
+            assert!(inside(&b.at, caller), "{l:?} {}: {:?}", b.id, b.at);
+            assert!(
+                b.at.w <= caller.w - 2.0 * metaspec_layout::PAD + 0.05,
+                "{l:?} {}: {} in {}",
+                b.id,
+                b.at.w,
+                caller.w
+            );
+            let g = badge_svg(&drawn, &b.id);
+            let title = element(g, "<title");
+            assert!(
+                title.contains(&full),
+                "{l:?} {}: the title {title:?} carries the full label",
+                b.id
+            );
+            let text = element(g, "<text");
+            assert!(
+                text.ends_with('…') && text.chars().count() < full.chars().count(),
+                "{l:?} {}: the label {text:?} is cut with an ellipsis",
+                b.id
+            );
+            assert!(
+                full.starts_with(text.trim_end_matches('…')),
+                "{l:?} {}: {text:?} begins the label",
+                b.id
+            );
+            assert!(
+                metaspec_layout::label_width(text, &[]) <= b.at.w + 0.05,
+                "{l:?} {}: {text:?} fits the pill of {}",
+                b.id,
+                b.at.w
+            );
+        }
+    }
+}
+
+/// A caller with a clipped badge and short ones keeps its width, wraps its badges onto rows in
+/// that width, and no two badges overlap; a badge that fits draws its label whole, with the
+/// title it had.
+#[test]
+fn hub_badges_wrap_within_the_width_of_the_box_without_them_and_do_not_overlap() {
+    let g = graph_of(
+        json!({
+            "a": { "block": "lima" },
+            "h1": { "block": "kilo" },
+            "h2": { "block": "kilo" },
+            "h3": { "block": "kilo" },
+            "h4": { "block": "kilo" },
+        }),
+        json!([
+            { "from": "a", "to": "h1", "carries": "x" },
+            { "from": "a", "to": "h2", "carries": "a_link_whose_name_is_far_wider_than_its_caller" },
+            { "from": "a", "to": "h3", "carries": "x" },
+            { "from": "a", "to": "h4", "carries": "y" },
+        ]),
+    );
+    let hubs = Hubs {
+        parts: ["h1", "h2", "h3", "h4"].map(String::from).to_vec(),
+        ..Default::default()
+    };
+    for l in [Layout::Rows, Layout::Nested] {
+        let with = layout(&g, &view(l, Some(hubs.clone())), &Style::default(), &[]);
+        let without = layout(&g, &view(l, None), &Style::default(), &[]);
+        assert_eq!(widths(&with), widths(&without), "{l:?}: the same widths");
+        let a = boxes_of(&with, "a")[0];
+        assert_eq!(with.badges.len(), 4, "{l:?}");
+        let rows: BTreeSet<i64> = with.badges.iter().map(|b| b.at.y as i64).collect();
+        assert!(rows.len() >= 2, "{l:?}: the badges wrap");
+        for (i, x) in with.badges.iter().enumerate() {
+            assert!(inside(&x.at, a), "{l:?} {}: {:?} in {}", x.id, x.at, a.w);
+            for y in &with.badges[i + 1..] {
+                let apart = x.at.x + x.at.w <= y.at.x
+                    || y.at.x + y.at.w <= x.at.x
+                    || x.at.y + x.at.h <= y.at.y
+                    || y.at.y + y.at.h <= x.at.y;
+                assert!(apart, "{l:?}: {} and {} overlap", x.id, y.id);
+            }
+        }
+        let drawn = svg::svg(&with, "v");
+        let short = with.badges.iter().find(|b| b.to == "h1").unwrap();
+        let g = badge_svg(&drawn, &short.id);
+        assert_eq!(element(g, "<text"), short.label, "{l:?}: drawn whole");
+        assert_eq!(
+            element(g, "<title"),
+            metaspec_layout::text::esc(&short.title),
+            "{l:?}: its title unchanged"
+        );
+    }
 }

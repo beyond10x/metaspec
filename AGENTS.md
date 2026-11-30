@@ -51,6 +51,17 @@ other.
   the test step ends within 120 s, tests draw from fixtures and start no server per test.
 - No Python. Tools are Rust or POSIX sh.
 
+## No private target/ on this disk
+
+The machine operator's order of 2026-11-30, passed on from the machine's owner.
+
+- A build of another commit (a base to compare with, a mutant, a comparison run) runs in a
+  managed worktree of this repository, `worktree create --base <sha> --id <id>`, and is built
+  through slot on the repository's build node, like every other build.
+- Only the binary the comparison needs is copied into the session's scratch directory. No copy of
+  the sources with a `target/` of its own lies under scratch.
+- When the comparison is done, `worktree discard-cache <id>` drops that tree's build cache.
+
 ## Delivery
 
 - The remote is `github.com/beyond10x/metaspec`. Only the organization's bot writes a ref, and
@@ -69,13 +80,15 @@ other.
   inside `spec/`), then its conformance suite on the interpreted target, synthesized once per
   digest of its sources under `target/spec-conform/`; the scenarios that fail because the
   synthesized scenario is wrong are listed in `spec/known-failing.txt`), `cargo fmt` and
-  clippy with `-D warnings`, the tests under cargo-nextest (a test is killed at 60 s, the step
-  fails over 120 s; `.config/nextest.toml`), `check:docs` (`metaspec docs build --pack
-  fixtures/manifests/<pack>.yaml=fixtures/packs/<pack>` for both fixture packs, each with its
-  recorded search result `--result fixtures/expected/search/<pack>.json`, `--check` against the
+  clippy with `-D warnings`, clippy for `x86_64-pc-windows-msvc` too (the target
+  `rust-toolchain.toml` names; no link), the tests under cargo-nextest (a test is killed at
+  60 s, the step fails over 120 s; `.config/nextest.toml`), `check:docs` (`metaspec docs
+  build --pack fixtures/manifests/<pack>.yaml=fixtures/packs/<pack>` for both fixture packs,
+  each with its recorded search result `--result fixtures/expected/search/<pack>.json`, `--check` against the
   one committed site `fixtures/expected/site`, which holds those results; every build that
   compares itself with that site passes them), `check:web` (tsc of `web/ui` and `web/docusaurus`, vitest of
-  `web/ui` on the committed pages of both fixture packs; needs `task web:install`), and
+  `web/ui` on the committed pages of both fixture packs, and `scripts/check-ui-package.sh`, the
+  published package as a consumer gets it; needs `task web:install`), and
   `scripts/check-vocabulary.sh` on the fixture packs (it searches `crates/`, `web/src` and
   `web/*/src`, not the manifests). A command of the gate that is no cargo call starts with
   `{{.SLOT}}`, which is `slot` where slot is installed and empty in CI.
@@ -87,8 +100,15 @@ other.
   axe runs once per page and theme, in the page (`setLegacyMode`): the default mode opens a blank
   page per call, and four calls per page cost the step 100 s on a loaded host. Run it after a
   change under `web/` or of the generated pages.
-- `web/` is one npm workspace (`ui`, `docusaurus`, `site`). Its packages are private and never
-  published. `@beyond10x/docs-system` is a git dependency of the workspace root, pinned at the
+- `web/` is one npm workspace (`ui`, `docusaurus`, `site`). One package is published:
+  `@beyond10x/metaspec-ui` (`web/ui`, the components and the web component `<metaspec-graph>`),
+  on npm by `.github/workflows/publish-ui.yml`. A pull request runs `npm publish --dry-run` with
+  no token; the real publish runs only on a version tag, in the protected environment `npm`, and
+  only while the repository variable `METASPEC_UI_PUBLISH` is `yes`. The variable, the environment
+  and its secret `NPM_TOKEN` are the owner's settings (`web/ui/README.md`, "Publishing"); until
+  the owner sets them, a version tag publishes nothing. Never set them, push a tag or publish. Its version is the workspace version of `Cargo.toml`, and the
+  other two pin it exactly (`scripts/ui-version.sh check`, `sync` rewrites them). `docusaurus`
+  and `site` are private and never published. `@beyond10x/docs-system` is a git dependency of the workspace root, pinned at the
   commit agenticspec uses; `.npmrc` allows git for the root only. `npm ci` runs without slot;
   builds and tests run through it.
 - One site, titled metaspec, holds every pack, each under `/<pack>` with its own navbar item and

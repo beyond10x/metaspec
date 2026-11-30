@@ -1,6 +1,7 @@
 //! A laid-out view of a graph, format `metaspec-scene/1`: boxes, groups, edge paths, labels and
 //! the marks of findings, in coordinates. The docs site and the studio draw the same scene.
 
+pub use metaspec_core::diff::Change;
 use serde::{Deserialize, Serialize};
 
 /// The format name of a scene.
@@ -230,6 +231,124 @@ pub struct SceneBox {
     pub findings: Vec<usize>,
     /// The text shown on hover: the identifiers and the fields.
     pub title: String,
+    /// For the box of a part that nests a document (D460): the drawing of that document in the
+    /// room the box reserves for it. Absent for every other box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nested: Option<Nested>,
+    /// Set by `metaspec diff` only (D495): how the part differs between two variants of the
+    /// document. Absent in every scene without a diff.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change: Option<Change>,
+}
+
+/// The drawing of the document a part nests, inside the part's box (D461): the room is reserved
+/// in the outer layout, below the box's text and badges, whether the drawing is shown or not;
+/// a viewer shows or hides the boxes and edges in place, and no other box moves. Coordinates are
+/// those of the outer scene.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Nested {
+    /// The digest the part names, `sha256:<hex>`.
+    pub digest: String,
+    /// The path of the nested document relative to the pack.
+    pub document: String,
+    /// The id of the nested document's view drawn here, and its layout (`nested` or `rows`).
+    pub view: String,
+    pub layout: String,
+    /// The reserved room: at least the size of the nested drawing alone.
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    /// The rows of a drawing of layout `rows`, top to bottom, as the scene of that view alone
+    /// has them (D469 d): each band across the room. Absent for a drawing of layout `nested`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rows: Vec<Band>,
+    /// The nested document's boxes, a container before what it contains; a box of a part that
+    /// nests a document in turn has `nested` too, to the depth cap (D465).
+    pub boxes: Vec<SceneBox>,
+    pub edges: Vec<Edge>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub badges: Vec<Badge>,
+}
+
+impl Nested {
+    /// The drawing of `scene`, moved by `(dx, dy)`, in a room of its size at its new place.
+    pub fn of(scene: Scene, digest: &str, (dx, dy): (f64, f64)) -> Nested {
+        let mv = |x: f64, d: f64| round(x + d);
+        let rect = |r: Rect| Rect {
+            x: mv(r.x, dx),
+            y: mv(r.y, dy),
+            w: r.w,
+            h: r.h,
+        };
+        fn moved(b: &mut SceneBox, dx: f64, dy: f64) {
+            b.x = round(b.x + dx);
+            b.y = round(b.y + dy);
+            if let Some(n) = &mut b.nested {
+                n.x = round(n.x + dx);
+                n.y = round(n.y + dy);
+                for r in &mut n.rows {
+                    r.y = round(r.y + dy);
+                }
+                for c in &mut n.boxes {
+                    moved(c, dx, dy);
+                }
+                for e in &mut n.edges {
+                    for p in &mut e.points {
+                        *p = [round(p[0] + dx), round(p[1] + dy)];
+                    }
+                    e.label_at.x = round(e.label_at.x + dx);
+                    e.label_at.y = round(e.label_at.y + dy);
+                }
+                for h in &mut n.badges {
+                    h.at.x = round(h.at.x + dx);
+                    h.at.y = round(h.at.y + dy);
+                }
+            }
+        }
+        let mut boxes = scene.boxes;
+        for b in &mut boxes {
+            moved(b, dx, dy);
+        }
+        Nested {
+            digest: digest.to_string(),
+            document: scene.document,
+            view: scene.view.id,
+            layout: scene.view.layout,
+            x: round(dx),
+            y: round(dy),
+            w: scene.width,
+            h: scene.height,
+            rows: scene
+                .rows
+                .into_iter()
+                .map(|mut r| {
+                    r.y = mv(r.y, dy);
+                    r
+                })
+                .collect(),
+            boxes,
+            edges: scene
+                .edges
+                .into_iter()
+                .map(|mut e| {
+                    for p in &mut e.points {
+                        *p = [mv(p[0], dx), mv(p[1], dy)];
+                    }
+                    e.label_at = rect(e.label_at);
+                    e
+                })
+                .collect(),
+            badges: scene
+                .badges
+                .into_iter()
+                .map(|mut h| {
+                    h.at = rect(h.at);
+                    h
+                })
+                .collect(),
+        }
+    }
 }
 
 impl Scene {
@@ -274,6 +393,19 @@ pub struct Edge {
     /// each from or to a part inside the region, with one far end and one name.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub links: Vec<String>,
+    /// For an edge of a view with `route: direct`: the number of links it stands for, its
+    /// `count` or 1. Absent for every other edge, so a scene with it is drawn direct.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight: Option<usize>,
+    /// For a direct edge between two boxes of one row (or a box and itself): the height of both
+    /// control points of its curve, an arc over the row (above its ends) or under it (below
+    /// them). Absent for every other edge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bend: Option<f64>,
+    /// Set by `metaspec diff` only (D495): how the link differs between two variants of the
+    /// document, `inside` for an edge across a collapsed region's border whose links differ.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change: Option<Change>,
 }
 
 /// What a collapsed region's box holds.
@@ -341,6 +473,9 @@ pub struct Badge {
     /// stands for.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub links: Vec<String>,
+    /// Set by `metaspec diff` only (D495), as on an edge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change: Option<Change>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

@@ -1,0 +1,10 @@
+{
+  "measure": "layering",
+  "unit": "count",
+  "direction": "lower_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0
+  },
+  "behind": []
+}

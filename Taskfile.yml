@@ -65,11 +65,22 @@ tasks:
     cmds:
       - scripts/check-spec-conform.sh --slow
 
+  check:layering:slow:
+    desc: The slow lane of the recorded compile answer of the measure layering, not part of check. Compiles its sources with ess again (fixtures/packs/harbor/blocks with fixtures/ess/layering/source.patch) and compares the bytes with fixtures/ess/layering/compile.json and the digests with fixtures/ess/layering/sources.sha256 (scripts/record-layering.sh --check); the test step compares the digests only.
+    cmds:
+      - scripts/record-layering.sh --check
+
+  record:layering:
+    desc: Write the recorded compile answer of the measure layering, fixtures/ess/layering/compile.json, and the digests of its sources, fixtures/ess/layering/sources.sha256, with ess (scripts/record-layering.sh). Not part of check.
+    cmds:
+      - scripts/record-layering.sh
+
   check:rust:
-    desc: Format and lint the Rust workspace.
+    desc: Format and lint the Rust workspace, and lint it for x86_64-pc-windows-msvc too (no link), so that the Windows paths behind cfg keep building between releases.
     cmds:
       - cargo fmt --all --check
       - cargo clippy --locked --all-targets -- -D warnings
+      - cargo clippy --locked --workspace --target x86_64-pc-windows-msvc -- -D warnings
 
   test:
     desc: Run the Rust tests under cargo-nextest, among them the schema validation of the manifests (packs/, fixtures/manifests/), of the report of `metaspec pack check` and of what the adapters read from the fixture tools' own answers. A test is killed at 60 s and the step fails over 120 s (.config/nextest.toml). Prints the ten slowest tests.
@@ -123,13 +134,22 @@ tasks:
       - cd web && {{.SLOT}} npm run build --workspace ui && {{.SLOT}} npm run build --workspace docusaurus
 
   check:web:
-    desc: Typecheck web/ui and web/docusaurus, then run the vitest suite of web/ui on the committed pages of both fixture packs (a test is killed at 60 s). Needs task web:install first.
+    desc: Typecheck web/ui and web/docusaurus, run the vitest suite of web/ui on the committed pages of both fixture packs (a test is killed at 60 s) and print the ten slowest tests, then check the published package @beyond10x/metaspec-ui as a consumer gets it (scripts/check-ui-package.sh; scripts/ui-version.sh, run by check:scripts, ties its version to Cargo.toml). Needs task web:install first.
     cmds:
       - |
         [ -d web/node_modules ] || { echo "check:web: web/node_modules is missing; run task web:install"; exit 1; }
       - cd web/ui && {{.SLOT}} npx tsc -p tsconfig.json --noEmit
       - cd web/docusaurus && {{.SLOT}} npx tsc -p tsconfig.json --noEmit
-      - cd web/ui && {{.SLOT}} npx vitest run --maxWorkers=4
+      - silent: true
+        cmd: |
+          status=0
+          mkdir -p target/vitest
+          (cd web/ui && {{.SLOT}} npx vitest run --maxWorkers=4 --reporter=default --reporter=junit --outputFile.junit=../../target/vitest/junit.xml) || status=$?
+          echo "check:web: the ten slowest tests (seconds)"
+          sed -n 's/.*<testcase classname="\([^"]*\)" name="\([^"]*\)" time="\([0-9.]*\)".*/\3 \1 \2/p' \
+            target/vitest/junit.xml | sort -rn | head -10 | sed 's/&gt;/>/g; s/&lt;/</g; s/&quot;/"/g; s/&amp;/\&/g'
+          exit $status
+      - '{{.SLOT}} sh scripts/check-ui-package.sh'
 
   ux:
     desc: The UX lane, not part of check. Builds the one docs site of both fixture packs and runs the Playwright gates on every page, light and dark, with no serious or critical axe-core violation at 1440x900 and no sideways scroll at 1440x900 and 1280x800 (scripts/ux.sh). Needs task web:install and a Chromium for Playwright.

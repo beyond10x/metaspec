@@ -48,6 +48,7 @@ fn draw(view: &str, doc: &Value, wrap_width: Option<u32>) -> Scene {
     let v = views.iter().find(|v| v.id == "v").expect("the view v");
     let v = ViewSpec {
         wrap_width,
+        order: Vec::new(),
         ..v.clone()
     };
     layout(&g, &v, &Style::default(), &[])

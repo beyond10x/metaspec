@@ -1,0 +1,15 @@
+{
+  "measure": "tunability.dimensions",
+  "unit": "count",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 1
+  },
+  "behind": [
+    {
+      "kind": "place",
+      "name": "orchards/hillside.yaml#part:picker:hands 3 values"
+    }
+  ]
+}

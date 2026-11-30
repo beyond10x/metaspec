@@ -5,7 +5,8 @@
     "kpis": 3,
     "planned_blocks": 0,
     "document_classes": 2,
-    "documents": 2
+    "documents": 2,
+    "broken_documents": 0
   },
   "level": "L3",
   "tool_state": "found",

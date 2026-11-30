@@ -1,0 +1,79 @@
+{
+  "measure": "metadata.links",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0.0
+  },
+  "behind": [
+    {
+      "kind": "link",
+      "name": "harbors/cove.yaml#skiff->berth_a:moors_at"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/cove.yaml#skiff->berth_b:moors_at"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/cove.yaml#tug_one->skiff:guides"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/inlet.yaml#barge->lone_berth:moors_at"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/lagoon.yaml#ferry->ferry_berth:moors_at"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/lagoon.yaml#escort->ferry:guides"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/marina.yaml#sloop->pontoon_a:moors_at"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/marina.yaml#yawl->pontoon_a:moors_at"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/marina.yaml#dinghy->pontoon_b:moors_at"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/marina.yaml#schooner->pontoon_b:moors_at"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/marina.yaml#trawler->pontoon_b:moors_at"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/marina.yaml#tug_red->schooner:guides"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/marina.yaml#tug_green->trawler:guides"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/marina.yaml#tug_blue->sloop:guides"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/reef.yaml#ketch->berth_x:moors_at"
+    },
+    {
+      "kind": "link",
+      "name": "harbors/reef.yaml#pilot->ketch:guides"
+    },
+    {
+      "kind": "link",
+      "name": "charts/bay.yaml#tug_two->barge:guides"
+    }
+  ]
+}

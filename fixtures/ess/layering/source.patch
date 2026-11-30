@@ -1,0 +1,13 @@
+--- a/1-shore/quay.yaml
++++ b/1-shore/quay.yaml
+@@ -14,6 +14,10 @@
+     fields:
+       - name: started_at
+         type: Timestamp
++      - name: berth_id
++        type: harbor.ledger.BerthId
++      - name: vessel_id
++        type: harbor.ledger.VesselId
+     lifecycle:
+       initial: Active
+       states: [Active, Retired]

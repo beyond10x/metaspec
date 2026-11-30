@@ -1,0 +1,154 @@
+{
+  "format": "metaspec-page/1",
+  "id": "broken/no_quay/focus/open_berth",
+  "kind": "focus",
+  "front_matter": {
+    "title": "Focus on open_berth",
+    "description": "open_berth of no_quay: 1 part one link away and 1 link among them.",
+    "kicker": "Broken plans",
+    "source": "broken/no_quay.yaml"
+  },
+  "markdown": "The part `open_berth` of [no\\_quay](../../no_quay.mdx), 1 part one link away from it in either direction, and 1 link among them, in the layout of the document's first view, Moorings. The findings are those of the document's check about these parts and links, numbered as on the document's page.\n\n## Neighbourhood of open\\_berth\n\nLayout `nested`: 2 parts, 1 link, 1 finding mark.\n\n<GraphView data={page.data[\"scene-1\"]} presentation={site.presentation} />\n\n## Findings\n\n<FindingsList data={page.data[\"findings\"]} presentation={site.presentation} />\n\n## Parts\n\n| part | block | contained | fields |\n|---|---|---|---|\n| [`open_berth`](./open_berth.mdx) | [berth](../../../blocks/1-shore/berth.mdx) | – | – |\n| [`dinghy`](./dinghy.mdx) (on the border) | [vessel](../../../blocks/2-craft/vessel.mdx) | – | `draught` 1m |\n\n## Links\n\n| from | carries | to | fields |\n|---|---|---|---|\n| `dinghy` | `moors at` | `open_berth` | – |\n\n",
+  "components": [
+    "FindingsList",
+    "GraphView"
+  ],
+  "data": {
+    "scene-1": {
+      "format": "metaspec-scene/1",
+      "document": "broken/no_quay.yaml",
+      "view": {
+        "id": "focus",
+        "title": "Neighbourhood of open_berth",
+        "layout": "nested",
+        "implicit": false
+      },
+      "width": 310.0,
+      "height": 117.0,
+      "rows": [],
+      "boxes": [
+        {
+          "id": "open_berth",
+          "block": "berth",
+          "label": "open_berth",
+          "lines": [
+            "berth"
+          ],
+          "colour": "teal",
+          "icon": "anchor",
+          "group": "shore",
+          "x": 16.0,
+          "y": 16.0,
+          "w": 118.0,
+          "h": 49.0,
+          "container": false,
+          "on_border": false,
+          "ghost": false,
+          "focus": "/harbor/broken/no_quay/focus/open_berth",
+          "findings": [
+            1
+          ],
+          "title": "open_berth (block berth), shore"
+        },
+        {
+          "id": "dinghy",
+          "block": "vessel",
+          "label": "dinghy",
+          "lines": [
+            "vessel",
+            "on the border"
+          ],
+          "colour": "amber",
+          "icon": "sailboat",
+          "group": "craft",
+          "x": 182.0,
+          "y": 16.0,
+          "w": 112.0,
+          "h": 64.0,
+          "container": false,
+          "on_border": true,
+          "ghost": false,
+          "focus": "/harbor/broken/no_quay/focus/dinghy",
+          "findings": [],
+          "title": "dinghy (block vessel), craft\ndraught: 1m"
+        }
+      ],
+      "edges": [
+        {
+          "id": "dinghy->open_berth:moors_at",
+          "from": "dinghy",
+          "to": "open_berth",
+          "carries": "moors_at",
+          "label": "moors at",
+          "points": [
+            [
+              182.0,
+              45.4
+            ],
+            [
+              134.0,
+              43.2
+            ]
+          ],
+          "label_at": {
+            "x": 127.4,
+            "y": 83.0,
+            "w": 61.3,
+            "h": 18.0
+          },
+          "findings": [],
+          "title": "dinghy->open_berth:moors_at"
+        }
+      ],
+      "marks": [
+        {
+          "finding": 1,
+          "rule": "berth_without_quay",
+          "gate": true,
+          "subject": "part:open_berth",
+          "x": 118.2,
+          "y": 16.0,
+          "w": 19.6
+        }
+      ],
+      "legend": [
+        {
+          "label": "shore",
+          "colour": "teal",
+          "icon": "anchor",
+          "blocks": [
+            "berth"
+          ]
+        },
+        {
+          "label": "craft",
+          "colour": "amber",
+          "icon": "sailboat",
+          "blocks": [
+            "vessel"
+          ]
+        }
+      ]
+    },
+    "findings": {
+      "findings": [
+        {
+          "n": 1,
+          "rule": "berth_without_quay",
+          "gate": true,
+          "subject": "part:open_berth",
+          "message": "The berth lies within no quay.",
+          "drawn_in": [
+            "focus"
+          ]
+        }
+      ],
+      "views": [
+        {
+          "id": "focus",
+          "title": "Neighbourhood of open_berth"
+        }
+      ]
+    }
+  }
+}

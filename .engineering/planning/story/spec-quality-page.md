@@ -2,7 +2,7 @@
 format: aep.planning-md/3
 id: story:spec-quality-page
 kind: story
-status: draft
+status: implemented
 title: The quality page shows the specification report beside the KPI report
 summary: quality.html gets a section for the specification report.
 relations:
@@ -11,20 +11,32 @@ relations:
 - depends_on: story:spec-quality-static
 scope:
 - confidence: cited
+  path: CHANGELOG.md
+- confidence: cited
   path: crates/metaspec/src/quality_page.rs
 - confidence: cited
   path: crates/metaspec/tests/main.rs
+- confidence: cited
+  path: design/metaspec.md
 - confidence: cited
   path: fixtures/expected/harbor/pages/quality.html
 - confidence: cited
   path: fixtures/expected/orchard/pages/quality.html
 - confidence: cited
+  path: fixtures/quality-reports/harbor/kpis.json
+- confidence: cited
   path: fixtures/quality-reports/harbor/spec.json
+- confidence: cited
+  path: fixtures/quality-reports/orchard/kpis.json
 - confidence: cited
   path: fixtures/quality-reports/orchard/spec.json
 - confidence: cited
   path: scripts/acceptance.d/spec-quality-page.sh
-revision: 10
+revision: 15
+transitions:
+- {from: "draft", to: "proposed", at: "2026-11-29T21:14:15Z", actor: "human:operator", revision: 11, decided_on: {"recorded":{"review_outcome":2}}}
+- {from: "proposed", to: "active", at: "2026-11-29T21:14:15Z", actor: "human:operator", revision: 12, decided_on: {"recorded":{"review_outcome":2}}}
+- {from: "active", to: "implemented", at: "2026-11-30T06:54:32Z", actor: "human:operator", revision: 15, decided_on: {"recorded":{"test_result":1,"review_outcome":3}}}
 ---
 # The quality page shows the specification report beside the KPI report
 
@@ -94,3 +106,10 @@ ESS spec: `spec/domains/` (lands with the spec pull request).
 `task check` passes with its case comparing the quality page of harbor and orchard, rendered
 from `fixtures/quality-reports/<pack>/kpis.json` and `fixtures/quality-reports/<pack>/spec.json`,
 byte for byte with `fixtures/expected/<pack>/pages/quality.html`.
+
+## Decisions in delivery (2026-11-29)
+
+- D334: a test holds the recorded `spec.json` and `kpis.json` of each fixture pack to the digest of
+  the pack as loaded now, so an edit of a fixture pack cannot leave a stale recorded report.
+- Pre-existing, not in this story: the acceptance rows of the quality reports write the user's ess
+  cache.

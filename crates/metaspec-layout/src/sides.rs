@@ -17,7 +17,9 @@
 //! labels of its links and `×<k>`. The
 //! middle box is the card: one line per field of `card` the part holds, the number of callers and
 //! callees (distinct parts, before grouping), and one line per finding about the part with its
-//! fields.
+//! fields. With the focus view's `wrap_width` a scene wider than it has the card's finding lines
+//! cut to the room the bound leaves, with `…`, never below the card's floor: its width without
+//! findings or the width its finding marks need, whichever is larger (D317, D323, D378).
 //!
 //! The same input gives the same bytes. This module knows no pack: the words are the manifest's.
 
@@ -122,6 +124,23 @@ fn cut(line: &str) -> String {
     }
 }
 
+/// A line of the card cut to `px` px of text, ending in `…` when it was cut (D323).
+fn fit(line: &str, px: f64) -> String {
+    let wide = |s: &str| text::width(s, 11.0, false);
+    if wide(line) <= px {
+        return line.to_string();
+    }
+    let mut kept = String::new();
+    for c in line.chars() {
+        let next = format!("{kept}{c}…");
+        if wide(&next) > px {
+            break;
+        }
+        kept.push(c);
+    }
+    format!("{kept}…")
+}
+
 /// The text of a finding on the card: its rule, message and fields.
 fn finding_line(f: &Finding) -> String {
     let mut line = format!("{}: {}", f.rule, f.message);
@@ -131,7 +150,8 @@ fn finding_line(f: &Finding) -> String {
     line
 }
 
-/// The card of the part `id` in the middle.
+/// The card of the part `id` in the middle. With `room` each finding line is cut to that many
+/// px of text as well (D323); the hover text holds it whole.
 fn middle_card(
     part: Option<&Part>,
     id: &str,
@@ -139,6 +159,7 @@ fn middle_card(
     (callers, callees): (usize, usize),
     findings: &[Finding],
     style: &Style,
+    room: Option<f64>,
 ) -> Card {
     let mut lines = Vec::new();
     if let Some(p) = part {
@@ -157,7 +178,10 @@ fn middle_card(
     for (i, f) in findings.iter().enumerate() {
         if f.subject() == Subject::Part(id) {
             let whole = finding_line(f);
-            lines.push(cut(&whole));
+            lines.push(match room {
+                Some(px) => fit(&cut(&whole), px),
+                None => cut(&whole),
+            });
             title.push_str(&format!("\nfinding {}: {whole}", i + 1));
         }
     }
@@ -176,6 +200,28 @@ fn middle_card(
         title,
         w: w.max(MIN_W).ceil(),
     }
+}
+
+/// The width the finding marks of the part `id` need on its card: one mark per finding from the
+/// top right corner (D255), and the card's left inset, so no mark starts left of the card (D378).
+fn marks_room(id: &str, findings: &[Finding]) -> f64 {
+    let (parts, _) = numbers(findings);
+    parts.get(id).map_or(0.0, |ns| crate::marks_width(ns) + PAD)
+}
+
+/// The width below which a card cut to a bound does not narrow (D323, D378): the larger of the
+/// card without findings and the width its finding marks need ([`marks_room`]).
+fn card_floor(
+    part: Option<&Part>,
+    id: &str,
+    spec: &FocusSides,
+    counts: (usize, usize),
+    findings: &[Finding],
+    style: &Style,
+) -> f64 {
+    middle_card(part, id, spec, counts, &[], style, None)
+        .w
+        .max(marks_room(id, findings))
 }
 
 /// The card of a group: its id as its label, its holder and its parts.
@@ -339,14 +385,8 @@ struct Drawn<'a> {
     h: f64,
 }
 
-fn draw_side<'a>(
-    side: &str,
-    sections: Vec<(String, Vec<Item<'a>>)>,
-    graph: &Graph,
-    part: &str,
-    style: &Style,
-    (x, top): (f64, f64),
-) -> Drawn<'a> {
+/// The width of a side's section boxes: its widest box or section title, and the padding.
+fn side_width(sections: &[(String, Vec<Item<'_>>)]) -> f64 {
     let inner = sections
         .iter()
         .flat_map(|(v, items)| {
@@ -357,7 +397,18 @@ fn draw_side<'a>(
         })
         .fold(MIN_W, f64::max)
         .ceil();
-    let w = inner + 2.0 * SECTION_PAD;
+    inner + 2.0 * SECTION_PAD
+}
+
+fn draw_side<'a>(
+    side: &str,
+    sections: Vec<(String, Vec<Item<'a>>)>,
+    graph: &Graph,
+    part: &str,
+    style: &Style,
+    (x, top): (f64, f64),
+) -> Drawn<'a> {
+    let w = side_width(&sections);
     let mut boxes = Vec::new();
     let mut drawn = Vec::new();
     let mut y = top;
@@ -544,11 +595,14 @@ fn side_parts<'a>(
 }
 
 /// Lays out the focus page of the part `part` of `graph` in the layout `sides`, as the view `id`
-/// titled `title`. `findings` is the check result of the document.
+/// titled `title`. `findings` is the check result of the document. `wrap_width`, beside the
+/// class's `sides`, is the focus view's, its class's first view's that draws focus (D317): a
+/// scene wider has its card's finding lines cut to the room it leaves (D323); without it, or one
+/// the scene does not reach, the scene is as before.
 pub fn layout(
     graph: &Graph,
     part: &str,
-    spec: &FocusSides,
+    (spec, wrap_width): (&FocusSides, Option<u32>),
     style: &Style,
     findings: &[Finding],
     id: &str,
@@ -573,7 +627,7 @@ pub fn layout(
     // Distinct parts per side, before grouping.
     let counts = (near[0].len(), near[1].len());
     let me = graph.part(part);
-    let middle = middle_card(me, part, spec, counts, findings, style);
+    let middle = middle_card(me, part, spec, counts, findings, style, None);
     let mut callers = sections(items(graph, side_parts(graph, &near[0]), spec, style), spec);
     let mut callees = sections(items(graph, side_parts(graph, &near[1]), spec, style), spec);
     name_groups(&mut callers, &mut callees);
@@ -590,6 +644,34 @@ pub fn layout(
         (widest + 2.0 * LABEL_PAD + SLOPE).ceil()
     };
     let (gap_l, gap_r) = (gap(&callers, true), gap(&callees, false));
+    // The focus view's `wrap_width` (D317, D323): a scene over the bound cuts the card's finding
+    // lines to the room the bound leaves, never below the card's floor ([`card_floor`], D378),
+    // and never widens it. The sides, the labels' room, the lines and the heights stay.
+    let middle = match wrap_width.filter(|&b| b > 0).map(f64::from) {
+        Some(bound) => {
+            let left = if callers.is_empty() {
+                0.0
+            } else {
+                side_width(&callers) + gap_l
+            };
+            let right = if callees.is_empty() {
+                0.0
+            } else {
+                gap_r + side_width(&callees)
+            };
+            let over = MARGIN + left + middle.w + right + MARGIN - bound;
+            let w = (middle.w - over).max(card_floor(me, part, spec, counts, findings, style));
+            if over > 0.0 && w < middle.w {
+                let mut cut =
+                    middle_card(me, part, spec, counts, findings, style, Some(w - 2.0 * PAD));
+                cut.w = cut.w.max(marks_room(part, findings).ceil());
+                cut
+            } else {
+                middle
+            }
+        }
+        None => middle,
+    };
     // The card is tall enough for the ends of each side's edges, [`SPACING`] apart (D256).
     let ends = |sections: &[(String, Vec<Item<'_>>)]| -> usize {
         sections
@@ -684,6 +766,9 @@ pub fn layout(
                     title: p.title,
                     count: p.count,
                     links: p.links,
+                    weight: None,
+                    bend: None,
+                    change: None,
                 });
             }
         }
@@ -740,21 +825,7 @@ fn mark_groups(scene: &mut Scene, findings: &[Finding]) {
             .collect();
         ns.sort_unstable();
         ns.dedup();
-        let mut right = b.x + b.w - 6.0;
-        for &n in &ns {
-            let w = crate::mark_width(n);
-            let f = &findings[n - 1];
-            marks.push(crate::scene::Mark {
-                finding: n,
-                rule: f.rule.clone(),
-                gate: f.gate,
-                subject: f.subject.clone(),
-                x: scene::round(right - w / 2.0),
-                y: scene::round(b.y),
-                w: scene::round(w),
-            });
-            right -= w + 3.0;
-        }
+        marks.extend(crate::box_marks(&ns, findings, b.x + b.w, b.y));
         b.findings = ns;
     }
     scene.marks.extend(marks);

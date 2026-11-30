@@ -1,0 +1,22 @@
+[
+  {
+    "plan": "no_quay",
+    "passes": false,
+    "breaches": [
+      {
+        "bylaw": "berth_without_quay",
+        "blocking": true,
+        "where": "open_berth",
+        "says": "The berth lies within no quay."
+      }
+    ],
+    "notices": [],
+    "tally": {
+      "berth_without_quay": 1,
+      "vessel_without_berth": 0,
+      "mooring_without_berth": 0,
+      "border_names_nothing": 0,
+      "vessel_unmoored_count": 0
+    }
+  }
+]

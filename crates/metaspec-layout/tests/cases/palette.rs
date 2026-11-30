@@ -42,6 +42,52 @@ fn text_on_every_fill_and_every_stroke_on_the_page_pass_contrast_in_both_themes(
     }
 }
 
+/// theme:palette-contrast (story:graph-theme-tokens): every live dot tone on the page and the link
+/// and finding colours on every fill keep 3:1, in both themes.
+#[test]
+fn theme_palette_contrast_live_tones_on_the_page_and_link_and_finding_on_every_fill() {
+    for (theme, page) in [("light", LIGHT), ("dark", DARK)] {
+        for (tone, fg) in [
+            ("ok", page.live_ok),
+            ("info", page.live_info),
+            ("warn", page.live_warn),
+            ("bad", page.live_bad),
+            ("idle", page.live_idle),
+        ] {
+            let ratio = contrast(fg, page.background);
+            assert!(ratio >= 3.0, "{theme} live {tone} on page: {ratio:.2}");
+        }
+        for c in COLOURS {
+            let fill = if theme == "light" {
+                c.light_fill
+            } else {
+                c.dark_fill
+            };
+            for (what, fg) in [("link", page.link), ("finding", page.finding)] {
+                let ratio = contrast(fg, fill);
+                assert!(ratio >= 3.0, "{theme} {what} on {}: {ratio:.2}", c.name);
+            }
+        }
+    }
+    assert_eq!(
+        LIGHT.live_idle, LIGHT.line,
+        "the light idle tone is the line colour"
+    );
+    // D557: each dark tone is its own, not the light one, tone by tone.
+    let tones = |p: &palette::Page| {
+        [
+            ("ok", p.live_ok),
+            ("info", p.live_info),
+            ("warn", p.live_warn),
+            ("bad", p.live_bad),
+            ("idle", p.live_idle),
+        ]
+    };
+    for ((tone, light), (_, dark)) in tones(&LIGHT).into_iter().zip(tones(&DARK)) {
+        assert_ne!(light, dark, "the dark live {tone} tone is the light one");
+    }
+}
+
 #[test]
 fn the_palette_has_the_names_of_the_manifest_in_their_order() {
     let names: Vec<&str> = COLOURS.iter().map(|c| c.name).collect();

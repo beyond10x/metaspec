@@ -57,6 +57,10 @@ pub struct Manifest {
     pub tool: Option<Tool>,
     #[serde(default)]
     pub presentation: Option<Presentation>,
+    /// Links to pages outside the pack, drawn on the pack's index (D327). Not written when
+    /// empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<crate::links::Link>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -264,6 +268,10 @@ pub struct DocumentClass {
     /// adds (see [`Ref`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refs: Vec<Ref>,
+    /// For a `parts-links/1` class: the part field that names, by its digest, a document the
+    /// part nests (see [`Nests`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nests: Option<Nests>,
     /// The focus pages of a `parts-links/1` class: none writes one per part (see
     /// [`DocumentClass::focus_min_links`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -277,6 +285,33 @@ pub struct DocumentClass {
     /// `unread_key`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sequences: Option<Sequences>,
+    /// Links to pages outside the pack, drawn on each document page of the class and beside the
+    /// document in the index; `{document}` and `{path}` are put in (D327, D330). Not written
+    /// when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<crate::links::Link>,
+    /// What the pack's own check is meant to say of the documents of the class: `invalid` for
+    /// broken examples, each meant to fail a rule. `metaspec pack check` counts them as
+    /// `counts.broken_documents`. Absent: no expectation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expect: Option<Expect>,
+    /// The fields whose text describes a part or a link of the class, in order: the first a part
+    /// or link holds as a text that is not blank is its description (`metadata.parts`,
+    /// `metadata.links`). Absent: [`DEFAULT_DESCRIBE`]; read it with
+    /// [`DocumentClass::describe_fields`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub describe: Option<Vec<String>>,
+}
+
+/// The fields that describe a part or a link of a class without `describe`.
+pub const DEFAULT_DESCRIBE: [&str; 2] = ["summary", "description"];
+
+/// The expectation of a document class ([`DocumentClass::expect`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Expect {
+    /// Every document of the class is meant to fail a rule of the pack's check.
+    Invalid,
 }
 
 /// `sequences` of a `parts-links/1` class: the top-level key `at` of a document holds a list of
@@ -309,6 +344,14 @@ pub struct SequenceFindings {
 }
 
 impl DocumentClass {
+    /// The fields that describe a part or a link: `describe`, or [`DEFAULT_DESCRIBE`].
+    pub fn describe_fields(&self) -> Vec<String> {
+        match &self.describe {
+            Some(fields) => fields.clone(),
+            None => DEFAULT_DESCRIBE.iter().map(|f| f.to_string()).collect(),
+        }
+    }
+
     /// The fewest links of the document a part is an end of for its focus page; none when the
     /// class writes no focus page (`focus: false`). Without `focus`, and with `focus: true`,
     /// every part has one (0).
@@ -327,6 +370,14 @@ impl DocumentClass {
             Some(Focus::Limit(limit)) => limit.sides.as_ref(),
             _ => None,
         }
+    }
+
+    /// The view whose `wrap_width` bounds the focus pages in the layout `sides` (D317): the
+    /// class's first view that is neither lanes nor cards (D248), when the class has `sides`.
+    /// `metaspec pack check` does not name its `wrap_width` as ignored (D324).
+    pub fn sides_bound_view(&self) -> Option<&View> {
+        self.focus_sides()?;
+        self.views.iter().find(|v| v.layout.draws_focus())
     }
 
     /// Whether a focus page of the class writes `table`, of `rows` rows, inside a closed
@@ -363,6 +414,15 @@ impl Ref {
             None => (self.field.as_str(), None),
         }
     }
+}
+
+/// `nests` of a `parts-links/1` class: the part field `field` holds, as a text, the digest of a
+/// document the part nests, `sha256:` and the SHA-256 of the document's bytes (D460). The part
+/// is drawn with the nested document inside its box.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Nests {
+    pub field: String,
 }
 
 /// `focus` of a document class: `true` or `false`, or `{ min_links?: <n>, sides?: {...},
@@ -497,9 +557,22 @@ pub struct View {
     /// For layouts `rows`, `cards` and `lanes`: a band (a lane) is cut into rows by the width of
     /// its boxes, in their order, each row at most this many px wide; a box wider than that
     /// stands alone in its row. With `wrap` the earlier cut wins. `nested` and `matrix` ignore
-    /// it (`view_wrap_width_ignored`).
+    /// it (`view_wrap_width_ignored`), except on the view whose bound the focus pages in `sides`
+    /// keep to ([`DocumentClass::sides_bound_view`], D317, D324).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wrap_width: Option<u32>,
+    /// For layout `rows`: the words of the bands drawn first, in this order, one or more, each
+    /// once (the schema holds both); the other bands follow in the order of their layers. A
+    /// band's word is its title without the number: a layer or family name, or a fixed word
+    /// ([`BAND_WORDS`]). The other layouts ignore it (`view_order_ignored`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub order: Vec<String>,
+    /// For layout `rows`: how an edge is drawn. `layered` (the default) routes it through a
+    /// label in a row of labels and a gap in every row it crosses; `direct` draws it as one curve
+    /// between two ports, without label rows or gaps. The other layouts ignore it
+    /// (`view_route_ignored`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route: Option<Route>,
     /// For layout `matrix`: the parts drawn as its columns. None takes the parts with at least
     /// [`MATRIX_IN_DEGREE`] incoming links shown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -514,6 +587,17 @@ pub struct View {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cards: Option<Cards>,
 }
+
+/// The words of the bands of layout `rows` that are no layer or family name: the hubs, the
+/// names no part has, the parts of a block in no layer, of no block and of a block the pack
+/// does not have. A view's `order` may name them beside its pack's layer and family names.
+pub const BAND_WORDS: [&str; 5] = [
+    "hubs",
+    "names no part has",
+    "no layer",
+    "no block",
+    "block the pack does not have",
+];
 
 /// `cells` of a view of layout `matrix`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -659,6 +743,27 @@ impl Layout {
         ]
         .into_iter()
         .any(|l| l.as_str() == name && l.draws_focus())
+    }
+}
+
+/// How the layout `rows` draws an edge (`route` of a view).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Route {
+    /// Through a label in a row of labels and a narrow gap in every row of boxes it crosses.
+    #[default]
+    Layered,
+    /// One curve from a port of one box to a port of the other, its weight the links it stands
+    /// for; no label row and no gap.
+    Direct,
+}
+
+impl Route {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Route::Layered => "layered",
+            Route::Direct => "direct",
+        }
     }
 }
 
@@ -1289,6 +1394,59 @@ pub fn where_selects(
         };
         values.contains(&text)
     })
+}
+
+/// The value a group's `by` names in a part with the fields `fields` (D350, D351, D358), read by
+/// the layout and by `metaspec pack check` alike: the items of [`group_by_items`] joined with
+/// `, `. `None` when the path does not resolve; the empty text for no value.
+pub fn group_by_value(fields: &serde_json::Map<String, Value>, by: &str) -> Option<String> {
+    group_by_items(fields, by).map(|items| items.join(", "))
+}
+
+/// The items a group's `by` names in a part with the fields `fields` (D350, D351, D357, D358):
+/// the identity of the part's group (D359). `by` is a path: an exact key of `fields` first, else
+/// keys joined with `.`, a segment of plain digits equal to `i.to_string()` a position `i` in a
+/// list ([`crate::graph::Marker`]'s convention; `+0`, `01` read nothing on a list), any segment
+/// a key on a mapping. `None` when the path does not resolve (a segment is not there); else the
+/// items: a scalar is one, its text (a string as it is, a number or a boolean as its text); a
+/// list of scalars is a set, its items' texts deduplicated and sorted by their bytes. A mapping,
+/// null, an empty text, an empty list and a list with an item that is no scalar or an empty text
+/// resolve with no item: no value.
+pub fn group_by_items(fields: &serde_json::Map<String, Value>, by: &str) -> Option<Vec<String>> {
+    let value = match fields.get(by) {
+        Some(value) => value,
+        None => {
+            let mut segments = by.split('.');
+            let first = fields.get(segments.next()?)?;
+            segments.try_fold(first, |value, segment| match value {
+                Value::Object(map) => map.get(segment),
+                Value::Array(items) => segment
+                    .parse::<usize>()
+                    .ok()
+                    .filter(|i| i.to_string() == segment)
+                    .and_then(|i| items.get(i)),
+                _ => None,
+            })?
+        }
+    };
+    let scalar = |value: &Value| match value {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        Value::Bool(b) => Some(b.to_string()),
+        _ => None,
+    };
+    let mut items = match value {
+        Value::Array(items) => items
+            .iter()
+            .map(|item| scalar(item).filter(|s| !s.is_empty()))
+            .collect::<Option<Vec<String>>>()
+            .unwrap_or_default(),
+        other => scalar(other).into_iter().collect(),
+    };
+    items.retain(|s| !s.is_empty());
+    items.sort();
+    items.dedup();
+    Some(items)
 }
 
 /// The `blocks` of a manifest that names none, for [`Manifest::blocks`].

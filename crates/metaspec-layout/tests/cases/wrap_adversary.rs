@@ -30,6 +30,8 @@ fn view(wrap: Option<usize>) -> ViewSpec {
         of: None,
         wrap,
         wrap_width: None,
+        order: Vec::new(),
+        route: metaspec_core::manifest::Route::Layered,
         targets: None,
         cells: None,
         implicit: false,

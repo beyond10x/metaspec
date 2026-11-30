@@ -8,7 +8,18 @@
     "description": "Varieties of Orchard: 1 document.",
     "source": "varieties/*.yaml"
   },
-  "markdown": ":::warning[Private pack]\n\nThis page is of a private pack. It is not for publication.\n\n:::\n\n1 document of the class `variety` (`records/1`), read from `varieties/*.yaml`.\n\n| document | Traits | Rules |\n|---|---|---|\n| [russet](./russet.mdx) | 2 | 3 |\n",
-  "components": [],
-  "data": {}
+  "markdown": ":::warning[Private pack]\n\nThis page is of a private pack. It is not for publication.\n\n:::\n\n1 document of the class `variety` (`records/1`), read from `varieties/*.yaml`.\n\n| document | Traits | Rules | outside the pack |\n|---|---|---|---|\n| [russet](./russet.mdx) | 2 | 3 | <PageLinks data={page.data[\"links-1\"]} presentation={site.presentation} /> |\n",
+  "components": [
+    "PageLinks"
+  ],
+  "data": {
+    "links-1": {
+      "links": [
+        {
+          "title": "Card",
+          "href": "https://example.org/cards/russet"
+        }
+      ]
+    }
+  }
 }

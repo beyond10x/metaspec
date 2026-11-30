@@ -6,13 +6,13 @@
 //! `kind` with values `lamp`, `horn`, `buoy`, link names `flash` and `warn`, link field `signal`,
 //! part fields `depth` and `crew`, the containment field `on_isle`.
 
-use super::common::schema_errors;
+use super::common::{golden, schema_errors};
 use metaspec_core::graph::{self, Graph};
 use metaspec_core::manifest::{self, DocumentClass, FocusSides};
 use metaspec_core::tool::Finding;
-use metaspec_layout::Style;
 use metaspec_layout::scene::{Scene, SceneBox};
 use metaspec_layout::sides;
+use metaspec_layout::{PAD, Style, text};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
@@ -76,10 +76,21 @@ fn finding(subject: &str, fields: &[(&str, &str)]) -> Finding {
 
 /// The sides scene of `part`, checked against the scene schema.
 fn scene(c: &DocumentClass, g: &Graph, part: &str, findings: &[Finding]) -> Scene {
+    scene_within(c, g, part, findings, None)
+}
+
+/// [`scene`] with the focus view's `wrap_width` `bound`.
+fn scene_within(
+    c: &DocumentClass,
+    g: &Graph,
+    part: &str,
+    findings: &[Finding],
+    bound: Option<u32>,
+) -> Scene {
     let s = sides::layout(
         g,
         part,
-        &spec(c),
+        (&spec(c), bound),
         &Style::default(),
         findings,
         "focus",
@@ -591,4 +602,243 @@ fn sides_box_ids_of_a_scene_are_unique_with_a_holder_in_two_sections() {
             ("b", "group:i3"),
         ]
     );
+}
+
+/// The focus view's `wrap_width` (story:focus-wrap-width, D317, D323): a part `b` whose card
+/// holds a finding line of 72 characters, two callers and one callee. The card field `crew` is
+/// longer than the counts, so the card without findings is wider than the least box width.
+fn wide_card() -> (DocumentClass, Graph, Vec<Finding>) {
+    let c = class("{ by: kind, card: [depth, crew] }");
+    let doc = document(
+        &[
+            ("a1", beacon(Some("lamp"))),
+            ("a2", beacon(Some("horn"))),
+            (
+                "b",
+                json!({ "block": "beacon", "kind": "lamp", "depth": 4, "crew": "twelve sailors and one cook" }),
+            ),
+            ("c1", beacon(Some("buoy"))),
+        ],
+        &[
+            link("a1", "b", Some("flash"), None),
+            link("a2", "b", Some("warn"), None),
+            link("b", "c1", Some("warn"), None),
+        ],
+    );
+    let g = graph_of(&c, &doc);
+    let findings = vec![
+        finding("part:a1", &[]),
+        finding(
+            "part:b",
+            &[
+                ("zz_trip", "t1"),
+                (
+                    "zz_reach",
+                    "far beyond the outer shoal and past the northern reef",
+                ),
+            ],
+        ),
+    ];
+    (c, g, findings)
+}
+
+fn bytes(s: &Scene) -> String {
+    serde_json::to_string_pretty(s).unwrap() + "\n"
+}
+
+/// Asserts that `line` is `whole` cut to `room` px of text with `…`: it fits, and one more
+/// character of `whole` would not.
+fn fills(line: &str, whole: &str, room: f64) {
+    let wide = |s: &str| text::width(s, 11.0, false);
+    assert!(line.ends_with('…'), "the finding line is cut: {line}");
+    let kept: String = line.chars().take(line.chars().count() - 1).collect();
+    assert!(whole.starts_with(&kept), "{line} is the start of {whole}");
+    assert!(wide(line) <= room, "{line} fits {room} px");
+    let next = whole
+        .chars()
+        .nth(kept.chars().count())
+        .expect("a character was cut");
+    assert!(
+        wide(&format!("{kept}{next}…")) > room,
+        "{line} is cut short of the room {room} px"
+    );
+}
+
+/// D317: without a bound the scene is the one the layout drew before the bound existed, byte
+/// for byte (the committed scene was written by the layout without `wrap_width`).
+#[test]
+fn sides_width_without_a_bound_equals_the_committed_scene() {
+    let (c, g, findings) = wide_card();
+    golden(
+        "sides/wide-card.json",
+        &bytes(&scene(&c, &g, "b", &findings)),
+    );
+}
+
+/// D317: a bound no focus drawing reaches leaves the scene as it is, byte for byte.
+#[test]
+fn sides_width_a_bound_not_reached_leaves_the_scene() {
+    let (c, g, findings) = wide_card();
+    let plain = scene(&c, &g, "b", &findings);
+    let w = plain.width as u32;
+    for bound in [w, w + 1, 5000] {
+        assert_eq!(
+            bytes(&scene_within(&c, &g, "b", &findings, Some(bound))),
+            bytes(&plain),
+            "wrap_width {bound} on a scene {w} px wide"
+        );
+    }
+}
+
+/// D323: over the bound, the card's finding line is cut to the room the bound leaves, with `…`;
+/// the scene keeps to the bound.
+#[test]
+fn sides_width_cuts_a_finding_line_to_the_room_under_the_bound() {
+    let (c, g, findings) = wide_card();
+    let plain = scene(&c, &g, "b", &findings);
+    let was = middle(&plain, "b").clone();
+    let bound = plain.width as u32 - 100;
+    let s = scene_within(&c, &g, "b", &findings, Some(bound));
+    let mid = middle(&s, "b");
+    assert!(
+        s.width <= f64::from(bound),
+        "scene {} px over the bound {bound}",
+        s.width
+    );
+    assert!(mid.w < was.w, "the card narrows: {} from {}", mid.w, was.w);
+    // The room the bound leaves: the card 100 px narrower, less its padding.
+    fills(
+        mid.lines.last().unwrap(),
+        was.lines.last().unwrap(),
+        was.w - 100.0 - 2.0 * PAD,
+    );
+    assert_eq!(
+        mid.lines[..mid.lines.len() - 1],
+        was.lines[..was.lines.len() - 1],
+        "the card's fields and counts are not cut"
+    );
+}
+
+/// D323: the card never narrows below its width without findings; the scene stays wider than
+/// a bound its columns alone pass.
+#[test]
+fn sides_width_at_the_floor_the_card_keeps_its_width_without_findings() {
+    let (c, g, findings) = wide_card();
+    let plain = scene(&c, &g, "b", &findings);
+    let bare = middle(&scene(&c, &g, "b", &[]), "b").w;
+    assert!(
+        bare > 112.0,
+        "the card without findings is wider than the least box"
+    );
+    let was = middle(&plain, "b").w;
+    let s = scene_within(&c, &g, "b", &findings, Some(200));
+    let mid = middle(&s, "b");
+    assert_eq!(mid.w, bare, "the card at its width without findings");
+    assert_eq!(s.width, plain.width - was + bare, "the columns alone");
+    // The finding line takes the room of the card without findings, not less.
+    fills(
+        mid.lines.last().unwrap(),
+        middle(&plain, "b").lines.last().unwrap(),
+        bare - 2.0 * PAD,
+    );
+}
+
+/// D323: the cut changes no line count, height, hover text, section, box or edge.
+#[test]
+fn sides_width_keeps_line_count_height_hover_boxes_and_edges() {
+    let (c, g, findings) = wide_card();
+    let plain = scene(&c, &g, "b", &findings);
+    for bound in [plain.width as u32 - 40, plain.width as u32 - 100, 200] {
+        let s = scene_within(&c, &g, "b", &findings, Some(bound));
+        let (mid, was) = (middle(&s, "b"), middle(&plain, "b"));
+        assert_eq!(mid.lines.len(), was.lines.len(), "{bound}: line count");
+        assert_eq!(mid.h, was.h, "{bound}: card height");
+        assert_eq!(s.height, plain.height, "{bound}: scene height");
+        assert_eq!(mid.title, was.title, "{bound}: hover text");
+        assert!(
+            mid.title
+                .contains("far beyond the outer shoal and past the northern reef"),
+            "the hover text holds the whole finding: {}",
+            mid.title
+        );
+        let boxes = |s: &Scene| -> Vec<(String, Option<String>, f64)> {
+            s.boxes
+                .iter()
+                .map(|b| (b.id.clone(), b.parent.clone(), b.h))
+                .collect()
+        };
+        assert_eq!(
+            boxes(&s),
+            boxes(&plain),
+            "{bound}: boxes, sections, heights"
+        );
+        let edges = |s: &Scene| -> Vec<(String, String, String, String)> {
+            s.edges
+                .iter()
+                .map(|e| (e.id.clone(), e.from.clone(), e.to.clone(), e.label.clone()))
+                .collect()
+        };
+        assert_eq!(edges(&s), edges(&plain), "{bound}: edges");
+        assert_eq!(s.marks.len(), plain.marks.len(), "{bound}: marks");
+    }
+}
+
+/// D378: the cut card's floor counts its finding marks. A part with seven findings numbered past
+/// 999 and no callers, so the card stands at the left margin: at every bound, down to 1, each of
+/// its marks (D255, from the top right corner) starts on the card, past its left inset, and
+/// none starts left of x 0; the card is never wider than without the bound.
+#[test]
+fn sides_width_floor_holds_the_marks_of_many_findings_with_no_callers() {
+    let c = class("{ by: kind }");
+    let doc = document(
+        &[("b", beacon(Some("lamp"))), ("c1", beacon(Some("buoy")))],
+        &[link("b", "c1", Some("warn"), None)],
+    );
+    let g = graph_of(&c, &doc);
+    let mut findings: Vec<Finding> = (0..999).map(|_| finding("part:c1", &[])).collect();
+    findings.extend((0..7).map(|k| Finding {
+        message: format!("lamp {k} is dark past the second bend of the outer channel"),
+        ..finding("part:b", &[])
+    }));
+    let plain = scene(&c, &g, "b", &findings);
+    let was = middle(&plain, "b").clone();
+    assert!(
+        plain.boxes.iter().all(|b| b.x >= was.x),
+        "no callers: the card is the leftmost box"
+    );
+    let bare = middle(&scene(&c, &g, "b", &[]), "b").w;
+    let marks = |s: &Scene| -> Vec<(usize, f64, f64)> {
+        s.marks
+            .iter()
+            .filter(|m| m.subject == "part:b")
+            .map(|m| (m.finding, m.x - m.w / 2.0, m.x + m.w / 2.0))
+            .collect()
+    };
+    assert_eq!(marks(&plain).len(), 7);
+    let first = marks(&plain).iter().map(|m| m.1).fold(f64::MAX, f64::min);
+    let need = was.x + was.w - first + PAD;
+    assert!(
+        need > bare,
+        "the marks need more than the card without findings"
+    );
+    let mut bounds: Vec<u32> = (1..plain.width as u32).step_by(37).collect();
+    bounds.push(plain.width as u32 - 1);
+    for bound in bounds {
+        let s = scene_within(&c, &g, "b", &findings, Some(bound));
+        let card = middle(&s, "b");
+        assert!(card.w <= was.w, "{bound}: the card is not widened");
+        assert!(
+            card.w >= need.floor(),
+            "{bound}: card {} px under the {need} px its marks need",
+            card.w
+        );
+        for (n, from, to) in marks(&s) {
+            assert!(
+                from >= card.x + PAD - 0.1 && from >= 0.0 && to <= card.x + card.w,
+                "{bound}: mark {n} at {from}..{to} on a card at {}..{}",
+                card.x,
+                card.x + card.w
+            );
+        }
+    }
 }

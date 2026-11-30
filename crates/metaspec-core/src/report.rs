@@ -34,6 +34,9 @@ pub struct Counts {
     pub planned_blocks: usize,
     pub document_classes: usize,
     pub documents: usize,
+    /// The documents of the classes with `expect: invalid`: broken examples, each meant to fail a
+    /// rule of the pack's check.
+    pub broken_documents: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

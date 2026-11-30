@@ -2,12 +2,14 @@
 //! (`schema/metaspec-quality-1.schema.json`). Both questions share it: `kpi_catalogue`
 //! (`metaspec quality kpis`) and `specification` (`metaspec quality spec`).
 //!
-//! A report names the pack, the question and the digest of the sources the measures read, and
-//! holds one measurement per measure of the question: the measure id, its unit and direction
-//! from metaspec's catalogue, a reading and the names behind it. A reading is a value or a gap;
-//! a gap reading is also listed among the report's gaps, of kind `measure` with the measure id
-//! as its feature, so what a pack cannot supply is named and never a silent zero.
+//! A report names the pack, the visibility of the manifest it was measured with, the question
+//! and the digest of the sources the measures read, and holds one measurement per measure of
+//! the question: the measure id, its unit and direction from metaspec's catalogue, a reading
+//! and the names behind it. A reading is a value or a gap; a gap reading is also listed among
+//! the report's gaps, of kind `measure` with the measure id as its feature, so what a pack
+//! cannot supply is named and never a silent zero.
 
+use crate::manifest::Visibility;
 use crate::report::Issue;
 use serde::{Deserialize, Serialize};
 use serde_json::{Number, Value};
@@ -45,6 +47,10 @@ impl Question {
 pub struct QualityReport {
     pub format: String,
     pub pack: String,
+    /// The visibility of the manifest the pack was measured with; `None` in a report written
+    /// before the field, which the ratchet takes for private.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub visibility: Option<Visibility>,
     pub question: Question,
     /// `sha256:` and the digest of the sources the measures read.
     pub source_digest: String,

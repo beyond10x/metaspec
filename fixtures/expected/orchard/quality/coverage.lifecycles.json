@@ -1,0 +1,19 @@
+{
+  "measure": "coverage.lifecycles",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0.6
+  },
+  "behind": [
+    {
+      "kind": "lifecycle",
+      "name": "orchard.grove.Grove"
+    },
+    {
+      "kind": "lifecycle",
+      "name": "orchard.picker.Picker"
+    }
+  ]
+}

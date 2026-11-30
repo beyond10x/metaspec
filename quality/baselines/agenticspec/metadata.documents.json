@@ -1,0 +1,8 @@
+{
+  "format": "metaspec-quality-baseline/1",
+  "pack": "agenticspec",
+  "measure": "metadata.documents",
+  "value": 1.0,
+  "direction": "higher_is_better",
+  "source_digest": "sha256:0c83be82ff078cabe00b2ef7e422f50cd6485b244834d69e40d8376773f45920"
+}

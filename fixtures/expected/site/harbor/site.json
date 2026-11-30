@@ -11,8 +11,8 @@
     "layers": 3,
     "kpis": 4,
     "planned_blocks": 1,
-    "documents": 7,
-    "pages": 50
+    "documents": 8,
+    "pages": 54
   },
   "sidebar": [
     "index",
@@ -69,6 +69,18 @@
         "plan/lagoon",
         "plan/marina",
         "plan/reef"
+      ]
+    },
+    {
+      "type": "category",
+      "label": "Broken plans",
+      "collapsed": true,
+      "link": {
+        "type": "doc",
+        "id": "broken/index"
+      },
+      "items": [
+        "broken/no_quay"
       ]
     },
     {
@@ -337,6 +349,30 @@
       "kind": "focus",
       "slug": "/harbor/plan/reef/focus/pilot",
       "title": "Focus on pilot"
+    },
+    {
+      "id": "broken/index",
+      "kind": "class",
+      "slug": "/harbor/broken",
+      "title": "Broken plans"
+    },
+    {
+      "id": "broken/no_quay",
+      "kind": "document",
+      "slug": "/harbor/broken/no_quay",
+      "title": "no_quay"
+    },
+    {
+      "id": "broken/no_quay/focus/open_berth",
+      "kind": "focus",
+      "slug": "/harbor/broken/no_quay/focus/open_berth",
+      "title": "Focus on open_berth"
+    },
+    {
+      "id": "broken/no_quay/focus/dinghy",
+      "kind": "focus",
+      "slug": "/harbor/broken/no_quay/focus/dinghy",
+      "title": "Focus on dinghy"
     },
     {
       "id": "bylaw/index",

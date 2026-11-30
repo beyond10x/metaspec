@@ -10,11 +10,20 @@
     "kicker": "Varieties",
     "source": "varieties/russet.yaml"
   },
-  "markdown": ":::warning[Private pack]\n\nThis page is of a private pack. It is not for publication.\n\n:::\n\n## Traits\n\n2 rows at `traits`.\n\n<RecordTable data={page.data.tables[0]} presentation={site.presentation} />\n\n## Rules\n\n3 rows at `rules`.\n\n<RecordTable data={page.data.tables[1]} presentation={site.presentation} />\n\n",
+  "markdown": ":::warning[Private pack]\n\nThis page is of a private pack. It is not for publication.\n\n:::\n\n<PageLinks data={page.data[\"links\"]} presentation={site.presentation} />\n\n## Traits\n\n2 rows at `traits`.\n\n<RecordTable data={page.data.tables[0]} presentation={site.presentation} />\n\n## Rules\n\n3 rows at `rules`.\n\n<RecordTable data={page.data.tables[1]} presentation={site.presentation} />\n\n",
   "components": [
+    "PageLinks",
     "RecordTable"
   ],
   "data": {
+    "links": {
+      "links": [
+        {
+          "title": "Card",
+          "href": "https://example.org/cards/russet"
+        }
+      ]
+    },
     "tables": [
       {
         "title": "Traits",

@@ -84,7 +84,9 @@
             }
           },
           "findings": { "$ref": "#/$defs/numbers" },
-          "title": { "description": "The text shown on hover.", "type": "string" }
+          "title": { "description": "The text shown on hover.", "type": "string" },
+          "nested": { "$ref": "#/$defs/nested" },
+          "change": { "$ref": "#/$defs/change" }
         }
       }
     },
@@ -111,7 +113,10 @@
           "findings": { "$ref": "#/$defs/numbers" },
           "title": { "type": "string" },
           "count": { "description": "For an edge across the border of a collapsed region: the number of links it stands for. Absent for any other edge.", "type": "integer", "minimum": 1 },
-          "links": { "description": "For an edge across the border of a collapsed region: the ids of the links it stands for, with one far end and one name. Absent for any other edge.", "type": "array", "minItems": 1, "items": { "type": "string" } }
+          "links": { "description": "For an edge across the border of a collapsed region: the ids of the links it stands for, with one far end and one name. Absent for any other edge.", "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "weight": { "description": "For an edge of a view with `route: direct`: the number of links it stands for, its `count` or 1; its line is drawn `1.4 + 0.8 * log2(weight)` px wide, at most 6. Written for every edge of such a view and for no other edge, so a scene with it is drawn direct: each edge one curve between its two points (an arc at its `bend` when both lie in one row), behind the boxes, with a pill over the boxes only when it has a finding; a marked edge is drawn at least 2.4 px wide.", "type": "integer", "minimum": 1 },
+          "bend": { "description": "For a direct edge between two boxes of one row (or a box and itself): the height of both control points of its curve, an arc over the row (above its ends) or under it (below them). Absent for every other edge.", "type": "number" },
+          "change": { "$ref": "#/$defs/change" }
         }
       }
     },
@@ -133,7 +138,8 @@
           "findings": { "$ref": "#/$defs/numbers" },
           "title": { "type": "string" },
           "count": { "description": "For a badge of a link across the border of a collapsed region: the number of links it stands for. Absent for any other badge.", "type": "integer", "minimum": 1 },
-          "links": { "description": "For a badge of a link across the border of a collapsed region: the ids of the links it stands for. Absent for any other badge.", "type": "array", "minItems": 1, "items": { "type": "string" } }
+          "links": { "description": "For a badge of a link across the border of a collapsed region: the ids of the links it stands for. Absent for any other badge.", "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "change": { "$ref": "#/$defs/change" }
         }
       }
     },
@@ -236,6 +242,7 @@
     }
   },
   "$defs": {
+    "change": { "description": "Written by `metaspec diff` only (metaspec-diff/1, D490 to D499): how the part or link this box, edge or badge draws differs between two variants of the document. added and removed: only the other or only the base document has it (an added one is drawn on the scene of the other document, a removed one on that of the base); changed: a field of it differs; inside: unchanged itself, and a part of the document it nests differs (on a collapsed region or a group: a part it stands for, or a link between them, differs; on a rolled-up edge or badge: a link it stands for differs). Marked after layout: no box moves. Absent in every scene without a diff.", "enum": ["added", "removed", "changed", "inside"] },
     "colour": { "enum": ["blue", "violet", "green", "teal", "amber", "orange", "red", "pink", "cyan", "lime", "brown", "slate"] },
     "numbers": { "description": "Numbers of findings in the document's list, from 1.", "type": "array", "items": { "type": "integer", "minimum": 1 } },
     "head": {
@@ -253,6 +260,26 @@
         "findings": { "$ref": "#/$defs/numbers" },
         "title": { "description": "The text shown on hover.", "type": "string" },
         "collapsed": { "$ref": "#/properties/boxes/items/properties/collapsed" }
+      }
+    },
+    "nested": {
+      "description": "For the box of a part that nests a document (D460): the drawing of that document, its first view of layout nested or rows, in the room the box reserves below its text and badges (D461), in the coordinates of this scene. The room is reserved whether a viewer shows the drawing or not, so showing it moves no other box; a static drawing shows the box without it (D468). A box of the drawing that nests a document in turn has `nested` too, at most 3 levels deep (D465). Absent for every other box; the version is unchanged.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["digest", "document", "view", "layout", "x", "y", "w", "h", "boxes", "edges"],
+      "properties": {
+        "digest": { "description": "The digest the part names: sha256: and the SHA-256 of the nested document's bytes.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+        "document": { "description": "The path of the nested document relative to the pack.", "type": "string", "minLength": 1 },
+        "view": { "description": "The id of the nested document's view drawn here.", "type": "string", "minLength": 1 },
+        "layout": { "enum": ["nested", "rows"] },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "w": { "description": "The width of the reserved room: at least that of the nested drawing alone.", "type": "number", "minimum": 0 },
+        "h": { "description": "The height of the reserved room: at least that of the nested drawing alone.", "type": "number", "minimum": 0 },
+        "rows": { "description": "For a drawing of layout rows: its rows, top to bottom, as the scene of that view alone has them, each across the room (D469). Absent for a drawing of layout nested.", "type": "array", "items": { "$ref": "#/properties/rows/items" } },
+        "boxes": { "type": "array", "items": { "$ref": "#/properties/boxes/items" } },
+        "edges": { "type": "array", "items": { "$ref": "#/properties/edges/items" } },
+        "badges": { "type": "array", "items": { "$ref": "#/properties/badges/items" } }
       }
     },
     "rect": {

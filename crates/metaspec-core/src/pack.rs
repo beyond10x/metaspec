@@ -2,7 +2,7 @@
 //! the documents of each class. Nothing of the pack is executed; the blocks are compiled with
 //! `ess specify compile`.
 
-use crate::manifest::{self, DocumentClass, Manifest, Shape, Visibility};
+use crate::manifest::{self, DocumentClass, Expect, Manifest, Shape, Visibility};
 use crate::paths::{relative_inside, resolved_inside, shown};
 use crate::report::{ClassRow, Counts, FORMAT, Issue, LayerRow, Report, ToolRow, ToolState};
 use serde_json::Value;
@@ -33,6 +33,9 @@ pub struct Document {
     pub path: String,
     /// The document, or `None` when it is no YAML document.
     pub value: Option<Value>,
+    /// `sha256:` and the SHA-256 of the file's bytes as read ([`crate::search::result::digest`]),
+    /// the digest a part names to nest the document (D460); `None` when the file cannot be read.
+    pub digest: Option<String>,
 }
 
 /// A loaded pack.
@@ -500,6 +503,7 @@ fn load_inherited(
             ));
         }
     }
+    errors.extend(crate::links::issues(&manifest));
     if !errors.is_empty() {
         return (Report::refused(errors, warnings), None);
     }
@@ -670,6 +674,21 @@ fn load_inherited(
         }
     }
 
+    // The words a view's `order` may name: the layer names of the blocks and contract blocks,
+    // the family names and the fixed band words.
+    let band_words: BTreeSet<&str> = blocks
+        .iter()
+        .chain(&contracts)
+        .filter_map(|b| b.layer.as_ref().map(|l| l.name.as_str()))
+        .chain(
+            manifest
+                .presentation
+                .iter()
+                .flat_map(|p| p.families.keys().map(String::as_str)),
+        )
+        .chain(crate::manifest::BAND_WORDS)
+        .collect();
+
     // The documents.
     let mut documents = Vec::new();
     for class in &manifest.documents {
@@ -760,8 +779,15 @@ fn load_inherited(
                     ),
                 ));
             }
-            if let (Some(n), crate::manifest::Layout::Nested | crate::manifest::Layout::Matrix) =
-                (view.wrap_width, view.layout)
+            // The view whose bound reaches the focus pages in `sides` does not ignore it (D324).
+            let bounds_sides = class
+                .sides_bound_view()
+                .is_some_and(|v| std::ptr::eq(v, view));
+            if let (
+                Some(n),
+                crate::manifest::Layout::Nested | crate::manifest::Layout::Matrix,
+                false,
+            ) = (view.wrap_width, view.layout, bounds_sides)
             {
                 warnings.push(Issue::new(
                     "view_wrap_width_ignored",
@@ -771,6 +797,47 @@ fn load_inherited(
                         view.layout.as_str()
                     ),
                 ));
+            }
+            // `route` decides how layout rows draws its edges; the other layouts ignore it.
+            if let Some(route) = view
+                .route
+                .filter(|_| view.layout != crate::manifest::Layout::Rows)
+            {
+                warnings.push(Issue::new(
+                    "view_route_ignored",
+                    format!("view:{}/{}", class.class, view.id),
+                    format!(
+                        "route: {} applies to layout rows; layout {} ignores it",
+                        route.as_str(),
+                        view.layout.as_str()
+                    ),
+                ));
+            }
+            // `order` names bands of layout rows by their words: a layer name, a family name or
+            // a fixed word. The other layouts ignore it.
+            if !view.order.is_empty() && view.layout != crate::manifest::Layout::Rows {
+                warnings.push(Issue::new(
+                    "view_order_ignored",
+                    format!("view:{}/{}", class.class, view.id),
+                    format!(
+                        "order applies to layout rows; layout {} ignores it",
+                        view.layout.as_str()
+                    ),
+                ));
+            } else {
+                for word in view
+                    .order
+                    .iter()
+                    .filter(|w| !band_words.contains(w.as_str()))
+                {
+                    warnings.push(Issue::new(
+                        "view_unknown_band",
+                        format!("view:{}/{}", class.class, view.id),
+                        format!(
+                            "order names the band {word}, which is no layer name, family name or band word of the pack"
+                        ),
+                    ));
+                }
             }
             if view.hubs.is_some() && matrix {
                 warnings.push(Issue::new(
@@ -923,6 +990,13 @@ fn load_inherited(
         planned_blocks: planned.len(),
         document_classes: manifest.documents.len(),
         documents: documents.iter().map(Vec::len).sum(),
+        broken_documents: manifest
+            .documents
+            .iter()
+            .zip(&documents)
+            .filter(|(class, _)| class.expect == Some(Expect::Invalid))
+            .map(|(_, found)| found.len())
+            .sum(),
     };
     let report = Report {
         format: FORMAT,
@@ -1285,7 +1359,8 @@ fn sequence_warnings(
 ///   it stays expanded, since its view would take the id of the view `<id>/edges`. The same for
 ///   a group of the block [`manifest::REGION_EDGES`] without `by` that two parts or more of a
 ///   document would make: they stay plain parts.
-/// - `view_unknown_group_field`: a group's `by` that no part of its block has in a document.
+/// - `view_unknown_group_field`: a group's `by` that no part of its block has in a document: no
+///   part resolves the path ([`manifest::group_by_value`]).
 fn collapse_warnings(
     manifest: &Manifest,
     class: &DocumentClass,
@@ -1398,10 +1473,10 @@ fn collapse_warnings(
                 .get(&group.block)
                 .unwrap_or(&group.block);
             if let Some(by) = &group.by
-                && graph
-                    .parts
-                    .iter()
-                    .any(|p| p.block.as_ref() == Some(block) && p.fields.contains_key(by))
+                && graph.parts.iter().any(|p| {
+                    p.block.as_ref() == Some(block)
+                        && manifest::group_by_value(&p.fields, by).is_some()
+                })
             {
                 with_field.insert((group.block.as_str(), by.as_str()));
             }
@@ -1635,15 +1710,18 @@ fn read_class(
         }
     }
     let matched = files.len();
-    let read: Vec<(PathBuf, Option<Value>)> = files
+    let read: Vec<(PathBuf, Option<Value>, Option<String>)> = files
         .into_iter()
         .map(|path| {
-            let value = std::fs::read_to_string(&path)
-                .ok()
-                .and_then(|text| serde_yaml_ng::from_str::<Value>(&text).ok());
-            (path, value)
+            let bytes = std::fs::read(&path).ok();
+            let value = bytes
+                .as_deref()
+                .and_then(|b| std::str::from_utf8(b).ok())
+                .and_then(|text| serde_yaml_ng::from_str::<Value>(text).ok());
+            let digest = bytes.as_deref().map(crate::search::result::digest);
+            (path, value, digest)
         })
-        .filter(|(_, value)| of_formats(class, value.as_ref()))
+        .filter(|(_, value, _)| of_formats(class, value.as_ref()))
         .collect();
     if read.is_empty() {
         let message = if matched > 0 {
@@ -1660,7 +1738,7 @@ fn read_class(
         ));
     }
     let mut documents = Vec::new();
-    for (path, value) in read {
+    for (path, value, digest) in read {
         let rel = shown(root, &path);
         match &value {
             None => warnings.push(Issue::new(
@@ -1690,7 +1768,11 @@ fn read_class(
                 "`parts` is no mapping from a name to a part",
             ));
         }
-        documents.push(Document { path: rel, value });
+        documents.push(Document {
+            path: rel,
+            value,
+            digest,
+        });
     }
     Ok(documents)
 }
@@ -1717,7 +1799,7 @@ fn find_program(root: &Path, program: &str) -> Result<(), String> {
         return if executable(&path) {
             Ok(())
         } else {
-            Err(format!("{program} is not executable"))
+            Err(format!("{program} {NOT_EXECUTABLE}"))
         };
     }
     let path = std::env::var_os("PATH").unwrap_or_default();
@@ -1728,7 +1810,27 @@ fn find_program(root: &Path, program: &str) -> Result<(), String> {
     }
 }
 
+/// Why a path inside the pack is no program.
+#[cfg(unix)]
+const NOT_EXECUTABLE: &str = "is not executable";
+#[cfg(windows)]
+const NOT_EXECUTABLE: &str = "is no program Windows starts (.exe, .com, .bat or .cmd)";
+
+/// A file with an execute bit.
+#[cfg(unix)]
 fn executable(path: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
     std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}
+
+/// A file Windows starts by that path: the file of [`crate::paths::windows_program`] for its file
+/// name, as `std::process::Command` starts it. A script for a Unix shell (`.sh`) is no program
+/// here.
+#[cfg(windows)]
+fn executable(path: &Path) -> bool {
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    let file = path.with_file_name(crate::paths::windows_program(name));
+    std::fs::metadata(file).is_ok_and(|m| m.is_file())
 }

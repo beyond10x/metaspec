@@ -1,0 +1,209 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "d/x.yaml",
+  "view": {
+    "id": "v",
+    "title": "V",
+    "layout": "rows",
+    "implicit": false
+  },
+  "width": 144.0,
+  "height": 314.0,
+  "rows": [
+    {
+      "title": "4 crest",
+      "y": 12.0,
+      "h": 77.0
+    },
+    {
+      "title": "3 ridge",
+      "y": 107.0,
+      "h": 92.0
+    },
+    {
+      "title": "1 floor",
+      "y": 217.0,
+      "h": 77.0
+    }
+  ],
+  "boxes": [
+    {
+      "id": "r",
+      "block": "sigma",
+      "label": "r",
+      "lines": [
+        "sigma",
+        "4 parts inside"
+      ],
+      "colour": "slate",
+      "group": "3 ridge",
+      "x": 16.0,
+      "y": 131.0,
+      "w": 112.0,
+      "h": 64.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "collapsed": {
+        "parts": 4,
+        "view": "v/r",
+        "findings": []
+      },
+      "findings": [],
+      "title": "r (block sigma), 3 ridge\n4 parts inside, drawn in the view v/r"
+    },
+    {
+      "id": "f",
+      "block": "omega",
+      "label": "f",
+      "lines": [
+        "omega"
+      ],
+      "colour": "slate",
+      "group": "1 floor",
+      "x": 16.0,
+      "y": 241.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "f (block omega), 1 floor"
+    },
+    {
+      "id": "h",
+      "block": "kappa",
+      "label": "h",
+      "lines": [
+        "kappa"
+      ],
+      "colour": "slate",
+      "group": "4 crest",
+      "x": 16.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "h (block kappa), 4 crest"
+    }
+  ],
+  "edges": [
+    {
+      "id": "r->f:pipe",
+      "from": "r",
+      "to": "f",
+      "carries": "pipe",
+      "label": "pipe ×4",
+      "points": [
+        [
+          63.0,
+          195.0
+        ],
+        [
+          54.0,
+          241.0
+        ]
+      ],
+      "label_at": {
+        "x": 34.6,
+        "y": 202.2,
+        "w": 52.7,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "4 links across the border of a collapsed region:\na->f:pipe\nb->f:pipe\nc->f:pipe\nd->f:pipe",
+      "count": 4,
+      "links": [
+        "a->f:pipe",
+        "b->f:pipe",
+        "c->f:pipe",
+        "d->f:pipe"
+      ],
+      "weight": 4
+    },
+    {
+      "id": "r->f:hose",
+      "from": "r",
+      "to": "f",
+      "carries": "hose",
+      "label": "hose",
+      "points": [
+        [
+          81.0,
+          195.0
+        ],
+        [
+          72.0,
+          241.0
+        ]
+      ],
+      "label_at": {
+        "x": 56.7,
+        "y": 209.0,
+        "w": 39.5,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "1 link across the border of a collapsed region:\na->f:hose",
+      "count": 1,
+      "links": [
+        "a->f:hose"
+      ],
+      "weight": 1
+    },
+    {
+      "id": "h->f:hose",
+      "from": "h",
+      "to": "f",
+      "carries": "hose",
+      "label": "hose",
+      "points": [
+        [
+          72.0,
+          85.0
+        ],
+        [
+          90.0,
+          241.0
+        ]
+      ],
+      "label_at": {
+        "x": 53.9,
+        "y": 112.7,
+        "w": 39.5,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "h->f:hose",
+      "weight": 1
+    }
+  ],
+  "marks": [],
+  "legend": [
+    {
+      "label": "3 ridge",
+      "colour": "slate",
+      "blocks": [
+        "sigma"
+      ]
+    },
+    {
+      "label": "1 floor",
+      "colour": "slate",
+      "blocks": [
+        "omega"
+      ]
+    },
+    {
+      "label": "4 crest",
+      "colour": "slate",
+      "blocks": [
+        "kappa"
+      ]
+    }
+  ]
+}

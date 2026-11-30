@@ -29,10 +29,12 @@
 //! decimal. This crate knows no pack: names, colours and icons come from the manifest.
 
 pub mod cards;
+pub mod diff;
 pub mod icons;
 pub mod lanes;
 pub mod matrix;
 pub mod nested;
+pub mod nests;
 pub mod palette;
 pub mod rows;
 pub mod scene;
@@ -41,7 +43,9 @@ pub mod svg;
 pub mod text;
 
 use metaspec_core::graph::{Graph, Part};
-use metaspec_core::manifest::{self, Collapse, DocumentClass, Hubs, Layout, RowsBy, Targets, View};
+use metaspec_core::manifest::{
+    self, Collapse, DocumentClass, Hubs, Layout, Route, RowsBy, Targets, View,
+};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::{Finding, Subject};
 use scene::{LegendEntry, Mark, Scene, SceneBox, SceneView};
@@ -249,6 +253,14 @@ pub struct ViewSpec {
     /// into rows by the accumulated width of its boxes, in their order; a box wider than that
     /// stands alone. None cuts by `wrap` alone. The views made of a view share it.
     pub wrap_width: Option<u32>,
+    /// For layout `rows`: the words of the bands drawn first, in this order; the others follow
+    /// in the order of their layers. Empty keeps that order. The views made of a view share
+    /// it; the focus view takes none.
+    pub order: Vec<String>,
+    /// For layout `rows`: how its edges are drawn, through rows of labels (`layered`) or as one
+    /// curve each (`direct`). The views made of a view share it; the focus view takes
+    /// `layered`.
+    pub route: Route,
     /// For layout `matrix`: its columns; none takes the parts with at least
     /// [`manifest::MATRIX_IN_DEGREE`] incoming links shown. The views made of a view share it.
     pub targets: Option<Targets>,
@@ -280,7 +292,9 @@ impl From<&View> for ViewSpec {
     /// band, and `metaspec pack check` warns of them (`view_hubs_matrix`, `view_wrap_matrix`).
     /// A view of layout `lanes` keeps no selection, `hubs`, `collapse`, `targets` or `cells`: it
     /// draws the paths of the sequences, and nothing else. A view of layout `cards` keeps no
-    /// `hubs`: it draws no edge and no badge. Only a view of layout `cards` keeps `cards`.
+    /// `hubs`: it draws no edge and no badge. Only a view of layout `cards` keeps `cards`, and
+    /// only a view of layout `rows` keeps `order` (`view_order_ignored`) and `route`
+    /// (`view_route_ignored`).
     fn from(view: &View) -> ViewSpec {
         let matrix = view.layout == Layout::Matrix;
         let lanes = view.layout == Layout::Lanes;
@@ -312,6 +326,16 @@ impl From<&View> for ViewSpec {
             of: None,
             wrap: view.wrap.filter(|_| !matrix),
             wrap_width: view.wrap_width.filter(|_| !matrix),
+            order: view
+                .order
+                .clone()
+                .into_iter()
+                .filter(|_| view.layout == Layout::Rows)
+                .collect(),
+            route: view
+                .route
+                .filter(|_| view.layout == Layout::Rows)
+                .unwrap_or_default(),
             targets: view.targets.clone().filter(|_| kept(true)),
             cells: view.cells.filter(|_| kept(true)),
             implicit: false,
@@ -451,6 +475,8 @@ pub fn views_of_checked(
             of: None,
             wrap: None,
             wrap_width: None,
+            order: Vec::new(),
+            route: Route::Layered,
             targets: None,
             cells: None,
             implicit: true,
@@ -482,14 +508,17 @@ pub use metaspec_core::manifest::REGION_EDGES;
 pub struct Region {
     /// The region, an index of the graph's parts; none for a group, which is no part.
     pub part: Option<usize>,
-    /// The id of the box: the region's part id, or `<block>` or `<block>=<value>` of a group
-    /// (`#<n>` after it when a part, a name no part has or another box has that id).
+    /// The id of the box: the region's part id, or `<block>` or `<block>=<items>` of a group,
+    /// its items as `group_id_text` writes them (`#<n>` after it when a part, a name no part has
+    /// or another box has that id).
     pub id: String,
     /// The block of a group; none for a region.
     pub block: Option<String>,
-    /// The field a group is split by and the value of its members, empty for none.
+    /// The path a group is split by and the value of its members, their items joined with `, `,
+    /// empty for none.
     pub by: Option<(String, String)>,
-    /// The first line of the box's title: its id, or `<block> (no <by>)`.
+    /// The first line of the box's title: `<block>=<value>` (`#<n>` as the id), `<block> (no
+    /// <by>)`, or the id.
     pub title: String,
     /// The shown parts inside the region through `in`, at any depth, or the members of the
     /// group, in the graph's order.
@@ -593,8 +622,9 @@ fn regions(graph: &Graph, shown: &[usize], collapse: &Collapse) -> Vec<Region> {
     out
 }
 
-/// The value of a part's field that names its group: a scalar as text, else the empty text (no
-/// value: the field absent, a list, a mapping, or an empty text).
+/// The value of a part's field `cards.summary` names: a scalar as text, else the empty text (no
+/// value: the field absent, a list, a mapping, or an empty text). A group's `by` is a path read
+/// by [`manifest::group_by_value`] (D353).
 fn group_value(value: Option<&serde_json::Value>) -> String {
     match value {
         Some(serde_json::Value::String(s)) => s.clone(),
@@ -628,6 +658,7 @@ fn groups(
         index.entry(graph.parts[i].id.as_str()).or_insert(i);
     }
     let mut out: Vec<Region> = Vec::new();
+    let mut keys: Vec<(String, Option<Vec<String>>)> = Vec::new();
     for &i in shown {
         let part = &graph.parts[i];
         let Some(block) = &part.block else { continue };
@@ -643,28 +674,53 @@ fn groups(
         if parents.contains_key(&i) || holders.contains(&i) || hosted || hub {
             continue;
         }
-        let by = group
+        let items = group
             .by
             .as_ref()
-            .map(|field| (field.clone(), group_value(part.fields.get(field))));
-        let id = match &by {
-            None => block.clone(),
-            Some((_, value)) => format!("{block}={value}"),
-        };
-        match out.iter_mut().find(|r| r.id == id) {
-            Some(r) => r.inside.push(i),
-            None => out.push(Region {
-                part: None,
-                id,
-                block: Some(block.clone()),
-                by,
-                inside: vec![i],
-                ..Region::default()
-            }),
+            .map(|path| manifest::group_by_items(&part.fields, path).unwrap_or_default());
+        // A group is its block and its item list (D359), not the text of its id.
+        let key = (block.clone(), items.clone());
+        match keys.iter().position(|k| *k == key) {
+            Some(k) => out[k].inside.push(i),
+            None => {
+                let id = match &items {
+                    None => block.clone(),
+                    Some(items) => format!("{block}={}", group_id_text(items)),
+                };
+                let by = group
+                    .by
+                    .as_ref()
+                    .zip(items.as_ref())
+                    .map(|(path, items)| (path.clone(), items.join(", ")));
+                keys.push(key);
+                out.push(Region {
+                    part: None,
+                    id,
+                    block: Some(block.clone()),
+                    by,
+                    inside: vec![i],
+                    ..Region::default()
+                });
+            }
         }
     }
     out.retain(|r| r.inside.len() > 1 && r.id != REGION_EDGES);
     out
+}
+
+/// The part of a group's box id after `<block>=` for its items (D359): one item is its text, so a
+/// scalar keeps the id it had; two or more are their texts, each with `\` and `,` escaped by a
+/// `\`, joined with `,`, so two lists have one id only when they are the same list. An id that
+/// an earlier box took takes a number ([`name_groups`]).
+fn group_id_text(items: &[String]) -> String {
+    match items {
+        [one] => one.clone(),
+        _ => items
+            .iter()
+            .map(|s| s.replace('\\', "\\\\").replace(',', "\\,"))
+            .collect::<Vec<_>>()
+            .join(","),
+    }
 }
 
 /// Gives each group an id no part, name a link gives that no part has, part id a finding names
@@ -675,17 +731,20 @@ fn name_groups(graph: &Graph, ghosts: &[String], unknown: &[String], collapsed: 
     taken.extend(unknown.iter().cloned());
     for r in collapsed.iter_mut() {
         if r.is_group() {
+            let mut number = String::new();
             if taken.contains(&r.id) {
                 let mut n = 2;
                 while taken.contains(&format!("{}#{n}", r.id)) {
                     n += 1;
                 }
-                r.id = format!("{}#{n}", r.id);
+                number = format!("#{n}");
+                r.id = format!("{}{number}", r.id);
             }
             r.title = match (&r.by, &r.block) {
                 (Some((field, value)), Some(block)) if value.is_empty() => {
                     format!("{block} (no {field})")
                 }
+                (Some((_, value)), Some(block)) => format!("{block}={value}{number}"),
                 _ => r.id.clone(),
             };
         }
@@ -807,6 +866,18 @@ fn select_with(graph: &Graph, view: &ViewSpec, unknown: &[String]) -> Selection 
 /// Lays out one view of a graph. `findings` is the check result of the document; a finding's
 /// number is its position in that list, from 1.
 pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding]) -> Scene {
+    layout_in(graph, view, style, findings, None)
+}
+
+/// [`layout`], with the documents the parts may nest and where in the nesting the graph is
+/// drawn ([`nests::layout_nesting`]); none nests nothing.
+pub(crate) fn layout_in(
+    graph: &Graph,
+    view: &ViewSpec,
+    style: &Style,
+    findings: &[Finding],
+    within: Option<&nests::Within>,
+) -> Scene {
     if view.layout == Layout::Lanes {
         let mut scene = lanes::layout(graph, view, style, findings);
         stamp(&mut scene, graph, view);
@@ -819,7 +890,7 @@ pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding
     }
     let selection = select_with(graph, view, &unknown_subjects(graph, findings));
     if selection.collapsed.is_empty() {
-        return draw(graph, view, style, findings, &selection, None);
+        return draw(graph, view, style, findings, &selection, None, within);
     }
     let folded = fold(graph, &selection);
     draw(
@@ -829,6 +900,7 @@ pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding
         findings,
         &folded.selection,
         Some((&selection, &folded)),
+        within,
     )
 }
 
@@ -877,6 +949,7 @@ fn fold(graph: &Graph, sel: &Selection) -> Folded {
             per: None,
             on_border: false,
             markers: Vec::new(),
+            nests: None,
         });
         boxes.insert(r.inside[0], out.parts.len() - 1);
     }
@@ -970,6 +1043,7 @@ fn draw(
     findings: &[Finding],
     selection: &Selection,
     folded: Option<(&Selection, &Folded)>,
+    within: Option<&nests::Within>,
 ) -> Scene {
     let (by_part, by_link) = numbers(findings);
     let mut marked = by_link.clone();
@@ -1032,11 +1106,26 @@ fn draw(
                 elision.lines.insert(r.id.clone(), lines.clone());
             }
         }
+        // The drawings of the documents the shown parts nest, each in a room of its size.
+        let inner = within.map_or_else(BTreeMap::new, |w| w.drawings(graph, &kept, style));
+        for (id, (scene, name)) in &inner {
+            elision
+                .lines
+                .entry(id.clone())
+                .or_default()
+                .push(format!("nests {name}"));
+            elision
+                .rooms
+                .insert(id.clone(), (scene.width, scene.height));
+        }
         let mut scene = match view.layout {
             Layout::Nested => nested::layout(graph, style, &kept, &marked, &elision),
             _ => rows::layout(graph, view, style, &kept, &marked, &elision),
         };
         place_badges(&mut scene, graph, style, &elision);
+        if !inner.is_empty() {
+            nests::place(&mut scene, graph, inner, &elision);
+        }
         if let Some((_, f)) = folded {
             for b in scene.boxes.iter_mut().filter(|b| !b.ghost) {
                 let Some((r, lines, ns)) = regions.iter().find(|(r, _, _)| r.id == b.id) else {
@@ -1048,6 +1137,10 @@ fn draw(
             for e in &mut scene.edges {
                 if let Some((n, ids, title)) = rolled_link(graph, f, &regions, &e.id) {
                     (e.count, e.links, e.title) = (Some(n), ids, title);
+                    // A direct edge weighs the links it stands for.
+                    if e.weight.is_some() {
+                        e.weight = Some(n);
+                    }
                 }
             }
             for b in &mut scene.badges {
@@ -1177,12 +1270,15 @@ pub struct Elision {
     /// The hubs, indices of the graph's parts.
     pub hubs: BTreeSet<usize>,
     /// By the id of the caller's box (a part, or a name no part has): its badges, in the order
-    /// of the links, each the link's index and the badge's width.
-    pub badges: BTreeMap<String, Vec<(usize, f64)>>,
+    /// of the links, each the link's index and the badge's widths.
+    pub badges: BTreeMap<String, Vec<(usize, BadgeW)>>,
     /// By the index of a rolled-up link: the number of links it stands for.
     pub counts: BTreeMap<usize, usize>,
     /// By the id of a collapsed region's box: the lines its text adds.
     pub lines: BTreeMap<String, Vec<String>>,
+    /// By the id of the box of a part that nests a document: the width and height of the room
+    /// its box reserves for the nested drawing, below its text and badges (D461).
+    pub rooms: BTreeMap<String, (f64, f64)>,
 }
 
 impl Elision {
@@ -1198,12 +1294,30 @@ impl Elision {
     }
 
     /// The widths of the badges on the box `id`.
-    pub fn widths(&self, id: &str) -> Vec<f64> {
+    pub fn widths(&self, id: &str) -> Vec<BadgeW> {
         self.badges
             .get(id)
             .map(|b| b.iter().map(|&(_, w)| w).collect())
             .unwrap_or_default()
     }
+
+    /// Makes the room of a nested drawing in the box `id`, after its badges ([`grow`]): the box
+    /// is at least as wide as the room and as much taller as the room is high. Nothing for a
+    /// box without one.
+    pub fn reserve(&self, card: &mut Card, id: &str) {
+        if let Some(&(w, h)) = self.rooms.get(id) {
+            card.w = card.w.max(w).ceil();
+            card.h += h;
+        }
+    }
+}
+
+/// The widths of a badge: `w` with its whole label and the marks of its findings, and `min`, the
+/// least it is cut to: its marks, its padding and `…` ([`badge_min`], D325).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BadgeW {
+    pub w: f64,
+    pub min: f64,
 }
 
 /// Height of a badge, as of an edge label.
@@ -1286,14 +1400,17 @@ fn elide(
     let elided = elided(graph, view, sel);
     let mut kept = sel.clone();
     kept.links.clear();
-    let mut badges: BTreeMap<String, Vec<(usize, f64)>> = BTreeMap::new();
+    let mut badges: BTreeMap<String, Vec<(usize, BadgeW)>> = BTreeMap::new();
     for &li in &sel.links {
         let link = &graph.links[li];
         if elided.contains(&li) {
             let empty = Vec::new();
             let marks = marked.get(link.id.as_str()).unwrap_or(&empty);
             let label = counted(badge_label(link, style), counts.get(&li));
-            let w = label_width(&label, marks).ceil();
+            let w = BadgeW {
+                w: label_width(&label, marks).ceil(),
+                min: badge_min(marks),
+            };
             badges
                 .entry(link.from.clone().unwrap_or_else(|| String::from("?")))
                 .or_default()
@@ -1312,11 +1429,13 @@ fn elide(
     )
 }
 
-/// Rows of badges of `widths` left to right in `room`, wrapped before it is full.
-pub fn badge_rows(widths: &[f64], room: f64) -> Vec<Vec<usize>> {
+/// Rows of badges of `widths` left to right in `room`, wrapped before it is full; a badge
+/// wider than `room` is cut ([`badge_w`]) and takes a row of its own.
+pub fn badge_rows(widths: &[BadgeW], room: f64) -> Vec<Vec<usize>> {
     let mut rows: Vec<Vec<usize>> = Vec::new();
     let mut used = 0.0;
     for (i, &w) in widths.iter().enumerate() {
+        let w = badge_w(w, room);
         match rows.last_mut() {
             Some(row) if used + BADGE_GAP + w <= room => {
                 row.push(i);
@@ -1332,18 +1451,39 @@ pub fn badge_rows(widths: &[f64], room: f64) -> Vec<Vec<usize>> {
 }
 
 /// The height the badges of `widths` take in a box of width `w`.
-pub fn badges_h(widths: &[f64], w: f64) -> f64 {
+pub fn badges_h(widths: &[BadgeW], w: f64) -> f64 {
     badge_rows(widths, w - 2.0 * PAD).len() as f64 * (BADGE_H + BADGE_GAP)
 }
 
-/// Makes room in a box's text for its badges: wide enough for the widest, and one row of
-/// badges more per row they take below the text.
-pub fn grow(card: &mut Card, widths: &[f64]) {
+/// The least width of a badge with the marks of the findings `marks`: the marks, the padding of
+/// a label and `…` (D325).
+pub fn badge_min(marks: &[usize]) -> f64 {
+    label_width("…", marks).ceil()
+}
+
+/// The width a badge takes in `room`: its whole width when it fits (D313), else cut to the room,
+/// never below its least width (D325). A badge cut draws its label with `…` ([`svg`]).
+pub fn badge_w(w: BadgeW, room: f64) -> f64 {
+    w.w.min(room.max(w.min))
+}
+
+/// The least width of a box that holds badges of `widths` with `inset` on each side: the widest
+/// least width of a badge (D325); a badge's whole label never widens a box (D313).
+pub fn badges_least_w(widths: &[BadgeW], inset: f64) -> f64 {
+    widths
+        .iter()
+        .map(|b| (b.min + 2.0 * inset).ceil())
+        .fold(0.0, f64::max)
+}
+
+/// Makes room in a box's text for its badges: one row of badges more per row they take below
+/// the text, in the box's width. A badge never widens its box with its label (D313); a box
+/// narrower than a badge's marks, padding and `…` grows to hold them (D325).
+pub fn grow(card: &mut Card, widths: &[BadgeW]) {
     if widths.is_empty() {
         return;
     }
-    let widest = widths.iter().copied().fold(0.0, f64::max);
-    card.w = card.w.max((widest + 2.0 * PAD).ceil());
+    card.w = card.w.max(badges_least_w(widths, PAD));
     card.h += badges_h(widths, card.w);
 }
 
@@ -1364,12 +1504,14 @@ fn place_badges(scene: &mut Scene, graph: &Graph, style: &Style, elision: &Elisi
         let Some(b) = scene.boxes.iter().find(|b| &b.id == caller) else {
             continue;
         };
-        let widths: Vec<f64> = links.iter().map(|&(_, w)| w).collect();
+        let widths: Vec<BadgeW> = links.iter().map(|&(_, w)| w).collect();
         let top = b.y + text_h(b) - 2.0;
-        for (r, row) in badge_rows(&widths, b.w - 2.0 * PAD).iter().enumerate() {
+        let room = b.w - 2.0 * PAD;
+        for (r, row) in badge_rows(&widths, room).iter().enumerate() {
             let mut x = b.x + PAD;
             for &k in row {
                 let (li, w) = links[k];
+                let w = badge_w(w, room);
                 let link = &graph.links[li];
                 placed.push((
                     li,
@@ -1390,6 +1532,7 @@ fn place_badges(scene: &mut Scene, graph: &Graph, style: &Style, elision: &Elisi
                         title: link_title(link),
                         count: None,
                         links: Vec::new(),
+                        change: None,
                     },
                 ));
                 x += w + BADGE_GAP;
@@ -1406,6 +1549,42 @@ fn place_badges(scene: &mut Scene, graph: &Graph, style: &Style, elision: &Elisi
 /// Width of the mark of finding `n`.
 pub fn mark_width(n: usize) -> f64 {
     text::width(&format!("!{n}"), 10.0, true) + 10.0
+}
+
+/// Space between a box's right edge and the right end of its first mark (D255).
+const MARK_INSET: f64 = 6.0;
+/// Space between two marks of one box.
+const MARK_GAP: f64 = 3.0;
+
+/// The width the marks of the findings `ns` take on a box, from its right edge to the left end
+/// of its last mark: one mark per finding, placed from the top right corner (D255, [`attach`]).
+pub fn marks_width(ns: &[usize]) -> f64 {
+    if ns.is_empty() {
+        return 0.0;
+    }
+    MARK_INSET + ns.iter().map(|&n| mark_width(n)).sum::<f64>() + MARK_GAP * (ns.len() - 1) as f64
+}
+
+/// The marks of the findings `ns` on a box whose right edge is at `right_edge` and whose top is
+/// at `y`, right to left from its top right corner (D255).
+pub(crate) fn box_marks(ns: &[usize], findings: &[Finding], right_edge: f64, y: f64) -> Vec<Mark> {
+    let mut right = right_edge - MARK_INSET;
+    let mut marks = Vec::new();
+    for &n in ns {
+        let w = mark_width(n);
+        let f = &findings[n - 1];
+        marks.push(Mark {
+            finding: n,
+            rule: f.rule.clone(),
+            gate: f.gate,
+            subject: f.subject.clone(),
+            x: scene::round(right - w / 2.0),
+            y: scene::round(y),
+            w: scene::round(w),
+        });
+        right -= w + MARK_GAP;
+    }
+    marks
 }
 
 /// Numbers of findings by the id of their subject.
@@ -1436,20 +1615,7 @@ fn attach(scene: &mut Scene, findings: &[Finding]) {
             continue;
         };
         b.findings = ns.clone();
-        let mut right = b.x + b.w - 6.0;
-        for &n in ns {
-            let w = mark_width(n);
-            marks.push(Mark {
-                finding: n,
-                rule: findings[n - 1].rule.clone(),
-                gate: findings[n - 1].gate,
-                subject: findings[n - 1].subject.clone(),
-                x: scene::round(right - w / 2.0),
-                y: scene::round(b.y),
-                w: scene::round(w),
-            });
-            right -= w + 3.0;
-        }
+        marks.extend(box_marks(ns, findings, b.x + b.w, b.y));
     }
     for e in &mut scene.edges {
         let ns = link_findings(&links, &e.id, &e.links);
@@ -1675,6 +1841,8 @@ pub fn scene_box(
         members: Vec::new(),
         findings: Vec::new(),
         title: card.title.clone(),
+        nested: None,
+        change: None,
     }
 }
 

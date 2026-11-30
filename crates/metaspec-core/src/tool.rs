@@ -11,6 +11,7 @@
 
 use crate::adapter::{self, Compared, Exit, Mapped, Simulated};
 use crate::graph::Graph;
+use crate::group::Group;
 use crate::manifest::{REFERENCE_PLACEHOLDER, SIMULATED_PLACEHOLDER, Tool};
 use crate::pack::Pack;
 use serde::{Deserialize, Serialize};
@@ -42,14 +43,12 @@ pub const TRUST_FILE: &str = "trust.json";
 pub const DEADLINE: Duration = Duration::from_secs(30);
 
 /// The user's state directory of metaspec: `$XDG_STATE_HOME/metaspec`, else
-/// `$HOME/.local/state/metaspec`.
+/// `$HOME/.local/state/metaspec` (the home directory of [`crate::paths::home`]).
 pub fn state_dir() -> Option<PathBuf> {
     if let Some(dir) = std::env::var_os("XDG_STATE_HOME").filter(|d| !d.is_empty()) {
         return Some(PathBuf::from(dir).join("metaspec"));
     }
-    std::env::var_os("HOME")
-        .filter(|d| !d.is_empty())
-        .map(|home| PathBuf::from(home).join(".local/state/metaspec"))
+    crate::paths::home().map(|home| PathBuf::from(home).join(".local/state/metaspec"))
 }
 
 /// The digest of a manifest's `tool` section: SHA-256 of its JSON, `sha256:<hex>`.
@@ -139,7 +138,6 @@ impl Reader {
 /// started and left in its process group is killed, and its pipes are read no longer than up to
 /// the deadline.
 pub fn run(root: &Path, argv: &[String], args: &[&str], deadline: Duration) -> Answer {
-    use std::os::unix::process::CommandExt;
     let Some((program, prefix)) = argv.split_first() else {
         return Answer::Failed(String::from("tool.run is empty"));
     };
@@ -148,19 +146,19 @@ pub fn run(root: &Path, argv: &[String], args: &[&str], deadline: Duration) -> A
     } else {
         program.clone()
     };
-    let mut child = match Command::new(&program)
+    let mut command = Command::new(&program);
+    command
         .args(prefix)
         .args(args)
         .current_dir(root)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .process_group(0)
-        .spawn()
-    {
+        .stderr(Stdio::piped());
+    let mut child = match Group::isolate(&mut command).spawn() {
         Ok(child) => child,
         Err(error) => return Answer::Failed(format!("{program} cannot be started: {error}")),
     };
+    let group = Group::of(&child);
     // Each pipe is read into a shared buffer, so that what was read can be taken while a
     // process that left the group still holds the pipe open.
     let reader = |pipe: Option<Box<dyn Read + Send>>| {
@@ -204,13 +202,9 @@ pub fn run(root: &Path, argv: &[String], args: &[&str], deadline: Duration) -> A
             Err(error) => return Answer::Failed(format!("the run cannot be waited for: {error}")),
         }
     };
-    let group = child.id() as i32;
-    // SAFETY: kill(2) with a negative pid signals the process group the child led; it touches
-    // no memory of this process. After the leader exited, this kills what it started and left
-    // in its group, so that nothing of the run holds its pipes.
-    let kill_group = || unsafe {
-        libc::kill(-group, libc::SIGKILL);
-    };
+    // After the leader exited, this kills what it started and left in its group, so that nothing
+    // of the run holds its pipes.
+    let kill_group = || group.kill();
     let Some(status) = status else {
         kill_group();
         let _ = child.wait();

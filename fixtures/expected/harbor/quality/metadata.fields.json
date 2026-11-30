@@ -1,0 +1,39 @@
+{
+  "measure": "metadata.fields",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0.0
+  },
+  "behind": [
+    {
+      "kind": "field",
+      "name": "harbor.berth.Berth.quay_id"
+    },
+    {
+      "kind": "field",
+      "name": "harbor.berth.Berth.started_at"
+    },
+    {
+      "kind": "field",
+      "name": "harbor.quay.Quay.started_at"
+    },
+    {
+      "kind": "field",
+      "name": "harbor.tug.Tug.vessel_id"
+    },
+    {
+      "kind": "field",
+      "name": "harbor.tug.Tug.started_at"
+    },
+    {
+      "kind": "field",
+      "name": "harbor.vessel.Vessel.berth_id"
+    },
+    {
+      "kind": "field",
+      "name": "harbor.vessel.Vessel.started_at"
+    }
+  ]
+}

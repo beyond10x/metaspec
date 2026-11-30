@@ -40,14 +40,16 @@
             }
           },
           "check": {
-            "description": "The check of the pack's drawn documents by its tool: how many it found valid, refused, or did not check (no tool, not trusted, timed out, failed). status is refused when one is refused, valid when every drawn document was checked and none refused, else not checked.",
+            "description": "The check of the pack's drawn documents by its tool: how many it found valid, refused, or did not check (no tool, not trusted, timed out, failed). A document of a class marked expect: invalid (a broken example) is counted apart: refused_as_expected when the tool refuses it, broken_accepted when the tool accepts it. status is refused when a document of another class is refused, else broken accepted when a broken example is accepted, else valid when every drawn document was checked, else not checked.",
             "type": "object",
             "additionalProperties": false,
             "required": ["status", "valid", "refused", "not_checked"],
             "properties": {
-              "status": { "enum": ["valid", "refused", "not checked"] },
+              "status": { "enum": ["valid", "refused", "broken accepted", "not checked"] },
               "valid": { "type": "integer", "minimum": 0 },
               "refused": { "type": "integer", "minimum": 0 },
+              "refused_as_expected": { "description": "Broken examples the tool refused. Optional: absent in an index written before the field, read as 0.", "type": "integer", "minimum": 0 },
+              "broken_accepted": { "description": "Broken examples the tool accepted: a finding. Optional: absent in an index written before the field, read as 0.", "type": "integer", "minimum": 0 },
               "not_checked": { "type": "integer", "minimum": 0 }
             }
           }

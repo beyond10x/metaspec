@@ -47,6 +47,18 @@ pub enum QualityCommand {
         deadline: f64,
     },
     /// Hold every value of one or more reports against its baseline per pack and measure.
+    ///
+    /// One file `<pack>/<measure>.json` per baseline, format metaspec-quality-baseline/1. The
+    /// first value of a measure sets it; a better value is written into it; an equal one is
+    /// taken and the file left as it is; a worse one fails and the file stays as it is; a gap
+    /// reading keeps it. Where the baselines are follows the report's visibility, that of the
+    /// manifest it was measured with: a public report's, and a fixture pack's measured with the
+    /// manifest the checkout carries, are in the metaspec checkout that holds the current
+    /// directory, `quality/baselines/`; every other report's (private, or without visibility)
+    /// in the state directory (`$XDG_STATE_HOME/metaspec/quality/baselines/`). Exits 0 when
+    /// every value is taken, 1 when one is worse or a report or baseline is refused, 2 when the
+    /// place of the baselines is not known (a public report outside a checkout) or on bad
+    /// usage.
     Ratchet {
         /// Reports `metaspec quality kpis --json` or `metaspec quality spec --json` wrote.
         #[arg(value_name = "REPORT", required = true)]

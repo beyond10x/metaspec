@@ -1,0 +1,14 @@
+{
+  "at": "2026-11-30T06:54:25Z",
+  "actor": "human:operator",
+  "artifact": "story:spec-quality-tunability",
+  "kind": "story",
+  "revision": 5,
+  "change": {
+    "change": "evidence",
+    "kind": "review_outcome",
+    "source": "review-result:adversary-spec-quality-tunability-pass-1",
+    "review": "review-result:adversary-spec-quality-tunability-pass-1",
+    "outcome": "fixed"
+  }
+}

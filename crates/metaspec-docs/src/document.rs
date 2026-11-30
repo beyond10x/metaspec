@@ -3,9 +3,11 @@
 //! writes it into its HTML pages; `metaspec docs build` into its generated pages.
 
 use metaspec_core::graph::{self, Graph};
+use metaspec_core::links::{self, Link};
 use metaspec_core::manifest::{FocusSides, Shape, Table, Visibility};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::{self, Check, CheckState, Finding, Subject};
+use metaspec_layout::nests::{Nests, layout_nesting};
 use metaspec_layout::scene::Scene;
 use metaspec_layout::{Style, ViewSpec, layout, views_of_checked};
 use serde::Serialize;
@@ -59,6 +61,10 @@ pub struct DocumentPage {
     /// written otherwise.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub selector: Option<Selector>,
+    /// On a document page: the links of its class with the document put in (D327, D330). Not
+    /// written when empty, as on every focus page.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub links: Vec<Link>,
     /// The focus pages of its parts, in the order of the parts; not part of its data.
     #[serde(skip)]
     pub focus: Vec<Focus>,
@@ -147,6 +153,13 @@ pub fn page_names(dir: &str, paths: &[&str]) -> Vec<String> {
     out
 }
 
+/// The id of a document as its page path names it (D377): the last segment of its page name from
+/// [`page_names`], without an extension.
+pub fn page_id(page: &str) -> &str {
+    let last = page.rsplit('/').next().unwrap_or(page);
+    last.strip_suffix(".html").unwrap_or(last)
+}
+
 /// Reads every document of a `parts-links/1` class, runs the tool's check where the pack is
 /// trusted, and lays out each view. `dir_of` names the directory of a class's pages.
 pub fn build(
@@ -156,6 +169,8 @@ pub fn build(
     dir_of: &dyn Fn(&str) -> String,
 ) -> Drawn {
     let style = Style::of_pack(pack);
+    // The documents a part may nest, by digest: none for a pack without `nests` (D460).
+    let nests = Nests::of_pack(pack);
     let mut classes = Vec::new();
     for (class, documents) in pack.manifest.documents.iter().zip(&pack.documents) {
         let mut pages = Vec::new();
@@ -175,12 +190,23 @@ pub fn build(
                     &blocks.fields(),
                     &blocks.aliases,
                 );
-                let check = tool::check(pack, &document.path, Some(&graph), state, deadline);
+                let mut check = tool::check(pack, &document.path, Some(&graph), state, deadline);
+                // A digest no document has is metaspec's own finding, after the tool's (D464).
+                if let Some(result) = check.result.as_mut() {
+                    result.findings.extend(nests.findings(&graph));
+                }
                 let findings = check.findings().to_vec();
                 let views = views_of_checked(class, &graph, &findings);
                 let scenes: Vec<Scene> = views
                     .iter()
-                    .map(|view| layout(&graph, view, &style, &findings))
+                    .map(|view| {
+                        if nests.documents.is_empty() {
+                            layout(&graph, view, &style, &findings)
+                        } else {
+                            let own = document.digest.as_deref();
+                            layout_nesting(&graph, view, &style, &findings, &nests, own)
+                        }
+                    })
                     .collect();
                 let rows = findings
                     .iter()
@@ -202,6 +228,7 @@ pub fn build(
                         not_run: f.not_run,
                     })
                     .collect();
+                let put = links::of_document(&class.links, &document.path, page_id(&page));
                 let mut drawn = DocumentPage {
                     format: FORMAT,
                     pack: pack.manifest.pack.clone(),
@@ -218,6 +245,7 @@ pub fn build(
                     scenes,
                     tables: Vec::new(),
                     selector: None,
+                    links: put,
                     focus: Vec::new(),
                 };
                 // A focus page draws in the layout `sides` when the class says so (D223), else in
@@ -225,7 +253,10 @@ pub fn build(
                 // cards no link, not a neighbourhood.
                 let first = views.iter().find(|v| v.layout.draws_focus());
                 let draw = match (class.focus_sides(), first) {
-                    (Some(sides), _) => Some(Draw::Sides(sides)),
+                    (Some(sides), _) => Some(Draw::Sides(
+                        sides,
+                        class.sides_bound_view().and_then(|v| v.wrap_width),
+                    )),
                     (None, Some(first)) => Some(Draw::View(first)),
                     (None, None) => None,
                 };
@@ -361,13 +392,14 @@ pub fn neighbourhood(graph: &Graph, id: &str) -> Graph {
         markers: Vec::new(),
         unread: Vec::new(),
         sequences: Vec::new(),
+        nests_field: graph.nests_field.clone(),
     }
 }
 
 /// The view of a focus page: the layout of the document's first view that is neither lanes nor
 /// cards ([`metaspec_core::manifest::Layout::draws_focus`]), `first` (its rows, wrap,
 /// wrap_width, matrix targets and cells), with no selection, no hubs and no collapse, so it
-/// draws every part and link of the neighbourhood.
+/// draws every part and link of the neighbourhood, no band `order` and its edges `layered`.
 pub fn focus_view(first: &ViewSpec, id: &str) -> ViewSpec {
     ViewSpec {
         id: String::from(FOCUS_VIEW),
@@ -385,6 +417,8 @@ pub fn focus_view(first: &ViewSpec, id: &str) -> ViewSpec {
         of: None,
         wrap: first.wrap,
         wrap_width: first.wrap_width,
+        order: Vec::new(),
+        route: metaspec_core::manifest::Route::Layered,
         targets: first.targets.clone(),
         cells: first.cells,
         implicit: false,
@@ -414,10 +448,11 @@ pub fn part_tables(tables: &[Table], part: &graph::Part) -> Vec<Value> {
 }
 
 /// How the focus pages of a class draw: in the layout `sides`, or in the layout of the
-/// document's first view that is neither lanes nor cards (D248).
+/// document's first view that is neither lanes nor cards (D248). `sides` keeps to that view's
+/// `wrap_width` (D317).
 #[derive(Clone, Copy)]
 enum Draw<'a> {
-    Sides(&'a FocusSides),
+    Sides(&'a FocusSides, Option<u32>),
     View(&'a ViewSpec),
 }
 
@@ -471,8 +506,14 @@ fn focus_pages(
             let graph = neighbourhood(&doc.graph, id);
             let title = format!("Neighbourhood of {id}");
             let scene = match draw {
-                Draw::Sides(sides) => metaspec_layout::sides::layout(
-                    &doc.graph, id, sides, style, findings, FOCUS_VIEW, &title,
+                Draw::Sides(sides, wrap_width) => metaspec_layout::sides::layout(
+                    &doc.graph,
+                    id,
+                    (sides, wrap_width),
+                    style,
+                    findings,
+                    FOCUS_VIEW,
+                    &title,
                 ),
                 Draw::View(first) => layout(&graph, &focus_view(first, id), style, findings),
             };
@@ -488,7 +529,7 @@ fn focus_pages(
                 .findings
                 .iter()
                 .filter(|r| match draw {
-                    Draw::Sides(_) => about(r),
+                    Draw::Sides(..) => about(r),
                     Draw::View(_) => {
                         marked.contains(&r.n)
                             && !matches!(findings[r.n - 1].subject(), Subject::Document)
@@ -504,7 +545,7 @@ fn focus_pages(
                 })
                 .collect();
             let selector = match draw {
-                Draw::Sides(_) => Some(selector(&doc.graph, id, &paged)),
+                Draw::Sides(..) => Some(selector(&doc.graph, id, &paged)),
                 Draw::View(_) => None,
             };
             let tables = doc
@@ -521,6 +562,7 @@ fn focus_pages(
                     scenes: vec![scene],
                     tables,
                     selector,
+                    links: Vec::new(),
                     focus: Vec::new(),
                     pack: doc.pack.clone(),
                     title: doc.title.clone(),

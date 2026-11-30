@@ -1,8 +1,9 @@
 {
   "format": "metaspec-quality/1",
   "pack": "harbor",
+  "visibility": "public",
   "question": "kpi_catalogue",
-  "source_digest": "sha256:36221a79c16a6d4883796edef9e47c56b681319f056ace1f6540833663a955e9",
+  "source_digest": "sha256:4a90a887ac98188f409553bb8adc439931f09e3ae9d4011576a12d5423347e94",
   "measurements": [
     {
       "measure": "coverage.blocks",
@@ -38,20 +39,34 @@
       "unit": "share",
       "direction": "higher_is_better",
       "reading": {
-        "kind": "gap",
-        "gap": "not built yet"
+        "kind": "value",
+        "value": 0.75
       },
-      "behind": []
+      "behind": [
+        {
+          "kind": "lifecycle",
+          "name": "harbor.quay.Quay"
+        }
+      ]
     },
     {
       "measure": "grounding",
       "unit": "share",
       "direction": "higher_is_better",
       "reading": {
-        "kind": "gap",
-        "gap": "not built yet"
+        "kind": "value",
+        "value": 0.6666666666666666
       },
-      "behind": []
+      "behind": [
+        {
+          "kind": "kpi",
+          "name": "tug_wait_minutes"
+        },
+        {
+          "kind": "event",
+          "name": "harbor.tug.TugSignalled"
+        }
+      ]
     },
     {
       "measure": "completeness.fields",
@@ -74,7 +89,7 @@
       "direction": "higher_is_better",
       "reading": {
         "kind": "gap",
-        "gap": "not built yet"
+        "gap": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
       },
       "behind": []
     },
@@ -84,7 +99,7 @@
       "direction": "higher_is_better",
       "reading": {
         "kind": "gap",
-        "gap": "not built yet"
+        "gap": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
       },
       "behind": []
     },
@@ -104,7 +119,7 @@
       "direction": "lower_is_better",
       "reading": {
         "kind": "gap",
-        "gap": "not built yet"
+        "gap": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
       },
       "behind": []
     },
@@ -133,27 +148,15 @@
     },
     {
       "kind": "measure",
-      "feature": "coverage.lifecycles",
-      "needs": null,
-      "summary": "not built yet"
-    },
-    {
-      "kind": "measure",
-      "feature": "grounding",
-      "needs": null,
-      "summary": "not built yet"
-    },
-    {
-      "kind": "measure",
       "feature": "alive",
-      "needs": null,
-      "summary": "not built yet"
+      "needs": "L3",
+      "summary": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
     },
     {
       "kind": "measure",
       "feature": "discrimination",
-      "needs": null,
-      "summary": "not built yet"
+      "needs": "L3",
+      "summary": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
     },
     {
       "kind": "measure",
@@ -164,8 +167,8 @@
     {
       "kind": "measure",
       "feature": "redundancy",
-      "needs": null,
-      "summary": "not built yet"
+      "needs": "L3",
+      "summary": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
     }
   ]
 }

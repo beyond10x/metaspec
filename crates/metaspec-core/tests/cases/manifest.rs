@@ -287,6 +287,57 @@ fn exclude_takes_globs_inside_the_pack() {
 }
 
 #[test]
+fn describe_names_the_fields_whose_text_describes_a_part_or_link() {
+    let class = |extra: &str| {
+        format!(
+            "{}documents:\n  - {{ class: c, title: C, paths: [d/*.yaml], shape: parts-links/1, name: n{extra} }}\n",
+            minimal()
+        )
+    };
+    // without the key: summary, then description; not written back
+    let m = parse(&class("")).unwrap();
+    assert_eq!(m.documents[0].describe, None);
+    assert_eq!(
+        m.documents[0].describe_fields(),
+        vec!["summary", "description"]
+    );
+    let written = serde_json::to_value(&m.documents[0]).unwrap();
+    assert!(written.get("describe").is_none(), "{written}");
+    // with the key: the list, in its order, written back as it is
+    let m = parse(&class(", describe: [zz_purpose, summary]")).unwrap();
+    assert_eq!(
+        m.documents[0].describe,
+        Some(vec![String::from("zz_purpose"), String::from("summary")])
+    );
+    assert_eq!(
+        m.documents[0].describe_fields(),
+        vec!["zz_purpose", "summary"]
+    );
+    let written = serde_json::to_value(&m.documents[0]).unwrap();
+    assert_eq!(
+        written["describe"],
+        serde_json::json!(["zz_purpose", "summary"])
+    );
+    // refused: an empty list, a blank or empty name, a repeat, no list
+    for bad in [
+        ", describe: []",
+        ", describe: ['']",
+        ", describe: ['  ']",
+        ", describe: [zz_purpose, zz_purpose]",
+        ", describe: zz_purpose",
+        ", describe: [1]",
+    ] {
+        let issues = parse(&class(bad)).expect_err(bad);
+        assert!(
+            issues.iter().all(
+                |i| i.code == "manifest_invalid" && i.message.contains("/documents/0/describe")
+            ),
+            "{bad}: {issues:?}"
+        );
+    }
+}
+
+#[test]
 fn hub_view_takes_an_in_degree_named_parts_or_blocks() {
     let view = |hubs: &str| {
         format!(
@@ -786,6 +837,134 @@ fn view_where_selects_exactly_the_parts_whose_field_holds_one_of_the_values() {
         parts.len(),
         "no where selects every part"
     );
+}
+
+/// D350, D351: a group's `by` is a path, keys joined with `.` and a number a list position; an
+/// exact key wins. A scalar is its text, a list of scalars its items joined with `, `; a mapping,
+/// null, an empty text and an empty list resolve and give no value; a path that is not there at
+/// every segment does not resolve.
+#[test]
+fn group_by_value_reads_a_path_and_a_list_of_scalars() {
+    use metaspec_core::manifest::group_by_value;
+    let fields = serde_json::json!({
+        "sort": "p",
+        "count": 3,
+        "on": true,
+        "nest": {
+            "two": ["zz_a", "zz_b"],
+            "one": ["zz_a"],
+            "none": [],
+            "maps": [{ "k": "zz_a" }],
+            "blank": ["zz_a", ""],
+            "numbers": [1, 2],
+            "deep": { "leaf": "zz_c" },
+            "0": "zz_key",
+        },
+        "dotted.key": "zz_exact",
+        "dotted": { "key": "zz_path" },
+        "null": null,
+        "empty": "",
+        "items": [{ "name": "zz_d" }, "zz_e"],
+    });
+    let fields = fields.as_object().unwrap();
+    let at = |path: &str| group_by_value(fields, path);
+    assert_eq!(at("sort").as_deref(), Some("p"), "a plain key, as before");
+    assert_eq!(at("count").as_deref(), Some("3"));
+    assert_eq!(at("on").as_deref(), Some("true"));
+    assert_eq!(at("nest.two").as_deref(), Some("zz_a, zz_b"));
+    assert_eq!(
+        at("nest.one").as_deref(),
+        Some("zz_a"),
+        "one item is the item"
+    );
+    assert_eq!(
+        at("nest.none").as_deref(),
+        Some(""),
+        "an empty list resolves, no value"
+    );
+    assert_eq!(at("nest.numbers").as_deref(), Some("1, 2"));
+    assert_eq!(
+        at("nest.maps").as_deref(),
+        Some(""),
+        "a list of mappings has no value"
+    );
+    assert_eq!(
+        at("nest.blank").as_deref(),
+        Some(""),
+        "a list with an empty text"
+    );
+    assert_eq!(
+        at("nest.two.0").as_deref(),
+        Some("zz_a"),
+        "a number is a position"
+    );
+    assert_eq!(at("nest.two.1").as_deref(), Some("zz_b"));
+    assert_eq!(at("nest.two.2"), None, "a position past the end");
+    assert_eq!(at("nest.two.x"), None, "a word on a list");
+    assert_eq!(at("nest.deep.leaf").as_deref(), Some("zz_c"));
+    assert_eq!(
+        at("nest.0").as_deref(),
+        Some("zz_key"),
+        "a number on a mapping is its key"
+    );
+    assert_eq!(
+        at("nest").as_deref(),
+        Some(""),
+        "a mapping resolves, no value"
+    );
+    assert_eq!(at("nest.nope"), None);
+    assert_eq!(at("nest.deep.leaf.more"), None, "below a scalar");
+    assert_eq!(
+        at("dotted.key").as_deref(),
+        Some("zz_exact"),
+        "an exact key wins"
+    );
+    assert_eq!(at("items.0.name").as_deref(), Some("zz_d"));
+    assert_eq!(at("items.1").as_deref(), Some("zz_e"));
+    assert_eq!(at("null").as_deref(), Some(""));
+    assert_eq!(at("empty").as_deref(), Some(""));
+    assert_eq!(at("absent"), None);
+}
+
+/// D358: a list of scalars is a set: its items' texts deduplicated and sorted by their bytes
+/// make the value, so the order and the repeats of a list do not change it. A position (D357)
+/// still reads the list in document order.
+#[test]
+fn group_by_value_takes_a_list_of_scalars_as_a_sorted_set() {
+    use metaspec_core::manifest::group_by_value;
+    let fields = serde_json::json!({
+        "ab": ["zz_a", "zz_b"],
+        "ba": ["zz_b", "zz_a"],
+        "bab": ["zz_b", "zz_a", "zz_b"],
+        "aa": ["zz_a", "zz_a"],
+        "upper": ["zz_b", "Zz_c"],
+        "numbers": [10, 9, 10],
+        "number": 9,
+        "same": [9, "9"],
+        "mixed": [true, 2, "zz_a"],
+    });
+    let fields = fields.as_object().unwrap();
+    let at = |path: &str| group_by_value(fields, path);
+    for path in ["ab", "ba", "bab"] {
+        assert_eq!(at(path).as_deref(), Some("zz_a, zz_b"), "{path}");
+    }
+    assert_eq!(at("aa").as_deref(), Some("zz_a"), "a repeat is one item");
+    assert_eq!(at("upper").as_deref(), Some("Zz_c, zz_b"), "byte order");
+    assert_eq!(at("numbers").as_deref(), Some("10, 9"), "by text");
+    assert_eq!(at("number").as_deref(), Some("9"));
+    assert_eq!(at("same").as_deref(), Some("9"), "9 and \"9\" are one text");
+    assert_eq!(at("mixed").as_deref(), Some("2, true, zz_a"));
+    assert_eq!(
+        at("ba.0").as_deref(),
+        Some("zz_b"),
+        "a position, document order"
+    );
+    assert_eq!(at("numbers.2").as_deref(), Some("10"));
+    let items = |path: &str| metaspec_core::manifest::group_by_items(fields, path);
+    assert_eq!(items("bab"), Some(vec!["zz_a".into(), "zz_b".into()]));
+    assert_eq!(items("aa"), Some(vec!["zz_a".into()]));
+    assert_eq!(items("number"), Some(vec!["9".into()]));
+    assert_eq!(items("absent"), None);
 }
 
 #[test]

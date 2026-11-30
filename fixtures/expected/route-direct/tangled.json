@@ -1,0 +1,984 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "d/x.yaml",
+  "view": {
+    "id": "v",
+    "title": "V",
+    "layout": "rows",
+    "implicit": false
+  },
+  "width": 720.0,
+  "height": 394.0,
+  "rows": [
+    {
+      "title": "4 crest",
+      "y": 12.0,
+      "h": 77.0
+    },
+    {
+      "title": "3 ridge",
+      "y": 107.0,
+      "h": 77.0
+    },
+    {
+      "title": "2 slope",
+      "y": 202.0,
+      "h": 77.0
+    },
+    {
+      "title": "1 floor",
+      "y": 297.0,
+      "h": 77.0
+    }
+  ],
+  "boxes": [
+    {
+      "id": "k0",
+      "block": "kappa",
+      "label": "k0",
+      "lines": [
+        "kappa"
+      ],
+      "colour": "slate",
+      "group": "4 crest",
+      "x": 304.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "k0 (block kappa), 4 crest"
+    },
+    {
+      "id": "o4",
+      "block": "omega",
+      "label": "o4",
+      "lines": [
+        "omega"
+      ],
+      "colour": "slate",
+      "group": "1 floor",
+      "x": 160.0,
+      "y": 321.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "o4 (block omega), 1 floor"
+    },
+    {
+      "id": "k1",
+      "block": "kappa",
+      "label": "k1",
+      "lines": [
+        "kappa"
+      ],
+      "colour": "slate",
+      "group": "4 crest",
+      "x": 160.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "k1 (block kappa), 4 crest"
+    },
+    {
+      "id": "s3",
+      "block": "sigma",
+      "label": "s3",
+      "lines": [
+        "sigma"
+      ],
+      "colour": "slate",
+      "group": "3 ridge",
+      "x": 160.0,
+      "y": 131.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "s3 (block sigma), 3 ridge"
+    },
+    {
+      "id": "k2",
+      "block": "kappa",
+      "label": "k2",
+      "lines": [
+        "kappa"
+      ],
+      "colour": "slate",
+      "group": "4 crest",
+      "x": 592.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "k2 (block kappa), 4 crest"
+    },
+    {
+      "id": "t0",
+      "block": "tau",
+      "label": "t0",
+      "lines": [
+        "tau"
+      ],
+      "colour": "slate",
+      "group": "2 slope",
+      "x": 448.0,
+      "y": 226.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "t0 (block tau), 2 slope"
+    },
+    {
+      "id": "k3",
+      "block": "kappa",
+      "label": "k3",
+      "lines": [
+        "kappa"
+      ],
+      "colour": "slate",
+      "group": "4 crest",
+      "x": 448.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "k3 (block kappa), 4 crest"
+    },
+    {
+      "id": "o1",
+      "block": "omega",
+      "label": "o1",
+      "lines": [
+        "omega"
+      ],
+      "colour": "slate",
+      "group": "1 floor",
+      "x": 304.0,
+      "y": 321.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "o1 (block omega), 1 floor"
+    },
+    {
+      "id": "k4",
+      "block": "kappa",
+      "label": "k4",
+      "lines": [
+        "kappa"
+      ],
+      "colour": "slate",
+      "group": "4 crest",
+      "x": 16.0,
+      "y": 36.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "k4 (block kappa), 4 crest"
+    },
+    {
+      "id": "s0",
+      "block": "sigma",
+      "label": "s0",
+      "lines": [
+        "sigma"
+      ],
+      "colour": "slate",
+      "group": "3 ridge",
+      "x": 16.0,
+      "y": 131.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "s0 (block sigma), 3 ridge"
+    },
+    {
+      "id": "t4",
+      "block": "tau",
+      "label": "t4",
+      "lines": [
+        "tau"
+      ],
+      "colour": "slate",
+      "group": "2 slope",
+      "x": 16.0,
+      "y": 226.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "t4 (block tau), 2 slope"
+    },
+    {
+      "id": "o2",
+      "block": "omega",
+      "label": "o2",
+      "lines": [
+        "omega"
+      ],
+      "colour": "slate",
+      "group": "1 floor",
+      "x": 16.0,
+      "y": 321.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "o2 (block omega), 1 floor"
+    },
+    {
+      "id": "s1",
+      "block": "sigma",
+      "label": "s1",
+      "lines": [
+        "sigma"
+      ],
+      "colour": "slate",
+      "group": "3 ridge",
+      "x": 304.0,
+      "y": 131.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "s1 (block sigma), 3 ridge"
+    },
+    {
+      "id": "t3",
+      "block": "tau",
+      "label": "t3",
+      "lines": [
+        "tau"
+      ],
+      "colour": "slate",
+      "group": "2 slope",
+      "x": 304.0,
+      "y": 226.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "t3 (block tau), 2 slope"
+    },
+    {
+      "id": "s2",
+      "block": "sigma",
+      "label": "s2",
+      "lines": [
+        "sigma"
+      ],
+      "colour": "slate",
+      "group": "3 ridge",
+      "x": 448.0,
+      "y": 131.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "s2 (block sigma), 3 ridge"
+    },
+    {
+      "id": "o0",
+      "block": "omega",
+      "label": "o0",
+      "lines": [
+        "omega"
+      ],
+      "colour": "slate",
+      "group": "1 floor",
+      "x": 448.0,
+      "y": 321.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "o0 (block omega), 1 floor"
+    },
+    {
+      "id": "t1",
+      "block": "tau",
+      "label": "t1",
+      "lines": [
+        "tau"
+      ],
+      "colour": "slate",
+      "group": "2 slope",
+      "x": 160.0,
+      "y": 226.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "t1 (block tau), 2 slope"
+    },
+    {
+      "id": "s4",
+      "block": "sigma",
+      "label": "s4",
+      "lines": [
+        "sigma"
+      ],
+      "colour": "slate",
+      "group": "3 ridge",
+      "x": 592.0,
+      "y": 131.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "s4 (block sigma), 3 ridge"
+    },
+    {
+      "id": "o3",
+      "block": "omega",
+      "label": "o3",
+      "lines": [
+        "omega"
+      ],
+      "colour": "slate",
+      "group": "1 floor",
+      "x": 592.0,
+      "y": 321.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "o3 (block omega), 1 floor"
+    },
+    {
+      "id": "t2",
+      "block": "tau",
+      "label": "t2",
+      "lines": [
+        "tau"
+      ],
+      "colour": "slate",
+      "group": "2 slope",
+      "x": 592.0,
+      "y": 226.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "t2 (block tau), 2 slope"
+    }
+  ],
+  "edges": [
+    {
+      "id": "k0->o4:wire_",
+      "from": "k0",
+      "to": "o4",
+      "carries": "wire_",
+      "label": "wire_",
+      "points": [
+        [
+          369.0,
+          85.0
+        ],
+        [
+          207.0,
+          321.0
+        ]
+      ],
+      "label_at": {
+        "x": 266.1,
+        "y": 194.0,
+        "w": 43.8,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "k0->o4:wire_",
+      "weight": 1
+    },
+    {
+      "id": "k1->s3:wire_x",
+      "from": "k1",
+      "to": "s3",
+      "carries": "wire_x",
+      "label": "wire_x",
+      "points": [
+        [
+          225.0,
+          85.0
+        ],
+        [
+          216.0,
+          131.0
+        ]
+      ],
+      "label_at": {
+        "x": 195.4,
+        "y": 99.0,
+        "w": 50.2,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "k1->s3:wire_x",
+      "weight": 1
+    },
+    {
+      "id": "k2->t0:wire_xx",
+      "from": "k2",
+      "to": "t0",
+      "carries": "wire_xx",
+      "label": "wire_xx",
+      "points": [
+        [
+          648.0,
+          85.0
+        ],
+        [
+          504.0,
+          226.0
+        ]
+      ],
+      "label_at": {
+        "x": 606.4,
+        "y": 109.2,
+        "w": 56.6,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "k2->t0:wire_xx",
+      "weight": 1
+    },
+    {
+      "id": "k3->o1:wire_xxx",
+      "from": "k3",
+      "to": "o1",
+      "carries": "wire_xxx",
+      "label": "wire_xxx",
+      "points": [
+        [
+          495.0,
+          85.0
+        ],
+        [
+          369.0,
+          321.0
+        ]
+      ],
+      "label_at": {
+        "x": 389.2,
+        "y": 194.0,
+        "w": 85.6,
+        "h": 18.0
+      },
+      "findings": [
+        1
+      ],
+      "title": "k3->o1:wire_xxx",
+      "weight": 1
+    },
+    {
+      "id": "k4->s0:wire_xxxx",
+      "from": "k4",
+      "to": "s0",
+      "carries": "wire_xxxx",
+      "label": "wire_xxxx",
+      "points": [
+        [
+          72.0,
+          85.0
+        ],
+        [
+          72.0,
+          131.0
+        ]
+      ],
+      "label_at": {
+        "x": 37.3,
+        "y": 93.3,
+        "w": 69.3,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "k4->s0:wire_xxxx",
+      "weight": 1
+    },
+    {
+      "id": "k0->t4:wire_xxxxx",
+      "from": "k0",
+      "to": "t4",
+      "carries": "wire_xxxxx",
+      "label": "wire_xxxxx",
+      "points": [
+        [
+          351.0,
+          85.0
+        ],
+        [
+          72.0,
+          226.0
+        ]
+      ],
+      "label_at": {
+        "x": 287.4,
+        "y": 109.2,
+        "w": 75.7,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "k0->t4:wire_xxxxx",
+      "weight": 1
+    },
+    {
+      "id": "s0->o2:wire_xxxxxx",
+      "from": "s0",
+      "to": "o2",
+      "carries": "wire_xxxxxx",
+      "label": "wire_xxxxxx",
+      "points": [
+        [
+          72.0,
+          180.0
+        ],
+        [
+          63.0,
+          321.0
+        ]
+      ],
+      "label_at": {
+        "x": 22.8,
+        "y": 278.8,
+        "w": 82.1,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "s0->o2:wire_xxxxxx",
+      "weight": 1
+    },
+    {
+      "id": "s1->t3:wire_",
+      "from": "s1",
+      "to": "t3",
+      "carries": "wire_",
+      "label": "wire_",
+      "points": [
+        [
+          360.0,
+          180.0
+        ],
+        [
+          369.0,
+          226.0
+        ]
+      ],
+      "label_at": {
+        "x": 342.6,
+        "y": 194.0,
+        "w": 43.8,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "s1->t3:wire_",
+      "weight": 1
+    },
+    {
+      "id": "s2->o0:wire_x",
+      "from": "s2",
+      "to": "o0",
+      "carries": "wire_x",
+      "label": "wire_x",
+      "points": [
+        [
+          504.0,
+          180.0
+        ],
+        [
+          495.0,
+          321.0
+        ]
+      ],
+      "label_at": {
+        "x": 478.1,
+        "y": 204.2,
+        "w": 50.2,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "s2->o0:wire_x",
+      "weight": 1
+    },
+    {
+      "id": "s3->t1:wire_xx",
+      "from": "s3",
+      "to": "t1",
+      "carries": "wire_xx",
+      "label": "wire_xx",
+      "points": [
+        [
+          216.0,
+          180.0
+        ],
+        [
+          207.0,
+          226.0
+        ]
+      ],
+      "label_at": {
+        "x": 183.2,
+        "y": 194.0,
+        "w": 56.6,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "s3->t1:wire_xx",
+      "weight": 1
+    },
+    {
+      "id": "s4->o3:wire_xxx",
+      "from": "s4",
+      "to": "o3",
+      "carries": "wire_xxx",
+      "label": "wire_xxx",
+      "points": [
+        [
+          639.0,
+          180.0
+        ],
+        [
+          657.0,
+          321.0
+        ]
+      ],
+      "label_at": {
+        "x": 609.2,
+        "y": 204.2,
+        "w": 63.0,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "s4->o3:wire_xxx",
+      "weight": 1
+    },
+    {
+      "id": "t0->o4:wire_xxxx",
+      "from": "t0",
+      "to": "o4",
+      "carries": "wire_xxxx",
+      "label": "wire_xxxx",
+      "points": [
+        [
+          504.0,
+          275.0
+        ],
+        [
+          225.0,
+          321.0
+        ]
+      ],
+      "label_at": {
+        "x": 329.8,
+        "y": 289.0,
+        "w": 69.3,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "t0->o4:wire_xxxx",
+      "weight": 1
+    },
+    {
+      "id": "t2->o0:wire_xxxxx",
+      "from": "t2",
+      "to": "o0",
+      "carries": "wire_xxxxx",
+      "label": "wire_xxxxx",
+      "points": [
+        [
+          648.0,
+          275.0
+        ],
+        [
+          513.0,
+          321.0
+        ]
+      ],
+      "label_at": {
+        "x": 542.6,
+        "y": 289.0,
+        "w": 75.7,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "t2->o0:wire_xxxxx",
+      "weight": 1
+    },
+    {
+      "id": "t4->o1:wire_xxxxxx",
+      "from": "t4",
+      "to": "o1",
+      "carries": "wire_xxxxxx",
+      "label": "wire_xxxxxx",
+      "points": [
+        [
+          72.0,
+          275.0
+        ],
+        [
+          351.0,
+          321.0
+        ]
+      ],
+      "label_at": {
+        "x": 170.5,
+        "y": 289.0,
+        "w": 82.1,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "t4->o1:wire_xxxxxx",
+      "weight": 1
+    },
+    {
+      "id": "k1->o2:wire_",
+      "from": "k1",
+      "to": "o2",
+      "carries": "wire_",
+      "label": "wire_",
+      "points": [
+        [
+          207.0,
+          85.0
+        ],
+        [
+          81.0,
+          321.0
+        ]
+      ],
+      "label_at": {
+        "x": 122.1,
+        "y": 194.0,
+        "w": 43.8,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "k1->o2:wire_",
+      "weight": 1
+    },
+    {
+      "id": "s4->t2:wire_x",
+      "from": "s4",
+      "to": "t2",
+      "carries": "wire_x",
+      "label": "wire_x",
+      "points": [
+        [
+          657.0,
+          180.0
+        ],
+        [
+          648.0,
+          226.0
+        ]
+      ],
+      "label_at": {
+        "x": 627.4,
+        "y": 194.0,
+        "w": 50.2,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "s4->t2:wire_x",
+      "weight": 1
+    },
+    {
+      "id": "k2->k4:wire_xx",
+      "from": "k2",
+      "to": "k4",
+      "carries": "wire_xx",
+      "label": "wire_xx",
+      "points": [
+        [
+          648.0,
+          36.0
+        ],
+        [
+          72.0,
+          36.0
+        ]
+      ],
+      "label_at": {
+        "x": 331.7,
+        "y": 3.0,
+        "w": 56.6,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "k2->k4:wire_xx",
+      "weight": 1,
+      "bend": 4.0
+    },
+    {
+      "id": "t1->t3:wire_xxx",
+      "from": "t1",
+      "to": "t3",
+      "carries": "wire_xxx",
+      "label": "wire_xxx",
+      "points": [
+        [
+          225.0,
+          226.0
+        ],
+        [
+          351.0,
+          226.0
+        ]
+      ],
+      "label_at": {
+        "x": 256.5,
+        "y": 193.0,
+        "w": 63.0,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "t1->t3:wire_xxx",
+      "weight": 1,
+      "bend": 194.0
+    },
+    {
+      "id": "o3->k3:wire_xxxx",
+      "from": "o3",
+      "to": "k3",
+      "carries": "wire_xxxx",
+      "label": "wire_xxxx",
+      "points": [
+        [
+          639.0,
+          321.0
+        ],
+        [
+          513.0,
+          85.0
+        ]
+      ],
+      "label_at": {
+        "x": 541.3,
+        "y": 194.0,
+        "w": 69.3,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "o3->k3:wire_xxxx",
+      "weight": 1
+    },
+    {
+      "id": "s2->s2:wire_xxxxx",
+      "from": "s2",
+      "to": "s2",
+      "carries": "wire_xxxxx",
+      "label": "wire_xxxxx",
+      "points": [
+        [
+          495.0,
+          131.0
+        ],
+        [
+          513.0,
+          131.0
+        ]
+      ],
+      "label_at": {
+        "x": 466.1,
+        "y": 98.0,
+        "w": 75.7,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "s2->s2:wire_xxxxx",
+      "weight": 1,
+      "bend": 99.0
+    }
+  ],
+  "marks": [
+    {
+      "finding": 1,
+      "rule": "sample.rule",
+      "gate": true,
+      "subject": "link:k3->o1:wire_xxx",
+      "x": 402.0,
+      "y": 203.0,
+      "w": 19.6
+    }
+  ],
+  "legend": [
+    {
+      "label": "4 crest",
+      "colour": "slate",
+      "blocks": [
+        "kappa"
+      ]
+    },
+    {
+      "label": "1 floor",
+      "colour": "slate",
+      "blocks": [
+        "omega"
+      ]
+    },
+    {
+      "label": "3 ridge",
+      "colour": "slate",
+      "blocks": [
+        "sigma"
+      ]
+    },
+    {
+      "label": "2 slope",
+      "colour": "slate",
+      "blocks": [
+        "tau"
+      ]
+    }
+  ]
+}

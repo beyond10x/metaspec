@@ -4,8 +4,9 @@
     "layers": 3,
     "kpis": 4,
     "planned_blocks": 1,
-    "document_classes": 3,
-    "documents": 7
+    "document_classes": 4,
+    "documents": 8,
+    "broken_documents": 1
   },
   "level": "L3",
   "tool_state": "found",

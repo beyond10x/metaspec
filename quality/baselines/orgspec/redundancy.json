@@ -1,0 +1,8 @@
+{
+  "format": "metaspec-quality-baseline/1",
+  "pack": "orgspec",
+  "measure": "redundancy",
+  "value": 0,
+  "direction": "lower_is_better",
+  "source_digest": "sha256:79cb1f8f4c42132dc3aeb9e679479271e7663e02a73b60e6b0bfb4ad479f7edf"
+}

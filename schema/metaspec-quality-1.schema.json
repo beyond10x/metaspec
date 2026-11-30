@@ -9,6 +9,10 @@
   "properties": {
     "format": { "const": "metaspec-quality/1" },
     "pack": { "type": "string", "minLength": 1 },
+    "visibility": {
+      "description": "The visibility of the manifest the pack was measured with. Optional: a report without it was written before the field, and the ratchet keeps its baselines as those of a private pack.",
+      "enum": ["public", "private"]
+    },
     "question": { "enum": ["kpi_catalogue", "specification"] },
     "source_digest": {
       "description": "The digest of the pack's sources the measures read, `sha256:` and the hex digest.",
@@ -54,7 +58,7 @@
             "required": ["kind", "name"],
             "properties": {
               "kind": {
-                "enum": ["kpi", "rule", "document", "finding", "block", "lifecycle", "event", "scenario", "mutant", "marker", "edge", "file"]
+                "enum": ["kpi", "rule", "document", "finding", "block", "lifecycle", "event", "scenario", "mutant", "marker", "edge", "file", "place", "declaration", "field", "part", "link"]
               },
               "name": { "type": "string", "minLength": 1 }
             }

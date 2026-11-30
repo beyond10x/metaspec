@@ -1,0 +1,8 @@
+{
+  "format": "metaspec-quality-baseline/1",
+  "pack": "orgspec",
+  "measure": "metadata.blocks",
+  "value": 1.0,
+  "direction": "higher_is_better",
+  "source_digest": "sha256:a87d722ab4a2cb96889b0253891981081bed89cd5145274c2ff54adf69739968"
+}

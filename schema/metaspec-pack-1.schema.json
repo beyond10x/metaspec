@@ -18,6 +18,11 @@
       "type": "string",
       "pattern": "^https://[^ ]*\\{path\\}"
     },
+    "links": {
+      "description": "Links to pages outside the pack, drawn on the pack's index, on the static page and the docs site alike, with rel=\"noopener\" (D327). An `href` here names no placeholder. A manifest without links draws every page as before (D329).",
+      "type": "array",
+      "items": { "$ref": "#/$defs/link" }
+    },
     "extends": {
       "description": "The name of the public pack this pack builds on: a pack metaspec knows (packs/<name>.yaml), or one whose manifest is given at run time (--extends). The blocks, kpis and tool this manifest leaves out are the base pack's, each section whole, its paths read in the base pack's directory given at run time (--base-pack). documents and presentation are never inherited. A base pack that itself extends a pack is refused.",
       "$ref": "#/$defs/name"
@@ -178,6 +183,16 @@
     }
   },
   "$defs": {
+    "link": {
+      "description": "A link to a page outside the pack: `title`, its text, drawn escaped; `href`, an absolute http:// or https:// URL or a relative path (D328). A relative path that starts with none of `/`, `#` and `?` is relative to the pack's output root, where index.html lies, and is drawn from there on every page (D376). Any other scheme, a space, a control character, a backslash or a leading // refuses the pack (link_href_refused, naming the key).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "href"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "href": { "type": "string", "minLength": 1 }
+      }
+    },
     "pointer": {
       "description": "A JSON pointer (RFC 6901): empty for the whole value, else starting with a slash.",
       "type": "string",
@@ -553,9 +568,20 @@
                 "minimum": 2
               },
               "wrap_width": {
-                "description": "For layouts rows, cards and lanes: a band (a lane of lanes) is cut into rows by the accumulated width of its boxes, in the order `wrap` keeps, so that each row is at most `wrap_width` px wide with the scene's margins and the gaps between its boxes (in layout rows also its row of labels: the labels of the links inside it and from the row above); a box wider than that stands alone in its row. Each row of a band that wrapped is titled `<title> (<k>/<m>)`, as with `wrap`. With both keys a row ends at the earlier cut. The views made of this view wrap the same. Without it the scenes are as before. Layouts nested and matrix ignore it (`metaspec pack check` warns `view_wrap_width_ignored`).",
+                "description": "For layouts rows, cards and lanes: a band (a lane of lanes) is cut into rows by the accumulated width of its boxes, in the order `wrap` keeps, so that each row is at most `wrap_width` px wide with the scene's margins and the gaps between its boxes (in layout rows also its row of labels: the labels of the links inside it and from the row above); a box wider than that stands alone in its row. In layout rows a row of labels still wider stacks its labels on lines, clear of the routes that cross it, and a band whose row of boxes is still wider with the gaps of those routes is cut once more with the gaps counted, where that makes the band narrower. Each row of a band that wrapped is titled `<title> (<k>/<m>)`, as with `wrap`. With both keys a row ends at the earlier cut. The views made of this view wrap the same. Without it the scenes are as before. Layouts nested and matrix ignore it (`metaspec pack check` warns `view_wrap_width_ignored`), except on the first view that is neither lanes nor cards of a class with `focus.sides`, whose bound the focus pages in `sides` keep to.",
                 "type": "integer",
                 "minimum": 1
+              },
+              "order": {
+                "description": "For layout rows: the bands drawn first, top to bottom, in this order, each named by its word, its title without the number: a layer name, a family name (with `rows: family`, or for a family's block without a layer), or one of `hubs`, `names no part has`, `no layer`, `no block` and `block the pack does not have`. The other bands follow in the order of their layers. A band that wrapped keeps its rows `(k/m)` together. It moves whole bands and changes nothing else: the same boxes of the same widths and the same edges. Under `wrap_width` each band is cut against the band drawn above it, so a band's split into `(k/m)` rows may differ from the split without it. The views made of this view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) share it, and a word that names no band of one of them is skipped there; the focus view does not take it. Without it the scenes are as before. A word that is no layer name, family name or fixed word of the pack is `view_unknown_band` of `metaspec pack check`; layouts nested, matrix, lanes and cards ignore it (`view_order_ignored`).",
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "route": {
+                "description": "For layout rows: how an edge is drawn. `layered`, the default: through a label in a row of labels between two rows of boxes and a narrow gap in every row it crosses. `direct`: each link one curve of two points, from a port on the lower side of the upper box to a port on the upper side of the lower box, a link inside one row an arc above it; no label row and no gap, so a row is as wide as its boxes and `wrap_width` cuts by the boxes alone. The rows are ordered by the barycentre of every neighbour of a box, in any row. A direct edge draws no pill: its label stays in its title and in the tables of the page, and an edge with a finding keeps a pill at the middle of its curve for its marks. Its line is `1.4 + 0.8 * log2(weight)` px wide, at most 6, where `weight` is the number of links it stands for (the scene writes it), and the edges are drawn behind the boxes. The views made of this view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) share it; the focus view does not take it. Without it the scenes are as before. Layouts nested, matrix, lanes and cards ignore it (`view_route_ignored` of `metaspec pack check`).",
+                "enum": ["layered", "direct"]
               },
               "blocks": { "type": "array", "items": { "$ref": "#/$defs/key" } },
               "carries": {
@@ -601,7 +627,7 @@
                           "required": ["block"],
                           "properties": {
                             "block": { "$ref": "#/$defs/key" },
-                            "by": { "description": "The name of a part field; a scalar value names the box.", "type": "string", "minLength": 1 }
+                            "by": { "description": "A path of a part field: keys joined with ., plain digits as a list writes a position (0, not 01) a list position; a key that is the whole path wins. A scalar names the box by its text; a list of scalars is the set of its items, deduplicated and sorted by text, and names the box by them, its title joined with a comma and a space.", "type": "string", "minLength": 1 }
                           }
                         }
                       }
@@ -613,7 +639,7 @@
           }
         },
         "focus": {
-          "description": "For a parts-links/1 class: the focus pages, one per part of a document, each with the part, every part one link away and the links among them, drawn in the layout `sides` when `sides` is set, else in the layout of the document's first view that is neither lanes nor cards. Without `focus` (or `true`) every part has one; `false` writes none; `{ min_links: <n> }` only for a part that is an end of n links of the document or more. `sides` draws each focus page in the layout `sides`: the part's callers left, the part as a card in the middle, its callees right, each side in sections by the part field `by` (the values of `order` first, the others in the document's order, `other` for a part without a scalar in it; one section without `by`), one straight edge per link labelled by the first entry of `label` the link holds a scalar in (the entry `carries` reads the link's name), else by the link's name, spaced so the labels of one box do not overlap; a side of more than `group_over` parts (8 by default) draws the parts that share their `in` holder and their `by` value, two or more, as one box in that section that carries the marks of their findings; the card shows the part fields `card` names, the counts of callers and callees and the findings about the part; the page ends with links to the focus pages of the document's regions and of the parts of this part's region. `fold` names the tables of each focus page written inside a closed details element whose summary names the table and its row count, `parts`, `links` or both, on the static page and on the docs site; a listed table without rows is written as without `fold`; any other name, an empty list and a name twice refuse the manifest, and without `fold` the pages are as before.",
+          "description": "For a parts-links/1 class: the focus pages, one per part of a document, each with the part, every part one link away and the links among them, drawn in the layout `sides` when `sides` is set, else in the layout of the document's first view that is neither lanes nor cards. Without `focus` (or `true`) every part has one; `false` writes none; `{ min_links: <n> }` only for a part that is an end of n links of the document or more. `sides` draws each focus page in the layout `sides`: the part's callers left, the part as a card in the middle, its callees right, each side in sections by the part field `by` (the values of `order` first, the others in the document's order, `other` for a part without a scalar in it; one section without `by`), one straight edge per link labelled by the first entry of `label` the link holds a scalar in (the entry `carries` reads the link's name), else by the link's name, spaced so the labels of one box do not overlap; a side of more than `group_over` parts (8 by default) draws the parts that share their `in` holder and their `by` value, two or more, as one box in that section that carries the marks of their findings; the card shows the part fields `card` names, the counts of callers and callees and the findings about the part; a focus page wider than the `wrap_width` of the first view that is neither lanes nor cards has the finding lines of its card cut, with an ellipsis, to the room that bound leaves, never below the card's width without findings or the width its finding marks need (the hover text and the findings table hold them whole); the page ends with links to the focus pages of the document's regions and of the parts of this part's region. `fold` names the tables of each focus page written inside a closed details element whose summary names the table and its row count, `parts`, `links` or both, on the static page and on the docs site; a listed table without rows is written as without `fold`; any other name, an empty list and a name twice refuse the manifest, and without `fold` the pages are as before.",
           "oneOf": [
             { "type": "boolean" },
             {
@@ -668,6 +694,22 @@
             }
           }
         },
+        "links": {
+          "description": "Links to pages outside the pack, drawn on each document page of the class and beside the document in the index, on the static page and the docs site alike, with rel=\"noopener\" (D327). In `href`, `{document}` stands for the document's id as its page path names it (`index.yaml` gives `index-2`, `v1.2.yaml` gives `v1-2`; D377) and `{path}` for its path inside the pack without `.yaml`, each path segment URL-encoded and `/` kept (D330); no other placeholder. A relative `href` that starts with none of `/`, `#` and `?` is relative to the pack's output root, where index.html lies (D376). An `href` of another scheme refuses the pack (link_href_refused).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/link" }
+        },
+        "expect": {
+          "description": "What the pack's own check is meant to say of the documents of the class: `invalid` marks broken examples, each meant to fail a rule. `metaspec pack check` counts them as `counts.broken_documents`. Absent: no expectation.",
+          "enum": ["invalid"]
+        },
+        "describe": {
+          "description": "The fields whose text describes a part or a link of the class, in order: the first a part or link holds as a text that is not blank is its description, read by `metaspec quality spec` (`metadata.parts`, `metadata.links`). Absent: `summary`, then `description`.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "\\S" }
+        },
         "refs": {
           "description": "For a parts-links/1 class: the part fields whose values name parts. `field` is `<name>`, a field that holds a text or a list of texts, or `<name>[].<key>`, a field that holds a list of records whose key holds a text. Each text makes a link from the part that holds it to the part named by the text before the first `split` (the whole text without `split`); a name no part has is a ghost end. `carries` names the sibling key (of the record, or of the part for `<name>`) whose value is the link's name; the link's fields are the record's other keys. The link's `added_by` is `field`, so it is drawn as an added link. A marked place `{value, vary}` is read as its value.",
           "type": "array",
@@ -680,6 +722,15 @@
               "carries": { "$ref": "#/$defs/key" },
               "split": { "type": "string", "minLength": 1 }
             }
+          }
+        },
+        "nests": {
+          "description": "For a parts-links/1 class: the part field `field` whose text is the digest of a document the part nests, `sha256:` and the SHA-256 of the document's bytes (D460). The graph carries it as the part's `nests`; the part's box holds a drawing of that document in the room the layout reserves for it, shown or hidden in place (D461). A digest no document of the pack has draws the part as a plain box with a finding `nest_unknown` that does not gate (D464). Optional; the version is unchanged.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field"],
+          "properties": {
+            "field": { "$ref": "#/$defs/key" }
           }
         },
         "tables": {

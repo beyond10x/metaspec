@@ -1,0 +1,172 @@
+{
+  "format": "metaspec-quality/1",
+  "pack": "harbor",
+  "visibility": "public",
+  "question": "kpi_catalogue",
+  "source_digest": "sha256:0b3a300ec496e3e8706a7d425cc5d61ff3983b22caf9999992d94468da4d5618",
+  "measurements": [
+    {
+      "measure": "coverage.blocks",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0.6
+      },
+      "behind": [
+        {
+          "kind": "block",
+          "name": "ledger"
+        },
+        {
+          "kind": "block",
+          "name": "quay"
+        }
+      ]
+    },
+    {
+      "measure": "coverage.rules",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "coverage.lifecycles",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "grounding",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "completeness.fields",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0.75
+      },
+      "behind": [
+        {
+          "kind": "kpi",
+          "name": "vessel_unmoored_count"
+        }
+      ]
+    },
+    {
+      "measure": "alive",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
+      },
+      "behind": []
+    },
+    {
+      "measure": "discrimination",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
+      },
+      "behind": []
+    },
+    {
+      "measure": "gate_fidelity",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "not built yet"
+      },
+      "behind": []
+    },
+    {
+      "measure": "redundancy",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "gap",
+        "gap": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
+      },
+      "behind": []
+    },
+    {
+      "measure": "planned",
+      "unit": "count",
+      "direction": "lower_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 1
+      },
+      "behind": [
+        {
+          "kind": "kpi",
+          "name": "crane_lift_rate"
+        }
+      ]
+    }
+  ],
+  "gaps": [
+    {
+      "kind": "measure",
+      "feature": "coverage.rules",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "coverage.lifecycles",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "grounding",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "alive",
+      "needs": "L3",
+      "summary": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
+    },
+    {
+      "kind": "measure",
+      "feature": "discrimination",
+      "needs": "L3",
+      "summary": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
+    },
+    {
+      "kind": "measure",
+      "feature": "gate_fidelity",
+      "needs": null,
+      "summary": "not built yet"
+    },
+    {
+      "kind": "measure",
+      "feature": "redundancy",
+      "needs": "L3",
+      "summary": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
+    }
+  ]
+}

@@ -466,6 +466,7 @@ dependencies = [
  "serde_json",
  "serde_yaml_ng",
  "sha2",
+ "windows-sys",
 ]
 
 [[package]]
@@ -477,6 +478,14 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml_ng",
+]
+
+[[package]]
+name = "metaspec-graph"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

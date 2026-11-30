@@ -1,0 +1,11 @@
+format: harbor-plan/1
+basin: inner
+summary: An invented inner basin that another basin nests by its digest; its slip lies within its jetty.
+
+parts:
+  jetty: { block: quay }
+  slip:  { block: berth, within: jetty }
+  skiff: { block: vessel }
+
+links:
+  - { from: skiff, to: slip, carries: moors_at }

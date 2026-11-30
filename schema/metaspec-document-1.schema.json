@@ -75,6 +75,20 @@
         "members": { "type": "array", "items": { "type": "string" } }
       }
     },
+    "links": {
+      "description": "On a document page only: the links of its class (metaspec-pack/1 `documents[].links`) with `{document}` and `{path}` put in, in the manifest's order (D327, D330, D377); a relative `href` stays relative to the pack's output root (D376). Left out when the class has none.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "href"],
+        "properties": {
+          "title": { "type": "string" },
+          "href": { "type": "string" }
+        }
+      }
+    },
     "scenes": {
       "type": "array",
       "minItems": 1,

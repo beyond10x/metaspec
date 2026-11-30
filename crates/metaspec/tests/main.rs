@@ -3,12 +3,16 @@
 //! milliseconds each). A fixture pack's manifest is `fixtures/manifests/<name>.yaml`, given
 //! with `--manifest`; the pack directory is given with `--pack`.
 
+mod band_order;
 mod block_field_adversary;
 mod cards;
 mod cards_adversary;
 mod check_companions;
 mod check_companions_adversary;
 mod contract_blocks;
+mod diff;
+mod document_links;
+mod document_links_adversary;
 mod focus;
 mod focus_adversary;
 mod focus_fold;
@@ -19,7 +23,11 @@ mod matrix_adversary;
 mod matrix_counts;
 mod matrix_counts_adversary;
 mod matrix_heads;
+mod nests;
+mod nests_adversary;
 mod part_fields;
+mod ratchet_adversary;
+mod route_direct;
 mod search_beam_adversary;
 mod search_page;
 mod search_page_adversary;
@@ -865,10 +873,16 @@ fn every_page_the_index_and_each_pack_site_follow_their_schemas_and_the_counts_o
         );
         assert_eq!(site["counts"]["pages"].as_u64().unwrap(), pages, "{name}");
         let checked = &entry["check"];
-        let sum = ["valid", "refused", "not_checked"]
-            .iter()
-            .map(|k| checked[k].as_u64().unwrap())
-            .sum::<u64>();
+        let sum = [
+            "valid",
+            "refused",
+            "refused_as_expected",
+            "broken_accepted",
+            "not_checked",
+        ]
+        .iter()
+        .map(|k| checked[k].as_u64().unwrap())
+        .sum::<u64>();
         assert_eq!(
             sum,
             n("document"),
@@ -902,6 +916,89 @@ fn an_untrusted_site_says_its_documents_are_not_checked() {
         assert_eq!(entry["check"]["valid"], 0);
         assert_eq!(entry["check"]["refused"], 0);
     }
+}
+
+/// The stems of the documents of every class of a fixture's manifest marked `expect: invalid`,
+/// its paths of the form `<dir>/*<suffix>` listed by hand.
+fn broken_stems(dir: &Path) -> Vec<String> {
+    let manifest: Value =
+        serde_yaml_ng::from_str(&std::fs::read_to_string(manifest_of(dir)).unwrap()).unwrap();
+    let mut stems = Vec::new();
+    for class in manifest["documents"].as_array().unwrap() {
+        if class["expect"] != "invalid" {
+            continue;
+        }
+        for path in class["paths"].as_array().unwrap() {
+            let path = path.as_str().unwrap();
+            let (folder, suffix) = path
+                .split_once("/*")
+                .unwrap_or_else(|| panic!("{path}: a path of the form <dir>/*<suffix>"));
+            for entry in std::fs::read_dir(dir.join(folder)).unwrap().flatten() {
+                let file = entry.file_name().to_string_lossy().into_owned();
+                if let Some(stem) = file.strip_suffix(suffix) {
+                    stems.push(stem.trim_end_matches('.').to_string());
+                }
+            }
+        }
+    }
+    stems.sort();
+    stems
+}
+
+/// The check summary of the site of a copy of `fixture` whose recorded tool answers are those
+/// `keep` keeps (the tool passes a document without one, as its header says).
+fn summary_of_copy(name: &str, fixture: &Path, keep: impl Fn(&str) -> bool) -> Value {
+    let manifest: Value =
+        serde_yaml_ng::from_str(&std::fs::read_to_string(manifest_of(fixture)).unwrap()).unwrap();
+    let program = manifest["tool"]["run"][0].as_str().unwrap();
+    let root = scratch(name);
+    let dir = root.join(fixture.file_name().unwrap());
+    copy(fixture, &dir);
+    let answers = dir.join(program).parent().unwrap().join("answers");
+    for entry in std::fs::read_dir(&answers).unwrap().flatten() {
+        let file = entry.file_name().to_string_lossy().into_owned();
+        if !keep(file.trim_end_matches(".json")) {
+            std::fs::remove_file(entry.path()).unwrap();
+        }
+    }
+    let state = scratch(&format!("{name}-state"));
+    assert_eq!(trust(&state, &dir).status.code(), Some(0), "{name}");
+    let out = scratch(&format!("{name}-site"));
+    let run = docs(&state, &[dir], &out, &[]);
+    assert_eq!(
+        run.status.code(),
+        Some(0),
+        "{name}: {}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    let index: Value =
+        serde_json::from_str(&std::fs::read_to_string(out.join("index.json")).unwrap()).unwrap();
+    index["packs"][0]["check"].clone()
+}
+
+/// D417: the check summary of the site reads `expect: invalid`. A broken example the tool
+/// refuses is refused as expected and leaves the pack `valid`; one it accepts is a finding,
+/// `broken accepted`.
+#[test]
+fn the_site_summary_counts_a_refused_broken_example_as_expected_and_an_accepted_one_as_a_finding() {
+    let fixture = packs()
+        .into_iter()
+        .find(|d| !broken_stems(d).is_empty())
+        .expect("a fixture pack with a class marked expect: invalid");
+    let broken = broken_stems(&fixture);
+    let n = broken.len() as u64;
+    let refused = summary_of_copy("docs-broken-refused", &fixture, |stem| {
+        broken.iter().any(|b| b == stem)
+    });
+    assert_eq!(refused["status"], "valid", "{refused}");
+    assert_eq!(refused["refused"], 0, "{refused}");
+    assert_eq!(refused["refused_as_expected"], n, "{refused}");
+    assert_eq!(refused["broken_accepted"], 0, "{refused}");
+    let accepted = summary_of_copy("docs-broken-accepted", &fixture, |_| false);
+    assert_eq!(accepted["status"], "broken accepted", "{accepted}");
+    assert_eq!(accepted["refused"], 0, "{accepted}");
+    assert_eq!(accepted["refused_as_expected"], 0, "{accepted}");
+    assert_eq!(accepted["broken_accepted"], n, "{accepted}");
 }
 
 /// The text of the SVG of view `id` in a page `metaspec render` wrote.
@@ -1766,6 +1863,37 @@ fn regenerate(name: &str) -> String {
     )
 }
 
+/// The recorded specification report of a fixture pack,
+/// `fixtures/quality-reports/<pack>/spec.json`: what `metaspec quality spec` printed for it with
+/// the stub `fixtures/ess/ess` when the specification section of the quality page was built. The
+/// golden quality page is rendered from it and the KPI report, never from the live output, so a
+/// measure story of the specification question changes neither. It is written again, with
+/// [`regenerate_spec`], only when the page is meant to change.
+fn recorded_spec_report(name: &str) -> PathBuf {
+    repo().join(format!("fixtures/quality-reports/{name}/spec.json"))
+}
+
+/// The command that writes the recorded specification report of a fixture pack again, run in
+/// the repository root: the stub ess answers, and its answers are cached under target/.
+fn regenerate_spec(name: &str) -> String {
+    format!(
+        "METASPEC_ESS=fixtures/ess/ess XDG_CACHE_HOME=$PWD/target/quality-spec-cache target/debug/metaspec quality spec --manifest fixtures/manifests/{name}.yaml --pack fixtures/packs/{name} --json > fixtures/quality-reports/{name}/spec.json"
+    )
+}
+
+/// The measures of the specification question, in the order of metaspec's catalogue.
+fn spec_measures() -> Vec<String> {
+    let text = std::fs::read_to_string(repo().join("kpis/catalogue.yaml")).unwrap();
+    let catalogue: Value = serde_yaml_ng::from_str(&text).unwrap();
+    catalogue["kpis"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["measure"] == "specification")
+        .map(|row| row["id"].as_str().unwrap().to_string())
+        .collect()
+}
+
 fn read_json(path: &Path) -> Value {
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
@@ -1834,7 +1962,121 @@ fn the_recorded_kpi_report_of_each_fixture_pack_follows_the_schema_and_holds_eve
 }
 
 #[test]
-fn render_with_the_recorded_kpi_report_writes_the_committed_quality_page() {
+fn the_recorded_spec_report_of_each_fixture_pack_follows_the_schema_and_holds_every_measure() {
+    let measures = spec_measures();
+    assert!(
+        !measures.is_empty(),
+        "the catalogue has a specification question"
+    );
+    for dir in packs() {
+        let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+        let path = recorded_spec_report(&name);
+        assert!(
+            path.is_file(),
+            "{name}: no recorded specification report; write it with: {}",
+            regenerate_spec(&name)
+        );
+        let report = read_json(&path);
+        assert_eq!(
+            schema("metaspec-quality-1.schema.json", &report),
+            Vec::<String>::new(),
+            "{name}: write it again with: {}",
+            regenerate_spec(&name)
+        );
+        assert_eq!(report["pack"], name.as_str());
+        assert_eq!(report["question"], "specification");
+        let got: Vec<&str> = report["measurements"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| m["measure"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            got,
+            measures,
+            "{name}: write it again with: {}",
+            regenerate_spec(&name)
+        );
+    }
+}
+
+/// The compiled model of a blocks directory for an in-process load: `ess specify compile` runs
+/// once per digest of `ess --version` and the files of the directory, and the result is kept
+/// under the target directory, so every later run reads it.
+fn compiled_once(blocks: &Path) -> Result<Value, String> {
+    let version = Command::new("ess")
+        .arg("--version")
+        .current_dir(blocks)
+        .output()
+        .map_err(|e| format!("ess cannot be started: {e}"))?;
+    let mut files = Vec::new();
+    let mut dirs = vec![blocks.to_path_buf()];
+    while let Some(dir) = dirs.pop() {
+        for entry in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                dirs.push(path);
+            } else {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    let mut sources = version.stdout;
+    for file in &files {
+        sources.extend_from_slice(
+            file.strip_prefix(blocks)
+                .unwrap()
+                .to_string_lossy()
+                .as_bytes(),
+        );
+        sources.push(0);
+        sources.extend(std::fs::read(file).unwrap_or_default());
+        sources.push(0);
+    }
+    let key = metaspec_core::search::result::digest(&sources).replace(':', "-");
+    let cache = Path::new(env!("CARGO_TARGET_TMPDIR")).join("ess-compile");
+    let path = cache.join(format!("{key}.json"));
+    if let Ok(text) = std::fs::read_to_string(&path)
+        && let Ok(value) = serde_json::from_str(&text)
+    {
+        return Ok(value);
+    }
+    let value = metaspec_core::ess_compile(blocks)?;
+    std::fs::create_dir_all(&cache).map_err(|e| e.to_string())?;
+    let partial = cache.join(format!("{key}.{}.tmp", std::process::id()));
+    std::fs::write(&partial, value.to_string()).map_err(|e| e.to_string())?;
+    std::fs::rename(&partial, &path).map_err(|e| e.to_string())?;
+    Ok(value)
+}
+
+/// D334: each recorded report of a fixture pack names the `source_digest` of the pack as it is
+/// loaded now, so an edit of a fixture pack fails here with the command that writes the report
+/// again, never later as a golden that silently shows old numbers. No measure runs here.
+#[test]
+fn the_recorded_reports_of_each_fixture_pack_name_the_source_digest_of_the_pack_as_it_is() {
+    for dir in packs() {
+        let name = dir.file_name().unwrap().to_string_lossy().into_owned();
+        let (report, pack) = metaspec_core::load(&dir, &manifest_of(&dir), &compiled_once);
+        let pack = pack.unwrap_or_else(|| panic!("{name}: {:?}", report.errors));
+        let now = metaspec_core::quality::registry::source_digest(&pack);
+        for (path, again) in [
+            (recorded_report(&name), regenerate(&name)),
+            (recorded_spec_report(&name), regenerate_spec(&name)),
+        ] {
+            let recorded = read_json(&path);
+            assert!(
+                recorded["source_digest"] == now.as_str(),
+                "{name}: {} names the sources {}, the pack is {now} now; write it again with: {again}",
+                path.strip_prefix(repo()).unwrap().display(),
+                recorded["source_digest"]
+            );
+        }
+    }
+}
+
+#[test]
+fn render_with_the_recorded_reports_writes_the_committed_quality_page() {
     let bless = std::env::var("METASPEC_BLESS").as_deref() == Ok("1");
     for dir in packs() {
         let name = dir.file_name().unwrap().to_string_lossy().into_owned();
@@ -1842,7 +2084,18 @@ fn render_with_the_recorded_kpi_report_writes_the_committed_quality_page() {
         let out = scratch(&format!("quality-pages-{name}"));
         assert_eq!(trust(&state, &dir).status.code(), Some(0), "{name}");
         let path = recorded_report(&name);
-        let run = render(&state, &dir, &out, &["--quality", path.to_str().unwrap()]);
+        let spec_path = recorded_spec_report(&name);
+        let run = render(
+            &state,
+            &dir,
+            &out,
+            &[
+                "--quality",
+                path.to_str().unwrap(),
+                "--quality",
+                spec_path.to_str().unwrap(),
+            ],
+        );
         assert_eq!(
             run.status.code(),
             Some(0),
@@ -1867,31 +2120,50 @@ fn render_with_the_recorded_kpi_report_writes_the_committed_quality_page() {
             );
         }
 
-        let report = read_json(&path);
-        assert_eq!(quality_data(&html, "kpi_catalogue"), report, "{name}");
-        for m in report["measurements"].as_array().unwrap() {
-            let measure = m["measure"].as_str().unwrap();
-            assert!(
-                html.contains(&format!("<tr id=\"measure-{measure}\">")),
-                "{name}: a row of {measure}"
-            );
-            assert!(
-                html.contains(m["unit"].as_str().unwrap()),
-                "{name} {measure}"
-            );
-            match m["reading"]["kind"].as_str().unwrap() {
-                "value" => assert!(
-                    html.contains(&format!(">{}<", m["reading"]["value"])),
-                    "{name}: the value of {measure}"
-                ),
-                _ => assert!(
-                    html.contains(m["reading"]["gap"].as_str().unwrap()),
-                    "{name}: the gap of {measure}"
-                ),
-            }
-            for b in m["behind"].as_array().unwrap() {
-                let behind = format!("<code>{}</code>", b["name"].as_str().unwrap());
-                assert!(html.contains(&behind), "{name} {measure}: {behind}");
+        let kpis = read_json(&path);
+        let spec = read_json(&spec_path);
+        let kpi_section = html
+            .find("<section id=\"question-kpi_catalogue\"")
+            .unwrap_or_else(|| panic!("{name}: a section of the KPI report"));
+        let spec_section = html
+            .find("<section id=\"question-specification\"")
+            .unwrap_or_else(|| panic!("{name}: a section of the specification report"));
+        assert!(kpi_section < spec_section, "{name}: KPI section first");
+        assert_eq!(html.matches("<section id=\"question-").count(), 2, "{name}");
+        assert_eq!(quality_data(&html, "kpi_catalogue"), kpis, "{name}");
+        assert_eq!(quality_data(&html, "specification"), spec, "{name}");
+        for (report, from, to) in [
+            (&kpis, kpi_section, spec_section),
+            (&spec, spec_section, html.find("</main>").unwrap()),
+        ] {
+            // Each measure in the section of its own report.
+            let section = &html[from..to];
+            for m in report["measurements"].as_array().unwrap() {
+                let measure = m["measure"].as_str().unwrap();
+                assert!(
+                    section.contains(&format!("<tr id=\"measure-{measure}\">")),
+                    "{name}: a row of {measure}"
+                );
+                assert!(
+                    section.contains(m["unit"].as_str().unwrap()),
+                    "{name} {measure}"
+                );
+                match m["reading"]["kind"].as_str().unwrap() {
+                    "value" => assert!(
+                        section.contains(&format!(">{}<", m["reading"]["value"])),
+                        "{name}: the value of {measure}"
+                    ),
+                    _ => assert!(
+                        section.contains(m["reading"]["gap"].as_str().unwrap()),
+                        "{name}: the gap of {measure}"
+                    ),
+                }
+                for b in m["behind"].as_array().unwrap() {
+                    // A name as the page writes it: a link's id holds `->`.
+                    let behind =
+                        format!("<code>{}</code>", matrix_esc(b["name"].as_str().unwrap()));
+                    assert!(section.contains(&behind), "{name} {measure}: {behind}");
+                }
             }
         }
 
@@ -2182,18 +2454,50 @@ fn quality_spec_json_follows_the_schema_with_the_stub_ess_and_lists_each_verb_no
 }
 
 #[test]
-fn layout_quality_ratchet_reaches_its_stub_and_exits_2() {
-    let state = scratch("quality-ratchet");
-    let report = state.join("kpis.json");
-    std::fs::write(&report, "{}").unwrap();
-    let ratchet = metaspec(&[
-        OsStr::new("quality"),
-        "ratchet".as_ref(),
-        report.as_os_str(),
-    ]);
-    assert_eq!(ratchet.status.code(), Some(2));
-    let stderr = String::from_utf8_lossy(&ratchet.stderr);
-    assert!(stderr.contains("not built yet"), "{stderr}");
+fn quality_ratchet_sets_a_baseline_and_refuses_a_report_not_of_the_format() {
+    let dir = scratch("quality-ratchet");
+    let baselines = dir.join("baselines");
+    let ratchet = |report: &Path| {
+        metaspec(&[
+            OsStr::new("quality"),
+            "ratchet".as_ref(),
+            report.as_os_str(),
+            "--baselines".as_ref(),
+            baselines.as_os_str(),
+        ])
+    };
+    let bad = dir.join("bad.json");
+    std::fs::write(&bad, "{}").unwrap();
+    let refused = ratchet(&bad);
+    assert_eq!(refused.status.code(), Some(1));
+    let stderr = String::from_utf8_lossy(&refused.stderr);
+    assert!(stderr.contains("metaspec-quality/1"), "{stderr}");
+    assert!(
+        !baselines.exists(),
+        "nothing is written for a refused report"
+    );
+
+    let recorded = repo().join("fixtures/ratchet/harbor-kpis.json");
+    let set = ratchet(&recorded);
+    assert_eq!(
+        set.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&set.stderr)
+    );
+    let report: Value = serde_json::from_slice(&std::fs::read(&recorded).unwrap()).unwrap();
+    let pack = report["pack"].as_str().unwrap();
+    let first = report["measurements"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["reading"]["kind"] == "value")
+        .unwrap();
+    let file = baselines
+        .join(pack)
+        .join(format!("{}.json", first["measure"].as_str().unwrap()));
+    let baseline: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    assert_eq!(baseline["value"], first["reading"]["value"]);
 }
 
 /// Adversarial pass: a KPI row whose id is the empty string. `pack check` loads the pack;

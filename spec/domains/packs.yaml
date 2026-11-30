@@ -88,6 +88,22 @@ types:
       - name: icon
         type: String
 
+  - name: metaspec.packs.PackLink
+    kind: struct
+    naming:
+      summary: >-
+        A link to a page outside the pack (D327): `title`, its text, drawn escaped; `href`, an
+        absolute http:// or https:// URL or a relative path (D328); a relative path that starts
+        with none of `/`, `#` and `?` is relative to the pack's output root on every page that
+        draws it (D376). In the href of a document class's link `{document}` stands for the
+        document's id as its page path names it (D377) and `{path}` for its path inside the pack
+        without `.yaml`, every path segment URL-encoded (D330).
+    fields:
+      - name: title
+        type: String
+      - name: href
+        type: String
+
   - name: metaspec.packs.Presentation
     kind: struct
     fields:
@@ -362,6 +378,13 @@ entities:
         type: metaspec.packs.Visibility
       - name: source_url
         type: Optional<String>
+      - name: links
+        type: List<metaspec.packs.PackLink>
+        summary: >-
+          The manifest's root `links`, drawn on the pack's index on the static page and the docs
+          site, each with rel="noopener"; empty without them, and every page is drawn as before
+          (D329). An href of another scheme refuses the pack (link_href_refused). The links of
+          a document class are the class's, not the pack's.
       - name: extends
         type: Optional<metaspec.packs.PackName>
         summary: >-

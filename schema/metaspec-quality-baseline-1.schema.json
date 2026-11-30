@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/beyond10x/metaspec/schema/metaspec-quality-baseline-1.schema.json",
+  "title": "metaspec-quality-baseline/1",
+  "description": "The baseline of one measure for one pack, what `metaspec quality ratchet` writes to `<dir>/<pack>/<measure>.json`: the value it holds, the direction it was taken with (the direction of the measure's row in metaspec's catalogue, kpis/catalogue.yaml) and the source digest of the report the value was taken from. The first value of a measure sets it; a better or equal value is taken into it; a worse one fails and leaves it as it is. One producer: metaspec.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "pack", "measure", "value", "direction", "source_digest"],
+  "properties": {
+    "format": { "const": "metaspec-quality-baseline/1" },
+    "pack": { "description": "The pack, as the report names it; the directory the file is in.", "type": "string", "minLength": 1 },
+    "measure": { "description": "The measure id, as the report names it; the file's name without `.json`.", "type": "string", "minLength": 1 },
+    "value": { "type": "number" },
+    "direction": { "enum": ["higher_is_better", "lower_is_better"] },
+    "source_digest": {
+      "description": "The `source_digest` of the report the value was taken from, `sha256:` and the hex digest.",
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

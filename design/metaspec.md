@@ -307,6 +307,11 @@ Rules of the manifest:
 - A `parts-links/1` class may name `refs: [{ field, carries?, split? }]`, part fields whose
   values are links, and `tables` of its focus pages, `at` a part field (see "Decided: structured
   part fields").
+- A `parts-links/1` class may name `nests: { field }`, the part field whose text is the digest of
+  a document the part nests (see "Decided: a part that nests a document").
+- A class may name `describe: [<field>, ...]`, the fields whose text describes a part or a link,
+  the first one held as a text that is not blank; without it `summary`, then `description` (see
+  "Decided: whether a pack carries meaningful metadata").
 - `presentation` is optional. Without it a block's row is the layer of its domain and its colour
   is the colour of its layer, from a palette of metaspec. This is the one place a pack states a
   colour or an icon; a pack that needs none writes none.
@@ -382,7 +387,9 @@ metaspec's own formats. A pack's formats stay the pack's.
   and the studio draw the same scene. The badges of a view with hubs (`badges`, each a link
   drawn on its caller's box) and a box's `hub` are written only when the view has them. A
   collapsed region's box (`collapsed`: `parts`, `view`, `findings`) and a rolled-up edge's
-  `count` and `links` are written only when the view collapses a region.
+  `count` and `links` are written only when the view collapses a region. A box's `nested` (the
+  drawing of the document its part nests) and a graph part's `nests` are written only for a part
+  that nests a document (see "Decided: a part that nests a document"), the versions unchanged.
 - `metaspec-score/1` (`schema/metaspec-score-1.schema.json`): the score of one document, what
   `metaspec score --json` prints and each baseline and variant of a result holds. `state` (`ran`,
   `no_tool`, `no_check`, `not_trusted`, `timed_out`, `refused`, `failed`); for `ran` also `valid`,
@@ -418,9 +425,10 @@ metaspec's own formats. A pack's formats stay the pack's.
 - `metaspec-trust/1`: the trust file in the user's state directory. One producer: metaspec.
 - `metaspec-quality/1`: the report of one quality question over one pack, what
   `metaspec quality kpis --json` (question `kpi_catalogue`) and `metaspec quality spec --json`
-  (question `specification`) print. `pack`, `question`, `source_digest` (`sha256:` over the
-  manifest, the compiled blocks, the KPI rows, the documents and, when the pack has any, the
-  contract blocks (name and layer) the measures read; no path of
+  (question `specification`) print. `pack`, `visibility` (`public` or `private`, of the
+  manifest the pack was measured with; additive, optional for a reader, D390), `question`,
+  `source_digest` (`sha256:` over the manifest, the compiled blocks, the KPI rows, the documents
+  and, when the pack has any, the contract blocks (name and layer) the measures read; no path of
   the checkout), `measurements[{measure, unit, direction, reading, behind}]`, one per measure of
   the question in metaspec's catalogue, in its order, unit and direction copied from that
   catalogue; a reading is `{kind: value, value}` or `{kind: gap, gap}`; `behind` is
@@ -430,6 +438,10 @@ metaspec's own formats. A pack's formats stay the pack's.
   `measure` with the measure id as its feature; `needs` is the level of adoption whose input the
   pack lacks, or null for metaspec's own gap, a measure not built yet. One producer: metaspec;
   the command validates the report against the schema before it prints it.
+- `metaspec-quality-baseline/1`: the baseline of one measure for one pack, the file
+  `<pack>/<measure>.json` that `metaspec quality ratchet` writes: `format`, `pack`, `measure`,
+  `value`, `direction` (the one it was taken with) and `source_digest` (of the report the value
+  was taken from). One producer: metaspec.
 
 Every format has a JSON Schema in `schema/` and a version in its name. A manifest in a version
 metaspec does not know is refused with both versions named. A pack's tool answers in the pack's
@@ -750,8 +762,9 @@ one variant incomparable with it, no best) are its test data.
 
 The components are a package, `@beyond10x/metaspec-ui`: `LayerMap`, `BlockHeader`, `Lifecycle`,
 `KpiCatalogue`, `GraphView` (draws a `metaspec-scene/1` as SVG in the page, no frame),
-`FindingsList`, `RecordTable`, `ResultSections`. They take data and a presentation table and
-know no pack.
+`FindingsList`, `RecordTable`, `ResultSections`, `PageLinks`, `pairSelection` (no component: what
+one view selected, as the refs another view marks; "Decided: paired views"). They take data and a
+presentation table and know no pack.
 
 ## Studio
 
@@ -1013,12 +1026,14 @@ tool, its own documents) or in a neutral format, never by code for one pack.
 design/                 this document
 schema/                 JSON Schemas of the neutral formats
 scripts/                the vocabulary check, the pack directory check, the acceptance script,
-                        the planning-only path list, the recorder of a known pack's answers
+                        the planning-only path list, the recorder of a known pack's answers,
+                        the release steps (`release.sh`) and the ess stand-in of their smoke
 packs/                  the manifests of the public packs metaspec knows, `<name>.yaml`
 spec/                   the ESS system `metaspec` and its ess-ui model
 crates/metaspec-core/   manifest, pack loading, the neutral model
 crates/metaspec-layout/ graph layout to a scene
 crates/metaspec-docs/   the generator
+crates/metaspec-graph/  pure predicates over a metaspec-graph/1 graph, for adopters (D580)
 crates/metaspec-server/ serve, the store, the tool runner
 crates/metaspec/        the CLI: pack check, docs build, serve, trust, mcp
 web/ui/                 @beyond10x/metaspec-ui (React)
@@ -1139,7 +1154,9 @@ defaults.
 - `nested` draws both `in` and `per` inside the container. Parts flow left to right and wrap;
   an edge is a straight segment between box borders, and its label takes the first place along
   or beside it that covers no box text. Labels can still cross a line in a dense design; `rows`
-  is the layout that guarantees no overlap.
+  is the layout that guarantees no overlap. A link between a container and a part directly
+  inside it is a stub across a gap under the container's head, its label beside the stub in the
+  gap (D315).
 - Hubs (`hubs: {in_degree: N}`, `{parts: [id]}`, `{blocks: [block]}`, one key or more, no empty
   list): a hub is a shown part with at least N incoming links the view shows, or one the manifest
   names. It is drawn once: `rows` puts it in the bottom band `hubs` and never inside a `per` host;
@@ -1147,11 +1164,22 @@ defaults.
   hub stays in its container. A link to a hub from a part that is no hub, or from a name no part
   has, is a badge `→ <hub> · <link>` inside its caller's box, below the box's text, wrapped to the
   box's width, and not an edge; a part drawn inside its `per` host carries its badges in its own
-  box. Links between hubs and out of a hub stay edges. A finding on an elided link is a mark at the
-  left of its badge. A view with hubs that elides a link of the document is followed by the view
-  `<id>/edges` (title `<title>, every link an edge`), the same view with every link an edge: the
-  static page has no script, so it shows two views; the docs site shows one view with a switch
-  (`GraphSwitch`).
+  box. A badge never widens its box (D313): the badges wrap in the width the box has without them
+  (less its padding), and a badge wider than that is cut to it, its label drawn with `…` and its
+  `<title>` beginning with the whole label; the scene keeps the whole label in `label`. A cut
+  badge is never narrower than the marks of its findings, 14 px of padding and `…` (D325): when
+  that is wider than the room, the badge takes it and the box grows to hold it, never to the
+  whole label, so the marks stay on the pill and in the box. The docs site draws a badge as the
+  static page does (D326): `web/ui/src/text.ts` ports the layout's text widths and its cut, and
+  `fixtures/text/fit.json` holds the cases both must draw alike. Without marks the least width
+  (24 px) fits every box (at least 112 px wide, a part inside its host 92), so a box of a view
+  with hubs whose badges carry no finding is no wider than in its `<id>/edges` view; the scene
+  can still be wider, as the order of the boxes in the bands of `rows` follows the links left as
+  edges (D314). Links between hubs and out of a hub stay edges. A finding on an elided link is a
+  mark at the left of its badge. A view with hubs that elides a link of the document is followed
+  by the view `<id>/edges` (title `<title>, every link an edge`), the same view with every link
+  an edge: the static page has no script, so it shows two views; the docs site shows one view
+  with a switch (`GraphSwitch`).
 - Lifted from agenticspec's renderer and made generic: rows with label rows between them,
   barycentre sweeps keeping the order with the fewest crossings, placement by isotonic
   regression, text widths by character class. Not lifted: the table of block names, channel
@@ -1548,6 +1576,10 @@ metaspec", "or navigation". One site holds every pack; this replaces the site pe
   `quality.html` an earlier render left. The goldens read recorded reports
   `fixtures/quality-reports/<pack>/kpis.json`, never the live output of `quality kpis`; they are
   written again only when the page is meant to change.
+- The specification section of the quality page (`story:spec-quality-page`): the goldens are
+  rendered from both recorded reports, `kpis.json` and `spec.json` (`quality spec` with the stub
+  `fixtures/ess/ess`), never from the live output of `quality spec`, so a measure story of the
+  specification question changes neither.
 - `validity.refusals` counts what `ess specify validate --format json` refuses: each entry of
   `problems` of a refusal (`compiled: false`, exit 1), written `[<code>] <subject>: <message>` and
   named `<code> <subject>`, and each entry of `scenario_refusals` of a report (`valid: false`,
@@ -1605,6 +1637,216 @@ metaspec", "or navigation". One site holds every pack; this replaces the site pe
   value of `schema/metaspec-*.schema.json` (read with jq) before it searches, and its last line
   says how many it left out (`37 word(s) of 2 pack(s), 0 of them metaspec's own, none in the
   code`); `scripts/check-vocabulary.test.sh` holds both sides.
+- The ratchet (`story:quality-ratchet`): `metaspec quality ratchet <report.json>...
+  [--baselines <dir>]` holds every value of the reports against one baseline per pack and
+  measure, `<dir>/<pack>/<measure>.json`, format `metaspec-quality-baseline/1`
+  (`schema/metaspec-quality-baseline-1.schema.json`: `format`, `pack`, `measure`, `value`,
+  `direction`, `source_digest`). The first value sets it with the direction of the measure's
+  row in `kpis/catalogue.yaml`; a better value is written into it; an equal value is taken and
+  the file is not touched, its `source_digest` included (D394); a worse one exits 1 naming the
+  measure, the value and the baseline, and the file stays; a gap reading keeps the baseline and
+  is printed. A baseline whose direction is not the row's is refused (exit 1). Every report is
+  checked against `metaspec-quality/1` before anything is written. Without `--baselines` the
+  place follows the report's `visibility`, that of the manifest it was measured with
+  (`decision-blocker:private-pack-baseline`, A; D390): a public report, and a report of a
+  fixture pack measured with the manifest metaspec carries, in `quality/baselines/<pack>/` of
+  the metaspec checkout that holds the current directory (the nearest one with
+  `kpis/catalogue.yaml` and the baseline schema; none: exit 2, D391); every other report in
+  `$XDG_STATE_HOME/metaspec/quality/baselines/<pack>/` (default `~/.local/state/metaspec`),
+  never in the checkout. Two runs of the ratchet on one directory of baselines at once are not
+  supported: each reads, decides and renames with no lock, so one can write over the other's
+  value. The acceptance row `scripts/acceptance.d/zz-quality-ratchet.sh` runs last, over the
+  reports of `target/acceptance/quality/<pack>/` whose pack is `<pack>`; the baselines of its
+  first run are committed, and a later measure story commits those of its own measures.
+  Decided after the adversary's pass (2026-11-29):
+  - D390: where a baseline goes is decided by the visibility of the manifest that produced the
+    report, not by the pack's name. `metaspec-quality/1` reports carry `visibility` (`public` or
+    `private`, from the manifest); the field is additive and the format keeps its version. A
+    report that is `private`, or has no `visibility` (written before the field), goes to the
+    state directory; a `public` one to the checkout. A fixture pack goes to the checkout
+    explicitly, and only when the checkout carries it (`fixtures/manifests/<pack>.yaml` and
+    `fixtures/packs/<pack>/`) and the report's pack and `source_digest` are those of that pack
+    loaded with that manifest: the ratchet loads it once per run with `ess specify compile` and
+    compares the digests. So the private fixture orchard keeps its baselines in the checkout and
+    its manifest stays private, while a private copy of a fixture or public manifest that keeps
+    the name (another manifest or other sources, so another digest) goes to the state directory.
+    A fixture pack that does not load is held as a private pack's, with one line saying why.
+  - D391: with no checkout found, a report that would go to the checkout exits 2.
+  - D392: the cases hold both sides of the place by the pack: a fixture pack and a public pack
+    of `packs/` land in the checkout and nothing in the state directory.
+  - D393: when the baseline and the new value are both JSON integers they are compared exactly
+    (as 128-bit integers); any other pair as `f64`, so `1.0` equals `1`.
+  - D394: an equal value leaves the baseline file untouched; only a first or a better value
+    writes it, so the committed baselines stay as they are when a consumer's sources change
+    without a change of value.
+  - D395: the row `quality:ratchet-files` checks that every measure read as a value has its
+    file; a measure read as a gap may keep an older file and is not counted against the row. A
+    file of a measure no report of the pack names is.
+  - D396: metaspec's own specification carries the field: `metaspec.quality.QualityReport` has
+    the optional `visibility` (`metaspec.packs.Visibility`, `public` or `private`), as
+    `metaspec-quality/1` has it.
+
+- `layering` (`story:spec-quality-layering`, `quality/spec/layering.rs`) reads the compiled
+  model the pack was loaded with (`Pack::model`, `ess specify compile --format json`); ess does
+  not run again. Block A depends on block B when a member of A (an entity, command, event, view,
+  error or type of its domain) names a declared type of B, directly or through the declared
+  types it names, or the identity type of an entity of B, or when an entity of A has a relation
+  to an entity of B: one edge per pair of blocks, with one reference per member and per relation
+  behind it (`layering::dependencies`). The value is the edges to a higher layer plus the edges
+  inside one layer that lie on a cycle inside it; behind: those edges, kind `edge`,
+  `<from>-><to>` by the blocks' names, in the order of the blocks. The recorded answer
+  `fixtures/ess/layering/compile.json` is a fixture pack's compiled model with one upward edge
+  and one cycle of two blocks inside one layer added; the tests load that pack with it in place
+  of ess and read 3. The acceptance rows (`scripts/acceptance.d/spec-quality-layering.sh`) count
+  the same edges apart from metaspec, with jq on the pack's own compile answer and layer
+  directories, and hold orgspec and agenticspec against their own `scripts/check-layers.sh`.
+  - D420: a name belongs to the domain whose entity it identifies, else to the domain whose
+    member lists in `domains` name it, else to the longest domain of the model it starts with
+    followed by a dot; never to a fixed number of its segments (orgspec's script takes two).
+  - D421: a block in no numbered layer directory makes the measure a gap (`needs: L0`) naming
+    every such block: its edges have no layer to be held against, and a value without them would
+    be a silent zero.
+  - D422: layers are compared by their number, as the packs' scripts compare them.
+  - D423: a binding of `components.yaml` from an event of A to a command of B, which
+    agenticspec's script also counts, is not an edge here: the compiled model's bindings are
+    wiring, and three kinds of reference are what every pack's script shares. Found while
+    building: cloudspec measures 1 (a value type of its layer-0 block names the identity type
+    of an entity of a higher block), while its own `scripts/check-layers.sh`
+    passes, because it lets a value type of that block name the identifiers it holds. The
+    measure keeps the rule of the other two scripts; cloudspec is not among the acceptance rows.
+  - D424: a compiled model with a table or list the dependencies are read from missing where
+    the model needs it or of another shape makes the measure a gap (`needs: L0`) naming it,
+    never a value (`layering::unreadable`): `domains` and each domain a map, a domain's member
+    lists lists of names, a member table a map when it is there and there when a domain lists
+    a member of its kind, each listed member in its table, each member a map, the relations of
+    an entity a list when they are there, each relation a map with a target. ess writes all of
+    them; a model without one would read as fewer edges, a silent zero. A table of a kind no
+    domain lists may be missing.
+  - D425: the recorded answer is held to its source. `scripts/record-layering.sh` (`task
+    record:layering`) copies the fixture pack's blocks, applies
+    `fixtures/ess/layering/source.patch` (two fields of one entity, naming the identity types
+    of an entity of a higher block and of a block of its own layer that depends on it), runs
+    ess there and writes the answer and `fixtures/ess/layering/sources.sha256`: the sha256 of
+    every file of those blocks, of the patch, of the script and of the answer. A test compares
+    those digests and runs no ess; a change to a source fails it. The slow lane `task
+    check:layering:slow` compiles again and compares the bytes.
+  - D426: the row `quality:layering-pairs` of orgspec and agenticspec compares the set of
+    dependency pairs metaspec reads (`layering::dependencies`, printed by the example
+    `layering_pairs` of metaspec-core on the pack's compile answer) with the pairs the pack's
+    own `scripts/check-layers.sh` reads (the `edges.txt` it writes under its
+    `target/check-layers/`, without bindings, D423), not only the value 0 against its exit. A
+    rule the jq copy of the rows shares with metaspec is thereby held to the pack's own script.
+    A script that writes no such list gives `-` and a reason saying so. The fixture packs have
+    no script of their own; their rows keep the jq copy.
+
+## Decided: grounding and lifecycle coverage (2026-11-30)
+
+`story:kpi-quality-grounding` builds `grounding` and `coverage.lifecycles` in
+`quality/kpis/grounding.rs`, the compiled blocks read in its child `grounding/model.rs` from
+`Pack::model`, the answer of `ess specify compile --format json` pack loading already has.
+
+- D400: `reads` is the shared column name of the events a KPI reads, as `block` and `unit` are;
+  the manifest maps no other name (`kpis.fields` names the measure and the modes only). It is
+  read as the KPI pages read it: a list of names, or one name; a blank name is no event, and an
+  event named twice in one row counts once. A catalogue with no `reads` on any row, and a
+  manifest without `kpis`, is a gap of both measures (`needs: L1`) naming the column or the
+  section. A catalogue whose every `reads` is empty is a gap of grounding (`L1`), never 0; a
+  pack whose compiled blocks have no entity lifecycle is a gap of coverage.lifecycles (`L0`).
+- D401: an entity lifecycle is an entity of the model's `entities` whose `lifecycle` is a
+  mapping, named as the model names the entity (`<domain>.<Entity>`, no `strip_prefix`). Its
+  events are the `emits` of each outcome whose `subject` is the entity with `effect` `creates`,
+  `updates` or `moves` (a transition is an update), and of each outcome that names the entity
+  in `affects`. An outcome that `deletes` or `preserves` its subject changes no lifecycle.
+- D402: a declared event is a key of the model's `events`, matched as the catalogue writes the
+  name (orgspec's `scripts/check-kpis.sh` rule 6 matches the qualified names of the blocks'
+  `events:` the same way). Behind grounding: the KPIs that read an undeclared event, in the
+  order of the catalogues (kind `kpi`, `#<index>` without an id), then each such event once, in
+  the order first read (kind `event`).
+- D403: metaspec reads the events of `blocks.path` only. Some of agenticspec's KPIs read events
+  of its session IR (`spec/domains/session.yaml`), which its own `scripts/check-kpis.sh` counts
+  as declared and its `blocks/` does not compile (on 7e9c076: 30 of 169 KPIs, 10 events), so
+  its grounding is below 1 and names those events: a reading of what the compiled blocks
+  declare, not a fault of its catalogue.
+- D404: a `reads` that is null, empty, of blank names only, or neither a list nor a name counts
+  as no `reads`. A catalogue where no row has one is the gap of both measures (`needs: L1`)
+  naming the column; this replaces D400's split, where an empty `reads` on every row was a gap
+  of grounding and coverage.lifecycles read 0. orgspec's `scripts/check-kpis.sh` reads a
+  `reads: null` as a missing `reads` the same way.
+- D405: an entity whose lifecycle has one state and no transition (`transitions` empty or
+  absent) has no lifecycle to cover: it is left out of coverage.lifecycles' numerator and
+  denominator, and named nowhere behind it. One state with a transition stays a lifecycle. The
+  compiled blocks give every entity a `lifecycle` mapping, so D401's test alone left out nothing.
+  A pack whose every lifecycle is of this kind is the `L0` gap of D400. On orgspec main and
+  agenticspec 7e9c076: orgspec 48 of 58 (0.827586) becomes 44 of 46 (0.956522), 12 entities left
+  out; agenticspec 46 of 73 (0.630137) becomes 35 of 51 (0.686275), 22 left out; harbor (3 of 4)
+  and orchard (3 of 5) have no such entity.
+- D406: the acceptance row `quality:grounding-own` compares the events behind grounding with the
+  events a pack's own `scripts/check-kpis.sh` names in its messages "reads X, which is not a
+  declared event", as sets, for the catalogues of `kpis.path`; `quality:grounding-own-exit`
+  keeps orgspec's comparison with the exit code. A message of another rule of that script is
+  printed and named in the rows' text and fails neither row: the exit row then wants what the
+  event messages say. A script that stops before its rules (exit 2 without yq, a catalogue that
+  does not parse) fails the row. agenticspec's script prints the same message under its rule 5
+  ("... it may read", per catalogue); its row first takes the events of its session IR, which
+  the script declares (D403), from the events behind grounding.
+
+- alive, discrimination and redundancy (`story:kpi-quality-values`), in `quality/kpis/values.rs`,
+  read the check of every document (`quality/check_pass.rs`):
+  - D410: the check pass runs the manifest's check adapter on every readable document of every
+    `parts-links/1` class, as `metaspec render` does (trust in the state directory, the deadline
+    of `--deadline`, the adapter of the document's class, the document as metaspec draws it),
+    once per run of the question. The value of a KPI on a document is the entry of the check's
+    `counts` whose key equals the KPI id; a document whose check did not answer is left out, and
+    one that answered without `counts` gives no KPI a value. When no document answered the three
+    readings are gaps naming the first document's message.
+  - D411: the gaps, each `needs: L3` and named in this order: no check adapter (no
+    `tool.verbs.check`), a check adapter without `counts` (orchard), a tool the user has not
+    trusted (naming `metaspec trust`). No KPI catalogue is the gap of L1 the other KPI measures
+    name. A missing `counts` is named before trust: trusting the tool would not supply it.
+  - D412: discrimination counts an alive KPI with at least two distinct values over the
+    documents that have one; no alive KPI is a gap, never a share of 0 over 0. redundancy counts
+    the pairs of KPIs with at least two values whose values are equal on every document checked,
+    a document without a value agreeing only with one without a value. Behind it: the two KPIs of
+    each pair, pair after pair in the order of the catalogue, so a KPI in two pairs is named
+    twice. No pair is the value 0, also with no alive KPI.
+  - D413: `expect: invalid` (D31) is an optional field of every document class in
+    `metaspec-pack/1`; `metaspec pack check` writes `counts.broken_documents`, the documents of
+    such classes (0 without one). The field is additive and optional in
+    `metaspec-pack-check/1`, which keeps its version. `packs/orgspec.yaml` has the class `broken`
+    over `organizations/broken/*.yaml`, and `scripts/acceptance.sh` reads the broken designs from
+    the render of orgspec with that manifest: the manifest of its run made with `sed` is gone, and
+    the row `pages:organization` counts the pages of the class `organization` only. harbor has
+    the class `broken` (`broken/no_quay.yaml`, failing `berth_without_quay` alone); its recorded
+    answers `inlet.json`, `reef.json` and `no_quay.json` count `vessel_unmoored_count` in their
+    `tally`, beside every bylaw as `reef.json` did.
+  - D414: found while building: `packs/agenticspec.yaml` declares `check` with `counts: /counts`
+    (b788cc3), and `agenticspec sim check --json` counts rules there, 26 of which are ids of its
+    172 KPIs, so agenticspec reads values, not the gap "no check adapter" the story expected. The
+    acceptance shows that gap on `agenticspec-no-check`, a manifest of its run made from
+    `packs/agenticspec.yaml` without `tool`, and the gap naming `metaspec trust` on harbor with a
+    state directory in which nothing is trusted (`scripts/acceptance.d/kpi-quality-values.sh`).
+  Decided after the adversary's pass (2026-11-30):
+  - D415: a KPI is alive when the pack's tool reports a value for it on some document, read by
+    the check adapter at its `kpis` pointer or in its `counts`, either; a value of 0 counts as
+    reported. Where both name the KPI on one document, the entry at `kpis` is the value.
+    discrimination and redundancy read the same values; a value is a number, so `0` and `0.0`
+    are one value. This replaces "the entry of the check's `counts`" of D410, and the gap of
+    D411 for a missing input becomes a check adapter that reads neither `counts` nor `kpis`
+    (orchard). The row file reads both the same way from each tool's own answer: harbor
+    `.[0].gauges` and `.[0].tally`, orgspec `.[0].kpis`, agenticspec `.kpis` and `.counts`.
+  - D416: the documents of a class marked `expect: invalid` do not enter alive, discrimination
+    or redundancy; they count only in `broken_documents`. The check pass still runs them (a
+    later measure reads them); the three measures leave them out, and a pack whose only
+    answered documents are broken examples reads the gap "the check of no document answered".
+    orgspec's discrimination is measured over its organizations alone, and its baseline holds
+    that value.
+  - D417: the check summary of the docs site (`check` of each pack in `index.json`) reads
+    `expect: invalid`. A document of such a class that the tool refuses is counted as
+    `refused_as_expected` and does not make the pack read `refused`; one the tool accepts is a
+    finding, counted as `broken_accepted`, and the pack reads `broken accepted` unless a
+    document of another class is refused. Both fields are additive and optional in
+    `metaspec-index/1`, which keeps its version; metaspec always writes them. A broken class
+    that is not marked (cloudspec's `broken-architecture`) is counted as before.
 
 ## Decided: containment by `in` and `per` at once (2026-11-28)
 
@@ -1943,10 +2185,14 @@ collapsed regions do not reach them.
   part, that no shown part sits `in`, that has no shown `per` host and that `hubs.parts` and
   `hubs.blocks` do not name. They are one box per value of `by`, or one box per block. A value is
   a scalar (text, number, boolean); a part without the field, with a list or mapping in it, or
-  with an empty text has none and is in the box `<block>=`, titled `<block> (no <by>)` (D65). A
-  group of one part stays a plain part, with no view. A block named in both `blocks` and `groups`
+  with an empty text has none and is in the box `<block>=`, titled `<block> (no <by>)` (D65).
+  Amended by D354 (2026-11-29): `by` is a path (D350), and a list of scalars it reaches has a
+  value (D351, the set of its items by D358); a part without the path, or with a mapping, null,
+  an empty text or an empty list at it, has none and stays in `<block>=`, titled `<block> (no
+  <by>)`. A group of one part stays a plain part, with no view. A block named in both `blocks` and `groups`
   has its regions collapsed and its other parts grouped.
-- The box id is `<block>` without `by` and `<block>=<value>` with it. An id that equals a part's
+- The box id is `<block>` without `by` and `<block>=<value>` with it (a list's items written as
+  an id by D359, its title `<block>=<value>`). An id that equals a part's
   id, a name a link gives that no part has, a part id a finding of the document names that no
   part has, or an earlier box's id takes `#2` (then `#3`), so no finding is drawn on a box:
   `views_of_checked` and `layout` name the boxes the same with the same findings (`views_of` is
@@ -1988,6 +2234,65 @@ collapsed regions do not reach them.
   block, so an alias whose block has the field is `view_alias_block` alone.
 - A page and the docs site say groups in their own sentence, only for a scene that has one; a
   scene, page and site without groups keeps its bytes.
+
+## Decided: group by a path (2026-11-29)
+
+`story:group-by-path` of `epic:cloudspec-pack`: a contract need of cloudspec keeps its engines in
+a mapping of lists (`engines: { required: [..], refused: [..] }`), and `required` may hold
+several. `by` read a scalar field only, so `by: engines.required` warned
+`view_unknown_group_field` and drew every need in the one box `<block>=`.
+
+- **D350.** `by` is a path: keys joined with `.`, a number segment a position in a list (the
+  convention of `Marker.path`; D357 says which segments are one). A part field whose key is the
+  whole `by`, `.` and all, wins over the path. A plain key reads as before.
+- **D351.** The value at the path: a scalar is its text (a number or a boolean as its text); a
+  list of scalars is the set of its items (amended by D358: deduplicated and sorted by their
+  text, no longer in document order), joined with `, `, so one item is the item. A mapping,
+  null, an empty text, an empty list and a list with an item that is no scalar or an empty text
+  have none. `by: engines.required` gives `valkey`, or `memcached, valkey` for a need open to
+  two engines in either order; `engines.required.0` gives the first in the document alone.
+- **D352.** One function reads it, `metaspec_core::manifest::group_by_items` beside
+  `where_selects` (`group_by_value` is its items joined with `, `); the layout and `metaspec pack
+  check` call it, so the check and the layout cannot differ. `view_unknown_group_field` fires when no part of the block in a document of the
+  class resolves the path: a key at every segment, where a mapping, null and an empty list count
+  as present.
+- **D353.** `cards.summary` keeps the scalar rule of D65; only a group's `by` reads a path.
+- **D354.** D65 amended: a list reached by the path gives a value as D351; a part without the
+  path, or with no value at it, stays in `<block>=`, titled `<block> (no <by>)`. The box id is
+  `<block>=<value>` and the scene's `collapsed.by.field` is the path as written. A `by` that is
+  a plain key of a scalar gives the ids and members it gave before; scenes, pages and sites of
+  such views keep their bytes.
+- **D355.** `where` stays scalar-only; not in this story.
+- **D356.** No new fixture pack: the tests draw hand-built graphs and add a document of invented
+  words to a copy of each fixture pack. Rows `group-path:*`
+  (`scripts/acceptance.d/cloudspec-group-path.sh`) render a scratch pack of cloudspec's blocks
+  and two architectures made from its `fixtures/render/shop.yaml`, and cloudspec itself with a
+  scratch view grouped by plain scalar keys; the wants come from the documents with `yq`.
+  `packs/cloudspec.yaml` does not change.
+- **D357.** A segment is a list position only as plain ASCII digits equal to `i.to_string()`, as
+  `Marker.path` writes a position: `+0`, `01` and ` 0` read nothing on a list. On a mapping
+  every segment is a key, `01` the key `01`. `view_unknown_group_field` follows, as D352.
+- **D358.** Amends D351 (P2 of the story): a list of scalars is a set. Its items' texts are
+  deduplicated and sorted by their bytes before they make the value, so `[valkey, memcached]`,
+  `[memcached, valkey]` and `[memcached, valkey, valkey]` are one box, `memcached, valkey`, and
+  `[memcached, memcached]` is `memcached`. A number is its text first: `[10, 9]` is `10, 9`, and
+  `9` and `"9"` are one item. A position (D350) still reads the list in document order.
+- **D359.** A group is its block and its item list, not the joined text. The box title and the
+  scene's `collapsed.by.value` show the items joined with `, `; the box id is `<block>=` and the
+  items as an id: one item is its text, so a scalar's value, id and title keep their bytes; two
+  items or more are their texts with `\` and `,` each escaped by a `\`, joined with `,`. So
+  `[valkey, memcached]` is the box `key_value_store=memcached,valkey`, titled
+  `key_value_store=memcached, valkey`, and `["valkey, memcached"]` and `[valkey, memcached]` are
+  two boxes with two ids. The id of a list is injective among lists; a scalar whose text equals a
+  list's id (`"memcached,valkey"`) is another group, and the later box of the two takes `#2` as an
+  id another box took (D65), so two groups never share a box. A view where no part has a list at
+  the path keeps its bytes.
+- **D359a.** The row `group-path:scalar` checks membership both ways: no box holds a part of
+  another value than its id names, and a part of a grouped block that sits in no part, holds
+  none and has no `per` host is drawn plain only when no box of its block has its value and no
+  other such part shares it; `by` and `contain` are read from the scratch manifest and every
+  value from the document, not from the page. A unit case groups by a number, as a scalar and
+  in a list; cloudspec reaches none.
 
 ## Decided: band wrap (2026-11-28)
 
@@ -2501,6 +2806,179 @@ paragraph here: the gate test's (`story:search-gate`), the order's (`story:searc
 hill climbing's (`story:search-hill-climb`) and beam search's (`story:search-beam`) are written
 above, and that of `story:search-result-best` is not written yet.
 
+## Decided: how much a pack offers to optimize (2026-11-29)
+
+`story:spec-quality-tunability` of `epic:spec-quality`: four rows of the question
+`specification` say what a search may vary in a pack. Accepted P1 to P9:
+
+- P1. The source is the search's own: `quality/spec/tunability.rs` calls `Space::read` on every
+  document of a class of shape `parts-links/1`, with the manifest's `blocks.fields()` and
+  `blocks.aliases`, as `search::run` does. No manifest key and no YAML read of its own, so measure
+  and search cannot disagree.
+- P2. `tunability.dimensions` (count): the places over all documents. `tunability.documents`
+  (share): the documents with at least one place over the documents. `tunability.space` (count):
+  the sum of `Space::size` (the original point included) over the documents with a place,
+  saturating at u64::MAX. `tunability.ignored` (count): `Space::ignored` over all documents.
+- P3. The first three are `higher_is_better`, `tunability.ignored` `lower_is_better`: the ratchet
+  only forbids a pack losing what it offers. No row sets `gate`.
+- P4. The documents are those of every class of shape `parts-links/1`, broken examples
+  included (no class says it holds broken examples, and no pack word may be read). A `records/1`
+  class, and a document whose value is no mapping, take no part.
+- P5. A manifest without `tool.verbs.check` makes the four rows gaps that need L3 (a search
+  needs the check); one without a class of shape `parts-links/1` gaps that need L2. Documents
+  without a mark score 0 on dimensions, space and ignored, a true zero; classes that hold no
+  document make `tunability.documents` a gap (a share over nothing).
+- P6. Behind, never blank: `tunability.dimensions` one `<document>#<subject>:<path> <n> values`
+  per place (kind `place`, the subject as `Place::subject` writes it); `tunability.documents` the
+  documents without a place (kind `document`); `tunability.space` `<document> <points>` per
+  document with a place (kind `document`); `tunability.ignored` `<document>#<subject>:<path>
+  <reason>` (kind `place`). `place` is a kind of `behind` of `metaspec-quality/1`, an additive
+  value of an enum: the format keeps its version.
+- P7. The rows land `status: measured` with their function; the registry check proves them.
+- P8. Which dimension reaches a KPI is not measured: a proxy through a part's block would guess.
+  The follow-up is a `slow`-lane measure over a `metaspec-result/1`.
+- P9. Ordered after `story:quality-ratchet` and before `story:spec-quality-metadata`.
+
+Decided while building:
+
+- D430: a mark the search passes over is read as the search reads it, so a link whose `to` (or
+  `from`, `carries`) is a mark is named by the id the graph gives it, `?` in place of the end
+  (`link:<from>->?:<carries>`), and the marks of its other fields carry that subject too. The
+  cases of the test's own copy make five marks (a part's field, a link's field, a malformed
+  `vary`, a link's `to`, the link's field again under a dotted key) and read 2 dimensions and 3
+  ignored, `dimensions + ignored` equal to the five.
+- D431: the acceptance (`scripts/acceptance.d/spec-quality-tunability.sh`) resolves the documents
+  from the manifest's `paths`, `exclude` and `formats` with the shell's globs and checks their
+  number against `metaspec pack check --json`; a `case` pattern lets `*` cross a slash, where the
+  manifest's does not, which no exclude of a known pack depends on. Its reading of a
+  `{min, max, step}` range is `floor((max-min)/step)+1`, so a value off the steps (which the
+  search adds to the range) and a second place at a taken path are not read there; no pack
+  writes either today. cloudspec's report is written to `$work/tunability/`, outside
+  `$work/quality/`, so the ratchet keeps no baselines of cloudspec, and with
+  `METASPEC_ESS_DEADLINE=1`: on 2026-11-30 `ess specify validate` of cloudspec's blocks ran over
+  the 600 s deadline, a run without an answer is never cached, so each acceptance would wait the
+  600 s again for five measures no row of the story reads (they are gaps in that report).
+- D432: a mark nested inside a mark, in its `value` or its `vary` at any depth, is passed over
+  with its reason (`a mark inside a mark's value is not searched`) and counted in
+  `tunability.ignored`, so `dimensions + ignored` is every mapping of exactly `value` and `vary`
+  of a document. `graph::read_found` lists it, below the subject of the outer mark at
+  `<path>.value...` or `<path>.vary...`; `Space::read` reads the same list, so measure and search
+  agree. The class is every mark the walk did not list: a mark inside a link's `from`, `to` or
+  `carries` that is no mark itself, inside a part's `block` field that is no mark, and a part, a
+  link, `parts`, `links` or the document that is one itself, or one under a `parts`, a part, a
+  `links` or a link of a shape the graph does not read. The walk lists each of them as no marker,
+  and a sweep after it lists any mark of the document not yet listed, so no mark falls outside
+  both counts. The places do not change: a search set a nested mark's value with its outer mark
+  and varied none of them before, and `search::run` reads `Space::places` and `Space::size`, never
+  `Space::ignored`. A part, a link or `parts` that is a mark is read as before, as a part, a
+  link or the parts, and only the mapping itself is passed over.
+- D433: a document whose space passes u64::MAX points (`Space::too_large`, which `search::run`
+  refuses with the same test) is no document a search takes: its places are passed over with
+  the reason `space too large to search` and counted in `tunability.ignored`, not in
+  `tunability.dimensions`; it is no document with a place in `tunability.documents`, and
+  `tunability.space` sums only the documents a search takes, saturating at u64::MAX.
+- D434: the acceptance counts a range's points exactly: `min`, `max` and `step` are scaled to
+  whole numbers by the most decimals any of them writes before the floor
+  (`{min: 0.1, max: 0.7, step: 0.1}` is 7 points), a `value` off the steps adds its point, and
+  it reads D432, D433, a second place at a taken path and the bound of 100000 values as the
+  reader does. This replaces D431's reading of a range. Above 2^53 points jq's numbers are not
+  exact; no pack is near.
+
+## Decided: whether a pack carries meaningful metadata (2026-11-30)
+
+`story:spec-quality-metadata` of `epic:spec-quality`: seven rows of the question `specification`
+say whether a pack's items carry a description. Accepted P1 to P9:
+
+- P1. Blocks and declarations are read from the compiled model pack loading already holds
+  (`Pack.model`, `naming.summary`): no new `ess` call, no synthesis, no cache, no YAML read of the
+  blocks. A `#` comment is no metadata: the compile drops it.
+- P2. A text describes an item when it is not blank after trimming and its ASCII letters and
+  digits, lower case, are not those of the item's own short name (a summary that repeats the name
+  says nothing more). Placeholders and length are not judged.
+- P3. Seven shares, `higher_is_better`, no `gate`: `metadata.blocks` (the compiled domains),
+  `metadata.declarations` (entities, commands, events and authored types, every type but the
+  `state_type` an entity names), `metadata.fields` (entity fields, `<entity>.<field>`),
+  `metadata.documents` (documents whose value is a mapping, by their top-level `summary`),
+  `metadata.parts` and `metadata.links` (parts and links of `parts-links/1` documents, by the
+  field P4 names) and `metadata.kpis` (KPI rows with both `summary` and `how`). Left out: errors
+  (ESS requires their summary), views, actors and state types (derived), lifecycle states and
+  transitions (the compile drops their summaries), command inputs, event fields, entity identity
+  fields and the manifest's titles (the schema requires them).
+- P4. The field that describes a part or a link is the class's: a new optional
+  `describe: [<field>, ...]` of a document class (`metaspec-pack/1`, version kept: an additive
+  key), a non-empty list of names that are not blank, without repeats. The first listed field a
+  part or link holds as a text that is not blank is its description; without the key, `summary`
+  and then `description`. `packs/orgspec.yaml` names `describe: [purpose]` on its two classes of
+  shape `parts-links/1`; the other packs keep the default.
+- P5. Gaps: `metadata.kpis` without a `kpis` section (L1); `metadata.documents`,
+  `metadata.parts` and `metadata.links` without a class (L2); a share over nothing is a gap of the
+  level its input belongs to (L0 for the blocks, L1 for the KPIs, L2 for the documents).
+- P6. Behind, every item without a description, no cap: kinds `block`, `declaration` (the
+  qualified name as compiled), `field`, `document` (the path), `part` and `link`
+  (`<document>#<part id>`, `<document>#<link id>`) and `kpi`. `declaration`, `field`, `part` and
+  `link` are added to the enum of `behind.kind` of `metaspec-quality/1`, an additive change: the
+  format keeps its version.
+- P7. The question is `specification`, as asked; `metadata.kpis` reads columns no row of
+  `kpi_catalogue` reads.
+- P8. The rows land `status: measured` with their function in `quality/spec/metadata.rs`.
+- P9. Ordered after `story:spec-quality-tunability` and `story:quality-ratchet`.
+
+Decided while building:
+
+- D570: the classes whose `expect` is `invalid` take no part in `metadata.documents`,
+  `metadata.parts` and `metadata.links`: their documents are broken examples, meant to fail a
+  rule, and the story's table of the five packs counts without them (harbor 7 documents, 30
+  parts, 17 links; orgspec 177 parts and 174 links of its 8 organizations, not the 652 parts of
+  its 63 broken designs). A manifest whose only classes are such classes is the gap of P5.
+  Reversible: drop the filter.
+- D571: the own name P2 holds a text against: a domain's and a declaration's last segment of the
+  qualified name, a field's name, a document's name as the graph reads it (the key the class
+  names, else the file's stem), a part's id, a link's `carries` (a link without one has the empty
+  name), and a KPI's id as written, against which both `summary` and `how` are held. "As
+  written" is D575; a name without an ASCII letter or digit is D577.
+- D572: `metadata.links` reads the links a document writes; a link a `refs` field adds
+  (`added_by`) has no field of its own to describe it and takes no part. A part's and a link's
+  fields are those the graph reads (`Part.fields`, `Link.fields`), a marked place read as its
+  value.
+- D573: a share over nothing of the compiled model is a gap that needs L0 (`the compiled blocks
+  have no domain`, `... declare no entity, command, event or type`, `the entities ... have no
+  field`), so a pack without a field is never read as a 0.
+- D574: the acceptance (`scripts/acceptance.d/spec-quality-metadata.sh`) is sourced before
+  `spec-quality-static.sh` (name order) and writes its own reports to `$work/metadata/<pack>/`,
+  outside `$work/quality/`, as `spec-quality-layering.sh` does; the ratchet holds the rows
+  through the reports of `spec-quality-static.sh`, and `quality:spec-page-catalogue` of
+  `spec-quality-page.sh` holds the seven rows of the quality page. cloudspec runs with
+  `METASPEC_ESS_DEADLINE=1` (D431) and has no committed baselines. orgspec main `1f7853f` reads 32
+  domains, 156 of 603 declarations and 75 of 421 fields: the story's table (30, 139/554, 70/374)
+  was read from an earlier orgspec; the rows read the wants from the pack files, so they hold
+  either.
+
+Adversary pass 1 on the story, accepted by the coordinator:
+
+- **D575.** A KPI's id is read as the graph reads a name (`graph::name_of`): a text as it is, a
+  number or a boolean as its text. A row with `id: 7` is held against `7` and listed behind as
+  `7`. A row whose id is none (missing, null, a list, a mapping) or blank is listed as
+  `#<index>`, its place among the rows of every catalogue, and its texts are held against the
+  empty name (D577). This is what D571 means by "as written". The acceptance reads the id with
+  `nm` and lists such a row as `#<index>` too.
+- **D576.** The measure follows the graph. A marked place is read as its value. A mapping of
+  exactly `value` and `vary` whose `vary` is in neither form of `range` is no marker
+  (`graph::marked`): the graph keeps it as a mapping, a mapping is no text, and a part or link
+  whose describing field holds one is not described. The acceptance's `unmark` reads a marker by
+  the same rule, that of `points` in `spec-quality-tunability.sh`. It also leaves a part's key
+  `block` out of its fields when `block` is a block field, and names a document whose stem is
+  empty (`.hidden`) by its whole file name, as the graph does.
+- **D577.** A name with no ASCII letter or digit after P2's folding matches no text. A link
+  without `carries`, a part whose id has no ASCII letter or digit, and a KPI row without an id
+  are described by any text that is not blank. The gap that remains: a repeat in letters P2 does
+  not fold (a Cyrillic id written again as its summary) is not detected. The acceptance's `ok`
+  holds the same rule.
+- **D578.** The adversary's cases stay
+  (`crates/metaspec-core/tests/cases/quality/metadata_adversary.rs`). They kill the 16 of 30
+  mutants of `metadata.rs` that the first cases missed: the repeat-name checks of fields,
+  documents, links and a KPI's `how`, the document-name fallbacks, the gap level of every share
+  over nothing, and the filter on shape `parts-links/1`.
+
 ## Decided: the documents beside a check (2026-11-29)
 
 `story:cloudspec-check-companions` of `epic:cloudspec-pack`. A read-only run of cloudspec main
@@ -2770,7 +3248,8 @@ wider than 1198 px (the widest 2646).
   first view's; the implicit view "All parts and links" has none. Without `wrap_width`, and with
   one no band reaches, the scenes are as before, byte for byte.
 - **D266.** `wrap_width` on a view of layout `nested` or `matrix` is the `pack check` warning
-  `view_wrap_width_ignored`, naming the view; the layout drops it from a matrix.
+  `view_wrap_width_ignored`, naming the view; the layout drops it from a matrix. Not on the
+  view whose bound the focus pages in `sides` keep to (D324).
 - **D271.** The heads of the parts of a matrix table wrap on the static page and in
   `MatrixTable` (no `white-space: nowrap` on them), so a table with long part names narrows; the
   cells and the heads of the blocks keep one line. A matrix scene does not change; the
@@ -2780,7 +3259,9 @@ wider than 1198 px (the widest 2646).
   the links inside the row and of those from the row just above it, with 10 px between two
   labels and the margins; a row ends before the box that would make its boxes or that label row
   wider than the bound. The labels of longer links (between rows further apart) and the gaps
-  their routes pass are not counted. A band's title is not cut: a title (with its `(k/m)`)
+  their routes pass are counted after the cut: a row of labels still past the bound is stacked
+  on lines (D560), and a band whose row of boxes passes it with its gaps is cut once more with
+  the gaps counted (D563). A band's title is not cut: a title (with its `(k/m)`)
   wider than the bound makes the scene that wide, whatever the cut; counting it in the span
   would only stand every box alone.
 - **D267.** No new fixture pack: the tests draw hand-built graphs of invented words. Rows
@@ -2790,6 +3271,1216 @@ wider than 1198 px (the widest 2646).
   reach (D292). The wants come from the render without the key and the bounds. The byte check
   of `width:default` is on the fixture packs and the committed site (D291).
   `packs/cloudspec.yaml` does not change.
+
+## Decided: release binaries (2026-11-29)
+
+`story:release-binaries`: 0.1.0 and 0.2.0 were published with no binary; a user built from
+source. The owner approved prebuilt binaries for Linux, macOS and Windows.
+
+- **D319.** A release attaches `metaspec-<version>-<target>.tar.gz` for
+  `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-apple-darwin` and
+  `aarch64-apple-darwin`, `metaspec-<version>-x86_64-pc-windows-msvc.zip`, and one `SHA256SUMS`
+  over the five in the form `sha256sum` writes and checks, as ess does. Each archive holds one
+  directory `metaspec-<version>-<target>/` with the binary (`metaspec`, `metaspec.exe` on
+  Windows), `LICENSE` and `README.md`. `scripts/release.sh archive` and `sums` make them, the
+  same locally and in the workflow.
+- **D320.** `.github/workflows/release.yml` builds each target on a native runner
+  (`ubuntu-22.04`, `ubuntu-22.04-arm`, `macos-15-intel`, `macos-15`, `windows-2022`) with the
+  rustc of `rust-toolchain.toml`, `cargo build --locked --release -p metaspec --target
+  <target>`. A tag `<major>.<minor>.<patch>` whose version is the workspace version builds, and
+  attaches the archives and `SHA256SUMS` to that tag's release, which must exist (else the job
+  says so and fails; it creates none), without replacing an asset (D372). `workflow_dispatch`, and a pull request that changes
+  `release.yml`, `scripts/release.sh` or `scripts/ess-replay.rs`, upload them as the workflow
+  artifact `metaspec-<version>` and attach nothing. The job that attaches alone has
+  `contents: write`.
+- **D321.** Each runner smokes its own binary (`scripts/release.sh smoke`): `metaspec --version`
+  names the workspace version, and `metaspec pack check` of the fixture pack `harbor` exits 0.
+  ess publishes no Windows binary, so every runner answers `pack check`'s one call of ess, `ess
+  specify compile --path . --format json`, with `scripts/ess-replay.rs` (built there with
+  `rustc`): it replays the answer the ess release the pack's blocks pin gave on the same blocks,
+  recorded once per run on Linux. The tests stay on Linux in `gate.yml`. The Unix-only code
+  builds on Windows behind `cfg` (`metaspec-core`'s `group`): a run's group is a process group
+  on Unix (SIGTERM, SIGKILL) and a job object on Windows, ended at once, since Windows has no
+  request to end; a process the child started before it joined the job is outside it, and
+  without a job only the child is ended. On Windows a pack's tool is a program only as an
+  `.exe`, `.com`, `.bat` or `.cmd` file; any other file name is checked with `.exe` appended,
+  as `std::process::Command` starts it (D375, `paths::windows_program`), so a shell script is
+  the warning `tool_not_started`; the home directory is `HOME`, else `USERPROFILE`.
+- **D322.** The binary needs no file beside it: the schemas, the KPI catalogue and the manifests
+  of the known packs are built in, and every verb reads only the files and directories it is
+  given. `docs build` writes the pages of a site (MDX and JSON); the HTML is built from a
+  checkout's `web/` with npm, which no archive carries.
+- **D371.** The guards of publication in `release.yml` (permissions, which event attaches,
+  which pull requests run it, which binary is smoked and packed, the version and `SHA256SUMS`
+  steps) are checked once, by `scripts/release-adversary.test.sh`; `scripts/release.test.sh`
+  checks the steps of `scripts/release.sh`, the targets with their runners, the triggers and
+  that the workflow calls those steps.
+- **D372.** `attach` replaces nothing on a release (`scripts/release.sh attach`): an asset of
+  that name on the release is downloaded and compared by sha256; the same bytes are skipped,
+  other bytes fail the job naming the asset, before anything is uploaded; the rest is uploaded.
+- **D373.** The Windows binary links the C runtime statically: `.cargo/config.toml` gives
+  `x86_64-pc-windows-msvc` alone `-C target-feature=+crt-static`, so every build of that target
+  (the release, a build from source, the gate's lint) has it, and no `RUSTFLAGS` of a workflow
+  overrides other flags. On `windows-2022` the workflow lists the DLLs the binary imports
+  (`dumpbin /dependents`) and fails when one is a `VCRUNTIME*.dll` (`scripts/release.sh
+  imports`), which a smoke on a runner with the runtime installed cannot see.
+- **D374.** The Windows paths are guarded in the gate between releases: `rust-toolchain.toml`
+  names the target `x86_64-pc-windows-msvc`, `gate.yml` installs the targets it names, and
+  `task check:rust` lints the workspace for it (`cargo clippy --locked --workspace --target
+  x86_64-pc-windows-msvc -- -D warnings`, on Linux, no link).
+
+## Decided: links to a member (2026-11-29)
+
+`story:container-member-links` of `epic:cloudspec-pack`: in `nested` a link from a container to a
+part inside it was a 6 px stub, because the parts start right under the container's head, and
+its label took the first free place outside the container. On cloudspec main 7a52ba1 all 4 such
+links come from `refs` (`provides[].via`), and each label crossed the border of a box.
+
+- **D315.** A container with a shown link to a part directly inside it (either way round) keeps a
+  gap under its head, one or more rows of 28 px (`LINK_GAP`, the label height and a margin of
+  10): its parts start below the gap, and the link's stub runs from the part across the gap into
+  the head. The stub stands at the middle of the part's top edge, else 12 px from either end of
+  it. The label sits beside its stub inside the gap, right of it, else left of it, else pushed
+  back inside the container, in the first row where it covers no other label; best a place that
+  crosses no stub, its own included; else one that crosses another link's stub; only a label too
+  wide for every place beside its stub crosses its own. A label that finds no room in a row gets
+  a row of its own. The stubs and labels of a container are planned before the parts are placed,
+  in the order of the links. The gap changes no width. A container without such a link keeps
+  its size, so every scene without one is as before, byte for byte; the committed fixtures
+  change in the harbor chart `bay` and in the focus pages (layout `nested`) that hold such a
+  link. Rows `member-links:*` (`scripts/acceptance.d/cloudspec-member-links.sh`) read the wants
+  from the `provides[].via` entries of cloudspec's files.
+- **D331.** The labels of the links to a member are placed before every other label of the
+  scene, and the rows of a gap are no place for any other label: on cloudspec,
+  `gateway->pool` took the gap of `llm` in `model-gateway` and `model-gateway-host`, and
+  `llm->gateway` fell back across its own stub. A label pushed out of a gap takes the next place
+  it had before, which may be below the parts.
+- **D332.** A label of a link to a member that is wider than its container takes no row of the
+  gap (no 28 px for nothing): when no label of a container fits, the container keeps its size,
+  and such a label is placed along or beside its stub as before (pre-existing).
+- **D333.** The row `member-links:labels` also counts a label that overlaps its container's head
+  text (or a badge) or crosses the stub of any link to a member, its own included.
+- **D339.** A stub tries the middle of the part's top edge, then 12 px (`INSET`) from either end
+  of it; a label that fits its container but no place beside any of these stubs sits across its
+  own stub inside the gap, as a last resort.
+- **D370.** No label crosses a box border it did not cross before this story because of it. A
+  label of a link that is not one to a member loses its place to a gap when the first of its
+  places that box text and the other such labels leave free lies in a gap or under a label of a
+  link to a member; such a label takes the first free place, of its places and then the place
+  below the innermost box that holds both its ends, that crosses no box border, and only when
+  none exists the first free place as before. On cloudspec, `gateway->pool` of
+  `model-gateway-host` moves from across `llm`'s bottom border to below `llm`, inside
+  `workstation`; on `model-gateway` it crosses `platform` and `llm` as it did before the story.
+  The row `member-links:others` counts, on the pages with a link to a member, the labels of the
+  other links that cross a box border, against the same count rendered by metaspec at
+  33af574, and the crossings that render does not have, against 0.
+- **D316.** A link from a container to a deeper part (a part of one of its parts) is drawn as
+  before, with no gap; it is not in this story.
+
+## Decided: links outside the pack (2026-11-29)
+
+`story:document-links`: a consumer that extends cloudspec needs one link per document from the
+metaspec page to a page of its own for the same document. The static page had no way to link
+outside the pack: the pack's `summary` is escaped text, `source_url` is drawn on the docs site
+only, and a document class had no link key.
+
+- **D327.** A manifest may name `links: [{ title, href }]` (`metaspec-pack/1`, `$defs/link`) at
+  its root, drawn on the pack's index (the static `index.html` and the docs site's pack page),
+  and on a document class, drawn on each document page of the class and beside the document in
+  the index (a column "Outside the pack" on the static index, "outside the pack" in the class's
+  index on the docs site; a `records/1` class's links on its record pages and its index on the
+  docs site, which the static page does not draw). `title` is text, escaped like every text.
+  Like `documents`, `links` is never inherited through `extends`.
+- **D330.** In a class's `href`, `{document}` stands for the document's id as its page path
+  names it (D377) and `{path}` for its path inside the pack (relative to the pack directory)
+  without `.yaml`: `cluster-a/env-1.yaml` gives `env-1` and `cluster-a/env-1`, so
+  `drawings/{path}/index.html` works (D376). `{path}` is URL-encoded per segment (every byte but
+  `A-Z a-z 0-9 - . _ ~` as `%XX`) and `/` kept; only `.yaml` is cut. No other placeholder:
+  another `{` or `}` in a class's `href`, or any in a root `href`, refuses the pack.
+- **D328.** An `href` is an absolute `https://` or `http://` URL (either case) or a relative
+  reference (a path, `?…` or `#…`, whose first segment holds no `:`). Any other scheme
+  (`javascript:`, `data:`, `file:`), a leading `//`, a space, a control character or a backslash
+  refuses the pack: `pack check` errors `link_href_refused`, the message naming the key
+  (`at /documents/<c>/links/<i>/href`). The link is drawn with `rel="noopener"`: on the static
+  page as an anchor in a `<nav aria-label="Outside the pack">` of the header and in the index
+  row, on the docs site by the component `PageLinks` (`{links: [{title, href}]}` under the
+  page's key `links`, or `links-<n>` in the cell of the n-th document of a class's index). A
+  relative `href` leads from the output root wherever it is drawn (D376). A document page's data
+  (`metaspec-document/1`) carries the put-in links as `links`, each `href` as the manifest
+  writes it with the placeholders put in, a relative one still relative to the output root.
+- **D329.** A pack without `links` draws every page byte for byte as before: no column, no
+  component, no key in the data. The fixture pack orchard names root links (one title holding
+  `<b>`, one relative `href`) and class links on both its classes; harbor names none.
+- **D376.** A relative `href` of a link (no scheme, starting with none of `/`, `#` and `?`), at
+  the root or on a class, is relative to the pack's static output root, where `index.html` lies.
+  Each renderer puts the page's way to that root before it: the static index (at the root) writes
+  it unchanged; a static document page `<class>/<doc>.html` puts `../` before it once per
+  directory level of its page path. On the docs site every page of the pack (the pack page, a
+  class's index, a document or record page) puts the pack's route base before it, `/<pack>/`
+  (the `base` the site already gives the pack's routes, the route of its pack page), so the class
+  index `/<pack>/<class dir>` and the document `/<pack>/<class dir>/<doc>` lead to the same
+  target. An `href` starting with `/`, `#` or `?`, and an absolute `http(s)://` URL, is drawn as
+  written. The fixture's drawing link is `drawings/{path}/index.html` (it was written relative to
+  the document page, `../drawings/…`, which led elsewhere from the index row).
+- **D377.** `{document}` is the document's id as its page path names it: the last segment of the
+  page name that `page_names` (`metaspec-docs`) gives, the one function that names the page
+  (`file_stem`: each character outside `A-Z a-z 0-9 - _` becomes `-`; `-2`, `-3`, … for a
+  repeat; `index.yaml` gives `index-2`, since `index` is the class index's), URL-encoded like a
+  segment of `{path}`. `v1.2.yaml` gives `v1-2`. The link of a record page takes the id of its
+  page the same way.
+
+## Decided: band order (2026-11-29)
+
+`story:rows-band-order` of `epic:cloudspec-pack`: a consumer wants its own band order for a
+layered overview. The bands of `rows` follow the layers, highest first (`rows: family`: by family
+rank); cloudspec's `layers` view of `architectures/groups.yaml` draws `13 actors | 9 composition |
+5 workloads (1/4)..(4/4) | 3 scope | block the pack does not have`. Only the sort of the band keys
+reads a layer number, so a reordered list changes no later step but the cut of `wrap_width`, which
+reads the band drawn above (D344). `focus.sides.order` is the precedent: listed values first, the
+others after them in default order.
+
+- **D340.** A view may say `order: [<word>, ...]`, one word or more, each once
+  (`metaspec-pack/1`). A band's word is its title without the number: a layer name, a family name
+  (`rows: family`, or a family's block without a layer), or one of `hubs`, `names no part has`,
+  `no layer`, `no block` and `block the pack does not have`. The bands the list names come first,
+  in its order; the others follow in the order they have without it. Bands of one word (two
+  layers of one name) keep their order among themselves. A band that wrapped stays together, its
+  `(k/m)` rows one after another. `order` moves whole bands and changes nothing else: the same
+  boxes of the same widths, the same edges; the routes follow the new rows. Under `wrap_width`
+  each band is cut against the band drawn above it, so a band's split into `(k/m)` rows may
+  differ from the split without `order` (D344).
+- **D341.** `metaspec pack check` warns `view_unknown_band`, naming the view and the word, for a
+  word of a `rows` view that is no layer name of the blocks or contract blocks, no family name and
+  no fixed word; one warning per word. On a view of layout `nested`, `matrix`, `lanes` or `cards`
+  it warns `view_order_ignored` instead, and checks no word: the layout drops the key, and a cards
+  view's drill-down views (drawn in rows) do not take it.
+- **D342.** The views made of a view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) share
+  `order`; a word that names no band of one of them is skipped there. The focus view does not take
+  it, and the implicit view "All parts and links" has none. Without `order` the scenes, pages and
+  the committed site are as before, byte for byte.
+- **D343.** The layer words come from the manifest and the blocks at run time; the code names
+  none. The fixed words are metaspec's own (`manifest::BAND_WORDS`), and a test draws each fixed
+  band and finds its title there. Rows `band-order:*`
+  (`scripts/acceptance.d/cloudspec-band-order.sh`) render cloudspec with a scratch copy of
+  `packs/cloudspec.yaml` whose `rows` views say `order: [scope, actors]`; the wants are the band
+  titles of the render without the key, moved by the list. `packs/cloudspec.yaml` does not change.
+- **D344.** Under `wrap_width` a band's cut counts the labels of the row drawn just above it
+  (D290), so with `order` each band is cut against the band drawn above it, not the one above it
+  without `order`. This stays: the cut fits the drawing as drawn. A band's split into `(k/m)` rows
+  may therefore differ from its split without `order`; the bands, the parts of each band, the
+  boxes of the same widths and the edges do not. Without `wrap_width` the titles with `order` are
+  those without it, moved by the list.
+
+## Decided: focus drawings keep to the view's width (2026-11-29)
+
+`story:focus-wrap-width` of `epic:cloudspec-pack`: a consumer that extends cloudspec reported
+focus pages (layout `sides`) wider than the page, 18 of its 545 focus drawings over 1190 px (the
+widest 1283). `sides` read no `wrap_width`, though D265 gives the focus view its first view's.
+On cloudspec main f0b606e the 580 focus scenes are at most 958 px wide, 13 of them over 750.
+
+- **D317.** The layout `sides` reads the focus view's `wrap_width`: that of the class's first
+  view that is neither lanes nor cards (D248, D265), whatever that view's layout. No new key.
+  With it a focus drawing stays within the bound unless its columns alone are wider (D323).
+  Without `wrap_width`, or with one no focus drawing reaches, every focus scene is as before,
+  byte for byte.
+- **D318.** The width a drawing gets on the static page is 1190 px: the page's body is at most
+  1240 px wide with 20 px of padding on each side (1200 px), a figure has a 1 px border
+  (inside it the 1198 px frame) and 4 px of padding on each side (`figure.drawing` in
+  `crates/metaspec/src/page.rs`). 1190 is the value of `wrap_width` for a drawing that must
+  not scroll there; with 1198 a drawing still scrolls by 8 px. The page keeps its padding.
+  (D379 corrects the docs-site half.) On the docs site every scene, focus pages included, is
+  drawn by `GraphView` inside `.sa-graph__frame` (`web/ui/src/styles.css`, no padding, no
+  border), not `.sa-map__frame`. Measured on the built docs site of the fixture packs
+  (2026-11-29, headless chromium, window 1400 px, six focus pages of both packs): the frame is
+  823 px wide on every one: the doc column beside the table of contents is 855 px of the
+  1140 px row, with 16 px of padding on each side. A drawing of 823 px does not scroll there, one of 824 px does; 1190 scrolls there by
+  367 px. 1190 stays the value for the static page; on the docs site a drawing wider than
+  823 px scrolls inside its frame, and the page itself does not scroll sideways. (D520 to D529
+  replace the scroll: the frame clips, and a wider drawing opens fitted, at least at the floor
+  of 12 px for 11 px text, and zooms and pans.)
+- **D323.** When a focus drawing's width is over the bound, the finding lines of the card are
+  cut to the room the bound leaves, with `…`, never below the card's width without findings;
+  each line keeps as much of its text as that room holds. The full finding stays in the box's
+  hover text and in the page's findings table. The card's height and line count, the sections,
+  the boxes and the edges do not change. A scene stays wider than the bound when its columns
+  alone (the sides, the room of the labels and the card at its width without findings) are
+  wider; edge labels and side boxes are not narrowed.
+- **D378.** The floor of a cut card (D323) counts its finding marks: it is the larger of the
+  card's width without findings and the width its marks need, one mark per finding placed from
+  the top right corner (D255) plus the card's left inset (`PAD`). No mark starts left of the
+  card or of x 0. A card whose marks need more than its width without a bound is not cut and not
+  widened. The columns alone of D323 hold the card at this floor. The layout and the
+  rows read one floor: `sides::card_floor` with `marks_width` beside `attach`, and the rows read
+  it from a render whose copy gives the same views `wrap_width: 1`, where every card stands at
+  its floor; no constant is copied into the rows.
+- **D324.** `view_wrap_width_ignored` does not name the first view that is neither lanes nor
+  cards of a class with `focus.sides`, whose bound reaches its focus pages
+  (`DocumentClass::sides_bound_view`, the one view both the warning and the drawing read); a
+  later view of layout `nested` or `matrix` is named as before. The schema and spec texts that
+  say nested and matrix ignore `wrap_width` say so.
+- Tests on hand-built graphs of invented words (`crates/metaspec-layout/tests/cases/sides.rs`,
+  `sides_adversary.rs`, the scene without a bound committed as
+  `fixtures/expected/sides/wide-card.json`) and on the fixture packs' manifests for the warning
+  (`crates/metaspec-core/tests/cases/wrap_width.rs`). Rows `focus-width:*`
+  (`scripts/acceptance.d/cloudspec-focus-width.sh`) render cloudspec with three scratch copies
+  of `packs/cloudspec.yaml` that give the first view that draws focus of `architecture` and
+  `broken-architecture` `wrap_width: 1190`, `750` and `1` (the floor, D378); at 750, 9 focus
+  scenes are cut and 4 are excused by their columns; in no render does a mark of the card start
+  left of it. 750 because at 700 three scenes sit within 29 px of the floor, at
+  750 none. `packs/cloudspec.yaml` does not change.
+
+## Decided: the embedded graph tells the host what was selected (2026-11-30)
+
+`story:graph-select-out`: a host page outside metaspec draws a scene with `GraphView` and needs
+to know what the user picked, while the drawing itself opens nothing.
+
+- **D450.** `GraphView` and `GraphSwitch` take `interaction: 'navigate' | 'select'`, `onSelect`
+  and `selected` (`SelectProps` in `web/ui/src/types.ts`). The default is `navigate`: the view
+  draws as before and ignores `onSelect` and `selected`. The docs site sets none of them, so
+  every committed page draws as before, byte for byte.
+- **D451.** In select mode a part box emits `{kind: 'part', id}`, an edge and a hub badge
+  `{kind: 'link', id}`. A collapsed region emits its region id; a group box (`members`, or
+  `collapsed.members`) adds `members`; a rolled-up edge or badge (`links`) adds `links`. A ghost
+  and a section container `side:…` are inert. A part drawn twice emits one event per click.
+  The scene format does not change: every id it emits is in the scene.
+- **D452.** Select mode draws no `<a>` and no `href`: no box opens its focus page or its
+  region's view, and a finding mark is drawn without its link. The SVG's role is `group`. Each
+  part, edge and badge is one element with `role="button"`, `tabIndex` 0 and `aria-pressed`,
+  with nothing focusable inside it; Enter and Space emit what a click emits. The nesting of
+  links on the docs site stays as it is (`story:scene-nested-interactive`).
+- **D453.** `selected` lists parts and links by kind and id. Each element drawn for one of them
+  has `aria-pressed` true and the class `sa-scene__box--selected`, `sa-scene__edge--selected`
+  or `sa-scene__badge--selected`; a part drawn twice is marked twice. An element is also marked
+  when `selected` names a link it stands for or a member of its group (D459). A change of
+  `selected` emits nothing.
+- **D454.** A matrix in select mode draws its heads and the parts and links listed below it as
+  native buttons (`sa-matrix__select`) that emit `part` or `link`, and its finding marks as text,
+  not links; a cell is inert.
+- **D455.** An edge in select mode has a second path with the same `d`, transparent and 12 px
+  wide (`sa-scene__edge-hit`), so a thin line is easy to hit; its pill is a target too. The
+  hit paths lie in one layer beneath the boxes (D457).
+- **D456.** The web component over `GraphView` and its `metaspec-select` event belong to
+  `story:graph-renderer-embed`, which reads `onSelect`; this story ships the React props only.
+- **D457.** In select mode the hit paths of all edges are drawn in one layer
+  (`sa-scene__edge-hits`) above the bands and beneath the boxes; a click on one emits its edge.
+  A click on a box or on another edge's pill reaches that box or pill. The visible line and its
+  pill keep their order, above the boxes. Reason: drawn with its edge, a hit path covered the
+  middle of boxes that a nested view's edge runs through, and other edges' pills; in Chromium 11
+  box centres and 3 pills of the committed scenes selected another edge.
+- **D458.** One press emits one selection: a keydown with `repeat` set is ignored for Enter and
+  Space, and its default is still prevented, so a held Space does not scroll the page. A native
+  button of a matrix prevents the default of a repeated Enter or Space, since Chromium clicks a
+  button on each repeated keydown of a held Enter (5 clicks for 5 keydowns, 1 with the default
+  prevented).
+- **D459.** `selected` also marks an edge or badge whose `links` holds a selected link id, and a
+  group box whose `members` holds a selected part id, with `aria-pressed` and the selected
+  class; the same holds for a head or listed link of a matrix. An element is marked when
+  `selected` names any id its click emits. In select mode a finding mark takes no pointer
+  events, so a click on a mark reaches the box or edge under it.
+- A roving tabindex for a view with many parts is not part of this story; it goes to
+  `story:graph-viewport`.
+
+## Decided: live state per part (2026-11-30)
+
+`story:graph-live-state`: a host page outside metaspec draws a running system's architecture with
+`GraphView` and gives it a stream of events `{part_id, kind, value, at}`; a part shows its status
+and counters from them. The component form a host mounts (story:graph-renderer-embed) is still
+open, so this story builds the two pieces any form reuses, and no wrapper.
+
+- **D440.** A live store, `createLiveStore({legend, scenes})` in `web/ui/src/live.ts`, knows no
+  framework: `apply(event)`, `subscribe(partId, fn)` (returns the function that ends it),
+  `get(partId)` (a new object at each change, else the same), and the counts `dropped` and
+  `stale` a host reads. `LiveMarks` (`web/ui/src/LiveMarks.tsx`) is the React layer that draws
+  it; `GraphView` draws it when given the store (`live`), as the last layer of the drawing. A
+  table (layout `matrix`) draws none. Both are exported from `web/ui/src/index.ts`. Without a
+  store `GraphView` draws what it drew before, byte for byte; with a store and no event it adds
+  one empty group, `.sa-scene__live-layer`, with an empty group per box. The scene is read, never
+  written, and live state is no input of the layout; the static page (`svg.rs`) has no live
+  layer.
+- **D441.** A counter's `value` is absolute, not a delta, so a replayed or lost event leaves it
+  right. `at` (a number, or an RFC 3339 date-time, D446) orders the events of one part and kind: an
+  event older than the newest seen is ignored and counted `stale`; one of the same `at` is taken.
+  The newest `at` is kept per part and kind even when the value repeats, so a later event with an
+  `at` between the two changes nothing. A status never expires and is never announced: no
+  `aria-live` region, the host decides on one; each mark has a `<title>`.
+- **D442.** Five tones, `ok`, `info`, `warn`, `bad` and `idle`; the host's legend (`LiveLegend`)
+  maps each status value to a tone and a word, and names each counter kind with its word and `cap`
+  (default 99; a larger value is drawn `<cap>+`). The tone is a class `sa-live--<tone>` on the box's
+  live group; its colour is the variable `--sa-live-<tone>`, with a default in `styles.css`, so a
+  theme sets it.
+- **D443.** A box's live group (`g.sa-scene__live`, `data-part` its part id) draws a strip on a
+  border of the box, 14 px high: the status (a dot and the word), then the counters in the legend's
+  order. Where it goes and what it keeps clear of is D445. The marks of a box run leftwards from its
+  top right corner (`box_marks`, `crates/metaspec-layout/src/lib.rs`), so the strip and the marks
+  share the top edge from opposite ends; its badges lie below its text. The group's `<title>` holds
+  the whole state, the part the strip has no room for too. Each group subscribes to its own part: an
+  event re-renders the marks of its part and neither the drawing nor another part's marks.
+- **D444.** An event no box can show is dropped and counted in `dropped`: an unknown part id; a kind
+  the legend has not; a status value the legend has not; a counter value that is not a finite
+  number; an `at` that is no finite number or RFC 3339 date-time (D446); a ghost box, a collapsed
+  region, a group of parts (`collapsed.members`, a box with `members`), and every part inside them,
+  since their ids are no part ids and a region's box does not list its parts. No roll-up into a
+  collapsed box. A part drawn in several boxes (`lanes`, `sides`) updates every box of it.
+- **D445.** The live strip never covers anything drawn. It keeps 3 px sideways from, and does not
+  overlap: every finding mark, badge and edge label pill; the arrowhead at the end of every edge
+  (the marker's triangle, 7 stroke widths of the edge, 1.4 px or 2.4 px when marked); the line of
+  every edge, as wide as its stroke, the curve of a `rows` edge in pieces of at most 4 px, so an
+  edge that passes over a box's border is kept clear of too; the text and icon of every box, so in
+  layout `sides` the title of the section the box sits in, and the title of a container or region;
+  and the title of every band (`liveAvoid`). Places, in this order: the top border from the box's
+  left inset; further right along the top border, past each thing in the way; the bottom border the
+  same way. A place lies within the box's insets. The strip with the most items that has a free
+  place is drawn there: the status with its word and every counter, then with one counter less and
+  so on, then the status as a dot alone with the counters the same way. With no free place for any
+  of them no strip is drawn: the box's live group carries the tone class, the class
+  `sa-scene__live--unplaced` and the `<title>` with the whole state, so the state stays readable
+  without colour, and the store counts the box in `unplaced` (a number the host reads) while it is
+  drawn so. Its coordinates are on the tenth-pixel grid `LiveMarks` draws on, so the rectangle
+  checked is the one drawn. Measured with `live:covers-nothing` over the 113 drawings of
+  `fixtures/expected` with a status and a counter on every part: the strips of D443 overlapped 324
+  of these things (142 edge lines, 93 arrowheads, 80 band titles, 6 label pills, 3 section titles,
+  no finding mark or badge), these 0; 371 of the 373 boxes draw a strip, 2 (one box in two drawings,
+  between two rows of badges) have no free place.
+- **D446.** `at` is a finite number or an RFC 3339 date-time (section 5.6): `YYYY-MM-DDThh:mm:ss`,
+  an optional fraction of any number of digits, and `Z` or an offset `+hh:mm`/`-hh:mm`; `T` and `Z`
+  in either case. A strict pattern and the range of each field decide it (month, day of that month,
+  hour 0 to 23, minute 0 to 59, second 0 to 60, offset to 23:59), not `Date.parse`, which takes
+  `2026-11-30`, `Nov 30` or `12`. Anything else is dropped and counted, as D444 says. Events order
+  by the instant, the offset applied, to the nanosecond: the first nine digits of the fraction;
+  second 60 is read as the next minute's first. A number is milliseconds since 1970 when it meets a
+  date-time. `LivePart` keeps the `at` the host gave.
+- Tests on stub scenes, a stub legend and stub events: `web/ui/test/live-state.test.tsx`, rows
+  `live:*`; `live:covers-nothing` reads every committed drawing of `fixtures/expected` (scenes and
+  site pages). Adversary cases `web/ui/test/live-state-adversary.test.tsx`, rows `live-adv:*`. `task
+  check:web` prints its ten slowest tests from the junit file of vitest (`target/vitest/junit.xml`),
+  as `task test` does for nextest.
+
+## Decided: direct routes (2026-11-29)
+
+`story:rows-route-direct` of `epic:cloudspec-pack`: a consumer's layered overview fills the page.
+`rows` already draws every edge as a curve; what widens it is one label pill per edge in a row of
+labels and one 8 px gap in every row of boxes the edge crosses. cloudspec 812f2e8, the scene
+`layers` of `architectures/groups.yaml`: 31 links, 31 pills, 28 gaps, 1595 x 972 px, 17 pairs of
+edges that cross as drawn (D368); its widest row by its boxes alone is 1399 px.
+
+- **D360.** A view may say `route: layered | direct` (`metaspec-pack/1`), layout `rows` only.
+  `layered`, the default, is the drawing before this story: a view without the key keeps its
+  scenes, pages and sites byte for byte. The views made of a view (`<id>/edges`, `<id>/<region>`,
+  `<id>/<box id>`) share it; the focus view, the implicit view "All parts and links" and the
+  drill-down views of a cards view are `layered`. `metaspec pack check` warns
+  `view_route_ignored` for either value on a view of layout nested, matrix, lanes or cards.
+- **D361.** `direct` draws each link as one curve of two points, from a port on the lower side of
+  the upper box to a port on the upper side of the lower box; a link inside one row (or from a
+  box to itself) is an arc over the row from the upper sides, its control points 32 px above its
+  ends (`rows::ARC`), or under it (D368). No row of labels and no gap is drawn, so a row is as
+  wide as its boxes: `wrap_width` cuts by the boxes alone, and every row is pulled in from the
+  right to the widest row of boxes (with `wrap_width`, to the narrower of the two), its order and
+  gaps kept. The ports of a box side are spread in the order of the other ends.
+- **D362.** The order is that of the layered sweeps with each direct edge passing a point of no
+  width in every layer between its boxes, so a box weighs every neighbour, in any row, through
+  the layers between; the two ends of a link inside one row are each other's neighbours (D368).
+  The boxes are then placed alone, each pulled toward the mean place of the boxes it links to.
+  Of the orders the sweeps reach, the one whose curves cross least as drawn (D368) is kept; then
+  one box moves to another place in its row, alone or with every other row put in the order of
+  where its boxes' neighbours lie, while that lowers the count, at most eight rounds. Counted as
+  drawn, `groups.yaml` `layers` crosses 8 times direct and 17 layered. The count is not bounded
+  by the layered drawing in general: a curve cannot go around a box, and a scene whose rows are
+  full may cross more (a hand-built grid of four rows of five boxes: 9 against 3; the fixture
+  view `wrapped` of `harbors/marina.yaml`: 1 against 0). Over the 117 pages of cloudspec's
+  architectures and broken architectures the scenes `layers` cross 33 times layered and 10
+  direct, and 9 against 3 in a rows view with `collapse: all`.
+- **D363.** A direct edge draws no pill: its label stays in its `<title>` and in the page's
+  tables, and the scene's description says so. An edge with a finding keeps a pill on its curve,
+  where `attach` puts its marks (`label_at`, placed by D366). Its line is
+  `1.4 + 0.8 * log2(weight)` px wide, at most 6, 1.4 for one link (a `style` on the path when the
+  weight is 2 or more; a marked line by D367). The arrowhead of a direct scene is
+  `markerUnits="userSpaceOnUse"`, 10 x 10 px, so a heavy line keeps a small head.
+- **D364.** On a direct scene the edges are drawn after the bands and before the boxes, so a
+  curve that passes a box goes behind it. The marks, and the pills of the edges with a finding
+  (D366), stay on top.
+- **D365.** `metaspec-scene/1` gains an optional `weight` on an edge: the links it stands for, its
+  `count` or 1, written for every edge of a direct view and for no other edge. It is additive, so
+  the version stays and an older scene stays valid; the docs site and the studio read it to draw
+  a scene direct. The alternative was `metaspec-scene/2`; it is flagged to the owner. Rows
+  `route:*` (`scripts/acceptance.d/cloudspec-route.sh`) render cloudspec with scratch copies of
+  `packs/cloudspec.yaml`: a rows view `collapsed` (`collapse: all`) added to every class with
+  views, then `route: direct` or `route: layered` on every rows view; the wants are read from
+  the render without the key. `packs/cloudspec.yaml` does not change.
+- **D366.** A direct edge with a finding keeps its pill and its marks visible, on the static SVG
+  and in the studio alike. Its `label_at` is the first place along its curve where the pill
+  overlaps no box and no band's title: its middle first, then points 1/16 of the curve apart on
+  either side of it; else the first such place that overlaps no box but the edge's ends; else
+  the middle. The pill is drawn over the boxes, in the layer of the marks and below them, in a
+  group with the edge's classes, title and `data-id`; the edge's line has none. Row
+  `route:findings` checks that the pill is in that layer and overlaps no box but the edge's ends
+  (a box it ends on, its host, or a box inside one of those), not only that it exists: on
+  cloudspec 6 of 6 marked edges of the `layers` views; over every direct scene of the render 13
+  marked edges and none over another box, against 6 hidden under a box on 5 pages before.
+- **D367.** A marked direct edge's line is `max(2.4, 1.4 + 0.8 * log2(weight))` px
+  (`svg::direct_stroke`), in svg.rs and the studio alike. The CSS draws a marked edge 2.4 px; a
+  `style` says the width only when it is more, from weight 3 on, so weight still shows above
+  2.4 px. A marked edge of 2 links is drawn 2.4 px, as one of 1 link.
+- **D368.** Crossings are counted on the curves as drawn, arcs included: each curve sampled as
+  svg.rs draws it, at 23 steps; two edges cross when a segment of each crosses the other
+  properly. It is the measure of the order's search (D362), of the unit tests and of the rows
+  `route:groups-crossings` and `route:groups-drawn-crossings`
+  (`scripts/acceptance.d/cloudspec-routex-drawn.sh`); the count on the points is gone. A link
+  inside one row pulls on the box order like any other link. Its arc is over the row or under it,
+  whichever crosses fewer edges as drawn, chosen once the order is: over it from the upper sides
+  of its boxes, its control points 32 px above its ends; under it from their lower sides, 32 px
+  below the lower of its ends. An arc under the last row grows the scene to hold it.
+  `metaspec-scene/1` gains an optional `bend` on such an edge, the height of both control
+  points; it is additive like `weight` (D365), so the version stays, and svg.rs and the studio
+  draw an arc at its `bend`. On `groups.yaml` `layers`, counted as drawn: 39 with the order as
+  first built (judged on the points, where an arc lies flat and crosses nothing), 10 with the
+  pull of in-row links, the drawn count and the moves of D362, 8 with arcs also bent under their
+  row; layered 17.
+- **D369.** An arc stays clear of a band's title text (11 px bold from x 12, taken with 2 px
+  around): an arc over its row that would meet its band's title bends under the row instead, and
+  stays there; under a row no title is in its way, since the next band's title begins below the
+  arc's lowest point. The pill of a marked arc covers no band's title: the places D366 tries skip
+  every title, and a marked arc over its row with no such place bends under it. Should no place
+  under the row be clear either, the pill stays at the middle; no rows view of the fixture packs
+  comes to that. Case `route_direct_arcs_and_their_pills_stay_clear_of_the_band_titles`: three
+  boxes in a row under a title wider than two of them, each linked to the other two; every rows
+  view of both fixture packs drawn direct is checked the same way.
+
+## Decided: a part that nests a document (2026-11-30)
+
+`story:graph-nested-expand`: an operator console outside metaspec draws a running system's
+architecture through the embedded renderer, and a part of it stands for another document of the
+pack. That part expands and collapses in place, by the digest of the document it nests (gap 4 of
+the consumer's list of 2026-11-30).
+
+- **D460.** A `parts-links/1` class names `nests: { field }`: the part field whose text is the
+  digest of a document the part nests, `sha256:` and the SHA-256 of the document's bytes as read
+  (`search::result::digest`, the digest a search result names its document by). The loader keeps
+  each document's digest (`pack::Document::digest`); the reader writes the text as the part's
+  `nests` in the graph and keeps the field in `fields`. The key sits beside `refs`; no word of a
+  pack enters the code.
+- **D461.** The room of the nested drawing is reserved in the outer layout, in Rust at build
+  time: the part's box grows to at least the width of the drawing and by its height, below the
+  box's text and badges (`Elision::reserve`, after `grow`), in the layouts `nested` and `rows`.
+  The scene box carries the drawing as `nested`: `digest`, `document`, `view`, `layout`, the
+  room's `x`, `y`, `w` and `h`, and the nested document's `boxes`, `edges` and `badges` in the
+  outer scene's coordinates. The box's text has one line more, `nests <name>`. No layout runs in
+  the browser.
+- **D462.** The drawing is the nested document's first view of layout `nested` or `rows`, laid out
+  as alone (no findings) and moved into the room: the room is the size of that scene, its
+  margins inside. A document whose class has no such view is drawn as a plain box. The pack's
+  style is the outer's.
+- **D463.** An edge to or from a part that nests ends on the part's box, the room inside it, in
+  both states: showing the drawing moves no box and no edge. The room is in the one scene; a
+  viewer only shows or hides the drawing.
+- **D464.** A digest no document of the pack has draws the part as a plain box, the scene as
+  without `nests`, and is one finding `nest_unknown` about the part that does not gate, after
+  the tool's findings (`Nests::findings`, added in `document::build` when the tool answered,
+  like `unread_key`). `is_unread` counts it as metaspec's own note: the page lists it, the rules
+  page does not.
+- **D465.** A document that nests itself, directly or through others, is cut where the chain
+  closes: the part whose digest is one of the documents drawn around it is a plain box. Depth
+  is capped at 3 (`nests::MAX_DEPTH`); a part past the cap is a plain box. (A digest of the bytes
+  makes a cycle of real files impossible; the cut holds for any map of digests.)
+- **D466.** Every addition is optional and inside version 1: `nests` of a class in
+  `metaspec-pack/1`, `nests` of a part in `metaspec-graph/1`, `nested` of a box in
+  `metaspec-scene/1` (`$defs/nested`), as `hub` and `focus` were added. A pack without `nests`
+  reads nothing more (`Nests::of_pack` is empty) and gives the same bytes on every page, scene and
+  site as before.
+- **D467.** `GraphView` draws per part that nests a button at the top left of the room, in its
+  margin, outside any link of the box (the box of a part with a focus page is a link, a collapsed
+  region's box too): `role="button"`, `aria-expanded`, Enter and Space toggle it, its state in
+  `GraphView` (`NestLayer`). Expanded, the nested drawing is drawn in the room
+  (`g.sa-scene__nested`), its parts that nest in turn with buttons of their own. A focus page
+  draws its parts plain.
+- **D468.** The static SVG of a scene (`svg::svg`, the pages of `metaspec render`) shows the
+  collapsed state: the box at its full size with the room empty.
+- **D469.** Found by the adversary of `story:graph-nested-expand`, decided by the coordinator:
+  - a. The svg `GraphView` draws has role `group`, not `img`, when a box of the scene has
+    `nested`, as when it has finding marks: the children of an `img` are presentational, so the
+    expand button inside it would not be exposed.
+  - b. A part `rows` draws inside its host (it exists `per` another) and that nests a document
+    the drawing has gets its drawing and room like any other box (D461 has no exception). Its one
+    line inside the host holds no room, so it is drawn as a box of its own, `per <host>` among
+    its lines, and the parts per it are drawn inside it.
+  - c. An empty `nests` text is no nesting: the reader drops it, so the graph has no `nests: ""`
+    and the part is a plain box without a finding.
+  - d. A drawing of layout `rows` keeps its bands: `nested` carries `rows`, the bands of the
+    scene of that view alone moved into the room, and `GraphView` draws them across the room
+    with their titles. The key is optional (`$defs/nested` of `metaspec-scene/1`) and absent for
+    a drawing of layout `nested`; a scene without nesting keeps its bytes.
+  - e. No edge of the outer scene enters a room: the stub of a link from a container that nests
+    to a part inside it starts below the room (the room ends the container's head), not 6 px
+    above the head's bottom.
+- Tests on the invented packs `fixtures/nests/manifests/<pack>.yaml`, each extending one fixture
+  pack (`fixtures/nests/<pack>/`), and on hand-built graphs with stub digests
+  (`crates/metaspec-layout/tests/cases/nests.rs`); `metaspec pack check` and `render` of both
+  (`crates/metaspec/tests/nests/`); the committed scenes `fixtures/expected/nests/` and the
+  component test `web/ui/test/nested-expand.test.tsx` on them. The fixture packs and their site
+  are unchanged.
+
+## Decided: an outside page draws a graph (2026-11-30)
+
+`story:graph-renderer-embed`: an operations platform draws its control plane with metaspec's
+renderer, in a page that is not the docs site and not only React (its first gap: the graph mounts
+in a plain HTML page and in a Vue 3 page from one build, with the same SVG). Form C of the story,
+the owner's default.
+
+- **D470.** One web component, `<metaspec-graph>` (`web/ui/src/element.tsx`, export `./element`
+  of `@beyond10x/metaspec-ui`), drawn in an open shadow root. Properties `scene`,
+  `presentation` and `selected`; event `metaspec-select` (bubbling, composed, the selection as
+  `detail`). It mounts `GraphView` or `GraphSwitch` in select mode (`interaction: 'select'`,
+  story:graph-select-out), where a box or edge is no link, so it needs no per-instance link
+  props; `configure` stays as it is for the docs site. `selected` takes one ref, an array or
+  none and is passed on as an array. A Vue or React page sets the properties; no wrapper.
+- **D471.** The input is what `metaspec docs build` writes, at build time: `data["scene-N"]` of
+  `<out>/<pack>/pages/<id>.json`, a `metaspec-scene/1` or a `GraphSwitchData`, and
+  `presentation` of `site.json`. No layout in the page, no WASM, no new verb.
+- **D472.** The shadow root's one style sheet is `styles.css` and `palette.css` with `:root` as
+  `:host`. `src/palette.css` is a copy of `fixtures/expected/site/palette.css`, compared byte for
+  byte by a test, and ships as `dist/palette.css`. The dark selectors stay as they are and do not
+  reach into the shadow root; theming is `story:graph-theme-tokens`.
+- **D473.** `ICONS` (`src/icons.ts`) is the table of `crates/metaspec-layout/src/icons.rs`, with
+  the sha256 of that file; a test rewrites or compares it. The element draws with it where the
+  presentation names no icon, so a page without `site.json` still draws metaspec's icons.
+- **D474.** esbuild bundles the element with React (production, minified) into one file,
+  `dist/element.js`, which a page loads with no bundler; `sideEffects` names it, so a
+  consumer's bundler keeps its `customElements.define`. A React page that uses it carries a
+  second React; the element's root is its own.
+- **D475.** The ids of an element's drawing come from its view id (D510), not from a prefix per
+  element: two embeds of one scene carry the same ids, each in its own shadow root, where every
+  reference resolves. A removal unmounts the root after the task, a move keeps it; a property set
+  before the element was defined is taken when it upgrades.
+- **D476.** The package's version is the workspace version (`scripts/ui-version.sh check`, in
+  `check:scripts` and the `version` job of `release.yml`; `sync` rewrites it and the two exact
+  pins). `publish-ui.yml` runs `npm publish --dry-run` with no token on a pull request; the
+  publish job runs on a version tag only, in the protected environment `npm`, after the pack
+  job. The first real publish waits for the owner's word; whether the npm scope `@beyond10x` is
+  held is not established here.
+- **D477.** The shadow sheet starts with a `:host` rule (`HOST_RESET`) that resets the text
+  properties an ancestor passes on by inheritance: `direction: ltr; letter-spacing: normal;
+  word-spacing: normal; text-transform: none; font-style: normal; font-variant: normal;
+  line-height: normal; text-align: start`, and with them the rest of that class, which also moves
+  or widens a label metaspec measured: `writing-mode`, `font-weight`, `font-stretch`,
+  `font-kerning`, `font-feature-settings`, `font-variation-settings`, `font-size-adjust`,
+  `text-indent`, `text-shadow`, `white-space`, `word-break`, `-webkit-text-stroke-width`. A
+  right-to-left page or a styled container leaves the drawing's text as on a plain page.
+  `font-family` and `font-size` are not reset: the drawing sets both, and the page's font
+  variables (`--b10x-font-sans`) are meant to reach it.
+- **D478.** `scene` takes an object or its JSON text, set as a property or as the attribute
+  `scene` (observed); so do `presentation` and `selected`. A scene is a `metaspec-scene/1` whose
+  top-level fields have their types (`readScene`), or a `GraphSwitchData` of two; a presentation
+  has `blocks`, `groups`, `icons` and `vocabulary` (`readPresentation`). Input that is neither
+  draws nothing, never throws, and dispatches `metaspec-error` (bubbling, composed) with
+  `{reason}`; a scene of the right shape that still fails to draw is caught by an error boundary
+  and is the same event. A `selected` that is no ref is the event too, and the drawing shows none
+  selected.
+- **D479.** The publish job needs the job `allowed`, which runs only when the repository variable
+  `METASPEC_UI_PUBLISH` is `yes`; a job whose need was skipped is skipped. So a version tag
+  publishes only with that variable, the protected environment `npm` and its token `NPM_TOKEN`,
+  the owner's three settings (`web/ui/README.md`, "Publishing"); until then a tag publishes
+  nothing and creates no environment. `scripts/publish-ui.test.sh` compares the triggers, the
+  jobs and each `if:` whole and runs itself on nine mutants of the workflow (an added
+  `workflow_dispatch`, an `||` in a condition, a dropped need), each of which it must refuse.
+- `scripts/check-ui-package.sh` reads `npm pack --json` of npm 10 (a list) and of npm 11 and
+  later (an object by package name) through `scripts/ui-pack-files.mjs`, and typechecks the
+  README's React form against the tarball's types (`React.JSX.IntrinsicElements` of
+  `<metaspec-graph>`, declared by `element.tsx`). `react` and `react-dom` are optional peers
+  (`peerDependenciesMeta`), since the element bundles its own React. The README's plain HTML page
+  loads `dist/element.js` by its path; a bare import needs an import map or a bundler.
+- Tests on hand-written scenes of invented words (`web/ui/test/element.test.tsx`,
+  `web/ui/test/embed-assets.test.tsx`, `scripts/ui-version.test.sh`,
+  `scripts/publish-ui.test.sh`, `scripts/check-ui-package.test.sh`); `scripts/check-ui-package.sh`
+  packs the tarball and bundles it in a scratch consumer under `target/ui-consumer`; the UX lane
+  draws the element under hostile global `svg` rules, under an ancestor that sets every text
+  property of D477, and as the README's plain HTML page from the README's own text
+  (`web/site/e2e/element.spec.ts`). Adversary cases: `web/ui/test/element-adversary.test.tsx`,
+  `web/ui/test/element-jsx.test.tsx`, `web/site/e2e/element-adversary.spec.ts`,
+  `scripts/publish-ui-adversary.test.sh`.
+
+## Decided: inactive parts are dimmed with their links (2026-11-30)
+
+`story:graph-inactive-parts`: a host page that draws a running system with `GraphView` marks the
+parts that are not running, and the drawing dims them and their links without a new layout.
+
+- **D530.** `GraphView` and `GraphSwitch` take `inactive`, a list of part ids (`InactiveProps` in
+  `web/ui/src/types.ts`). It needs no live store and is no field of the document. Absent or empty,
+  the view draws as before, byte for byte; the docs site sets none, so every committed page draws
+  as before.
+- **D531.** A box is dimmed when its own id is named: a part's box, a collapsed region's box, a
+  container. A ghost is never dimmed. A part drawn in two boxes with one id dims both. The children
+  of a dimmed container are not dimmed.
+- **D532.** A group box (`members`, or `collapsed.members`) is dimmed only when every part it stands
+  for is named, never by one of them.
+- **D533.** An edge and a hub badge follow their end boxes: dimmed when the box at `from` or at `to`
+  is dimmed, once when both are. The ids a rolled-up edge or badge stands for (`links`) are not
+  read, so a region with one inactive part inside dims neither its box nor its edges.
+- **D534.** An id no box draws (an unknown id, a part inside a collapsed region) and a ghost's id
+  are ignored and not counted. `inactiveParts(scene, inactive)` (`web/ui/src/inactive.ts`, exported)
+  derives the dimmed boxes, edges and badges on each render; it writes neither the scene nor the
+  list.
+- **D535.** A dimmed group carries `sa-scene__box--inactive`, `sa-scene__edge--inactive` or
+  `sa-scene__badge--inactive`; one rule sets `opacity: var(--sa-inactive-opacity, 0.7)` on the
+  three and nothing else, so nothing moves or changes size (the default: D540).
+- **D536.** A dimmed group also carries `data-inactive="true"`, and its `<title>` ends in a line
+  `inactive`, so the state does not rest on the colour alone.
+- **D537.** The live strip (D443) and the finding marks of a dimmed part stay at full strength:
+  they lie in layers of their own, outside the box group. In select mode a dimmed part stays a
+  button that emits its selection, with its `aria-pressed` and no `aria-disabled`.
+- **D538.** A matrix ignores `inactive` and draws no dimming, as it draws no live state.
+- **D539.** The whole drawing re-renders when `inactive` changes. A toggle writes only the class,
+  `data-inactive` and `<title>` of the groups of that part and of the edges and badges at it; a new
+  list with the same ids writes nothing.
+- **D540.** A dimmed part stays readable and operable: it is still a link or a button (D537), so
+  the contrast rules of the palette hold for it. The whole group is dimmed, at a default high
+  enough for that: at `0.7` on the committed palette, text on its dimmed fill or on the page keeps
+  at least 5.72:1 (light) and 6.30:1 (dark), the selected stroke at least 3.11:1 and 4.52:1. A
+  second rule sets `opacity: 1` on the three classes at `:focus-visible`, so the focus ring keeps
+  its full contrast (6.70:1 and 10.48:1). Chosen over dimming only fills, strokes and lines
+  because it needs the least CSS: one value and one rule. 0.4 put text at 2.35:1 and the ring at
+  1.96:1. The title line still says `inactive` (D536).
+- **D541.** Every group drawn for a dimmed edge is dimmed, the pill of a marked direct edge in the
+  layer of the marks (D366) too. That pill is matched by the edge's place in the scene, the index
+  `inactiveParts` names, never by its place among the marked edges.
+- **D542.** `inactive:css` asserts the default of the rule by D540's figures (text 4.5:1, selected
+  stroke 3:1, both themes, on the committed palette) and the `:focus-visible` rule, so a default of
+  0 or 0.4 fails.
+- Tests on stub scenes: `web/ui/test/inactive.test.tsx`, rows `inactive:*`; `inactive:no-layout`
+  also renders every committed scene of `fixtures/expected/site` with and without `inactive`;
+  `inactive:direct-pill` names each part of every scene of `fixtures/expected/route-direct` in
+  turn. Adversary cases `web/ui/test/inactive-adversary.test.tsx`.
+
+## Decided: paired views (2026-11-30)
+
+`story:graph-paired-layers`: a host draws two views of one system side by side (a design and its
+deployment, say) and pairs their parts by id, so a selection in one view marks its pairs in the
+other.
+
+- **D480.** The pairing is one pure function of `web/ui`, `pairSelection(pairs, side, selection)`
+  (`web/ui/src/pair.ts`, exported with the types `Pairs` and `Side` from the package's main entry
+  and from its `./element` entry, D486). It takes a selection or a list of them and returns the `SelectionRef[]` for the other
+  view's `selected`. It imports only the types `Selection` and `SelectionRef` of `types.ts` and
+  touches no DOM; no component calls it. Layout stays the host's: there is no paired component and
+  no two-document scene.
+- **D481.** The host builds the pairs from its own data: `[id in view a, id in view b]`, many to
+  many. metaspec does not read a pack's translation file or any other source of pairs. The sides
+  are `a` and `b`, neutral words.
+- **D482.** A part id in a pair on the selecting side pairs with each id across, in the order of
+  the pairs. A part id that no pair names on that side pairs with the same id, so two views of one
+  document pair without a map. A pair for an id replaces that identity: `[d1, u1]` maps `d1` to
+  `u1` only.
+- **D483.** A link pairs with the same link id only. A link id is built from part ids, and
+  deriving one from a pair of parts would be a guess. A rolled-up edge or badge pairs its own id and
+  each of its `links`; a group box its own id and each of its `members`.
+- **D484.** The result holds each ref once, in the order of the selections and then of the pairs.
+  A ref that names no box of the other view (absent, or inside a collapsed region) marks nothing
+  there and raises no error; there is no roll-up to the region.
+- **D485.** Deselecting is the host's: metaspec emits no deselect event. Setting `selected` emits
+  no event, so the two listeners below cannot call each other.
+- **D486.** `pairSelection`, `Pairs` and `Side` are also exported from the `./element` entry
+  (`dist/element.js`, the one file a plain page loads), and the recipe below and the README import
+  the function from `@beyond10x/metaspec-ui/element`. The main entry reaches React, which ships
+  CommonJS only, so a page with no bundler cannot import it; this replaces the story's first
+  reason (P1) for the main entry, that a page could tree-shake the helper out of it.
+  `scripts/check-ui-package.sh` bundles and typechecks a consumer that imports `pairSelection`
+  from `@beyond10x/metaspec-ui/element` out of the tarball, and fails when the tarball's
+  `dist/element.js` does not export it.
+- **D487.** A side other than `'a'` or `'b'` throws a `TypeError` that names the side. A plain-JS
+  host could pass the name of its element (`'left'`); reading every other word as `'b'` would
+  pair the wrong way without a sign.
+- **D488.** No selection, `null` (what the element's `selected` holds after a deselect), pairs
+  with `[]`; the signature takes `null`.
+- **D489.** `web/ui/README.md` names `pairSelection` in its components section, with the recipe of
+  the two listeners below.
+
+The host recipe, with two `<metaspec-graph>` elements (`left` is view `a`, `right` view `b`):
+
+```js
+import {pairSelection} from '@beyond10x/metaspec-ui/element';
+const pairs = [['zz_d1', 'zz_u1'], ['zz_d2', 'zz_u1']];
+left.addEventListener('metaspec-select', (e) => {
+  left.selected = e.detail;
+  right.selected = pairSelection(pairs, 'a', e.detail);
+});
+right.addEventListener('metaspec-select', (e) => {
+  right.selected = e.detail;
+  left.selected = pairSelection(pairs, 'b', e.detail);
+});
+```
+
+With React, two `GraphView`s in `interaction="select"` share one state the same way, through
+`onSelect` and `selected`. Tests: `web/ui/test/pair.test.tsx` on invented ids: the function, two
+`GraphView`s in one React host, and two `<metaspec-graph>` elements with the listeners above;
+`web/ui/test/pair-adversary.test.tsx`: ids named on one side only, empty and `Object.prototype`
+ids, a wrong side, `null`, the attribute path, and the recipe's import read against what a page
+loading only `dist/element.js` can load.
+
+## Decided: the embedded graph draws the same bytes (2026-11-30)
+
+`story:graph-deterministic-embed`: the same input gives the same SVG bytes in the embedded
+component, so a host can compare a drawing with a stored one (gap 10 of the operator console's
+list). The coordinator took the scoper's defaults D1 to D7.
+
+- **D510.** The id prefix of a drawing is `v-` and the view's key with `/` as `.` (`viewPrefix`,
+  `web/ui/src/anchor.ts`), the static page's `view_prefix` (`crates/metaspec-layout/src/svg.rs`).
+  `GraphView` calls no `useId`, and the element sets no `identifierPrefix` and counts no
+  instances, so neither mount order nor an element made and dropped reaches the bytes; a switch
+  that remounts its view draws the same ids again. One drawing per view id per document scope,
+  unless `idPrefix` is set (D517). Ids are scoped by the shadow root in the
+  element and by the page on the docs site, which draws each view once: on every committed page
+  of both fixture packs no id occurs twice and every `aria-labelledby` and `url(#…)` resolves,
+  with each switch on either view. That `url(#…)` and `aria-labelledby` resolve inside a shadow
+  root is shown in Chromium only.
+- **D511.** The unit of the same bytes is the `outerHTML` of each `svg.sa-scene`, not the shadow
+  root's `innerHTML`: the frame around it becomes a focusable region when it scrolls (its width
+  is the host's), and the svg does not change with it.
+- **D512.** The element has `updateComplete`, a promise that settles once its last render is in
+  the DOM (a layout effect beside the drawing, which draws nothing) and one microtask after it;
+  with no render pending it settles at once, and a render a removal dropped is settled with the
+  unmount. A reader's click (expand, switch) is flushed by React before that microtask. No
+  `toSVG()` and no `flushSync`.
+- **D513.** A nested drawing's ids take `n<i>` per level after the drawing's prefix and `-`, with
+  no further `-` (its marker `v-<key>-n0arrow`, one level down `v-<key>-n0n1arrow`, before
+  `<prefix>-n0-arrow`). So the part of every id after its last `-` holds none, and two views
+  never share an id, as `a` and `a-n0` would.
+- **D514.** The expanded parts and the shown view of a switch stay state of the element; neither
+  is a property. The same clicks give the same bytes, and expanding and collapsing a part gives
+  the bytes of never expanding it. Setting them from outside is a story of its own.
+- **D515.** The element has no live input; the rows about live events run on `GraphView` with a
+  store (story:graph-live-state). The same events give the same bytes, an older `at` that
+  arrives later changes nothing, and events one by one equal a fresh view of the final state; no
+  `at` is drawn.
+- **D516.** The static writer is not changed and is not compared with the component's bytes
+  beyond the id scheme. Raw and rounded attributes stay as they are: the output is
+  deterministic, and a change would rewrite the docs site's markup.
+- **D517.** `GraphView` takes an optional `idPrefix`, and `GraphSwitch` passes it to the view it
+  shows. Without it the prefix is `viewPrefix(view.id)` as D510 says, so the docs site and the
+  element draw the same bytes as before. A host that draws one view twice in one document scope (a
+  stored and a current drawing side by side) gives one of them its own `idPrefix`; the nested
+  drawings' ids follow it as in D513. The figure's anchor `view-<key>` (and a switch's anchor of
+  its other view) is a link target of the docs site and keeps the view key.
+- **D518.** `updateComplete` settles only after the frame measurements have run for the last
+  render: the scroll region's (`useScrollRegion`) and the viewport's (`useViewport`, D520 to D529:
+  whether the frame has a width, and with it the world group, the toolbar and the open height). So
+  the whole shadow root, not only the svg, is what the inputs set so far draw: a frame that scrolls
+  is a region when it settles, and a frame with a width is a viewport, with no later change. Both
+  measurements run in layout effects, whose updates React commits before the commit that drew the
+  frame returns, and so before the microtask that settles `updateComplete`. A later change of the
+  host's width (a `ResizeObserver` callback) is no input and may still change the frame.
+- **D519.** The test headers cite D510 to D519; the adversary's case of two `GraphView`s of one
+  view id in one React page sets `idPrefix` on one of the two drawings.
+- The docs site's React markup changes in its ids only (`sa-g` and React's id, `sa-g_r_0_-t`,
+  become `v-<key>-t`, and the nested markers as in D513); the committed site
+  `fixtures/expected/site` holds no React markup and does not change. The normalising step
+  `norm()` of `web/ui/test/select-out.test.tsx`, and the same in
+  `web/ui/test/live-state.test.tsx` and `web/ui/test/inactive.test.tsx`, are gone.
+- Tests: `web/ui/test/determinism.test.tsx` (rows 1 to 13 of the story, on hand-written scenes of
+  invented words and on every committed page, and row 14 for D517: one view drawn twice in one
+  page, one with `idPrefix`, nested and switched), the rewritten row of
+  `web/ui/test/element.test.tsx` (two embeds of one scene: the same ids, each resolved in its own
+  root), and in the UX lane `web/site/e2e/determinism.spec.ts` (a second page load, elements made
+  before the first mount, references inside nested shadow roots, a narrow and a wide host).
+  Adversary cases: `web/ui/test/determinism-adversary.test.tsx`.
+
+## Decided: two variants of a document (2026-11-30)
+
+`story:graph-variant-diff`: the operator console draws two variants of a running system's
+architecture, and only what differs is marked (gap 7 of the consumer's list of 2026-11-30). The
+decisions A to K of the story, each its default, accepted by the coordinator.
+
+- **D490.** A verb at build time in Rust, `metaspec diff [NAME | --manifest FILE] --pack DIR BASE
+  OTHER [--out FILE] [--deadline SECONDS]` (`--extends` and `--base-pack` as for `score`). BASE and
+  OTHER are `parts-links/1` documents of the one pack, relative to DIR. Each is checked by the
+  pack's tool and laid out as `metaspec render` lays it out (`views_of_checked`, `layout_nesting`
+  with the document's digest, the findings with `nest_unknown`). It writes `metaspec-diff/1`
+  (`schema/metaspec-diff-1.schema.json`) to `--out` or stdout: `pack`, `base` and `other`
+  (`document`, `digest`), `summary`, `changes` and `scenes` (`base`, `other`). Exit 0 when written;
+  1 when the pack is refused or a check did not answer (`not_trusted`, `no_tool` and the others, as
+  `score`: the state is printed and nothing is written), and when `--out` cannot be written
+  (D547); 2 on bad usage, a document outside the
+  pack, and a file of no `parts-links/1` class. No `docs build` flag and no layout in the browser.
+- **D491.** The marks live in the scenes the verb writes (B): the base scenes mark what was
+  `removed`, `changed` or is `inside`, the other scenes what was `added`, `changed` or is `inside`
+  (D: a removed part is marked on the base, no ghost on the other, so neither layout changes).
+- **D492.** A part that nests a document on both sides, with two digests, is compared by the
+  graphs of the two documents (C, I): an inner part that differs is an entry with the path of the
+  nesting parts before its id, and each nesting part above it is `inside`. Two digests whose
+  documents read as equal graphs are no change. A graph is compared by its parts and links only;
+  its path, name, top-level markers and sequences are not. A digest no document has on either side,
+  a chain that closes (a digest already on the chain of its side) and a part at the depth cap
+  (`nests::MAX_DEPTH`, as the drawing) are compared by the text of the digest: a different text is
+  `changed` with the nesting field.
+- **D493.** Identity and fields: a. a part by its id; b. a link by its id as it is (H), so a renamed
+  link is `removed` plus `added` (repeats of one text: D543); c. a field by its value: a marked place is its value and its
+  `vary` is not compared (E). `fields` of a `changed` entry are the names that differ, sorted:
+  the part's or link's field keys, `block` for the block word, `border` for a part on the border of
+  one side only, `added_by` for a link. The field that holds the two digests is left out when the
+  documents are compared by their graphs. A part whose own fields differ is `changed` even when
+  its document differs too; its inner entries follow it.
+- **D494.** `changes` are in this order: the parts of the base in its order (each `removed`,
+  `changed` or `inside`, a nesting part's inner entries right after it), then the parts only the
+  other has in its order, then the links the same way. `summary` counts the entries of each change;
+  a document against itself has no entry and four zeros. Two runs write the same bytes.
+- **D495.** `change` is an optional key of a box, an edge and a badge of `metaspec-scene/1`
+  (`$defs/change`, `added`, `removed`, `changed`, `inside`), inside version 1 as `hub`, `focus` and
+  `nested` were added; nested boxes, edges and badges take it through the same items. It is set
+  after layout (`metaspec_layout::diff::mark`, as `Scene::link_focus` sets `focus`), so no box
+  moves, and is skipped when absent: every committed scene, the docs site and every page keep
+  their bytes. `diff::unmark` drops it; a marked scene without it equals the unmarked one byte for
+  byte.
+- **D496.** A box that stands for several parts (G): a collapsed region's box takes the change of
+  its own part, else `inside` when a part in the region (through `in`, at any depth) or a link
+  between two of its parts differs; a group's box takes the change all its members share, else
+  `inside`. An edge or a badge that stands for several links (`links`) takes the change they all
+  share, else `inside`. A ghost is never marked.
+- **D497.** No marks in a matrix scene and none in the static SVG (`svg.rs`) (F): `changes` still
+  names them. Search variants (patches of `metaspec-result/1`) are out of scope (J).
+- **D498.** `GraphView` draws a `change` on a box, an edge and a badge, at the top level and in a
+  nested drawing: a class `sa-scene__<box|edge|badge>--<new|removed|changed|inside>` (an added
+  part or link is `--new`: `sa-scene__edge--added` is a link a refs field added), the attribute
+  `data-change` with the word, a last line of its `<title>` (`added in this variant`, `removed in
+  this variant`, `changed in this variant`, `changed inside`), and on a box one outline rect
+  `sa-scene__change` 6 px outside its body. The `<desc>` says how many differ. Solid, thick, dashed
+  and dotted lines tell the four apart without colour; the colours are `--sa-change-added`,
+  `--sa-change-removed`, `--sa-change-changed` and `--sa-change-inside`, falling back to
+  `--sa-link`, `--sa-finding` and `--sa-muted`. No coordinate of a box, an edge or a pill changes;
+  select and live layers work on a changed box as on any other. `<metaspec-graph>` draws it in its
+  shadow root.
+- **D499.** Tests on hand-built graphs of invented words with stub digests
+  (`crates/metaspec-core/tests/cases/diff.rs`, `crates/metaspec-layout/tests/cases/diff.rs`), on the
+  two packs of `fixtures/nests/` and on a copy of each in the target directory with a variant of the
+  nested document beside it (`crates/metaspec/tests/diff/`), and on stub scenes and every committed
+  scene (`web/ui/test/variant-diff.test.tsx`). That a scene without `change` draws as before is
+  held by `web/ui/test/variant-diff.scenes.sha256`, the digest of `GraphView`'s markup of every
+  committed scene with each nested drawing shown, written on the commit before this story;
+  `METASPEC_BLESS=1` rewrites it, and its diff is part of the review of a change of the markup. No
+  fixture pack changes. K: the story depends on `story:graph-nested-expand` for the nesting.
+
+Adversary pass 1 on the story, accepted by the coordinator:
+
+- **D543.** Repeats of one link text (`<from>-><to>:<carries>`, the second and later with `#<n>`,
+  from refs records or repeated `links`) are paired first by equal fields (`fields` and
+  `added_by`): a repeat with an equal repeat of the same id, then with the first equal one left in
+  the other document's order. The rest pair by their order among the repeats, the same `#<n>`, so a
+  `changed` pair has one id in both documents and each scene marks its own edge (D496); a repeat
+  left without one is `removed` or `added`. Swapping two repeats is no change
+  (`crates/metaspec-core/src/diff.rs`, `pair_links`).
+- **D544.** Only the field the class's `nests.field` names is left out as the nesting field when
+  the two documents are compared by their graphs; a graph read carries that name
+  (`Graph::nests_field`, not written in `metaspec-graph/1`: the class names it). Another field
+  holding the same digest text counts as a field change.
+- **D545.** A `change` word outside `added`, `removed`, `changed` and `inside` (a scene of another
+  writer or release) draws as no change in `GraphView`: no class, no `data-change`, no title line,
+  no outline and not counted in the `<desc>`; the markup equals the scene's without `change`.
+- **D546.** The drawing's `<desc>` counts every marked box, edge and badge of the scene, those of
+  nested drawings included, whether a nested drawing is shown or not.
+- **D547.** D490's exit list names an `--out` that cannot be written: exit 1, its path and the
+  error on stderr, nothing on stdout (`crates/metaspec/src/diff.rs`), as the code does.
+
+## Decided: a wide graph fits, zooms, pans and follows one part (2026-11-30)
+
+`story:graph-viewport`: a consumer found that a graph wider than its frame only scrolls sideways,
+and that the packs' own renderers open their pages at 24 to 31 % zoom, which its owner called
+unreadable (gap 8 of the embed consumer: 40 and more parts readable, with pan and zoom, labels
+at least 12 px on screen). The coordinator accepted the scoper's defaults D1 to D10 of the story.
+
+- **D520.** The floor of the zoom is the scale at which 11 px text (box lines, edge labels, band
+  titles, a child's label) draws at `minLabelPx`, a prop of `GraphView` and `GraphSwitch` and the
+  attribute `min-label-px` of `<metaspec-graph>`: 12 by default, so 12/11 = 1.091. A drawing
+  opens at max(floor, min(fit, 1)), fit being the frame's width over the scene's; zoom out stops
+  at the floor. `minLabelPx` 0 turns the floor off; the least scale is then the open one. A
+  finding mark and the live strip (10 px) do not count: counting them would put the floor at 1.2.
+  A `min-label-px` that is no number of 0 or more is `metaspec-error`, and the default holds;
+  its text is trimmed first, and an empty or blank one is no number (D552).
+- **D521.** ctrl or meta and the wheel (and a trackpad's pinch, which the browser sends so)
+  zoom about the pointer, by 1.25 per 100 of `deltaY`; shift and the wheel pan sideways; a plain
+  wheel is the page's and scrolls it. A drag of one pointer pans by its length, once it moved
+  4 px; two pointers zoom by the ratio of their distances about the point between them. A click
+  that ends a drag or a pinch selects and opens nothing; a click of a key is never one (D548).
+  The frame has `touch-action: none`, so
+  one finger pans the drawing; the reader scrolls the page by touching outside it.
+- **D522.** Zoom and pan change one transform, `translate(x y) scale(s)` of the world group
+  `g.sa-scene__world` that holds everything drawn (the title and description stay on the svg);
+  the viewport (`web/ui/src/viewport.ts`) writes it through a ref, so a wheel tick or a key
+  renders nothing and changes no other element. At least 64 px of the scene stay in the frame
+  (in a frame smaller than that, the frame stays filled, D553).
+  The frame (`sa-graph__frame--view`) clips, `overflow: clip`, and never scrolls; the svg fills
+  it. No layout runs in the page.
+- **D523.** The stops of a drawing (`web/ui/src/stops.ts`): in select mode each part box (not a
+  ghost, not a section container `side:`), each edge at its pill and each badge; in navigate
+  mode each box that is a link and each finding mark; in both the expand button of each part that
+  nests a document. Above 12 stops the drawing is one stop of the Tab key (the focused stop has
+  tabindex 0, the others -1) and the arrows move to the nearest stop in their direction (scored
+  by the distance along it plus twice the distance across), with no wrap; Home and End go to the
+  first and last stop in reading order (top to bottom, then left to right). At 12 or fewer every
+  stop keeps tabindex 0 and the arrows still move. A stop reached by the keyboard is panned into
+  view with 16 px around it; one a pointer presses is not moved, touch included, whose focus
+  follows its pointerup: the press counts until its click or the next press (D549). Enter and
+  Space do what they did.
+- **D524.** The toolbar (`web/ui/src/ViewportTools.tsx`) stands above the frame: three native
+  buttons, Zoom in, Zoom out and Fit, which do what `+` (or `=`), `-` (or `_`) and `0` do with
+  the focus in the frame; Fit returns to the open scale, not panned. Zoom out is off at the
+  floor and zoom in at the largest scale (`aria-disabled="true"`, D550), set by the viewport
+  without a render. A key with
+  ctrl, meta or alt is the browser's. A drawing with no stop makes its frame the one stop, a
+  region named after the view, whose arrows pan it by 40 px.
+- **D525.** Following parts keeps the boxes that stand for them (their own, or a group whose
+  `members` hold one), every edge and badge with one of those boxes at an end, the boxes at the
+  other ends, and the container of each kept box up to the top; a rolled-up edge follows its end
+  boxes only, not the links it stands for (`neighbourhood`, `web/ui/src/follow.ts`). A selection
+  that no drawn box stands for dims nothing (D551). The element
+  follows the parts its host selected when `follow` is set (a boolean attribute, or the
+  property); `selected` stays the host's. The docs site has a fourth button, Follow, a toggle
+  with `aria-pressed`: while on, the drawing is in select mode with a selection of its own (no
+  box is a link), and a caption under it names the part followed with a link "open its page" to
+  its focus page (a region: "open its view"). Off, the drawing is as before.
+- **D526.** What following leaves out has the class `sa-scene__box--dim`,
+  `sa-scene__edge--dim` or `sa-scene__badge--dim` and the opacity `--sa-follow-dim` (0.35); no
+  title line. It is not the dim of `story:graph-inactive-parts`. Finding marks and live strips
+  are not dimmed.
+- **D527.** The largest scale is 4; a button or key step is 1.25. A switch of `GraphSwitch`
+  draws the other view afresh (its key), fitted again: the two views differ.
+- **D528.** Before its first effect (a server render, the first render of a hydrated page) a
+  drawing is drawn as before: the svg at the scene's size with its `viewBox`, no world group, no
+  toolbar, every stop tabindex 0. While its frame has no width (jsdom, a hidden tab) the svg
+  keeps its size and there is no world group and no toolbar. The stops of D523 apply once the
+  drawing is mounted, also before its frame has a width (D554); the viewport once it has one,
+  which a resize observer notices. So the committed site `fixtures/expected/site`, the static
+  page and every page without script keep their bytes and their tab order.
+- **D529.** The frame's height is the scene's height times the open scale
+  (`--sa-graph-open-height`, written by the viewport), at most 70 vh; a host sets
+  `--sa-graph-height` to override both. When capped, the reader pans vertically too. The colours
+  of the toolbar are variables of the palette, with no fallback, since `styles.css` writes no
+  literal colour (D506).
+
+The adversary's pass on the story found eight cases red (2026-11-30); the coordinator decided
+D548 to D554 for them.
+
+- **D548.** A click with `detail` 0 (a key such as Enter on a link, or assistive technology) is
+  never swallowed, whatever drag came before it. The swallow a drag or a pinch sets ends after
+  its pointerup, in the next task, when no click followed it (a touch pan sends none); a click
+  or the next press ends it too (`web/ui/src/viewport.ts`).
+- **D549.** A stop that a pointer press focuses, touch included, is not panned into view. The
+  viewport remembers the press until its click or the next press, since a touch tap focuses
+  with its compatibility mousedown after its pointerup; a drag, a pinch or a cancelled pointer
+  is forgotten with its swallow (D548), as no click follows it. D523 says so.
+- **D550.** Zoom in at the largest scale and Zoom out at the floor take `aria-disabled="true"`
+  (removed again off the end) and ignore a press, instead of the native `disabled` of D524: a
+  native disabled button drops the keyboard focus that pressed it to the page, so the next Tab
+  started at the top of the page. The buttons keep their focus and their tab order; the
+  viewport still writes the attribute without a render, and only when it changes.
+- **D551.** A `follow` selection that no drawn box stands for (not a box's id, not in a group's
+  or a region's `members`) dims nothing; with some ids drawn and some not, the drawn ones are
+  followed. `neighbourhood` starts from the boxes that stand for the ids, never from a bare id.
+  D525 says so.
+- **D552.** `min-label-px` is trimmed before it is read; an empty or blank value is no number,
+  so it is `metaspec-error` and the default holds, as D520 says for any value that is not a
+  number of 0 or more. No attribute (or `null`, `undefined`) is the default with no error.
+- **D553.** The pan bounds never cross: on each axis the part of the scene kept in the frame is
+  the least of 64 px, the drawn scene and the frame, so in a frame lower (or narrower) than
+  64 px every part of a zoomed scene can still be shown.
+- **D554.** D528's text matches the code: the stops of D523 apply once the drawing is mounted,
+  also before its frame has a width. Above 12 stops one of them is the tab stop and the arrows
+  move between them from the first effect; at 12 or fewer every stop keeps tabindex 0 and the
+  arrows move once the viewport is active. Only the viewport (the world group, the toolbar,
+  panning a stop into view) waits for the width.
+- Adversary cases: `web/ui/test/viewport-adversary.test.tsx`,
+  `web/site/e2e/viewport-adversary.spec.ts`.
+- Tests on hand-written scenes of invented words: `web/ui/test/viewport.test.tsx` (the frame's
+  size stubbed; a MutationObserver and a React `Profiler` show that a zoom changes only the
+  world group and renders nothing; a server render hydrates with no mismatch),
+  `web/ui/test/roving.test.tsx`, `web/ui/test/follow.test.tsx`. The UX lane
+  (`web/site/e2e/viewport.spec.ts`) opens the widest drawing of the committed docs site, found by
+  scanning `fixtures/expected/site`, at 1440x900 and a stub of 45 parts in `<metaspec-graph>`
+  900 px wide: no scrollbar, every label of 11 px or more at 11.99 px or more on screen, ctrl and
+  the wheel, a drag, the keys, a pinch (Chromium touch events), follow, and axe-core in both
+  themes.
+
+## Decided: the host sets light or dark (2026-11-30)
+
+`story:graph-theme-tokens`: a host page that embeds `<metaspec-graph>` sets light or dark from the
+shared design tokens. The defaults of the story's decisions 1 to 10, but decision 5 (see D508).
+
+- **D500.** The attribute and property `theme` of `<metaspec-graph>` picks the set of the palette:
+  `dark`, or `light`. The page and live variables (`--sa-bg` to `--sa-link`, `--sa-live-<tone>`,
+  `--sa-inactive-opacity`) set on the element itself override both sets: a rule of the page on
+  `metaspec-graph`, or the element's `style`, comes from outside the shadow root and wins over
+  its `:host` rules. `web/ui/README.md` lists the variables; `theme:contract-list` holds the list
+  equal to those `styles.css` reads and `palette.css` sets.
+- **D501.** `palette.css` stays the docs site's file, byte for byte (D472). The shadow sheet
+  (`shadowCss`) writes its `:root` as `:host` and its `html[data-theme='dark']` as
+  `:host([theme='dark'])`, so it holds neither `:root` nor `html[data-theme`. With no `theme`, or
+  any value but `dark`, the element draws light, as before. It reads neither
+  `prefers-color-scheme` nor the page's `data-theme`; this replaces the last sentence of D472.
+- **D502.** `theme` redraws nothing: the getter reads the attribute, the setter writes it, and the
+  attribute is not observed, so a change is a change of the cascade only. A `theme` a page set
+  before the element was defined is taken when the element is attached, as `scene` is.
+- **D503.** The five live tones are fields of `palette::Page` (`live_ok` to `live_idle`), per
+  theme, so the contrast test of `palette.rs` holds them: each at least 3:1 on the page. The light
+  set keeps the former fallbacks of `styles.css` but idle, which is the line colour `#6b7280`
+  (the former `#9ca3af` was 2.54:1 on white); the dark set is `#4ade80`, `#60a5fa`, `#fbbf24`,
+  `#f87171` and `#9ca3af`. `palette_css` writes them as `--sa-live-<tone>` in both sets and
+  `styles.css` drops its fallbacks. `palette::css()` of the static page is unchanged: it draws no
+  live state. The same test holds the link and finding colours at 3:1 on every fill.
+- **D504.** With `theme` set, the element paints a backdrop of `--sa-bg`, on the host and on its
+  mount box: the host is inline unless the page says otherwise, and an inline box paints nothing
+  behind the block it holds (measured: on a black page the drawing lay on black). So the contrast
+  of the drawing holds on a page of any colour. Without `theme` nothing is painted, as before.
+- **D505.** `theme="dark"` sets `color-scheme: dark` on the host, so its scrollbars are dark.
+- **D506.** `styles.css` writes no colour but the fallbacks of its three derived tokens
+  (`--sa-card`, `--sa-edge`, `--sa-rule`); every other colour is a variable of the palette
+  (`theme:no-literal`).
+- **D507.** A variable set on an ancestor of the element is not read: the `:host` rules set every
+  page variable on the element, which wins over what it would inherit. `--sa-graph-height` and the
+  colours of a variant diff (`--sa-change-added`, `--sa-change-removed`, `--sa-change-changed`,
+  `--sa-change-inside`) are no exception: like every other variable they are declared on `:host`,
+  so a host sets them on the element itself. The README says so and
+  `theme:ancestor-is-not-read` holds it.
+- **D508.** The opacity of an inactive part stays D540's `var(--sa-inactive-opacity, 0.7)`, in
+  both themes: decision 5's default of 0.4 is superseded, since 0.4 put text at 2.35:1. At 0.7 the
+  figures of D540 hold in the dark set the element draws, which is the docs site's dark set.
+- **D509.** No size variables and no JSON file of tokens. The fonts follow `--b10x-font-sans` and
+  `--b10x-font-mono`; a wider font may overflow a box, since boxes are laid out at build time. A
+  colour change moves no box (`theme:no-layout-change`).
+- **D555.** `--sa-inactive-opacity: 0.7` is declared in the `:root` rule of `styles.css`, which the
+  element writes as `:host`, so an ancestor's value does not reach the drawing, as the README and
+  D507 say; the docs site keeps reading it from its own `:root`. The rule stays D540's
+  `var(--sa-inactive-opacity, 0.7)`. Every variable the shadow sheet reads is declared on `:host`
+  or by a colour class, but `--b10x-font-sans` and `--b10x-font-mono`, which follow the page
+  (D509): `theme:host-declares-what-it-reads`, and `adv:host-sets-every-variable`,
+  `adv:ancestor-opacity`.
+- **D556.** `:host([theme])` sets `color-scheme: light`, ahead of the rule of D505, so a light
+  element on a dark page keeps light scrollbars (D501): `theme:shadow-css`, `adv:light-scheme`.
+  Without `theme` the element keeps the page's scheme, as before.
+- **D557.** Each of the five dark live tones differs from its light tone. `theme:palette-contrast`
+  asserts it per tone, so a dark tone set to the light one fails it (the adversary's mutant of
+  `DARK.live_warn`, which passed the comparison of the whole set).
+- **D558.** The CHANGELOG entry says that a site's `palette.css` is regenerated with this
+  `styles.css`: the live tones have no fallbacks there any more, so with an older `palette.css` the
+  live dots and pill borders lose their tones.
+- Tests on stub scenes of invented words: `web/ui/test/theme.test.tsx` (rows `theme:attr`,
+  `theme:upgrade`, `theme:no-rerender`, `theme:shadow-css`, `theme:host-declares-what-it-reads`,
+  `theme:contract-list`, `theme:no-literal`), `crates/metaspec-layout/tests/cases/palette.rs`
+  (`theme:palette-contrast`), and in the UX lane `web/site/e2e/element-theme.spec.ts` (the
+  colours, layout, override, both limits, backdrop, two elements, the four states and axe, in a
+  real browser). The four states (a live status, a selected part, a finding, an inactive part)
+  are drawn there by the built package's `GraphView` and put in the element's shadow root, since
+  the element takes no live store and no inactive list. Adversary cases
+  `web/ui/test/theme-adversary.test.tsx`, `web/site/e2e/element-theme-adversary.spec.ts` and
+  `crates/metaspec-layout/tests/cases/palette_adversary.rs`.
+
+## Decided: a crate of graph predicates (2026-11-30)
+
+`story:graph-predicates`: an adopter whose documents follow the parts and links of
+`metaspec-graph/1` takes its graph checks from one crate instead of a private copy each.
+The decisions D1 to D12 of the story, each taken on its default.
+
+- **D580.** The crate is `metaspec-graph` (`crates/metaspec-graph`), named after the format. Its
+  functions: `cycles` (P1), `reachable`, `reaching` and `path` (P2, P3), `layers` (P4),
+  `project` (P5), `tree` (P6), `diff` (P7), and `nodes` and `edges`, what every one reads.
+- **D581.** It does not depend on `metaspec-core`, which pulls a schema validator and five more
+  libraries: it owns the three fields it reads (`Graph { parts: [Part { id }], links: [Link {
+  from, to, carries }] }`, `Deserialize` only, no `deny_unknown_fields`, so a whole
+  `metaspec-graph/1` document reads in) and depends on `serde` alone; `serde_json` only to test.
+- **D582.** A node is a distinct part id. An edge is the triple (from, to, carries): parallel
+  links with one triple are one edge, and a link with a missing field or an end that names no part
+  is no edge. `diff` compares triples, never link ids, whose `#<n>` is positional.
+- **D583.** `EdgeTypes` is `All` or `Only(set)`; an empty set follows no edge.
+- **D584.** P5 is `project` (every node, the chosen edges) and `path(from, to, types)`. `cycles`,
+  `reachable`, `reaching`, `path` and `tree` take the same `EdgeTypes`, and each equals its run on
+  `project` with `All`. `layers` and `diff` read every type; for a subset they run on `project`.
+- **D585.** P2's witness is `path`: of the shortest paths the least by its node ids, then by its
+  types. A breadth-first search over adjacency sorted by (to, carries) finds it directly: the
+  first edge to a node comes from the earliest node of the level before, which holds the least
+  path. `reachable` and `reaching` include their start; an id that is no node reaches nothing.
+- **D586.** P4 allows only the listed (from layer, to layer) pairs, one layer with itself only
+  when listed. An edge with an unmapped end is no violation, and that end is named in `unmapped`.
+- **D587.** P6 reads `from` as the parent (`Parent::From`) or `to` (`Parent::To`). A forest
+  passes. The report names the cycles of the chosen types, the nodes with more than one distinct
+  parent (sorted, each with its parents) and the roots, every node without a parent.
+- **D588.** One order for every output (`order.rs`): ids by bytes, edges by (from, to, carries),
+  paths in path order, each cycle sorted and the cycles by first member. Nodes are numbered in
+  byte order, so the index sorts numbers. Sorted collections only: the crate's `clippy.toml`
+  disallows `HashMap` and `HashSet`, which `task check:rust` runs. P1 is an iterative Tarjan,
+  so no recursion meets the small stack of the Windows target.
+- **D589.** The property cases use an inlined seeded generator (splitmix64; at most 16 nodes and
+  40 links, 1 to 3 types, self-loops, parallel links, repeated part ids, dangling ends, missing
+  fields) against naive oracles (closure and distance matrices, every shortest path listed), and
+  every committed `fixtures/expected/<pack>/graphs/*.json` with its own types and each part's
+  `block` as its layer. No new dependency (no `proptest`, `rand` or `petgraph`).
+- **D590.** The crate stays `publish = false`; an adopter takes it by the git tag of a release
+  (`crates/metaspec-graph/README.md`). Publishing it waits for the owner.
+- **D591.** The workspace version stays 0.2.0; the release step moves it to 0.3.0, the first
+  release with the crate.
+- **D592.** `Graph`, `Part` and `Link` are `#[non_exhaustive]`, so a field added after 0.3.0 (a
+  link id, a part's container) is no breaking change for an adopter. Their fields stay public
+  to read; a value is made by the serde reading or by `Graph::new(parts, links)`,
+  `Part::new(id)`, `Link::new(from, to, carries)` (all three set) and `Link::partial(from, to,
+  carries)` (each an `Option<&str>`, for a link with a missing field). The tests and the README
+  example build graphs only so.
+- Tests: `crates/metaspec-graph/tests/` (one binary; rows 4 to 12 of the story), among them
+  seven size cases, one per predicate, on 1,000 nodes and 20,000 edges in three shapes (random, a
+  chain whose witness has 999 edges, one component), each answer under 5 s, the build untimed.
+
+## Decided: wrap_width counts the rows of labels and the gaps (2026-11-30)
+
+`story:rows-wrap-width-labels` of `epic:cloudspec-pack`: `wrap_width` did not bound a layered
+`rows` scene whose width is made by a row of labels or by the gaps of the routes, a gap the cut of
+D290 does not count. cloudspec 3819044, `architectures/groups.yaml`: a rows view
+`collapse: { blocks: [architecture], groups: [{ block: edge }] }` with `wrap_width: 400` was
+487 px (a row of 8 labels, 448 px with its gaps and margins, which the cut did not narrow); a
+plain rows view with `wrap_width: 600` was 700 px (96 gaps for 31 links in its rows of boxes).
+
+- **D560.** A row of labels that the sweeps and the pull-in (D265) leave past the bound stacks its
+  pills on lines: its gaps are pulled in alone, then each pill, in the row's order, goes on the
+  first line where it fits from the left margin, 10 px after the pill before it, its right edge
+  within the bound less the margin; a pill that fits no line starts a new one. A row of labels
+  within the bound, and every row of a view without `wrap_width`, keeps one line and its places.
+- **D561.** Lines are one pill (18 px) and 4 px apart: a stacked row is 22 px higher per line
+  after the first, and nothing else of the scene's height changes. An edge goes to its pill on
+  its line; a gap passes the whole stacked row.
+- **D562.** A pill keeps 10 px clear of each gap that crosses its row (8 px wide), as two items of
+  a row of labels keep apart. A pill that fits a new line only over a gap is drawn at the left
+  margin over it, within the bound.
+- **D563.** After a first pass, a row of two boxes or more that is still past the bound (its
+  boxes and the gaps of the links that cross it, after the pull-in) has its band cut once more:
+  on a second pass the cut of that band counts in each row the links from a row above it to a
+  row below it, each at the most room a gap can take in a row of boxes whatever the order
+  (8 px and 10 px, and for two of them 8 px more: a gap beside a box at an end, 18 px). The other
+  bands keep the cut of D290. At most two passes; the second's scene is drawn whether or not a
+  row still passes, each band cut as D568 keeps it. The same input draws the same scene.
+- **D564.** What may still pass the bound: one box, one label or one title wider than it (D290);
+  a row of one box with more gaps than the bound holds, which no cut narrows; and a row of labels
+  with more gaps than the bound holds (D569).
+- **D565.** A view without `wrap_width`, a scene within its bound and a direct view take neither
+  step: on cloudspec 3819044, with four rows views added to every class with views (the two above
+  and the same two without the key), 721 of 722 pages are byte for byte as before; on the 722nd,
+  `architecture/groups`, exactly the two scenes over their bound changed. The committed scenes,
+  pages and site of the fixture packs do not change. A direct view (D361) has no row of labels and
+  no gap, so its `wrap_width` was exact already.
+- **D566.** cloudspec 3819044 `groups.yaml`: collapsed at 400, 487 to 400 px wide, 706 to 728 px
+  high (one line more); plain at 600, 700 to 600 px wide, 14 to 16 rows, 1664 to 1900 px high;
+  each scene with the boxes (id, width, height) of the view without the key. Row `width:labels`
+  of `scripts/acceptance.d/cloudspec-width.sh` renders a scratch copy of `packs/cloudspec.yaml`
+  with those four views; `packs/cloudspec.yaml` does not change.
+- **D567.** The cases are `crates/metaspec-layout/tests/cases/wrap_width_labels.rs`: a row of
+  twelve labels above a band of one box, a gap crossing a stacked row, the bound exactly met and
+  one px less, a band cut again for its gaps, and a row whose two gaps lie at its ends, cut only
+  when each counts 8 px more (D563); each under 0.2 s.
+
+Adversary pass 1 on the story, accepted by the coordinator
+(`crates/metaspec-layout/tests/cases/wrap_width_labels_adversary.rs`):
+
+- **D568.** The second pass keeps a cut band only when its widest row with its gaps counted
+  (D563) is narrower than that band was after the first pass (its widest row of boxes, after the
+  pull-in); otherwise the band stays as the first pass drew it. A cut moves a box into a later row
+  that the links of the boxes before it then cross: at `wrap_width` 292 a band of two boxes cut in
+  two drew 566 px where the first pass was at most 358 px. So the second pass never widens the
+  scene by a row of boxes.
+- **D569.** D564 also lists a row of labels that holds the gaps of links crossing it from bands
+  above and below (links that span three bands or more): between two rows of one box, 12 links
+  that cross the row above it and 12 that cross the row below it put 24 gaps in it, 454 px at
+  their tightest at `wrap_width` 400, while each row of boxes holds 12 and fits. No cut of one
+  band narrows it; the scene is that row's width, and every row of boxes keeps within the bound.
 
 ## Open questions
 

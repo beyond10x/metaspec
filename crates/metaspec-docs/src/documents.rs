@@ -2,11 +2,14 @@
 //! as drawings, its check, its parts and links as tables, its marked places), one page per
 //! `records/1` document with the tables the manifest names, the rules page, and the pack page.
 
-use crate::document::{DocumentPage, Focus, check_sentence, file_stem, page_names, state_word};
+use crate::document::{
+    DocumentPage, Focus, check_sentence, file_stem, page_id, page_names, state_word,
+};
 use crate::md::{cell, code, plural, text};
 use crate::site::{Ctx, Item, Page, category, rel, route_of};
 use metaspec_core::adapter::is_unread;
 use metaspec_core::graph::Marker;
+use metaspec_core::links::{self, Link};
 use metaspec_core::manifest::{DocumentClass, FocusTable, Layout, Shape, Table};
 use metaspec_core::pack::Document;
 use metaspec_core::tool::CheckState;
@@ -252,6 +255,41 @@ fn folded(s: &mut String, section: &str, title: &str, rows: usize) {
     );
 }
 
+/// The way from any page of the pack on the docs site to the pack's output root (D376): the
+/// pack's route base (`/<pack>`, the route of its pack page) and `/`. Every page of the pack
+/// resolves a relative `href` of a link to the same target with it, whatever its route.
+fn root_of(ctx: &Ctx) -> String {
+    format!("{}/", ctx.base.trim_end_matches('/'))
+}
+
+/// The tag of `PageLinks` under the key `links` with the links of a page to pages outside the
+/// pack (D327), each relative `href` from the pack's route base (D376); nothing without links,
+/// so such a page stays as it was (D329).
+fn outside(ctx: &Ctx, p: &mut Page, links: &[Link]) -> String {
+    if links.is_empty() {
+        return String::new();
+    }
+    let links = links::drawn_from(links, &root_of(ctx));
+    p.component("PageLinks", "links", json!({ "links": links }))
+}
+
+/// The tag of `PageLinks` in the cell of the `k`-th document of a class's index, under the key
+/// `links-<k + 1>`, each relative `href` from the pack's route base (D376); an empty cell without
+/// links.
+fn link_cell(ctx: &Ctx, p: &mut Page, k: usize, links: &[Link]) -> String {
+    if links.is_empty() {
+        return String::new();
+    }
+    let links = links::drawn_from(links, &root_of(ctx));
+    p.component(
+        "PageLinks",
+        &format!("links-{}", k + 1),
+        json!({ "links": links }),
+    )
+    .trim_end()
+    .to_string()
+}
+
 fn title_of(p: &Page) -> String {
     p.front
         .iter()
@@ -323,14 +361,21 @@ fn class_index(
                 .map(|c| c.pages.as_slice())
                 .unwrap_or(&[]);
             s.push_str("Each page draws the document in the views of its class, with the findings of the pack's tool on the parts and links they name.\n\n");
-            s.push_str("| document | parts | links | check | findings |\n|---|---|---|---|---|\n");
-            for d in drawn {
+            let linked = drawn.iter().any(|d| !d.links.is_empty());
+            if linked {
+                s.push_str("| document | parts | links | check | findings | outside the pack |\n|---|---|---|---|---|---|\n");
+            } else {
+                s.push_str(
+                    "| document | parts | links | check | findings |\n|---|---|---|---|---|\n",
+                );
+            }
+            for (k, d) in drawn.iter().enumerate() {
                 let check = match (d.check.state, &d.check.result) {
                     (CheckState::Ran, Some(r)) if r.valid => String::from("valid"),
                     (CheckState::Ran, _) => String::from("not valid"),
                     (state, _) => format!("not checked ({})", state_word(state)),
                 };
-                let _ = writeln!(
+                let _ = write!(
                     s,
                     "| [{}]({}) | {} | {} | {check} | {} |",
                     text(&d.name),
@@ -344,6 +389,10 @@ fn class_index(
                         .count(),
                     d.findings.len()
                 );
+                if linked {
+                    let _ = write!(s, " {} |", link_cell(ctx, &mut p, k, &d.links));
+                }
+                s.push('\n');
             }
         }
         Shape::Records => {
@@ -353,14 +402,25 @@ fn class_index(
                 let _ = write!(header, " {} |", text(&t.title));
                 rule.push_str("---|");
             }
+            let linked = !class.links.is_empty() && !pages.is_empty();
+            if linked {
+                header.push_str(" outside the pack |");
+                rule.push_str("---|");
+            }
             let _ = writeln!(s, "{header}\n{rule}");
-            for page in pages {
+            for (k, page) in pages.iter().enumerate() {
                 let mut row = format!("| [{}]({}) |", text(&title_of(page)), rel(&id, &page.id));
                 if let Some(Value::Array(tables)) = page.data.get("tables") {
                     for t in tables {
                         let n = t["rows"].as_array().map_or(0, Vec::len);
                         let _ = write!(row, " {n} |");
                     }
+                }
+                if linked {
+                    let source = page.front.iter().find(|(k, _)| *k == "source");
+                    let path = source.and_then(|(_, v)| v.as_str()).unwrap_or_default();
+                    let put = links::of_document(&class.links, path, page_id(&page.id));
+                    let _ = write!(row, " {} |", link_cell(ctx, &mut p, k, &put));
                 }
                 let _ = writeln!(s, "{row}");
             }
@@ -724,6 +784,7 @@ fn document_page(ctx: &Ctx, class: &DocumentClass, d: &DocumentPage) -> Page {
     p.set("kicker", class.title.clone());
     ctx.source(&mut p, &d.document);
     let mut s = String::from(ctx.banner());
+    s.push_str(&outside(ctx, &mut p, &d.links));
 
     let (sentence, _) = check_sentence(d);
     s.push_str("## Check\n\n");
@@ -992,6 +1053,8 @@ fn record_page(ctx: &Ctx, class: &DocumentClass, d: &Document, id: String) -> Pa
     p.set("kicker", class.title.clone());
     ctx.source(&mut p, &d.path);
     let mut s = String::from(ctx.banner());
+    let put = links::of_document(&class.links, &d.path, page_id(&p.id));
+    s.push_str(&outside(ctx, &mut p, &put));
     let mut tables = Vec::new();
     for (n, t) in class.tables.iter().enumerate() {
         let data = table_data(t, value, &|v| crate::kpis::scalar(Some(v)));
@@ -1163,6 +1226,7 @@ pub fn pack_page(ctx: &Ctx, pages: &[Page]) -> Page {
     }
     p.flag("hide_table_of_contents", true);
     let mut s = String::from(ctx.banner());
+    s.push_str(&outside(ctx, &mut p, &m.links));
     let layers = ctx
         .pack
         .blocks

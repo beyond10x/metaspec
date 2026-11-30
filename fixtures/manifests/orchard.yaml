@@ -4,6 +4,10 @@ title: Orchard
 summary: An invented pack of an orchard, for the tests of metaspec.
 visibility: private
 
+links:
+  - { title: "Notes <b>draft</b>", href: "https://example.org/orchard/notes" }
+  - { title: Overview, href: "drawings/index.html" }
+
 blocks:
   path: blocks
   strip_prefix: orchard.
@@ -19,6 +23,9 @@ documents:
     paths: [orchards/*.yaml]
     shape: parts-links/1
     name: orchard
+    links:
+      - { title: Interim drawing, href: "drawings/{path}/index.html" }
+      - { title: Survey, href: "https://example.org/survey/{document}" }
     contain: { per: each }
     views:
       - id: work
@@ -34,6 +41,8 @@ documents:
     paths: [varieties/*.yaml]
     shape: records/1
     name: variety
+    links:
+      - { title: Card, href: "https://example.org/cards/{document}" }
     tables:
       - { title: Traits, at: traits, key: name, columns: [summary] }
       - { title: Rules, at: rules, key: id, columns: [summary] }

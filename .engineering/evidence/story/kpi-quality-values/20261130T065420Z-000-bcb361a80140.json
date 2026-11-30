@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-30T06:54:20Z",
+  "actor": "human:operator",
+  "artifact": "story:kpi-quality-values",
+  "kind": "story",
+  "revision": 19,
+  "change": {
+    "change": "evidence",
+    "kind": "test_result",
+    "source": "task check, the UX lane and three-pack acceptance (agenticspec 7e9c076, cloudspec 27da731) on 84fd81e: 1043 tests, 135 conformance scenarios, 354 vitest cases, 589 acceptance rows equal, UX lane 78 passed and 34 known nested-interactive failures"
+  }
+}

@@ -10,6 +10,13 @@
         "says": "The berth lies within no quay."
       }
     ],
-    "notices": []
+    "notices": [],
+    "tally": {
+      "berth_without_quay": 1,
+      "vessel_without_berth": 0,
+      "mooring_without_berth": 0,
+      "border_names_nothing": 0,
+      "vessel_unmoored_count": 0
+    }
   }
 ]
