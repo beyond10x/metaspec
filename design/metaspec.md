@@ -2812,9 +2812,11 @@ above, and that of `story:search-result-best` is not written yet.
 `specification` say what a search may vary in a pack. Accepted P1 to P9:
 
 - P1. The source is the search's own: `quality/spec/tunability.rs` calls `Space::read` on every
-  document of a class of shape `parts-links/1`, with the manifest's `blocks.fields()` and
-  `blocks.aliases`, as `search::run` does. No manifest key and no YAML read of its own, so measure
-  and search cannot disagree.
+  document of a class of shape `parts-links/1` but the classes of broken examples
+  (`expect: invalid`, D620), with the manifest's `blocks.fields()` and `blocks.aliases`, as
+  `search::run` does. No manifest key and no YAML read of its own, so measure and search cannot
+  disagree on a document the measure reads. The search still takes the documents of the
+  left-out classes: the measure reads a narrower set than the search may take (D622, D636).
 - P2. `tunability.dimensions` (count): the places over all documents. `tunability.documents`
   (share): the documents with at least one place over the documents. `tunability.space` (count):
   the sum of `Space::size` (the original point included) over the documents with a place,
@@ -2823,9 +2825,11 @@ above, and that of `story:search-result-best` is not written yet.
   only forbids a pack losing what it offers. No row sets `gate`.
 - P4. The documents are those of every class of shape `parts-links/1`, broken examples
   included (no class says it holds broken examples, and no pack word may be read). A `records/1`
-  class, and a document whose value is no mapping, take no part.
+  class, and a document whose value is no mapping, take no part. Since `expect: invalid` says
+  which class holds broken examples, D620 leaves them out.
 - P5. A manifest without `tool.verbs.check` makes the four rows gaps that need L3 (a search
-  needs the check); one without a class of shape `parts-links/1` gaps that need L2. Documents
+  needs the check); one without a class of shape `parts-links/1` (apart from classes of broken
+  examples, D621) gaps that need L2. Documents
   without a mark score 0 on dimensions, space and ignored, a true zero; classes that hold no
   document make `tunability.documents` a gap (a share over nothing).
 - P6. Behind, never blank: `tunability.dimensions` one `<document>#<subject>:<path> <n> values`
@@ -2883,6 +2887,48 @@ Decided while building:
   it reads D432, D433, a second place at a taken path and the bound of 100000 values as the
   reader does. This replaces D431's reading of a range. Above 2^53 points jq's numbers are not
   exact; no pack is near.
+
+`story:tunability-broken-examples` (2026-11-30): `story:kpi-quality-values` gave the manifest
+`expect: invalid` for a class of broken examples, so P4's reason to count them is gone. Decided on
+their defaults by the coordinator:
+
+- D620: one filter at the top of `quality/spec/tunability.rs` leaves out the classes of shape
+  `parts-links/1` whose `expect` is `invalid`, for all four measures, as D570 does for metadata.
+  Their documents are meant to fail a rule; a share over them says nothing of what a pack offers
+  to optimize. `tunability.documents` goes back to 1/6 on harbor (from 1/7) and to 3/8 on
+  orgspec (from 3/38); the other three keep their values, as no broken example of either pack
+  marks a place. The acceptance (`scripts/acceptance.d/spec-quality-tunability.sh`) resolves its
+  documents and the count of `pack check --json` with the same filter. Reversible: drop the
+  filter.
+- D621: a manifest whose classes of shape `parts-links/1` are all classes of broken examples
+  keeps the L2 gap of P5; its text keeps `parts-links/1` and adds "apart from classes of broken
+  examples", as does the gap of a share over classes that hold no document.
+- D622: a search still takes a broken document (`search::run` does not read `expect`): the
+  measure counts a narrower set than the search may take, and P1's "measure and search cannot
+  disagree" holds for every document the measure counts.
+- D623: the ratchet takes 1/6 (harbor) and 3/8 (orgspec) as better values; no baseline is
+  edited by hand.
+- D624: the `summary` of `tunability.documents` and the `how` of the four rows in
+  `kpis/catalogue.yaml` name the classes of broken examples they leave out.
+
+Decided by the coordinator on the adversary's report of the same story:
+
+- D633: the adversary's case `tests/cases/quality/tunability_broken_adversary.rs` of
+  `metaspec-core` stays. It is the only case that pins D621's text of the share over classes that
+  hold no document: on each fixture pack it keeps only the broken examples of the classes of shape
+  `parts-links/1`.
+- D634: `scripts/acceptance.d/spec-quality-tunability.sh` wants the gap, as the code gives it, for
+  `tunability.dimensions`, `tunability.space` and `tunability.ignored` when no class of shape
+  `parts-links/1` is left once those of `expect: invalid` are out, and when the manifest has no
+  such class at all (P5, D621). Before, it wanted 0 for those three. No pack the acceptance reads
+  is in that state; a manifest built for it made the rows red before and green after.
+- D635: the recorded report `fixtures/quality-reports/harbor/spec.json` and the golden page
+  `fixtures/expected/harbor/pages/quality.html` move with this story, written again by the
+  repository's commands (`regenerate_spec` in `crates/metaspec/tests/main.rs`, then
+  `METASPEC_BLESS=1`). Only `tunability.documents` moves: 1/6, and `broken/no_quay.yaml` leaves
+  `behind`. The KPI reports and orchard's spec report come out the same bytes.
+- D636: P1 names the left-out classes and the difference of D622 between what the measure reads
+  and what the search may take.
 
 ## Decided: whether a pack carries meaningful metadata (2026-11-30)
 

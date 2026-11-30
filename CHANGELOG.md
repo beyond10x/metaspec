@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- The four tunability measures leave out the documents of a class of broken examples
+  (`expect: invalid`), as the metadata measures do (`story:tunability-broken-examples`, D620 to
+  D624, D633 to D636). `tunability.documents` reads 1/6 on harbor again (was 1/7) and 3/8 on
+  orgspec (was 3/38); the other three keep their values. A manifest whose `parts-links/1` classes
+  are all broken examples gives the L2 gap, whose text now says "apart from classes of broken
+  examples". A search still takes such a document; P1 of the design says so. The acceptance
+  (`scripts/acceptance.d/spec-quality-tunability.sh`) counts with the same filter and wants the
+  gap for all four measures when no `parts-links/1` class is left. The catalogue rows say so, the
+  harbor golden `fixtures/expected/harbor/quality/tunability.documents.json` was blessed, the
+  recorded report `fixtures/quality-reports/harbor/spec.json` was written again and the golden
+  page `fixtures/expected/harbor/pages/quality.html` blessed from it, and the ratchet took the two
+  better baselines. New cases in `crates/metaspec-core/tests/cases/quality/tunability.rs` and
+  `tunability_broken_adversary.rs`.
+
 - Three fixes of the embedded graph, across the stories of this batch. The live strips (D445) keep
   clear of the curves of a `route: direct` drawing too: an arc through its `bend` and a line as wide
   as its weight draws it, and the arrowhead of a direct scene at its size in px

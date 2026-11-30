@@ -1,7 +1,8 @@
 //! How much a pack offers to optimize: the places its documents mark for a search, read with the
 //! search's own [`Space::read`] over every document of the classes of shape `parts-links/1`, with
 //! the manifest's block fields and aliases, as `search::run` reads them. Measure and search
-//! cannot disagree.
+//! cannot disagree. The classes of broken examples (`expect: invalid`) take no part, as in the
+//! metadata measures (D570, D620); a search may still take such a document (D622).
 //!
 //! A document a search takes has a place and a space it can number; one whose points pass
 //! u64::MAX ([`Space::too_large`]) the search refuses, and here its places are passed over with
@@ -20,9 +21,10 @@
 //!
 //! A document whose value is no mapping takes no part. A manifest without `tool.verbs.check`
 //! makes the four rows gaps that need L3 (a search needs the check); a manifest without a class
-//! of shape `parts-links/1` makes them gaps that need L2. Nothing runs: no tool, no `ess`.
+//! of shape `parts-links/1` but classes of broken examples makes them gaps that need L2 (D621).
+//! Nothing runs: no tool, no `ess`.
 
-use crate::manifest::Shape;
+use crate::manifest::{Expect, Shape};
 use crate::quality::registry::{Input, Module};
 use crate::quality::report::{Behind, Outcome};
 use crate::search::space::Space;
@@ -64,16 +66,19 @@ fn measure(id: &str, input: &Input<'_>) -> Outcome {
             "the manifest declares no adapter for the verb check (tool.verbs.check), which a search needs",
         );
     }
+    // The classes of broken examples (`expect: invalid`) take no part, as in metadata (D620).
     let classes: Vec<_> = manifest
         .documents
         .iter()
         .zip(&pack.documents)
-        .filter(|(class, _)| class.shape == Shape::PartsLinks)
+        .filter(|(class, _)| {
+            class.shape == Shape::PartsLinks && class.expect != Some(Expect::Invalid)
+        })
         .collect();
     if classes.is_empty() {
         return Outcome::gap(
             Some("L2"),
-            "the manifest has no document class of shape parts-links/1, whose documents a search varies",
+            "the manifest has no document class of shape parts-links/1, apart from classes of broken examples, whose documents a search varies",
         );
     }
     let blocks = manifest.blocks();
@@ -119,7 +124,7 @@ fn measure(id: &str, input: &Input<'_>) -> Outcome {
                 spaces.len(),
                 behind,
                 Some("L2"),
-                "the classes of shape parts-links/1 hold no document",
+                "the classes of shape parts-links/1, apart from classes of broken examples, hold no document",
             )
         }
         SPACE => {

@@ -7,7 +7,7 @@
 
 use super::super::common::{copy_dir, load_pack, packs, scratch};
 use metaspec_core::Pack;
-use metaspec_core::manifest::Shape;
+use metaspec_core::manifest::{Expect, Shape};
 use metaspec_core::quality::registry::{self, Input};
 use metaspec_core::quality::report::Outcome;
 use serde_json::{Value, json};
@@ -55,13 +55,16 @@ fn marks(v: &Value) -> usize {
     }
 }
 
-/// The parts-links documents of a pack: path and value.
+/// The parts-links documents of a pack, but those of a class of broken examples (`expect:
+/// invalid`, D620): path and value.
 fn documents(pack: &Pack) -> Vec<(String, Option<Value>)> {
     pack.manifest
         .documents
         .iter()
         .zip(&pack.documents)
-        .filter(|(class, _)| class.shape == Shape::PartsLinks)
+        .filter(|(class, _)| {
+            class.shape == Shape::PartsLinks && class.expect != Some(Expect::Invalid)
+        })
         .flat_map(|(_, docs)| docs)
         .map(|d| (d.path.clone(), d.value.clone()))
         .collect()
