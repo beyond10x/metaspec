@@ -119,6 +119,23 @@
   later, a scratch consumer that bundles the tarball with React, and the README's React form
   typechecked against the tarball's types). The docs site is unchanged, byte for byte.
 
+- `metaspec quality kpis` measures `grounding` and `coverage.lifecycles`
+  (`story:kpi-quality-grounding`, D400 to D406) from the compiled blocks pack loading already
+  has. grounding: the KPIs whose `reads` name only events the blocks declare, over the KPIs with
+  a non-empty `reads`; behind, the KPIs that read an undeclared event and each such event.
+  coverage.lifecycles: the entity lifecycles with an event some KPI reads (an event emitted by
+  an outcome that creates, updates or moves the entity, or affects it), over the lifecycles;
+  behind, the others. A lifecycle of one state and no transition is none (D405). A catalogue
+  where no row has a `reads` that names an event (null, empty and blank count as none) is a gap
+  of both (D404). The fixture catalogues gain `reads` (one harbor row reads an event no block
+  declares); goldens
+  `fixtures/expected/{harbor,orchard}/quality/{grounding,coverage.lifecycles}.json`, baselines
+  `quality/baselines/<pack>/{grounding,coverage.lifecycles}.json`, acceptance rows
+  `quality:grounding*` and `quality:coverage.lifecycles*`
+  (`scripts/acceptance.d/kpi-quality-grounding.sh`); `quality:grounding-own` compares the events
+  behind grounding with those the messages of orgspec's and agenticspec's own
+  `scripts/check-kpis.sh` refuse (D406).
+
 - A badge never widens its box with its label (`story:badge-width`, D313, D314, D325, D326). The
   badges of a view with hubs wrap in the width their caller's box has without them; a badge
   wider than that is cut to it, its label drawn with `…` and its `<title>` beginning with the

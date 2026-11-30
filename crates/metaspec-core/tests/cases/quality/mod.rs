@@ -7,6 +7,7 @@ mod catalogue_adversary;
 mod conformance;
 mod drift;
 mod grounding;
+mod grounding_adversary;
 mod kpis;
 mod kpis_adversary;
 mod layering;

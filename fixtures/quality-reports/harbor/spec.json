@@ -3,7 +3,7 @@
   "pack": "harbor",
   "visibility": "public",
   "question": "specification",
-  "source_digest": "sha256:f3580a83760503b5580f0dce3e1bd34d3cb5e10e86ae05ca17d7185158654499",
+  "source_digest": "sha256:9a6ae8eb8a484242a6368cd0235f7d2b9616768d4cc1958e5c1873c2c6d0aadd",
   "measurements": [
     {
       "measure": "validity.refusals",

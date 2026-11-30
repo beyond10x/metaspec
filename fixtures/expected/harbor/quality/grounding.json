@@ -1,0 +1,19 @@
+{
+  "measure": "grounding",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0.6666666666666666
+  },
+  "behind": [
+    {
+      "kind": "kpi",
+      "name": "tug_wait_minutes"
+    },
+    {
+      "kind": "event",
+      "name": "harbor.tug.TugSignalled"
+    }
+  ]
+}
