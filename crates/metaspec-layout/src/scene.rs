@@ -1,6 +1,7 @@
 //! A laid-out view of a graph, format `metaspec-scene/1`: boxes, groups, edge paths, labels and
 //! the marks of findings, in coordinates. The docs site and the studio draw the same scene.
 
+pub use metaspec_core::diff::Change;
 use serde::{Deserialize, Serialize};
 
 /// The format name of a scene.
@@ -234,6 +235,10 @@ pub struct SceneBox {
     /// room the box reserves for it. Absent for every other box.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nested: Option<Nested>,
+    /// Set by `metaspec diff` only (D495): how the part differs between two variants of the
+    /// document. Absent in every scene without a diff.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change: Option<Change>,
 }
 
 /// The drawing of the document a part nests, inside the part's box (D461): the room is reserved
@@ -397,6 +402,10 @@ pub struct Edge {
     /// them). Absent for every other edge.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bend: Option<f64>,
+    /// Set by `metaspec diff` only (D495): how the link differs between two variants of the
+    /// document, `inside` for an edge across a collapsed region's border whose links differ.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change: Option<Change>,
 }
 
 /// What a collapsed region's box holds.
@@ -464,6 +473,9 @@ pub struct Badge {
     /// stands for.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub links: Vec<String>,
+    /// Set by `metaspec diff` only (D495), as on an edge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub change: Option<Change>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

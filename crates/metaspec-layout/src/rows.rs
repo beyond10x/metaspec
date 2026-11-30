@@ -917,6 +917,7 @@ pub fn layout(
             links: Vec::new(),
             weight: None,
             bend: None,
+            change: None,
         });
     }
 
@@ -1339,6 +1340,7 @@ fn direct_edge(
         links: Vec::new(),
         weight: Some(1),
         bend: line.bend,
+        change: None,
     }
 }
 

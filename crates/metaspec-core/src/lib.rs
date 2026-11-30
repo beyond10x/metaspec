@@ -5,6 +5,7 @@
 //! `packs/`, or a path given at run time) and its files.
 
 pub mod adapter;
+pub mod diff;
 pub mod graph;
 mod group;
 pub mod known;

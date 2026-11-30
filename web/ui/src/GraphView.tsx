@@ -8,7 +8,7 @@ import {fit, markWidth as markW} from './text.js';
 import {useScrollRegion} from './scroll.js';
 import {link, part, selectable, selectMode} from './select.js';
 import type {LiveStore} from './live.js';
-import type {Presentation, Scene, SceneBox, SceneEdge, SceneNested, SelectProps} from './types.js';
+import type {Change, Presentation, Scene, SceneBox, SceneEdge, SceneNested, SelectProps} from './types.js';
 
 /** The geometry of a box's text, the same as metaspec's layout measures it. */
 const PAD = 10;
@@ -63,6 +63,50 @@ function directStroke(weight: number, marked: boolean): number | undefined {
   return weight > 1 ? w : undefined;
 }
 
+/**
+ * The class modifier of each change of `metaspec diff` (D498): an added part or link is `--new`, since
+ * `sa-scene__edge--added` is a link a refs field added.
+ */
+const CHANGE_CLASS: Record<Change, string> = {added: 'new', removed: 'removed', changed: 'changed', inside: 'inside'};
+
+/** The line a title ends with for each change, so the change reads without colour. */
+const CHANGE_WORDS: Record<Change, string> = {
+  added: 'added in this variant',
+  removed: 'removed in this variant',
+  changed: 'changed in this variant',
+  inside: 'changed inside',
+};
+
+/**
+ * The change an element draws (D545): one of the four words, else none. A scene of another writer or
+ * release may carry a word outside them; it draws as no change. Every read of `change` goes through here.
+ */
+function changeOf(change: unknown): Change | undefined {
+  return typeof change === 'string' && Object.prototype.hasOwnProperty.call(CHANGE_CLASS, change) ? (change as Change) : undefined;
+}
+
+/** The class of an element's change; none without one. */
+function changeClass(element: 'box' | 'edge' | 'badge', change: Change | undefined): string[] {
+  return change ? [`sa-scene__${element}--${CHANGE_CLASS[change]}`] : [];
+}
+
+/** A title with the words of its change after it; the title as it is without one. */
+function changeTitle(title: string, change: Change | undefined): string {
+  return change ? `${title}\n${CHANGE_WORDS[change]}` : title;
+}
+
+/** The boxes, edges and badges that draw a change, those of nested drawings included, shown or not (D546). */
+function changedCount(boxes: SceneBox[], edges: SceneEdge[], badges: {change?: Change}[] = []): number {
+  const own = [...boxes, ...edges, ...badges].filter((x) => changeOf(x.change)).length;
+  return boxes.reduce((n, b) => n + (b.nested ? changedCount(b.nested.boxes, b.nested.edges, b.nested.badges) : 0), own);
+}
+
+/** The outline of a box whose part differs between two variants, outside the border mark of a border part; nothing without a change. */
+function ChangeOutline({box: b}: {box: SceneBox}): ReactNode {
+  if (!changeOf(b.change)) return null;
+  return <rect className="sa-scene__change" x={px(b.x - 6)} y={px(b.y - 6)} width={px(b.w + 12)} height={px(b.h + 12)} rx={10} />;
+}
+
 function polyline(points: [number, number][]): string {
   return points.map((p, i) => `${i === 0 ? 'M' : 'L'}${px(p[0])} ${px(p[1])}`).join('');
 }
@@ -109,6 +153,10 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
       : direct
         ? `${scene.boxes.length} boxes and ${scene.edges.length} edges, each one curve whose title names what it carries`
         : `${scene.boxes.length} boxes and ${scene.edges.length} edges, each edge labelled by what it carries`;
+  // A scene of `metaspec diff`: its desc says how many boxes, edges and badges are marked, those of nested
+  // drawings included, each title how.
+  const changes = changedCount(scene.boxes, scene.edges, badges);
+  const varied = changes > 0 ? `; ${changes} boxes, edges and badges differ from the other variant, each title says how` : '';
   const markWidth = (subject: string, n: number) =>
     scene.marks.find((m) => m.finding === n && m.subject === subject)?.w ?? 22;
   // The drawn path of an edge; its hit path in select mode follows the same path (D455).
@@ -119,6 +167,7 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
         const classes = ['sa-scene__edge'];
         if (e.added_by) classes.push('sa-scene__edge--added');
         if (e.findings.length > 0) classes.push('sa-scene__edge--marked');
+        classes.push(...changeClass('edge', changeOf(e.change)));
         const pick = link(e.id, e.links);
         if (select?.on(pick)) classes.push('sa-scene__edge--selected');
         const marks = e.findings.reduce((sum, n) => sum + markWidth(`link:${e.id}`, n) + 3, 0);
@@ -130,8 +179,8 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
         const d = pathOf(e);
         const stroke = weight !== undefined ? directStroke(weight, e.findings.length > 0) : undefined;
         return (
-          <g key={`${e.id}-${i}`} className={classes.join(' ')} id={`${p}-e${i}`} data-id={e.id} {...(select ? selectable(select, pick) : {})}>
-            <title>{e.title}</title>
+          <g key={`${e.id}-${i}`} className={classes.join(' ')} id={`${p}-e${i}`} data-id={e.id} data-change={changeOf(e.change)} {...(select ? selectable(select, pick) : {})}>
+            <title>{changeTitle(e.title, changeOf(e.change))}</title>
             <path d={d} markerEnd={`url(#${p}-arrow)`} style={stroke !== undefined ? {strokeWidth: stroke} : undefined} />
             {pill && (
               <>
@@ -158,7 +207,7 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
           aria-labelledby={`${p}-t ${p}-d`}>
           <title id={`${p}-t`}>{`${scene.view.title} of ${scene.document}`}</title>
           <desc id={`${p}-d`}>
-            {`${drawn}${badges.length > 0 ? `; ${badges.length} links to a hub, each a badge on its caller's box` : ''}${collapsed > 0 ? `; ${collapsed} collapsed regions, each one box that links the view of its parts` : ''}${grouped}; ${scene.marks.length} findings marked with their number. The tables below the drawing list the same parts, links and findings as text.`}
+            {`${drawn}${badges.length > 0 ? `; ${badges.length} links to a hub, each a badge on its caller's box` : ''}${collapsed > 0 ? `; ${collapsed} collapsed regions, each one box that links the view of its parts` : ''}${grouped}${varied}; ${scene.marks.length} findings marked with their number. The tables below the drawing list the same parts, links and findings as text.`}
           </desc>
           <defs>
             <marker
@@ -206,16 +255,18 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
               if (b.hub) classes.push('sa-scene__box--hub');
               if (b.collapsed) classes.push('sa-scene__box--collapsed');
               if (b.collapsed && b.collapsed.findings.length > 0) classes.push('sa-scene__box--inside-marked');
+              classes.push(...changeClass('box', changeOf(b.change)));
               // Select mode: a ghost and a section container of the layout sides are inert (D451).
               const pick = select && !b.ghost && !b.id.startsWith('side:') ? part(b.id, b.members ?? b.collapsed?.members) : undefined;
               if (select && pick && select.on(pick)) classes.push('sa-scene__box--selected');
               let lx = b.x + PAD;
               const box = (
-                <g key={`${b.id}-${i}`} className={classes.join(' ')} id={`${p}-b${i}`} data-id={b.id} {...(select && pick ? selectable(select, pick) : {})}>
-                  <title>{b.title}</title>
+                <g key={`${b.id}-${i}`} className={classes.join(' ')} id={`${p}-b${i}`} data-id={b.id} data-change={changeOf(b.change)} {...(select && pick ? selectable(select, pick) : {})}>
+                  <title>{changeTitle(b.title, changeOf(b.change))}</title>
                   {b.on_border && (
                     <rect className="sa-scene__border" x={px(b.x - 3)} y={px(b.y - 3)} width={px(b.w + 6)} height={px(b.h + 6)} rx={9} />
                   )}
+                  <ChangeOutline box={b} />
                   <rect className="sa-scene__body" x={b.x} y={b.y} width={b.w} height={b.h} rx={6} />
                   {child ? (
                     <text className="sa-scene__label" x={px(b.x + 8)} y={px(b.y + 16)}>
@@ -270,6 +321,7 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
               {badges.map((h, i) => {
                 const classes = ['sa-scene__badge'];
                 if (h.findings.length > 0) classes.push('sa-scene__badge--marked');
+                classes.push(...changeClass('badge', changeOf(h.change)));
                 const pick = link(h.id, h.links);
                 if (select?.on(pick)) classes.push('sa-scene__badge--selected');
                 const marks = h.findings.reduce((sum, n) => sum + markWidth(`link:${h.id}`, n) + 3, 0);
@@ -279,8 +331,8 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
                 const room = r.w - h.findings.reduce((sum, n) => sum + markW(n) + 3, 0) - 14;
                 const label = fit(h.label, Math.max(room, 0), 11, false);
                 return (
-                  <g key={`${h.id}-${i}`} className={classes.join(' ')} id={`${p}-h${i}`} data-id={h.id} {...(select ? selectable(select, pick) : {})}>
-                    <title>{label === h.label ? h.title : `${h.label}\n${h.title}`}</title>
+                  <g key={`${h.id}-${i}`} className={classes.join(' ')} id={`${p}-h${i}`} data-id={h.id} data-change={changeOf(h.change)} {...(select ? selectable(select, pick) : {})}>
+                    <title>{changeTitle(label === h.label ? h.title : `${h.label}\n${h.title}`, changeOf(h.change))}</title>
                     <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
                     <text className="sa-scene__edge-label" x={px(r.x + marks + (r.w - marks) / 2)} y={px(r.y + 13)} textAnchor="middle">
                       {label}
@@ -300,13 +352,14 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
                   const r = e.label_at;
                   const classes = ['sa-scene__edge', 'sa-scene__edge--marked'];
                   if (e.added_by) classes.splice(1, 0, 'sa-scene__edge--added');
+                  classes.push(...changeClass('edge', changeOf(e.change)));
                   // Select mode: the pill lies over the boxes, so it emits its edge itself, marked like
                   // its edge; the edge's own group stays the one stop of the keyboard (D366, D455).
                   const pick = link(e.id, e.links);
                   if (select?.on(pick)) classes.push('sa-scene__edge--selected');
                   return (
-                    <g key={`pill-${e.id}-${i}`} className={classes.join(' ')} data-id={e.id} {...(select ? {...selectable(select, pick), tabIndex: -1} : {})}>
-                      <title>{e.title}</title>
+                    <g key={`pill-${e.id}-${i}`} className={classes.join(' ')} data-id={e.id} data-change={changeOf(e.change)} {...(select ? {...selectable(select, pick), tabIndex: -1} : {})}>
+                      <title>{changeTitle(e.title, changeOf(e.change))}</title>
                       <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
                       <text className="sa-scene__edge-label" x={px(r.x + marks + (r.w - marks) / 2)} y={px(r.y + 13)} textAnchor="middle">
                         {e.label}
@@ -439,10 +492,12 @@ function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: str
           if (child) classes.push('sa-scene__box--child');
           if (b.hub) classes.push('sa-scene__box--hub');
           if (b.collapsed) classes.push('sa-scene__box--collapsed');
+          classes.push(...changeClass('box', changeOf(b.change)));
           const lx = b.x + PAD + (b.icon ? ICON + 6 : 0);
           return (
-            <g key={`${b.id}-${i}`} className={classes.join(' ')} data-id={b.id}>
-              <title>{b.title}</title>
+            <g key={`${b.id}-${i}`} className={classes.join(' ')} data-id={b.id} data-change={changeOf(b.change)}>
+              <title>{changeTitle(b.title, changeOf(b.change))}</title>
+              <ChangeOutline box={b} />
               <rect className="sa-scene__body" x={b.x} y={b.y} width={b.w} height={b.h} rx={6} />
               {child ? (
                 <text className="sa-scene__label" x={px(b.x + 8)} y={px(b.y + 16)}>
@@ -474,8 +529,8 @@ function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: str
           const room = h.at.w - 14;
           const label = fit(h.label, Math.max(room, 0), 11, false);
           return (
-            <g key={`${h.id}-${i}`} className="sa-scene__badge" data-id={h.id}>
-              <title>{label === h.label ? h.title : `${h.label}\n${h.title}`}</title>
+            <g key={`${h.id}-${i}`} className={['sa-scene__badge', ...changeClass('badge', changeOf(h.change))].join(' ')} data-id={h.id} data-change={changeOf(h.change)}>
+              <title>{changeTitle(label === h.label ? h.title : `${h.label}\n${h.title}`, changeOf(h.change))}</title>
               <rect className="sa-scene__pill" x={h.at.x} y={h.at.y} width={h.at.w} height={h.at.h} rx={9} />
               <text className="sa-scene__edge-label" x={px(h.at.x + h.at.w / 2)} y={px(h.at.y + 13)} textAnchor="middle">
                 {label}
@@ -488,10 +543,11 @@ function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: str
         {n.edges.map((e, i) => {
           const classes = ['sa-scene__edge'];
           if (e.added_by) classes.push('sa-scene__edge--added');
+          classes.push(...changeClass('edge', changeOf(e.change)));
           const r = e.label_at;
           return (
-            <g key={`${e.id}-${i}`} className={classes.join(' ')} data-id={e.id}>
-              <title>{e.title}</title>
+            <g key={`${e.id}-${i}`} className={classes.join(' ')} data-id={e.id} data-change={changeOf(e.change)}>
+              <title>{changeTitle(e.title, changeOf(e.change))}</title>
               <path d={curved ? curve(e.points) : polyline(e.points)} markerEnd={`url(#${prefix}-arrow)`} />
               <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
               <text className="sa-scene__edge-label" x={px(r.x + r.w / 2)} y={px(r.y + 13)} textAnchor="middle">

@@ -130,6 +130,12 @@ export interface KpiCatalogueData {
   kpis: KpiRow[];
 }
 
+/**
+ * How a part or link differs between two variants of a document (`metaspec diff`, metaspec-diff/1): only the
+ * other document has it, only the base has it, a field of it differs, or a part of the document it nests differs.
+ */
+export type Change = 'added' | 'removed' | 'changed' | 'inside';
+
 export interface Rect {
   x: number;
   y: number;
@@ -179,6 +185,12 @@ export interface SceneBox extends Rect {
    * place; no other box moves.
    */
   nested?: SceneNested;
+  /**
+   * Set by `metaspec diff` only (D495): how the part differs between two variants of the document.
+   * GraphView draws a class (`sa-scene__box--new`, `--removed`, `--changed`, `--inside`), `data-change`, a
+   * word in the title and an outline; nothing moves. Absent in every scene without a diff.
+   */
+  change?: Change;
 }
 
 /** The drawing of the document a part nests, inside the part's box. */
@@ -221,6 +233,8 @@ export interface SceneEdge {
    * its curve, an arc over the row or under it. Absent for every other edge.
    */
   bend?: number;
+  /** Set by `metaspec diff` only: how the link differs between two variants of the document; `inside` for an edge that stands for several links of which one differs. */
+  change?: Change;
 }
 
 /** A link to a hub drawn as a badge inside its caller's box. */
@@ -238,6 +252,8 @@ export interface SceneBadge {
   count?: number;
   /** For a badge of a link across the border of a collapsed region: the links it stands for. */
   links?: string[];
+  /** Set by `metaspec diff` only, as on an edge. */
+  change?: Change;
 }
 
 export interface SceneMark {

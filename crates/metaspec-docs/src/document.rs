@@ -392,6 +392,7 @@ pub fn neighbourhood(graph: &Graph, id: &str) -> Graph {
         markers: Vec::new(),
         unread: Vec::new(),
         sequences: Vec::new(),
+        nests_field: graph.nests_field.clone(),
     }
 }
 

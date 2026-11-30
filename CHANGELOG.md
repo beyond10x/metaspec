@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- Two variants of a document, only what differs marked (`story:graph-variant-diff`, D490 to D499,
+  D543 to D547). New verb `metaspec diff [NAME | --manifest FILE] --pack DIR BASE OTHER [--out FILE]`: both
+  documents are checked by the pack's tool and laid out as `metaspec render` lays them out, and the
+  verb writes `metaspec-diff/1` (new schema `schema/metaspec-diff-1.schema.json`): both documents
+  and digests, a summary, the changes (`kind`, `path`, `change`, `fields`) and the scenes of both
+  with what differs marked. A part that nests a document is compared by the graphs of the two
+  documents: the inner part is `changed`, the nesting parts above it `inside`; equal inner graphs
+  are no change, and an unknown digest, a closing chain and the depth cap compare the digest's
+  text; only the field the class's `nests.field` names is left out as the nesting field. Repeats
+  of one link text (`#<n>`) pair by equal fields first, then by their `#<n>`: swapping two is no
+  change. `metaspec-scene/1`, the version unchanged: a box, an edge and a badge may carry `change`
+  (`added`, `removed`, `changed`, `inside`), set after layout, so nothing moves and every scene
+  without a diff keeps its bytes. `GraphView` draws it as a class, `data-change`, a line of the
+  title and an outline (colours `--sa-change-*`), and its `<desc>` counts the marked elements of
+  nested drawings too; a `change` word outside the four draws as none. Exit 0 written, 1 a check
+  that did not answer (its state printed) or an `--out` that cannot be written, 2 bad usage or a
+  document outside the pack. New tests `crates/metaspec-core/tests/cases/diff.rs`,
+  `crates/metaspec-layout/tests/cases/diff.rs`, `crates/metaspec/tests/diff/`,
+  `web/ui/test/variant-diff.test.tsx` (rows `vdiff:*` and `vdiff-web:*`) and the adversary's
+  `diff_adversary.rs` in both crates and `web/ui/test/variant-diff-adversary.test.tsx`.
+
 - The embedded graph tells the host what was selected (`story:graph-select-out`, D450 to D456).
   `GraphView` and `GraphSwitch` of `web/ui` take `interaction` (`navigate`, the default, or
   `select`), `onSelect` and `selected`; new types `Interaction`, `Selection`, `SelectionRef` and
