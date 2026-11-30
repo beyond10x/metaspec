@@ -1,0 +1,12 @@
+{
+  "at": "2026-11-30T11:57:33Z",
+  "actor": "human:operator",
+  "artifact": "story:finding-outcome",
+  "kind": "story",
+  "revision": 26,
+  "change": {
+    "change": "evidence",
+    "kind": "test_result",
+    "source": "task check, the UX lane and three-pack acceptance (agenticspec 7e9c076, cloudspec 27da731) on 7d25138: 1063 tests, 136 conformance scenarios, 391 vitest cases, 605 acceptance rows equal, UX lane 114 passed"
+  }
+}
