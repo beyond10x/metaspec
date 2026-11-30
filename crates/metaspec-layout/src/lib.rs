@@ -41,7 +41,9 @@ pub mod svg;
 pub mod text;
 
 use metaspec_core::graph::{Graph, Part};
-use metaspec_core::manifest::{self, Collapse, DocumentClass, Hubs, Layout, RowsBy, Targets, View};
+use metaspec_core::manifest::{
+    self, Collapse, DocumentClass, Hubs, Layout, Route, RowsBy, Targets, View,
+};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::{Finding, Subject};
 use scene::{LegendEntry, Mark, Scene, SceneBox, SceneView};
@@ -253,6 +255,10 @@ pub struct ViewSpec {
     /// in the order of their layers. Empty keeps that order. The views made of a view share
     /// it; the focus view takes none.
     pub order: Vec<String>,
+    /// For layout `rows`: how its edges are drawn, through rows of labels (`layered`) or as one
+    /// curve each (`direct`). The views made of a view share it; the focus view takes
+    /// `layered`.
+    pub route: Route,
     /// For layout `matrix`: its columns; none takes the parts with at least
     /// [`manifest::MATRIX_IN_DEGREE`] incoming links shown. The views made of a view share it.
     pub targets: Option<Targets>,
@@ -285,7 +291,8 @@ impl From<&View> for ViewSpec {
     /// A view of layout `lanes` keeps no selection, `hubs`, `collapse`, `targets` or `cells`: it
     /// draws the paths of the sequences, and nothing else. A view of layout `cards` keeps no
     /// `hubs`: it draws no edge and no badge. Only a view of layout `cards` keeps `cards`, and
-    /// only a view of layout `rows` keeps `order` (`view_order_ignored`).
+    /// only a view of layout `rows` keeps `order` (`view_order_ignored`) and `route`
+    /// (`view_route_ignored`).
     fn from(view: &View) -> ViewSpec {
         let matrix = view.layout == Layout::Matrix;
         let lanes = view.layout == Layout::Lanes;
@@ -323,6 +330,10 @@ impl From<&View> for ViewSpec {
                 .into_iter()
                 .filter(|_| view.layout == Layout::Rows)
                 .collect(),
+            route: view
+                .route
+                .filter(|_| view.layout == Layout::Rows)
+                .unwrap_or_default(),
             targets: view.targets.clone().filter(|_| kept(true)),
             cells: view.cells.filter(|_| kept(true)),
             implicit: false,
@@ -463,6 +474,7 @@ pub fn views_of_checked(
             wrap: None,
             wrap_width: None,
             order: Vec::new(),
+            route: Route::Layered,
             targets: None,
             cells: None,
             implicit: true,
@@ -1093,6 +1105,10 @@ fn draw(
             for e in &mut scene.edges {
                 if let Some((n, ids, title)) = rolled_link(graph, f, &regions, &e.id) {
                     (e.count, e.links, e.title) = (Some(n), ids, title);
+                    // A direct edge weighs the links it stands for.
+                    if e.weight.is_some() {
+                        e.weight = Some(n);
+                    }
                 }
             }
             for b in &mut scene.badges {

@@ -766,6 +766,8 @@ pub fn layout(
                     title: p.title,
                     count: p.count,
                     links: p.links,
+                    weight: None,
+                    bend: None,
                 });
             }
         }

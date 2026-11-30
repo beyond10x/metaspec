@@ -8,7 +8,7 @@ import {fit, markWidth as markW} from './text.js';
 import {useScrollRegion} from './scroll.js';
 import {link, part, selectable, selectMode} from './select.js';
 import type {LiveStore} from './live.js';
-import type {Presentation, Scene, SelectProps} from './types.js';
+import type {Presentation, Scene, SceneEdge, SelectProps} from './types.js';
 
 /** The geometry of a box's text, the same as metaspec's layout measures it. */
 const PAD = 10;
@@ -37,6 +37,30 @@ function curve(points: [number, number][]): string {
     }
   });
   return d;
+}
+
+/** The path of a direct edge: one curve between its two points; an edge inside one row an arc whose control points lie at its `bend`. */
+function directCurve(e: SceneEdge): string {
+  const [a, b] = e.points;
+  if (e.points.length === 2 && e.bend !== undefined) {
+    return `M${px(a[0])} ${px(a[1])}C${px(a[0])} ${px(e.bend)} ${px(b[0])} ${px(e.bend)} ${px(b[0])} ${px(b[1])}`;
+  }
+  return curve(e.points);
+}
+
+/** The stroke width of a direct edge of `weight` links: 1.4 px for one, 0.8 px more per doubling, at most 6. */
+function strokeWidth(weight: number): number {
+  return Math.round(Math.min(1.4 + 0.8 * Math.log2(Math.max(weight, 1)), 6) * 100) / 100;
+}
+
+/** The stroke of an edge with a finding, by the CSS (`.sa-scene__edge--marked > path`). */
+const MARKED_STROKE = 2.4;
+
+/** The inline stroke width of a direct edge, when it is wider than its CSS: a marked edge is at least 2.4 px. */
+function directStroke(weight: number, marked: boolean): number | undefined {
+  const w = strokeWidth(weight);
+  if (marked) return w > MARKED_STROKE ? w : undefined;
+  return weight > 1 ? w : undefined;
 }
 
 function polyline(points: [number, number][]): string {
@@ -75,13 +99,53 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
       : groups === 1
         ? '; 1 group of parts outside a region, one box that links the view of its parts'
         : `; ${groups} groups of parts outside a region, each one box that links the view of its parts`;
+  // A direct scene (its edges have a weight) draws its edges behind the boxes, a pill only on an edge
+  // with a finding, and its arrowhead in px.
+  const direct = scene.edges.some((e) => e.weight !== undefined);
   // A cards scene draws no edge: it says how many cards and bands it has.
   const drawn =
     scene.view.layout === 'cards'
       ? `${scene.boxes.length} cards in ${scene.rows.length} bands, no edges`
-      : `${scene.boxes.length} boxes and ${scene.edges.length} edges, each edge labelled by what it carries`;
+      : direct
+        ? `${scene.boxes.length} boxes and ${scene.edges.length} edges, each one curve whose title names what it carries`
+        : `${scene.boxes.length} boxes and ${scene.edges.length} edges, each edge labelled by what it carries`;
   const markWidth = (subject: string, n: number) =>
     scene.marks.find((m) => m.finding === n && m.subject === subject)?.w ?? 22;
+  // The drawn path of an edge; its hit path in select mode follows the same path (D455).
+  const pathOf = (e: SceneEdge) => (e.weight !== undefined ? directCurve(e) : curved ? curve(e.points) : polyline(e.points));
+  const edges = (
+    <g>
+      {scene.edges.map((e, i) => {
+        const classes = ['sa-scene__edge'];
+        if (e.added_by) classes.push('sa-scene__edge--added');
+        if (e.findings.length > 0) classes.push('sa-scene__edge--marked');
+        const pick = link(e.id, e.links);
+        if (select?.on(pick)) classes.push('sa-scene__edge--selected');
+        const marks = e.findings.reduce((sum, n) => sum + markWidth(`link:${e.id}`, n) + 3, 0);
+        const r = e.label_at;
+        // A direct edge draws its line by its weight, at least 2.4 px with a finding, and no pill here: its
+        // title names it, and an edge with a finding has its pill over the boxes, with the marks.
+        const weight = e.weight;
+        const pill = weight === undefined;
+        const d = pathOf(e);
+        const stroke = weight !== undefined ? directStroke(weight, e.findings.length > 0) : undefined;
+        return (
+          <g key={`${e.id}-${i}`} className={classes.join(' ')} id={`${p}-e${i}`} data-id={e.id} {...(select ? selectable(select, pick) : {})}>
+            <title>{e.title}</title>
+            <path d={d} markerEnd={`url(#${p}-arrow)`} style={stroke !== undefined ? {strokeWidth: stroke} : undefined} />
+            {pill && (
+              <>
+                <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
+                <text className="sa-scene__edge-label" x={px(r.x + marks + (r.w - marks) / 2)} y={px(r.y + 13)} textAnchor="middle">
+                  {e.label}
+                </text>
+              </>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
   return (
     <figure className="sa-graph" id={`view-${viewKey(scene.view.id)}`}>
       <div className="sa-graph__frame" ref={frame} {...region}>
@@ -97,7 +161,13 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
             {`${drawn}${badges.length > 0 ? `; ${badges.length} links to a hub, each a badge on its caller's box` : ''}${collapsed > 0 ? `; ${collapsed} collapsed regions, each one box that links the view of its parts` : ''}${grouped}; ${scene.marks.length} findings marked with their number. The tables below the drawing list the same parts, links and findings as text.`}
           </desc>
           <defs>
-            <marker id={`${p}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <marker
+              id={`${p}-arrow`}
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              {...(direct ? {markerUnits: 'userSpaceOnUse', markerWidth: '10', markerHeight: '10'} : {markerWidth: '7', markerHeight: '7'})}
+              orient="auto-start-reverse">
               <path d="M0 0L10 5L0 10z" className="sa-scene__arrowhead" />
             </marker>
           </defs>
@@ -116,13 +186,15 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
           {select && (
             // Select mode: one layer of wide transparent paths, one along each edge, beneath the
             // boxes, so a click on a box or on a pill reaches it and a click beside a line reaches
-            // the edge (D455, D457).
+            // the edge (D455, D457). A direct scene draws its edges beneath the boxes too, above
+            // this layer.
             <g className="sa-scene__edge-hits" aria-hidden="true">
               {scene.edges.map((e, i) => (
-                <path key={`${e.id}-${i}`} className="sa-scene__edge-hit" d={curved ? curve(e.points) : polyline(e.points)} onClick={() => select.emit(link(e.id, e.links))} />
+                <path key={`${e.id}-${i}`} className="sa-scene__edge-hit" d={pathOf(e)} onClick={() => select.emit(link(e.id, e.links))} />
               ))}
             </g>
           )}
+          {direct && edges}
           <g>
             {scene.boxes.map((b, i) => {
               const child = b.parent !== undefined && b.lines.length === 0;
@@ -217,28 +289,30 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
               })}
             </g>
           )}
+          {!direct && edges}
           <g>
-            {scene.edges.map((e, i) => {
-              const classes = ['sa-scene__edge'];
-              if (e.added_by) classes.push('sa-scene__edge--added');
-              if (e.findings.length > 0) classes.push('sa-scene__edge--marked');
-              const pick = link(e.id, e.links);
-              if (select?.on(pick)) classes.push('sa-scene__edge--selected');
-              const marks = e.findings.reduce((sum, n) => sum + markWidth(`link:${e.id}`, n) + 3, 0);
-              const r = e.label_at;
-              return (
-                <g key={`${e.id}-${i}`} className={classes.join(' ')} id={`${p}-e${i}`} data-id={e.id} {...(select ? selectable(select, pick) : {})}>
-                  <title>{e.title}</title>
-                  <path d={curved ? curve(e.points) : polyline(e.points)} markerEnd={`url(#${p}-arrow)`} />
-                  <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
-                  <text className="sa-scene__edge-label" x={px(r.x + marks + (r.w - marks) / 2)} y={px(r.y + 13)} textAnchor="middle">
-                    {e.label}
-                  </text>
-                </g>
-              );
-            })}
-          </g>
-          <g>
+            {direct &&
+              scene.edges
+                .filter((e) => e.weight !== undefined && e.findings.length > 0)
+                .map((e, i) => {
+                  const marks = e.findings.reduce((sum, n) => sum + markWidth(`link:${e.id}`, n) + 3, 0);
+                  const r = e.label_at;
+                  const classes = ['sa-scene__edge', 'sa-scene__edge--marked'];
+                  if (e.added_by) classes.splice(1, 0, 'sa-scene__edge--added');
+                  // Select mode: the pill lies over the boxes, so it emits its edge itself, marked like
+                  // its edge; the edge's own group stays the one stop of the keyboard (D366, D455).
+                  const pick = link(e.id, e.links);
+                  if (select?.on(pick)) classes.push('sa-scene__edge--selected');
+                  return (
+                    <g key={`pill-${e.id}-${i}`} className={classes.join(' ')} data-id={e.id} {...(select ? {...selectable(select, pick), tabIndex: -1} : {})}>
+                      <title>{e.title}</title>
+                      <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
+                      <text className="sa-scene__edge-label" x={px(r.x + marks + (r.w - marks) / 2)} y={px(r.y + 13)} textAnchor="middle">
+                        {e.label}
+                      </text>
+                    </g>
+                  );
+                })}
             {scene.marks.map((m) => {
               // In select mode a mark takes no pointer events: a click on it reaches the box or edge under it (D459).
               const mark = (

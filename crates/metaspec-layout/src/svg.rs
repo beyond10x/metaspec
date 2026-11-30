@@ -148,12 +148,20 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
             "{badges}; {n} groups of parts outside a region, each one box that links the view of its parts"
         ),
     };
-    // A cards scene draws no edge: it says how many cards and bands it has.
+    // A cards scene draws no edge: it says how many cards and bands it has. A direct scene (its
+    // edges have a weight) draws no label on an edge without a finding: its title names it.
+    let direct = scene.edges.iter().any(|e| e.weight.is_some());
     let drawn = if scene.view.layout == "cards" {
         format!(
             "{} cards in {} bands, no edges",
             scene.boxes.len(),
             scene.rows.len()
+        )
+    } else if direct {
+        format!(
+            "{} boxes and {} edges, each one curve whose title names what it carries",
+            scene.boxes.len(),
+            scene.edges.len()
         )
     } else {
         format!(
@@ -170,9 +178,16 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
         scene.marks.len(),
         p = esc(prefix)
     );
+    // A direct scene sizes its arrowhead in px, so a heavy line keeps a small head, and draws
+    // its edges behind the boxes (D363, D364).
+    let size = if direct {
+        "markerUnits=\"userSpaceOnUse\" markerWidth=\"10\" markerHeight=\"10\""
+    } else {
+        "markerWidth=\"7\" markerHeight=\"7\""
+    };
     let _ = write!(
         out,
-        "<defs><marker id=\"{}-arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0 0L10 5L0 10z\" class=\"arrowhead\"/></marker></defs>",
+        "<defs><marker id=\"{}-arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" {size} orient=\"auto-start-reverse\"><path d=\"M0 0L10 5L0 10z\" class=\"arrowhead\"/></marker></defs>",
         esc(prefix)
     );
     if !scene.badges.is_empty() || scene.boxes.iter().any(|b| b.hub) {
@@ -200,6 +215,10 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
             );
         }
         out.push_str("</g>");
+    }
+
+    if direct {
+        out.push_str(&edges(scene, prefix));
     }
 
     out.push_str("<g class=\"boxes\">");
@@ -349,9 +368,136 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
         out.push_str("</g>");
     }
 
+    if !direct {
+        out.push_str(&edges(scene, prefix));
+    }
+
+    out.push_str("<g class=\"marks\">");
+    if direct {
+        out.push_str(&direct_pills(scene));
+    }
+    for m in &scene.marks {
+        let class = if m.gate { "mark" } else { "mark note" };
+        let text = format!("!{}", m.finding);
+        let _ = write!(
+            out,
+            "<a href=\"#finding-{n}\"><g class=\"{class}\"><title>finding {n}: {} on {}{}</title><rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"16\" rx=\"8\"/><text x=\"{}\" y=\"{}\" text-anchor=\"middle\">{}</text></g></a>",
+            esc(&m.rule),
+            esc(&m.subject),
+            if m.gate { "" } else { " (not gated)" },
+            px(m.x - m.w / 2.0),
+            px(m.y - 8.0),
+            px(m.w),
+            px(m.x),
+            px(m.y + 3.5),
+            esc(&text),
+            n = m.finding
+        );
+    }
+    out.push_str("</g></svg>");
+    out
+}
+
+/// The stroke width of a direct edge of `weight` links (D363): 1.4 px for one, wider by 0.8 px
+/// per doubling, at most 6 px.
+pub fn stroke_width(weight: usize) -> f64 {
+    let w = 1.4 + 0.8 * (weight.max(1) as f64).log2();
+    (w.min(6.0) * 100.0).round() / 100.0
+}
+
+/// The stroke of an edge with a finding, by the CSS (`.edge.marked>path`).
+pub const MARKED_STROKE: f64 = 2.4;
+
+/// The stroke width a direct edge of `weight` links is drawn with (D367): [`stroke_width`], and
+/// for an edge with a finding at least [`MARKED_STROKE`], so a marked edge of more links is
+/// never thinner than a marked edge of one.
+pub fn direct_stroke(weight: usize, marked: bool) -> f64 {
+    let w = stroke_width(weight);
+    if marked { w.max(MARKED_STROKE) } else { w }
+}
+
+/// The path of a direct edge: one curve between its two points; an edge inside one row an arc
+/// whose control points lie at its `bend`, over the row or under it (D361, D368).
+fn direct_curve(e: &crate::scene::Edge) -> String {
+    match (e.points.as_slice(), e.bend) {
+        ([a, b], Some(y)) => format!(
+            "M{} {}C{} {} {} {} {} {}",
+            px(a[0]),
+            px(a[1]),
+            px(a[0]),
+            px(y),
+            px(b[0]),
+            px(y),
+            px(b[0]),
+            px(b[1])
+        ),
+        _ => curve(&e.points),
+    }
+}
+
+/// The pills of a scene's direct edges with a finding (D366): drawn over the boxes, just below
+/// the marks they hold, each in a group of the edge's classes and title.
+fn direct_pills(scene: &Scene) -> String {
+    let mut out = String::new();
+    for e in scene
+        .edges
+        .iter()
+        .filter(|e| e.weight.is_some() && !e.findings.is_empty())
+    {
+        let marks: f64 = e.findings.iter().map(|&n| mark_width(n) + 3.0).sum();
+        let r = &e.label_at;
+        let _ = write!(
+            out,
+            "<g class=\"edge{} marked\" data-id=\"{}\"><title>{}</title><rect class=\"pill\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"9\"/><text class=\"edge-label\" x=\"{}\" y=\"{}\" text-anchor=\"middle\">{}</text></g>",
+            if e.added_by.is_some() { " added" } else { "" },
+            esc(&e.id),
+            esc(&e.title),
+            px(r.x),
+            px(r.y),
+            px(r.w),
+            px(r.h),
+            px(r.x + marks + (r.w - marks) / 2.0),
+            px(r.y + 13.0),
+            esc(&e.label)
+        );
+    }
+    out
+}
+
+/// The edges of a scene. A direct edge (one with a `weight`) draws its line by its weight and a
+/// pill only when it has a finding; its label stays in its title.
+fn edges(scene: &Scene, prefix: &str) -> String {
+    let mut out = String::new();
     let curved = scene.view.layout == "rows";
     out.push_str("<g class=\"edges\">");
     for (i, e) in scene.edges.iter().enumerate() {
+        if let Some(weight) = e.weight {
+            let mut class = String::from("edge");
+            if e.added_by.is_some() {
+                class.push_str(" added");
+            }
+            let marked = !e.findings.is_empty();
+            if marked {
+                class.push_str(" marked");
+            }
+            // The CSS draws an edge 1.4 px and a marked edge 2.4 px; a heavier one says so.
+            let width = direct_stroke(weight, marked);
+            let stroke = if width > if marked { MARKED_STROKE } else { 1.4 } {
+                format!(" style=\"stroke-width:{width}\"")
+            } else {
+                String::new()
+            };
+            let _ = write!(
+                out,
+                "<g class=\"{class}\" id=\"{}-e{i}\" data-id=\"{}\"><title>{}</title><path d=\"{}\" marker-end=\"url(#{}-arrow)\"{stroke}/></g>",
+                esc(prefix),
+                esc(&e.id),
+                esc(&e.title),
+                direct_curve(e),
+                esc(prefix),
+            );
+            continue;
+        }
         let mut class = String::from("edge");
         if e.added_by.is_some() {
             class.push_str(" added");
@@ -383,26 +529,5 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
         );
     }
     out.push_str("</g>");
-
-    out.push_str("<g class=\"marks\">");
-    for m in &scene.marks {
-        let class = if m.gate { "mark" } else { "mark note" };
-        let text = format!("!{}", m.finding);
-        let _ = write!(
-            out,
-            "<a href=\"#finding-{n}\"><g class=\"{class}\"><title>finding {n}: {} on {}{}</title><rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"16\" rx=\"8\"/><text x=\"{}\" y=\"{}\" text-anchor=\"middle\">{}</text></g></a>",
-            esc(&m.rule),
-            esc(&m.subject),
-            if m.gate { "" } else { " (not gated)" },
-            px(m.x - m.w / 2.0),
-            px(m.y - 8.0),
-            px(m.w),
-            px(m.x),
-            px(m.y + 3.5),
-            esc(&text),
-            n = m.finding
-        );
-    }
-    out.push_str("</g></svg>");
     out
 }

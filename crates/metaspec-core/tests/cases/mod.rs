@@ -33,6 +33,7 @@ mod pack_kpi_catalogues;
 mod pack_kpi_catalogues_adversary;
 mod part_fields;
 mod quality;
+mod route_direct;
 mod search_batch;
 mod search_batch_adversary;
 mod search_beam;

@@ -36,6 +36,7 @@ fn nested(hubs: Option<Hubs>) -> ViewSpec {
         wrap: None,
         wrap_width: None,
         order: Vec::new(),
+        route: metaspec_core::manifest::Route::Layered,
         targets: None,
         cells: None,
         implicit: false,

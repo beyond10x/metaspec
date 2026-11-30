@@ -524,6 +524,12 @@ pub struct View {
     /// ([`BAND_WORDS`]). The other layouts ignore it (`view_order_ignored`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub order: Vec<String>,
+    /// For layout `rows`: how an edge is drawn. `layered` (the default) routes it through a
+    /// label in a row of labels and a gap in every row it crosses; `direct` draws it as one curve
+    /// between two ports, without label rows or gaps. The other layouts ignore it
+    /// (`view_route_ignored`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub route: Option<Route>,
     /// For layout `matrix`: the parts drawn as its columns. None takes the parts with at least
     /// [`MATRIX_IN_DEGREE`] incoming links shown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -694,6 +700,27 @@ impl Layout {
         ]
         .into_iter()
         .any(|l| l.as_str() == name && l.draws_focus())
+    }
+}
+
+/// How the layout `rows` draws an edge (`route` of a view).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Route {
+    /// Through a label in a row of labels and a narrow gap in every row of boxes it crosses.
+    #[default]
+    Layered,
+    /// One curve from a port of one box to a port of the other, its weight the links it stands
+    /// for; no label row and no gap.
+    Direct,
+}
+
+impl Route {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Route::Layered => "layered",
+            Route::Direct => "direct",
+        }
     }
 }
 

@@ -24,6 +24,15 @@
 //! else; under `wrap_width` each band is cut against the band drawn above it, so a band's split
 //! into `(k/m)` rows may differ from the split without `order`.
 //!
+//! A view with `route: direct` draws no row of labels and no gap: each link is one curve of two
+//! points from a port on the lower side of the upper box to a port on the upper side of the lower
+//! box, a link inside one row an arc over the row or under it (its `bend`), and its `weight` is
+//! the links it stands for. The sweeps order the boxes as above with a point of no width for each
+//! edge in every layer it crosses and the two ends of a link inside a row as neighbours; the
+//! boxes are placed alone, and the order whose curves cross least as drawn is kept. Every row is
+//! pulled in to the widest row of boxes; an edge with a finding has its pill where it overlaps no
+//! box and no band's title (D360 to D369).
+//!
 //! The idea and the placement are lifted from agenticspec's renderer and made generic: rows come
 //! from the layers of the pack, not from a table of block names.
 
@@ -268,8 +277,10 @@ pub fn layout(
     // `(k/m)`.
     // With `wrap_width`, the links between two shown nodes and the widths of their labels: the
     // label row above a row holds the labels of the links inside the row and of those from the
-    // row just above it, so the cut counts them too.
-    let labelled: Vec<(usize, usize, f64)> = if view.wrap_width.is_some() {
+    // row just above it, so the cut counts them too. A direct view has no row of labels: its
+    // cut counts the boxes alone.
+    let direct = view.route == metaspec_core::manifest::Route::Direct;
+    let labelled: Vec<(usize, usize, f64)> = if view.wrap_width.is_some() && !direct {
         let empty = Vec::new();
         sel.links
             .iter()
@@ -372,6 +383,37 @@ pub fn layout(
             });
             items.len() - 1
         };
+        // A direct edge is one curve between its two boxes: no label and no gap is drawn. For
+        // the order alone it passes a point of no width in every layer between them, so the
+        // sweeps weigh every neighbour of a box, in any row, through the layers between.
+        if direct {
+            let (u, d, forward) = if la <= lb {
+                (a, b, true)
+            } else {
+                (b, a, false)
+            };
+            let mut chain = vec![u];
+            for layer in items[u].layer + 1..items[d].layer {
+                chain.push(push(&mut items, Kind::Dummy, layer, 0.0, 0.0));
+            }
+            chain.push(d);
+            up.resize(items.len(), Vec::new());
+            down.resize(items.len(), Vec::new());
+            if la != lb {
+                for w in chain.windows(2) {
+                    down[w[0]].push(w[1]);
+                    up[w[1]].push(w[0]);
+                }
+            }
+            routes.push(Route {
+                link: li,
+                chain,
+                label: usize::MAX,
+                forward,
+                level: la == lb,
+            });
+            continue;
+        }
         if la == lb {
             let l = push(
                 &mut items,
@@ -433,6 +475,20 @@ pub fn layout(
         });
     }
 
+    // A direct link inside one row pulls its two boxes toward each other like any other link
+    // (D368): each is a neighbour of the other in the sweeps and in the placement. A layered
+    // view has none: its link inside a row passes its label in the row above.
+    let mut side: Vec<Vec<usize>> = vec![Vec::new(); items.len()];
+    if direct {
+        for r in routes.iter().filter(|r| r.level) {
+            let (a, b) = (r.chain[0], r.chain[r.chain.len() - 1]);
+            if a != b {
+                side[a].push(b);
+                side[b].push(a);
+            }
+        }
+    }
+
     // Order within each layer: barycentre sweeps, keeping the order with the fewest crossings.
     let mut layers: Vec<Vec<usize>> = vec![Vec::new(); n_layers];
     for (it, item) in items.iter().enumerate() {
@@ -467,6 +523,9 @@ pub fn layout(
     };
     let mut best = layers.clone();
     let mut best_cross = crossings(&layers, &pos);
+    // A direct view keeps every order the sweeps reach and takes the one whose curves cross
+    // least once placed.
+    let mut tried: Vec<Vec<Vec<usize>>> = Vec::new();
     for _ in 0..8 {
         for downward in [true, false] {
             let seq: Vec<usize> = if downward {
@@ -484,10 +543,11 @@ pub fn layout(
                         } else {
                             &near[it]
                         };
-                        let k = if ns.is_empty() {
+                        let n = ns.len() + side[it].len();
+                        let k = if n == 0 {
                             pos[it]
                         } else {
-                            ns.iter().map(|&n| pos[n]).sum::<f64>() / ns.len() as f64
+                            ns.iter().chain(&side[it]).map(|&n| pos[n]).sum::<f64>() / n as f64
                         };
                         (k, pos[it], it)
                     })
@@ -501,9 +561,11 @@ pub fn layout(
                 best_cross = c;
                 best = layers.clone();
             }
+            if direct {
+                tried.push(layers.clone());
+            }
         }
     }
-    let layers = best;
 
     // Horizontal placement.
     let kinds: Vec<Kind> = items.iter().map(|it| it.kind).collect();
@@ -514,119 +576,16 @@ pub fn layout(
             _ => LABEL_GAP,
         }
     };
-    for layer in &layers {
-        let mut x = 0.0;
-        for (k, &it) in layer.iter().enumerate() {
-            if k > 0 {
-                x += gap(layer[k - 1], it);
-            }
-            items[it].x = x + items[it].w / 2.0;
-            x += items[it].w;
-        }
-    }
-    for _ in 0..40 {
-        let seq: Vec<usize> = (0..n_layers).chain((0..n_layers).rev()).collect();
-        for li in seq {
-            let layer = &layers[li];
-            if layer.is_empty() {
-                continue;
-            }
-            let mut offs = vec![0.0; layer.len()];
-            for k in 1..layer.len() {
-                let (a, b) = (layer[k - 1], layer[k]);
-                offs[k] = offs[k - 1] + (items[a].w + items[b].w) / 2.0 + gap(a, b);
-            }
-            let target: Vec<f64> = layer
-                .iter()
-                .zip(&offs)
-                .map(|(&it, o)| {
-                    let ns: Vec<usize> = up[it].iter().chain(down[it].iter()).copied().collect();
-                    let want = if ns.is_empty() {
-                        items[it].x
-                    } else {
-                        ns.iter().map(|&n| items[n].x).sum::<f64>() / ns.len() as f64
-                    };
-                    want - o
-                })
-                .collect();
-            let weight: Vec<f64> = layer
-                .iter()
-                .map(|&it| match items[it].kind {
-                    Kind::Card => 1.0,
-                    Kind::Label(_) => 1.5,
-                    Kind::Dummy => 2.0,
-                })
-                .collect();
-            let placed = pava(&target, &weight);
-            for (k, &it) in layer.iter().enumerate() {
-                items[it].x = placed[k] + offs[k];
-            }
-        }
-    }
-    let left = items
-        .iter()
-        .map(|it| it.x - it.w / 2.0)
-        .fold(f64::INFINITY, f64::min);
-    let shift = if left.is_finite() { MARGIN - left } else { 0.0 };
-    for it in &mut items {
-        it.x = (it.x + shift).round();
-    }
-    // With `wrap_width`, a layer that the sweeps spread past the bound is pulled in from the
-    // right, its order and gaps kept, as far as its left margin allows; a row the cut made then
-    // fits. Left edges are whole pixels there. A layer within the bound keeps its places.
-    if let Some(bound) = view.wrap_width.filter(|&w| w > 0) {
-        let right = f64::from(bound) - MARGIN;
-        for layer in &layers {
-            if !layer
-                .iter()
-                .any(|&it| items[it].x + items[it].w / 2.0 > right)
-            {
-                continue;
-            }
-            let mut left: Vec<f64> = layer
-                .iter()
-                .map(|&it| items[it].x - items[it].w / 2.0)
-                .collect();
-            let mut cap = right;
-            for k in (0..layer.len()).rev() {
-                let it = layer[k];
-                left[k] = left[k].min((cap - items[it].w).floor());
-                if k > 0 {
-                    cap = left[k] - gap(layer[k - 1], it);
-                }
-            }
-            let mut floor = MARGIN;
-            for k in 0..layer.len() {
-                let it = layer[k];
-                left[k] = left[k].max(floor.ceil());
-                if k + 1 < layer.len() {
-                    floor = left[k] + items[it].w + gap(it, layer[k + 1]);
-                }
-            }
-            for (k, &it) in layer.iter().enumerate() {
-                items[it].x = left[k] + items[it].w / 2.0;
-            }
-        }
-    }
-    let title_w = titles
-        .iter()
-        .map(|t| crate::text::width(t, 11.0, true) + 2.0 * MARGIN + 8.0)
-        .fold(0.0, f64::max);
-    let width = items
-        .iter()
-        .map(|it| it.x + it.w / 2.0 + MARGIN)
-        .fold(title_w.max(2.0 * MARGIN), f64::max)
-        .ceil();
 
-    // Vertical placement.
+    // Vertical placement: the rows and the gaps between them do not depend on the order.
     let mut top_of = vec![0.0; n_layers];
     let mut h_of = vec![0.0; n_layers];
     let mut y = MARGIN;
     for li in 0..n_layers {
-        let tallest = layers[li].iter().map(|&it| items[it].h).fold(0.0, f64::max);
+        let tallest = best[li].iter().map(|&it| items[it].h).fold(0.0, f64::max);
         let h = if li % 2 == 1 {
             TITLE_H + tallest
-        } else if layers[li].is_empty() {
+        } else if best[li].is_empty() {
             if li == 0 || li == n_layers - 1 {
                 0.0
             } else {
@@ -639,13 +598,214 @@ pub fn layout(
         h_of[li] = h;
         y += h + if h > 0.0 { LAYER_GAP } else { 0.0 };
     }
-    let height = (y + MARGIN).ceil();
+    let mut height = (y + MARGIN).ceil();
+
+    // With `wrap_width`, a layer that the sweeps spread past the bound is pulled in from the
+    // right, its order and gaps kept, as far as its left margin allows; a row the cut made then
+    // fits. Left edges are whole pixels there. A layer within the bound keeps its places.
+    // A direct view is pulled in the same way to its widest row of boxes (with `wrap_width`, to
+    // the narrower of the two), so no row is wider than its boxes need.
+    let widest = direct.then(|| {
+        best.iter()
+            .map(|l| {
+                l.iter()
+                    .copied()
+                    .filter(|&it| kinds[it] == Kind::Card)
+                    .collect::<Vec<_>>()
+            })
+            .filter(|l| !l.is_empty())
+            .map(|l| {
+                2.0 * MARGIN
+                    + l.iter().map(|&it| items[it].w).sum::<f64>()
+                    + CARD_GAP * (l.len() - 1) as f64
+            })
+            .fold(0.0, f64::max)
+    });
+    let bound = match (view.wrap_width.filter(|&w| w > 0), widest) {
+        (Some(w), Some(b)) => Some(f64::from(w).min(b)),
+        (Some(w), None) => Some(f64::from(w)),
+        (None, b) => b,
+    };
+
+    let (_, xs, drawn) = if direct {
+        // A direct view places its boxes alone, each pulled toward the boxes it links to; the
+        // points that ordered the edges are dropped. Each order is judged on its curves as they
+        // are drawn, arcs included (D368): the pairs of curves that cross, an arc that would meet
+        // its band's title bent under its row (D369). Of the orders the sweeps reached, the best
+        // is kept; then one box moves to another place in its row, alone or with every other
+        // row put in the order of its neighbours, while that lowers the count, at most eight
+        // rounds over every row.
+        let mut up: Vec<Vec<usize>> = vec![Vec::new(); items.len()];
+        let mut down: Vec<Vec<usize>> = vec![Vec::new(); items.len()];
+        for r in routes.iter().filter(|r| !r.level) {
+            let (u, d) = (r.chain[0], r.chain[r.chain.len() - 1]);
+            down[u].push(d);
+            up[d].push(u);
+        }
+        let titles_at: Vec<Option<Rect>> = (0..n_layers)
+            .map(|l| (l % 2 == 1).then(|| title_rect(&titles[l / 2], top_of[l])))
+            .collect();
+        let judge = Judge {
+            items: &items,
+            routes: &routes,
+            cards: nodes.len(),
+            up,
+            down,
+            side: &side,
+            gap: &gap,
+            bound,
+            top: (0..n_layers).map(|l| top_of[l] + TITLE_H).collect(),
+            titles: titles_at.iter().flatten().copied().collect(),
+            title_of: titles_at,
+        };
+        let boxes_only = |l: &Vec<Vec<usize>>| -> Vec<Vec<usize>> {
+            l.iter()
+                .map(|l| l.iter().copied().filter(|&it| it < nodes.len()).collect())
+                .collect()
+        };
+        let mut chosen = boxes_only(&best);
+        let (mut xs, mut below, mut lines, mut cost) = judge.all(&chosen);
+        for l in &tried {
+            if cost == 0 {
+                break;
+            }
+            let l = boxes_only(l);
+            let (x, b, li, c) = judge.all(&l);
+            if c < cost {
+                (chosen, xs, below, lines, cost) = (l, x, b, li, c);
+            }
+        }
+        for _ in 0..8 {
+            let mut better = false;
+            for row in 0..chosen.len() {
+                let n = chosen[row].len();
+                for from in 0..n {
+                    for to in 0..n {
+                        if cost == 0 || from == to {
+                            continue;
+                        }
+                        let mut l = chosen.clone();
+                        let it = l[row].remove(from);
+                        l[row].insert(to, it);
+                        // The move alone, and the move with every other row put in the order
+                        // of where its boxes' neighbours then lie.
+                        let (x, b, li, c) = judge.all(&l);
+                        let again = judge.resort(&l, &x, row);
+                        if c < cost {
+                            (chosen, xs, below, lines, cost) = (l, x, b, li, c);
+                            better = true;
+                        }
+                        let (x, b, li, c) = judge.all(&again);
+                        if c < cost {
+                            (chosen, xs, below, lines, cost) = (again, x, b, li, c);
+                            better = true;
+                        }
+                    }
+                }
+            }
+            if !better {
+                break;
+            }
+        }
+        // Then each arc bends below its row instead while that lowers the count; an arc bent
+        // below because it met a title stays there (D368, D369).
+        let forced = below.clone();
+        loop {
+            let mut better = false;
+            for ri in (0..routes.len()).filter(|&ri| routes[ri].level && !forced[ri]) {
+                below[ri] = !below[ri];
+                let l = judge.lines(&xs, &below);
+                let c = judge.count(&l);
+                if c < cost {
+                    (lines, cost) = (l, c);
+                    better = true;
+                } else {
+                    below[ri] = !below[ri];
+                }
+            }
+            if !better {
+                break;
+            }
+        }
+        // The place of each edge's label, where an edge with a finding draws its pill and its
+        // marks (D366). A marked arc over its row whose pill has no place clear of the boxes
+        // but its ends and of every title bends below its row (D369).
+        let widths: Vec<f64> = routes
+            .iter()
+            .map(|r| {
+                let link = &graph.links[r.link];
+                let empty = Vec::new();
+                let marks = marked.get(link.id.as_str()).unwrap_or(&empty);
+                label_width(&elision.label(r.link, link, style), marks)
+            })
+            .collect();
+        let pill = |ri: usize, lines: &[Line]| {
+            let r = &routes[ri];
+            judge.pill(
+                &lines[ri],
+                widths[ri],
+                [r.chain[0], r.chain[r.chain.len() - 1]],
+                &xs,
+            )
+        };
+        for ri in 0..routes.len() {
+            let link = &graph.links[routes[ri].link];
+            if routes[ri].level
+                && !below[ri]
+                && marked.contains_key(link.id.as_str())
+                && !pill(ri, &lines).1
+            {
+                below[ri] = true;
+                lines = judge.lines(&xs, &below);
+            }
+        }
+        let pills: Vec<Rect> = (0..routes.len()).map(|ri| pill(ri, &lines).0).collect();
+        // An arc below the last row, and the pill of a marked one, keep inside the scene.
+        let low = (0..routes.len())
+            .filter(|&ri| below[ri])
+            .map(|ri| {
+                let p = &pills[ri];
+                let pill = if marked.contains_key(graph.links[routes[ri].link].id.as_str()) {
+                    p.y + p.h
+                } else {
+                    0.0
+                };
+                lines[ri]
+                    .sampled()
+                    .iter()
+                    .map(|q| q[1] + 2.0)
+                    .fold(pill, f64::max)
+            })
+            .fold(0.0, f64::max);
+        height = height.max((low + LAYER_GAP).ceil());
+        (chosen, xs, Some((lines, pills)))
+    } else {
+        let mut xs = place(&best, &items, &up, &down, &side, &gap);
+        fit(&best, &items, &mut xs, false, bound, &gap);
+        (best, xs, None)
+    };
+    for (it, x) in xs.into_iter().enumerate() {
+        items[it].x = x;
+    }
+    // The points that ordered direct edges have no place.
+    let placed = |it: &&Item| !direct || it.kind == Kind::Card;
+    let title_w = titles
+        .iter()
+        .map(|t| crate::text::width(t, 11.0, true) + 2.0 * MARGIN + 8.0)
+        .fold(0.0, f64::max);
+    let width = items
+        .iter()
+        .filter(placed)
+        .map(|it| it.x + it.w / 2.0 + MARGIN)
+        .fold(title_w.max(2.0 * MARGIN), f64::max)
+        .ceil();
     let card_y = |it: usize| top_of[items[it].layer] + TITLE_H;
     let centre_y = |it: usize| top_of[items[it].layer] + h_of[items[it].layer] / 2.0;
 
-    // Ports: the ends of edges on one side of a box, spread in the order of where they go.
-    let mut ends: Vec<(usize, bool, f64, usize, usize)> = Vec::new(); // card, top side, toward, route, end
-    for (ri, r) in routes.iter().enumerate() {
+    // Ports: the ends of edges on one side of a box, spread in the order of where they go. A
+    // direct view's ports are its lines' ends.
+    let mut ends: Vec<End> = Vec::new();
+    for (ri, r) in routes.iter().enumerate().filter(|_| !direct) {
         let first = r.chain[0];
         let last = r.chain[r.chain.len() - 1];
         if r.level {
@@ -656,29 +816,8 @@ pub fn layout(
             ends.push((last, true, items[r.chain[r.chain.len() - 2]].x, ri, 1));
         }
     }
-    let mut port: BTreeMap<(usize, usize), f64> = BTreeMap::new();
-    for (ci, item) in items.iter().enumerate().take(nodes.len()) {
-        for side in [true, false] {
-            let mut mine: Vec<&(usize, bool, f64, usize, usize)> =
-                ends.iter().filter(|e| e.0 == ci && e.1 == side).collect();
-            mine.sort_by(|a, b| a.2.total_cmp(&b.2).then(a.3.cmp(&b.3)).then(a.4.cmp(&b.4)));
-            let m = mine.len();
-            let span = if m > 1 {
-                (item.w - 24.0).min(PORT_GAP * (m as f64 - 1.0))
-            } else {
-                0.0
-            };
-            for (j, e) in mine.iter().enumerate() {
-                let x = if m > 1 {
-                    item.x - span / 2.0 + span * j as f64 / (m as f64 - 1.0)
-                } else {
-                    item.x
-                };
-                port.insert((e.3, e.4), x);
-            }
-        }
-    }
-
+    let xs: Vec<f64> = items.iter().map(|it| it.x).collect();
+    let port = spread(&ends, &items, &xs, nodes.len());
     // Boxes.
     let mut boxes: Vec<SceneBox> = Vec::new();
     for (ci, n) in nodes.iter().enumerate() {
@@ -716,6 +855,10 @@ pub fn layout(
     let mut edges: Vec<Edge> = Vec::new();
     for (ri, r) in routes.iter().enumerate() {
         let link = &graph.links[r.link];
+        if let Some((lines, pills)) = &drawn {
+            edges.push(direct_edge(graph, style, elision, r, &lines[ri], pills[ri]));
+            continue;
+        }
         let first = r.chain[0];
         let last = r.chain[r.chain.len() - 1];
         let mut pts: Vec<[f64; 2]> = Vec::new();
@@ -766,6 +909,8 @@ pub fn layout(
             title: crate::link_title(link),
             count: None,
             links: Vec::new(),
+            weight: None,
+            bend: None,
         });
     }
 
@@ -825,4 +970,518 @@ fn child_label(graph: &Graph, style: &Style, part: usize, host: &str) -> String 
         label.push_str(&format!(" · in {inside}"));
     }
     label
+}
+
+/// How high above its row a direct edge between two boxes of that row rises: the control points
+/// of its curve lie this far above its ends, its middle three quarters of it.
+pub const ARC: f64 = 32.0;
+
+/// The points a drawn curve is judged on: each curve sampled at this many steps, as the
+/// acceptance counts the crossings of a scene.
+const STEPS: u32 = 23;
+
+/// The end of an edge on a side of a box: the box, whether on its upper side, the place the
+/// edge goes toward, its route, and which end (0 the first of the route, 1 the last).
+type End = (usize, bool, f64, usize, usize);
+
+/// A direct edge as svg.rs draws it (D361): its two points from the first box of its route to
+/// the last, and for a link inside one row the height of both control points of its arc.
+#[derive(Clone)]
+struct Line {
+    pts: [[f64; 2]; 2],
+    bend: Option<f64>,
+}
+
+impl Line {
+    /// The control points of its cubic, or none for a vertical line.
+    fn controls(&self) -> Option<[[f64; 2]; 2]> {
+        let [a, b] = self.pts;
+        match self.bend {
+            Some(y) => Some([[a[0], y], [b[0], y]]),
+            None if (a[0] - b[0]).abs() < 0.05 => None,
+            None => {
+                let my = (a[1] + b[1]) / 2.0;
+                Some([[a[0], my], [b[0], my]])
+            }
+        }
+    }
+
+    /// Its point at `t` from its first point (0) to its last (1).
+    fn at(&self, t: f64) -> [f64; 2] {
+        let [a, b] = self.pts;
+        let u = 1.0 - t;
+        match self.controls() {
+            Some([c, d]) => {
+                let f = |i: usize| {
+                    u * u * u * a[i]
+                        + 3.0 * u * u * t * c[i]
+                        + 3.0 * u * t * t * d[i]
+                        + t * t * t * b[i]
+                };
+                [f(0), f(1)]
+            }
+            None => [u * a[0] + t * b[0], u * a[1] + t * b[1]],
+        }
+    }
+
+    /// The line as a polyline: its ends, or its cubic at [`STEPS`] steps.
+    fn sampled(&self) -> Vec<[f64; 2]> {
+        match self.controls() {
+            None => self.pts.to_vec(),
+            Some(_) => (0..=STEPS)
+                .map(|k| self.at(f64::from(k) / f64::from(STEPS)))
+                .collect(),
+        }
+    }
+}
+
+/// What the orders of a direct view are judged by (D368): its boxes placed and pulled in, its
+/// edges drawn between their ports.
+struct Judge<'a> {
+    items: &'a [Item],
+    routes: &'a [Route],
+    cards: usize,
+    up: Vec<Vec<usize>>,
+    down: Vec<Vec<usize>>,
+    side: &'a [Vec<usize>],
+    gap: &'a dyn Fn(usize, usize) -> f64,
+    bound: Option<f64>,
+    /// By layer: the top of its boxes.
+    top: Vec<f64>,
+    /// By layer: the text of its band's title, for a layer of boxes.
+    title_of: Vec<Option<Rect>>,
+    /// The text of every band's title.
+    titles: Vec<Rect>,
+}
+
+impl Judge<'_> {
+    /// The places of the items in `layers`, the arcs that bend below their row, the lines of the
+    /// edges and the pairs of them that cross. Every arc is over its row but one that would meet
+    /// its band's title there (D369).
+    fn all(&self, layers: &[Vec<usize>]) -> (Vec<f64>, Vec<bool>, Vec<Line>, usize) {
+        let mut xs = place(
+            layers, self.items, &self.up, &self.down, self.side, self.gap,
+        );
+        fit(layers, self.items, &mut xs, true, self.bound, self.gap);
+        let mut below = vec![false; self.routes.len()];
+        let mut lines = self.lines(&xs, &below);
+        for (ri, r) in self.routes.iter().enumerate() {
+            if r.level
+                && self.title_of[self.items[r.chain[0]].layer]
+                    .is_some_and(|t| meets(&lines[ri].sampled(), &t))
+            {
+                below[ri] = true;
+            }
+        }
+        if below.iter().any(|&b| b) {
+            lines = self.lines(&xs, &below);
+        }
+        let c = self.count(&lines);
+        (xs, below, lines, c)
+    }
+
+    /// The pairs of `lines` that cross as drawn.
+    fn count(&self, lines: &[Line]) -> usize {
+        let drawn: Vec<Vec<[f64; 2]>> = lines.iter().map(Line::sampled).collect();
+        crossings(&drawn)
+    }
+
+    /// `layers` with every row but `keep` in the order of the mean place in `xs` of its boxes'
+    /// neighbours (a box without one at its own place), equal places in their order in `xs`.
+    fn resort(&self, layers: &[Vec<usize>], xs: &[f64], keep: usize) -> Vec<Vec<usize>> {
+        layers
+            .iter()
+            .enumerate()
+            .map(|(li, l)| {
+                if li == keep {
+                    return l.clone();
+                }
+                let mut keyed: Vec<(f64, f64, usize)> = l
+                    .iter()
+                    .map(|&it| {
+                        let ns: Vec<usize> = self.up[it]
+                            .iter()
+                            .chain(&self.down[it])
+                            .chain(&self.side[it])
+                            .copied()
+                            .collect();
+                        let k = if ns.is_empty() {
+                            xs[it]
+                        } else {
+                            ns.iter().map(|&n| xs[n]).sum::<f64>() / ns.len() as f64
+                        };
+                        (k, xs[it], it)
+                    })
+                    .collect();
+                keyed.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+                keyed.into_iter().map(|(_, _, it)| it).collect()
+            })
+            .collect()
+    }
+
+    /// The lines of the edges: from the lower side of the upper box to the upper side of the
+    /// lower box, each at its port; an arc inside one row over the upper sides of its boxes, or
+    /// under their lower sides when `below` says so (its control points [`ARC`] below the lower
+    /// of its ends).
+    fn lines(&self, xs: &[f64], below: &[bool]) -> Vec<Line> {
+        let mut ends: Vec<End> = Vec::new();
+        for (ri, r) in self.routes.iter().enumerate() {
+            let (first, last) = (r.chain[0], r.chain[r.chain.len() - 1]);
+            ends.push((first, r.level && !below[ri], xs[last], ri, 0));
+            ends.push((last, !below[ri], xs[first], ri, 1));
+        }
+        let port = spread(&ends, self.items, xs, self.cards);
+        self.routes
+            .iter()
+            .enumerate()
+            .map(|(ri, r)| {
+                let (first, last) = (
+                    &self.items[r.chain[0]],
+                    &self.items[r.chain[r.chain.len() - 1]],
+                );
+                let low = below[ri];
+                let y0 = self.top[first.layer] + if r.level && !low { 0.0 } else { first.h };
+                let y1 = self.top[last.layer] + if low { last.h } else { 0.0 };
+                let pts = [
+                    [scene::round(port[&(ri, 0)]), scene::round(y0)],
+                    [scene::round(port[&(ri, 1)]), scene::round(y1)],
+                ];
+                let bend = if low {
+                    pts[0][1].max(pts[1][1]) + ARC
+                } else {
+                    pts[0][1] - ARC
+                };
+                Line {
+                    pts,
+                    bend: r.level.then_some(bend),
+                }
+            })
+            .collect()
+    }
+
+    /// The place of the label of an edge `w` wide on `line` (D366): at the first point along
+    /// the line, its middle first and then points evenly spaced from there, where it overlaps
+    /// no box and no band's title; else the first where it overlaps no box but its ends and no
+    /// title; else its middle. With whether the place found is clear of those.
+    fn pill(&self, line: &Line, w: f64, ends: [usize; 2], xs: &[f64]) -> (Rect, bool) {
+        let at = |t: f64| {
+            let p = line.at(t);
+            Rect {
+                x: scene::round(p[0] - w / 2.0),
+                y: scene::round(p[1] - LABEL_H / 2.0),
+                w: scene::round(w),
+                h: LABEL_H,
+            }
+        };
+        let boxes: Vec<(usize, Rect)> = (0..self.cards)
+            .map(|ci| {
+                let it = &self.items[ci];
+                let r = Rect {
+                    x: xs[ci] - it.w / 2.0,
+                    y: self.top[it.layer],
+                    w: it.w,
+                    h: it.h,
+                };
+                (ci, r)
+            })
+            .collect();
+        let free = |r: &Rect, own: bool| {
+            !self.titles.iter().any(|t| overlap(r, t))
+                && !boxes
+                    .iter()
+                    .any(|(ci, b)| !(own && ends.contains(ci)) && overlap(r, b))
+        };
+        let ts: Vec<f64> = std::iter::once(0.5)
+            .chain((1..8).flat_map(|k| [0.5 - f64::from(k) / 16.0, 0.5 + f64::from(k) / 16.0]))
+            .collect();
+        for own in [false, true] {
+            if let Some(r) = ts.iter().map(|&t| at(t)).find(|r| free(r, own)) {
+                return (r, true);
+            }
+        }
+        (at(0.5), false)
+    }
+}
+
+/// The text of a band's title as svg.rs writes it (11 px bold from x 12, its baseline 12 px
+/// below the top of its layer), with 2 px around.
+fn title_rect(title: &str, top: f64) -> Rect {
+    Rect {
+        x: 10.0,
+        y: top + 1.0,
+        w: crate::text::width(title, 11.0, true) + 4.0,
+        h: 16.0,
+    }
+}
+
+/// Whether two rectangles overlap (touching is not overlapping).
+fn overlap(a: &Rect, b: &Rect) -> bool {
+    a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
+}
+
+/// Whether a polyline meets a rectangle: a segment of it clipped to the rectangle leaves
+/// something (Liang and Barsky).
+fn meets(line: &[[f64; 2]], r: &Rect) -> bool {
+    line.windows(2).any(|s| {
+        let (a, b) = (s[0], s[1]);
+        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+        let (mut t0, mut t1) = (0.0_f64, 1.0_f64);
+        for (p, q) in [
+            (-dx, a[0] - r.x),
+            (dx, r.x + r.w - a[0]),
+            (-dy, a[1] - r.y),
+            (dy, r.y + r.h - a[1]),
+        ] {
+            if p == 0.0 {
+                if q < 0.0 {
+                    return false;
+                }
+            } else {
+                let t = q / p;
+                if p < 0.0 {
+                    t0 = t0.max(t);
+                } else {
+                    t1 = t1.min(t);
+                }
+            }
+        }
+        t0 <= t1
+    })
+}
+
+/// The pairs of polylines that cross: a segment of one and a segment of the other cross
+/// properly (two that only touch do not).
+fn crossings(lines: &[Vec<[f64; 2]>]) -> usize {
+    let orient = |a: [f64; 2], b: [f64; 2], c: [f64; 2]| {
+        let v = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+        if v > 1e-9 {
+            1
+        } else if v < -1e-9 {
+            -1
+        } else {
+            0
+        }
+    };
+    let bbox = |l: &Vec<[f64; 2]>| {
+        l.iter().fold(
+            [
+                f64::INFINITY,
+                f64::INFINITY,
+                f64::NEG_INFINITY,
+                f64::NEG_INFINITY,
+            ],
+            |b, p| {
+                [
+                    b[0].min(p[0]),
+                    b[1].min(p[1]),
+                    b[2].max(p[0]),
+                    b[3].max(p[1]),
+                ]
+            },
+        )
+    };
+    let boxes: Vec<[f64; 4]> = lines.iter().map(bbox).collect();
+    let mut total = 0;
+    for i in 0..lines.len() {
+        for j in i + 1..lines.len() {
+            let (p, q) = (boxes[i], boxes[j]);
+            if p[0] > q[2] || q[0] > p[2] || p[1] > q[3] || q[1] > p[3] {
+                continue;
+            }
+            let crossed = lines[i].windows(2).any(|x| {
+                lines[j].windows(2).any(|y| {
+                    orient(x[0], x[1], y[0]) * orient(x[0], x[1], y[1]) < 0
+                        && orient(y[0], y[1], x[0]) * orient(y[0], y[1], x[1]) < 0
+                })
+            });
+            if crossed {
+                total += 1;
+            }
+        }
+    }
+    total
+}
+
+/// A direct edge (D361): the two points of its line, turned to run from the link's `from` to
+/// its `to`, and the place of its label, where an edge with a finding draws its pill and marks.
+/// Its weight is 1 until the roll-up sets the links it stands for.
+fn direct_edge(
+    graph: &Graph,
+    style: &Style,
+    elision: &Elision,
+    r: &Route,
+    line: &Line,
+    label_at: Rect,
+) -> Edge {
+    let link = &graph.links[r.link];
+    let mut pts = line.pts.to_vec();
+    if !r.forward {
+        pts.reverse();
+    }
+    Edge {
+        id: link.id.clone(),
+        from: link.from.clone().unwrap_or_else(|| String::from("?")),
+        to: link.to.clone().unwrap_or_else(|| String::from("?")),
+        carries: link.carries.clone(),
+        label: elision.label(r.link, link, style),
+        points: pts,
+        label_at,
+        added_by: link.added_by.clone(),
+        findings: Vec::new(),
+        title: crate::link_title(link),
+        count: None,
+        links: Vec::new(),
+        weight: Some(1),
+        bend: line.bend,
+    }
+}
+
+/// The horizontal places of the items of `layers`, by item: each layer packed from the left, then
+/// 40 sweeps down and up, each placing a layer by isotonic regression toward the mean place of
+/// its items' neighbours (`up`, `down` and, inside the layer, `side`), its order and gaps kept.
+/// An item in no layer keeps its place.
+fn place(
+    layers: &[Vec<usize>],
+    items: &[Item],
+    up: &[Vec<usize>],
+    down: &[Vec<usize>],
+    side: &[Vec<usize>],
+    gap: &dyn Fn(usize, usize) -> f64,
+) -> Vec<f64> {
+    let mut xs: Vec<f64> = items.iter().map(|it| it.x).collect();
+    let n_layers = layers.len();
+    for layer in layers {
+        let mut x = 0.0;
+        for (k, &it) in layer.iter().enumerate() {
+            if k > 0 {
+                x += gap(layer[k - 1], it);
+            }
+            xs[it] = x + items[it].w / 2.0;
+            x += items[it].w;
+        }
+    }
+    for _ in 0..40 {
+        let seq: Vec<usize> = (0..n_layers).chain((0..n_layers).rev()).collect();
+        for li in seq {
+            let layer = &layers[li];
+            if layer.is_empty() {
+                continue;
+            }
+            let mut offs = vec![0.0; layer.len()];
+            for k in 1..layer.len() {
+                let (a, b) = (layer[k - 1], layer[k]);
+                offs[k] = offs[k - 1] + (items[a].w + items[b].w) / 2.0 + gap(a, b);
+            }
+            let target: Vec<f64> = layer
+                .iter()
+                .zip(&offs)
+                .map(|(&it, o)| {
+                    let ns: Vec<usize> = up[it]
+                        .iter()
+                        .chain(down[it].iter())
+                        .chain(side[it].iter())
+                        .copied()
+                        .collect();
+                    let want = if ns.is_empty() {
+                        xs[it]
+                    } else {
+                        ns.iter().map(|&n| xs[n]).sum::<f64>() / ns.len() as f64
+                    };
+                    want - o
+                })
+                .collect();
+            let weight: Vec<f64> = layer
+                .iter()
+                .map(|&it| match items[it].kind {
+                    Kind::Card => 1.0,
+                    Kind::Label(_) => 1.5,
+                    Kind::Dummy => 2.0,
+                })
+                .collect();
+            let placed = pava(&target, &weight);
+            for (k, &it) in layer.iter().enumerate() {
+                xs[it] = placed[k] + offs[k];
+            }
+        }
+    }
+    xs
+}
+
+/// The places `xs` moved so the leftmost item (box, with `cards_only`) has the left margin,
+/// rounded to whole pixels; then, under `bound`, each layer wider than it pulled in from the
+/// right, its order and gaps kept, as far as its left margin allows.
+fn fit(
+    layers: &[Vec<usize>],
+    items: &[Item],
+    xs: &mut [f64],
+    cards_only: bool,
+    bound: Option<f64>,
+    gap: &dyn Fn(usize, usize) -> f64,
+) {
+    let left = items
+        .iter()
+        .zip(xs.iter())
+        .filter(|(it, _)| !cards_only || it.kind == Kind::Card)
+        .map(|(it, x)| x - it.w / 2.0)
+        .fold(f64::INFINITY, f64::min);
+    let shift = if left.is_finite() { MARGIN - left } else { 0.0 };
+    for x in xs.iter_mut() {
+        *x = (*x + shift).round();
+    }
+    let Some(bound) = bound else {
+        return;
+    };
+    let right = bound - MARGIN;
+    for layer in layers {
+        if !layer.iter().any(|&it| xs[it] + items[it].w / 2.0 > right) {
+            continue;
+        }
+        let mut left: Vec<f64> = layer.iter().map(|&it| xs[it] - items[it].w / 2.0).collect();
+        let mut cap = right;
+        for k in (0..layer.len()).rev() {
+            let it = layer[k];
+            left[k] = left[k].min((cap - items[it].w).floor());
+            if k > 0 {
+                cap = left[k] - gap(layer[k - 1], it);
+            }
+        }
+        let mut floor = MARGIN;
+        for k in 0..layer.len() {
+            let it = layer[k];
+            left[k] = left[k].max(floor.ceil());
+            if k + 1 < layer.len() {
+                floor = left[k] + items[it].w + gap(it, layer[k + 1]);
+            }
+        }
+        for (k, &it) in layer.iter().enumerate() {
+            xs[it] = left[k] + items[it].w / 2.0;
+        }
+    }
+}
+
+/// The ports of `ends`: on each side of each box, its ends spread in the order of where they
+/// go, at most [`PORT_GAP`] apart and 12 px from its corners.
+fn spread(ends: &[End], items: &[Item], xs: &[f64], cards: usize) -> BTreeMap<(usize, usize), f64> {
+    let mut port: BTreeMap<(usize, usize), f64> = BTreeMap::new();
+    for (ci, item) in items.iter().enumerate().take(cards) {
+        for upper in [true, false] {
+            let mut mine: Vec<&End> = ends.iter().filter(|e| e.0 == ci && e.1 == upper).collect();
+            mine.sort_by(|a, b| a.2.total_cmp(&b.2).then(a.3.cmp(&b.3)).then(a.4.cmp(&b.4)));
+            let m = mine.len();
+            let span = if m > 1 {
+                (item.w - 24.0).min(PORT_GAP * (m as f64 - 1.0))
+            } else {
+                0.0
+            };
+            for (j, e) in mine.iter().enumerate() {
+                let x = if m > 1 {
+                    xs[ci] - span / 2.0 + span * j as f64 / (m as f64 - 1.0)
+                } else {
+                    xs[ci]
+                };
+                port.insert((e.3, e.4), x);
+            }
+        }
+    }
+    port
 }

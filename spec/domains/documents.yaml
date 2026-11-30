@@ -332,6 +332,15 @@ types:
     kind: enum
     variants: [layer, family]
 
+  - name: metaspec.documents.Route
+    kind: enum
+    naming:
+      summary: >-
+        How layout rows draws an edge. layered: through a label in a row of labels and a gap in
+        every row of boxes it crosses. direct: one curve between two ports, its line wider by the
+        links it stands for, no label row and no gap.
+    variants: [layered, direct]
+
   - name: metaspec.documents.Expect
     kind: enum
     naming:
@@ -512,6 +521,13 @@ entities:
           number, a layer or family name or a fixed word such as `hubs`. The others follow in
           the order of their layers, and a band that wrapped stays together. The views made of
           the view have the same; the focus view has none; the other layouts ignore it.
+      - name: route
+        type: metaspec.documents.Route
+        summary: >-
+          How the view of layout `rows` draws its edges; `layered` without the key. With
+          `direct` each link is one curve between a port of each box, a row is as wide as its
+          boxes and an edge draws a pill only with a finding. The views made of the view have the
+          same; the focus view is layered; the other layouts ignore it.
       - name: targets
         type: Optional<metaspec.documents.Targets>
         summary: >-

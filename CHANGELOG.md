@@ -34,6 +34,26 @@
   `web/ui/test/live-state.test.tsx` (rows `live:*`; `live:covers-nothing` over every committed
   drawing) and `web/ui/test/live-state-adversary.test.tsx` (rows `live-adv:*`).
 
+- A rows view can draw its links as direct curves, weighted by count (`story:rows-route-direct`,
+  D360 to D369). `metaspec-pack/1`, the version unchanged: a view may say `route: layered |
+  direct`, layout rows only; `layered`, the default, is the drawing before. With `direct` each
+  link is one curve of two points, from the lower side of the upper box to the upper side of the
+  lower box, with no row of labels and no gap, so a row is as wide as its boxes and `wrap_width`
+  cuts by the boxes alone. A link inside one row is an arc over the row or under it, whichever
+  crosses fewer edges, and never through a band's title; it pulls on the order of the boxes like
+  any other link. The order is judged on the curves as drawn, arcs included. No pill unless the
+  edge has a finding: the label stays in the edge's title and in the page tables; a marked edge's
+  pill sits at the first place along its curve clear of the boxes and the band titles and is
+  drawn over the boxes with its marks. The line is `1.4 + 0.8 * log2(weight)` px wide, at most 6,
+  and at least 2.4 with a finding; the arrowhead is in px; the edges are drawn behind the boxes.
+  `metaspec-scene/1`, the version unchanged: an edge of a direct view writes `weight`, the links
+  it stands for (its `count` or 1), and an arc writes `bend`, the height of its control points;
+  the docs site draws such a scene the same way. The views made of a view share `route`; the
+  focus view is layered. `metaspec pack check` warns `view_route_ignored` on a view of layout
+  nested, matrix, lanes or cards (`metaspec-pack-check/1` names it). Without `route` the scenes,
+  pages and sites are as before, byte for byte. Acceptance rows `route:*`
+  (`scripts/acceptance.d/cloudspec-route.sh`, `scripts/acceptance.d/cloudspec-routex-drawn.sh`).
+
 - A badge never widens its box with its label (`story:badge-width`, D313, D314, D325, D326). The
   badges of a view with hubs wrap in the width their caller's box has without them; a badge
   wider than that is cut to it, its label drawn with `…` and its `<title>` beginning with the

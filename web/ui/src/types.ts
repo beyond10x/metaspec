@@ -190,6 +190,16 @@ export interface SceneEdge {
   count?: number;
   /** For an edge across the border of a collapsed region: the links it stands for. */
   links?: string[];
+  /**
+   * For an edge of a view with `route: direct`: the links it stands for, its `count` or 1. Written for
+   * every edge of such a view and no other, so a scene with it is drawn direct.
+   */
+  weight?: number;
+  /**
+   * For a direct edge between two boxes of one row (or a box and itself): the height of both control points of
+   * its curve, an arc over the row or under it. Absent for every other edge.
+   */
+  bend?: number;
 }
 
 /** A link to a hub drawn as a badge inside its caller's box. */

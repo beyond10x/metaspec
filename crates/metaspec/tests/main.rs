@@ -24,6 +24,7 @@ mod matrix_counts_adversary;
 mod matrix_heads;
 mod part_fields;
 mod ratchet_adversary;
+mod route_direct;
 mod search_beam_adversary;
 mod search_page;
 mod search_page_adversary;
