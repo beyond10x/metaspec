@@ -295,7 +295,16 @@ pub struct DocumentClass {
     /// `counts.broken_documents`. Absent: no expectation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expect: Option<Expect>,
+    /// The fields whose text describes a part or a link of the class, in order: the first a part
+    /// or link holds as a text that is not blank is its description (`metadata.parts`,
+    /// `metadata.links`). Absent: [`DEFAULT_DESCRIBE`]; read it with
+    /// [`DocumentClass::describe_fields`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub describe: Option<Vec<String>>,
 }
+
+/// The fields that describe a part or a link of a class without `describe`.
+pub const DEFAULT_DESCRIBE: [&str; 2] = ["summary", "description"];
 
 /// The expectation of a document class ([`DocumentClass::expect`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -335,6 +344,14 @@ pub struct SequenceFindings {
 }
 
 impl DocumentClass {
+    /// The fields that describe a part or a link: `describe`, or [`DEFAULT_DESCRIBE`].
+    pub fn describe_fields(&self) -> Vec<String> {
+        match &self.describe {
+            Some(fields) => fields.clone(),
+            None => DEFAULT_DESCRIBE.iter().map(|f| f.to_string()).collect(),
+        }
+    }
+
     /// The fewest links of the document a part is an end of for its focus page; none when the
     /// class writes no focus page (`focus: false`). Without `focus`, and with `focus: true`,
     /// every part has one (0).

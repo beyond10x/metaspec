@@ -1,0 +1,107 @@
+{
+  "measure": "metadata.declarations",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0.0
+  },
+  "behind": [
+    {
+      "kind": "declaration",
+      "name": "harbor.berth.Berth"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.quay.Quay"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.tug.Tug"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.vessel.Vessel"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.berth.RetireBerth"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.berth.StartBerth"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.quay.RetireQuay"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.quay.StartQuay"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.tug.RetireTug"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.tug.StartTug"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.vessel.RetireVessel"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.vessel.StartVessel"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.berth.BerthRetired"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.berth.BerthStarted"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.quay.QuayRetired"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.quay.QuayStarted"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.tug.TugRetired"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.tug.TugStarted"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.vessel.VesselRetired"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.vessel.VesselStarted"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.ledger.BerthId"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.ledger.QuayId"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.ledger.TugId"
+    },
+    {
+      "kind": "declaration",
+      "name": "harbor.ledger.VesselId"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "measure": "metadata.parts",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0.0
+  },
+  "behind": [
+    {
+      "kind": "part",
+      "name": "harbors/cove.yaml#north_quay"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/cove.yaml#berth_a"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/cove.yaml#berth_b"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/cove.yaml#skiff"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/cove.yaml#tug_one"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/inlet.yaml#lone_berth"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/inlet.yaml#barge"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/lagoon.yaml#east_quay"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/lagoon.yaml#ferry"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/lagoon.yaml#ferry_berth"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/lagoon.yaml#escort"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/marina.yaml#marina_quay"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/marina.yaml#pontoon_a"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/marina.yaml#pontoon_b"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/marina.yaml#sloop"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/marina.yaml#yawl"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/marina.yaml#dinghy"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/marina.yaml#schooner"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/marina.yaml#trawler"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/marina.yaml#tug_red"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/marina.yaml#tug_green"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/marina.yaml#tug_blue"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/reef.yaml#outer_quay"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/reef.yaml#ketch"
+    },
+    {
+      "kind": "part",
+      "name": "harbors/reef.yaml#pilot"
+    },
+    {
+      "kind": "part",
+      "name": "charts/bay.yaml#east_quay"
+    },
+    {
+      "kind": "part",
+      "name": "charts/bay.yaml#berth_c"
+    },
+    {
+      "kind": "part",
+      "name": "charts/bay.yaml#berth_d"
+    },
+    {
+      "kind": "part",
+      "name": "charts/bay.yaml#barge"
+    },
+    {
+      "kind": "part",
+      "name": "charts/bay.yaml#tug_two"
+    }
+  ]
+}

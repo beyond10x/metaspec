@@ -1,0 +1,31 @@
+{
+  "measure": "metadata.links",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0.0
+  },
+  "behind": [
+    {
+      "kind": "link",
+      "name": "orchards/hillside.yaml#picker->apple:tends"
+    },
+    {
+      "kind": "link",
+      "name": "orchards/hillside.yaml#picker->basket:fills"
+    },
+    {
+      "kind": "link",
+      "name": "orchards/hillside.yaml#basket->crop:hauls_to"
+    },
+    {
+      "kind": "link",
+      "name": "orchards/hillside.yaml#picker->crop:hauls_to"
+    },
+    {
+      "kind": "link",
+      "name": "orchards/hillside.yaml#picker->crop:tends"
+    }
+  ]
+}

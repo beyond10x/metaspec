@@ -13,7 +13,7 @@ use super::check_pass::{self, CheckPass};
 use super::kpis::{catalogue_measures, grounding, rules, values};
 use super::report::{FORMAT, Gap, Measurement, Outcome, QualityReport, Question, Reading};
 use super::spec::tunability;
-use super::spec::{conformance, drift, layering, mutation, refusal, static_measures};
+use super::spec::{conformance, drift, layering, metadata, mutation, refusal, static_measures};
 use crate::pack::Pack;
 use crate::report::Issue;
 use serde_json::{Value, json};
@@ -107,6 +107,13 @@ pub const REGISTRY: &Registry = &[
     ("tunability.documents", &tunability::MODULE),
     ("tunability.space", &tunability::MODULE),
     ("tunability.ignored", &tunability::MODULE),
+    ("metadata.blocks", &metadata::MODULE),
+    ("metadata.declarations", &metadata::MODULE),
+    ("metadata.fields", &metadata::MODULE),
+    ("metadata.documents", &metadata::MODULE),
+    ("metadata.parts", &metadata::MODULE),
+    ("metadata.links", &metadata::MODULE),
+    ("metadata.kpis", &metadata::MODULE),
 ];
 
 /// The module of a measure in metaspec's registry.

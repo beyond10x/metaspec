@@ -1,0 +1,10 @@
+{
+  "measure": "metadata.documents",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 1.0
+  },
+  "behind": []
+}

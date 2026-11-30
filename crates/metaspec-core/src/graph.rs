@@ -695,7 +695,7 @@ fn marks_in(value: &Value, path: &str, pointer: &str, out: &mut Vec<(String, Str
 }
 
 /// One scalar as a name: a string as it is, a number or a boolean as its text.
-fn name_of(value: Option<&Value>) -> Option<String> {
+pub(crate) fn name_of(value: Option<&Value>) -> Option<String> {
     match value? {
         Value::String(s) => Some(s.clone()),
         Value::Number(n) => Some(n.to_string()),
@@ -762,7 +762,7 @@ fn referenced(
 }
 
 /// The file stem of a path with forward slashes.
-fn stem(path: &str) -> String {
+pub(crate) fn stem(path: &str) -> String {
     let file = path.rsplit('/').next().unwrap_or(path);
     match file.rsplit_once('.') {
         Some((stem, _)) if !stem.is_empty() => stem.to_string(),

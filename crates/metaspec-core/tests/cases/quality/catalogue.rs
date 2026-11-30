@@ -25,6 +25,8 @@ const SPECIFICATION_QUESTION: &str = "
     mutation.grant-drop mutation.grant-add
     honesty refusal_power document_health adoption_level drift
     tunability.dimensions tunability.documents tunability.space tunability.ignored
+    metadata.blocks metadata.declarations metadata.fields metadata.documents metadata.parts
+    metadata.links metadata.kpis
 ";
 
 fn ids(list: &str) -> Vec<&str> {
@@ -47,8 +49,8 @@ fn the_committed_catalogue_holds_each_measure_id_of_both_epics_once() {
     assert_eq!(kpi.len(), 10, "the KPI question fixes 10 measures");
     assert_eq!(
         spec.len(),
-        34,
-        "the specification question fixes 34 measures"
+        41,
+        "the specification question fixes 41 measures"
     );
     let value: Value = serde_yaml_ng::from_str(&committed()).expect("the catalogue is YAML");
     let rows = value["kpis"].as_array().expect("a list `kpis`");
@@ -67,14 +69,14 @@ fn the_committed_catalogue_holds_each_measure_id_of_both_epics_once() {
     want.sort();
     let have: Vec<String> = seen.into_keys().collect();
     assert_eq!(have, want);
-    assert_eq!(rows.len(), 44);
+    assert_eq!(rows.len(), 51);
 }
 
 #[test]
 fn the_embedded_catalogue_is_the_committed_file_and_loads() {
     assert_eq!(catalogue::TEXT, committed());
     let loaded = catalogue::embedded().unwrap_or_else(|e| panic!("{e:?}"));
-    assert_eq!(loaded.measures.len(), 44);
+    assert_eq!(loaded.measures.len(), 51);
     let lower = ids("
         validity.refusals validity.warnings layering ess_completeness.unscenarioed
         ess_completeness.unanswered ess_completeness.outside conformance.known_failing

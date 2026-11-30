@@ -1,0 +1,35 @@
+{
+  "measure": "metadata.parts",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0.0
+  },
+  "behind": [
+    {
+      "kind": "part",
+      "name": "orchards/hillside.yaml#upper"
+    },
+    {
+      "kind": "part",
+      "name": "orchards/hillside.yaml#apple"
+    },
+    {
+      "kind": "part",
+      "name": "orchards/hillside.yaml#plum"
+    },
+    {
+      "kind": "part",
+      "name": "orchards/hillside.yaml#picker"
+    },
+    {
+      "kind": "part",
+      "name": "orchards/hillside.yaml#basket"
+    },
+    {
+      "kind": "part",
+      "name": "orchards/hillside.yaml#crop"
+    }
+  ]
+}

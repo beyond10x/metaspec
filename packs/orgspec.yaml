@@ -22,6 +22,7 @@ documents:
     shape: parts-links/1
     name: organization
     contain: { in: in }
+    describe: [purpose]
     views:
       - id: structure
         title: Structure
@@ -38,6 +39,7 @@ documents:
     shape: parts-links/1
     name: organization
     contain: { in: in }
+    describe: [purpose]
     expect: invalid
     views:
       - id: structure

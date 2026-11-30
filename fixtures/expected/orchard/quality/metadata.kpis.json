@@ -1,0 +1,23 @@
+{
+  "measure": "metadata.kpis",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "value",
+    "value": 0.0
+  },
+  "behind": [
+    {
+      "kind": "kpi",
+      "name": "tree_yield_kilograms"
+    },
+    {
+      "kind": "kpi",
+      "name": "basket_overflow_count"
+    },
+    {
+      "kind": "kpi",
+      "name": "grove_unpicked_share"
+    }
+  ]
+}

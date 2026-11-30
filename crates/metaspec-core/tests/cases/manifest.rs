@@ -287,6 +287,57 @@ fn exclude_takes_globs_inside_the_pack() {
 }
 
 #[test]
+fn describe_names_the_fields_whose_text_describes_a_part_or_link() {
+    let class = |extra: &str| {
+        format!(
+            "{}documents:\n  - {{ class: c, title: C, paths: [d/*.yaml], shape: parts-links/1, name: n{extra} }}\n",
+            minimal()
+        )
+    };
+    // without the key: summary, then description; not written back
+    let m = parse(&class("")).unwrap();
+    assert_eq!(m.documents[0].describe, None);
+    assert_eq!(
+        m.documents[0].describe_fields(),
+        vec!["summary", "description"]
+    );
+    let written = serde_json::to_value(&m.documents[0]).unwrap();
+    assert!(written.get("describe").is_none(), "{written}");
+    // with the key: the list, in its order, written back as it is
+    let m = parse(&class(", describe: [zz_purpose, summary]")).unwrap();
+    assert_eq!(
+        m.documents[0].describe,
+        Some(vec![String::from("zz_purpose"), String::from("summary")])
+    );
+    assert_eq!(
+        m.documents[0].describe_fields(),
+        vec!["zz_purpose", "summary"]
+    );
+    let written = serde_json::to_value(&m.documents[0]).unwrap();
+    assert_eq!(
+        written["describe"],
+        serde_json::json!(["zz_purpose", "summary"])
+    );
+    // refused: an empty list, a blank or empty name, a repeat, no list
+    for bad in [
+        ", describe: []",
+        ", describe: ['']",
+        ", describe: ['  ']",
+        ", describe: [zz_purpose, zz_purpose]",
+        ", describe: zz_purpose",
+        ", describe: [1]",
+    ] {
+        let issues = parse(&class(bad)).expect_err(bad);
+        assert!(
+            issues.iter().all(
+                |i| i.code == "manifest_invalid" && i.message.contains("/documents/0/describe")
+            ),
+            "{bad}: {issues:?}"
+        );
+    }
+}
+
+#[test]
 fn hub_view_takes_an_in_degree_named_parts_or_blocks() {
     let view = |hubs: &str| {
         format!(

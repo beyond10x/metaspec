@@ -403,6 +403,409 @@
         "value": 0
       },
       "behind": []
+    },
+    {
+      "measure": "metadata.blocks",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 1.0
+      },
+      "behind": []
+    },
+    {
+      "measure": "metadata.declarations",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0.0
+      },
+      "behind": [
+        {
+          "kind": "declaration",
+          "name": "harbor.berth.Berth"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.quay.Quay"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.tug.Tug"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.vessel.Vessel"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.berth.RetireBerth"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.berth.StartBerth"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.quay.RetireQuay"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.quay.StartQuay"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.tug.RetireTug"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.tug.StartTug"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.vessel.RetireVessel"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.vessel.StartVessel"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.berth.BerthRetired"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.berth.BerthStarted"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.quay.QuayRetired"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.quay.QuayStarted"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.tug.TugRetired"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.tug.TugStarted"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.vessel.VesselRetired"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.vessel.VesselStarted"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.ledger.BerthId"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.ledger.QuayId"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.ledger.TugId"
+        },
+        {
+          "kind": "declaration",
+          "name": "harbor.ledger.VesselId"
+        }
+      ]
+    },
+    {
+      "measure": "metadata.fields",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0.0
+      },
+      "behind": [
+        {
+          "kind": "field",
+          "name": "harbor.berth.Berth.quay_id"
+        },
+        {
+          "kind": "field",
+          "name": "harbor.berth.Berth.started_at"
+        },
+        {
+          "kind": "field",
+          "name": "harbor.quay.Quay.started_at"
+        },
+        {
+          "kind": "field",
+          "name": "harbor.tug.Tug.vessel_id"
+        },
+        {
+          "kind": "field",
+          "name": "harbor.tug.Tug.started_at"
+        },
+        {
+          "kind": "field",
+          "name": "harbor.vessel.Vessel.berth_id"
+        },
+        {
+          "kind": "field",
+          "name": "harbor.vessel.Vessel.started_at"
+        }
+      ]
+    },
+    {
+      "measure": "metadata.documents",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 1.0
+      },
+      "behind": []
+    },
+    {
+      "measure": "metadata.parts",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0.0
+      },
+      "behind": [
+        {
+          "kind": "part",
+          "name": "harbors/cove.yaml#north_quay"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/cove.yaml#berth_a"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/cove.yaml#berth_b"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/cove.yaml#skiff"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/cove.yaml#tug_one"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/inlet.yaml#lone_berth"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/inlet.yaml#barge"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/lagoon.yaml#east_quay"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/lagoon.yaml#ferry"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/lagoon.yaml#ferry_berth"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/lagoon.yaml#escort"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/marina.yaml#marina_quay"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/marina.yaml#pontoon_a"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/marina.yaml#pontoon_b"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/marina.yaml#sloop"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/marina.yaml#yawl"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/marina.yaml#dinghy"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/marina.yaml#schooner"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/marina.yaml#trawler"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/marina.yaml#tug_red"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/marina.yaml#tug_green"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/marina.yaml#tug_blue"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/reef.yaml#outer_quay"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/reef.yaml#ketch"
+        },
+        {
+          "kind": "part",
+          "name": "harbors/reef.yaml#pilot"
+        },
+        {
+          "kind": "part",
+          "name": "charts/bay.yaml#east_quay"
+        },
+        {
+          "kind": "part",
+          "name": "charts/bay.yaml#berth_c"
+        },
+        {
+          "kind": "part",
+          "name": "charts/bay.yaml#berth_d"
+        },
+        {
+          "kind": "part",
+          "name": "charts/bay.yaml#barge"
+        },
+        {
+          "kind": "part",
+          "name": "charts/bay.yaml#tug_two"
+        }
+      ]
+    },
+    {
+      "measure": "metadata.links",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0.0
+      },
+      "behind": [
+        {
+          "kind": "link",
+          "name": "harbors/cove.yaml#skiff->berth_a:moors_at"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/cove.yaml#skiff->berth_b:moors_at"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/cove.yaml#tug_one->skiff:guides"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/inlet.yaml#barge->lone_berth:moors_at"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/lagoon.yaml#ferry->ferry_berth:moors_at"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/lagoon.yaml#escort->ferry:guides"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/marina.yaml#sloop->pontoon_a:moors_at"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/marina.yaml#yawl->pontoon_a:moors_at"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/marina.yaml#dinghy->pontoon_b:moors_at"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/marina.yaml#schooner->pontoon_b:moors_at"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/marina.yaml#trawler->pontoon_b:moors_at"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/marina.yaml#tug_red->schooner:guides"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/marina.yaml#tug_green->trawler:guides"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/marina.yaml#tug_blue->sloop:guides"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/reef.yaml#ketch->berth_x:moors_at"
+        },
+        {
+          "kind": "link",
+          "name": "harbors/reef.yaml#pilot->ketch:guides"
+        },
+        {
+          "kind": "link",
+          "name": "charts/bay.yaml#tug_two->barge:guides"
+        }
+      ]
+    },
+    {
+      "measure": "metadata.kpis",
+      "unit": "share",
+      "direction": "higher_is_better",
+      "reading": {
+        "kind": "value",
+        "value": 0.0
+      },
+      "behind": [
+        {
+          "kind": "kpi",
+          "name": "berth_idle_share"
+        },
+        {
+          "kind": "kpi",
+          "name": "vessel_unmoored_count"
+        },
+        {
+          "kind": "kpi",
+          "name": "tug_wait_minutes"
+        },
+        {
+          "kind": "kpi",
+          "name": "crane_lift_rate"
+        }
+      ]
     }
   ],
   "gaps": [

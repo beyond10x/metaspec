@@ -1,0 +1,8 @@
+{
+  "format": "metaspec-quality-baseline/1",
+  "pack": "orchard",
+  "measure": "metadata.documents",
+  "value": 1.0,
+  "direction": "higher_is_better",
+  "source_digest": "sha256:9e9b261b55642dde833464f45320eb109a9cef7ab1207f355a34266a5f64e358"
+}
