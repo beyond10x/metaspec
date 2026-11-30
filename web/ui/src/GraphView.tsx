@@ -9,7 +9,7 @@ import {LiveMarks} from './LiveMarks.js';
 import {fit, markWidth as markW} from './text.js';
 import {useScrollRegion} from './scroll.js';
 import {link, part, selectable, selectMode} from './select.js';
-import {inactiveParts} from './inactive.js';
+import {inactiveParts, type Inactive} from './inactive.js';
 import {direction, ROVING_ABOVE, step, stopsOf} from './stops.js';
 import {MIN_LABEL_PX, useViewport} from './viewport.js';
 import {ViewportTools} from './ViewportTools.js';
@@ -107,7 +107,8 @@ function polyline(points: [number, number][]): string {
  * ({@link MatrixTable}). With `interaction="select"` it opens nothing and tells the host what was
  * selected through `onSelect` (D450 to D459). Given a live store (`live`), a drawing shows the live
  * state of each part over its boxes ({@link LiveMarks}, D443); a table shows none. A drawing dims
- * the parts named in `inactive` and their links (D530 to D539); a table ignores it.
+ * the parts named in `inactive` and their links (D530 to D539), in its nested drawings too, and the
+ * expand button of a dimmed part (D600 to D603); a table ignores it.
  *
  * The drawing's ids start with `idPrefix`, by default {@link viewPrefix} of the view id (D510): one
  * drawing per view id per document scope. A host that draws one view twice in one document (a
@@ -432,7 +433,7 @@ function Drawing({
               );
             })}
           </g>
-          <NestLayer boxes={scene.boxes} prefix={`${p}-`} presentation={presentation} stop={(i) => anchorStop(`n${i}`)} />
+          <NestLayer boxes={scene.boxes} prefix={`${p}-`} presentation={presentation} stop={(i) => anchorStop(`n${i}`)} off={off} inactive={inactive} />
           {badges.length > 0 && (
             <g>
               {badges.map((h, i) => {
@@ -579,11 +580,20 @@ type Nesting = SceneBox & {nested: SceneNested};
  * drawing is shown or not, so expanding moves no other box. Nothing for boxes without one.
  * `prefix` is the stem of the nested drawings' ids: the drawing's prefix and `-`, then `n<i>` per
  * level, with no `-` after the drawing's prefix, so no id meets one of another view (D513). `stop`
- * gives the attributes of each button as a stop of the drawing's keyboard (D523).
+ * gives the attributes of each button as a stop of the drawing's keyboard (D523). `off` names the
+ * dimmed boxes of `boxes` by their index there: the button of a dimmed part is dimmed and stays a
+ * button (D602). `inactive`, the host's flat list of ids, goes on to each nested drawing (D600).
  */
-function NestLayer({boxes, prefix, presentation, stop}: {boxes: SceneBox[]; prefix: string; presentation?: Presentation; stop?: (i: number) => {tabIndex?: number}}): ReactNode {
+function NestLayer({
+  boxes,
+  prefix,
+  presentation,
+  stop,
+  off,
+  inactive,
+}: {boxes: SceneBox[]; prefix: string; presentation?: Presentation; stop?: (i: number) => {tabIndex?: number}; off: Inactive; inactive?: readonly string[]}): ReactNode {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
-  const nesting = boxes.filter((b): b is Nesting => b.nested !== undefined);
+  const nesting = boxes.flatMap((b, k) => (b.nested !== undefined ? [{b: b as Nesting, dimmed: off.boxes.has(k)}] : []));
   if (nesting.length === 0) return null;
   const toggle = (id: string) =>
     setOpen((was) => {
@@ -593,18 +603,19 @@ function NestLayer({boxes, prefix, presentation, stop}: {boxes: SceneBox[]; pref
     });
   return (
     <g className="sa-scene__nests">
-      {nesting.map((b, i) => {
+      {nesting.map(({b, dimmed}, i) => {
         const n = b.nested;
         const expanded = open.has(b.id);
         return (
           <g key={`${b.id}-${i}`}>
-            {expanded && <NestedDrawing part={b} prefix={`${prefix}n${i}`} presentation={presentation} />}
+            {expanded && <NestedDrawing part={b} prefix={`${prefix}n${i}`} presentation={presentation} inactive={inactive} />}
             <g
               role="button"
               tabIndex={0}
               {...stop?.(i)}
-              className="sa-scene__expand"
+              className={dimmed ? 'sa-scene__expand sa-scene__expand--inactive' : 'sa-scene__expand'}
               data-id={b.id}
+              data-inactive={dimmed ? 'true' : undefined}
               aria-expanded={expanded}
               aria-label={`${expanded ? 'Collapse' : 'Expand'} ${b.label}: ${n.document}`}
               onClick={() => toggle(b.id)}
@@ -614,7 +625,7 @@ function NestLayer({boxes, prefix, presentation, stop}: {boxes: SceneBox[]; pref
                   toggle(b.id);
                 }
               }}>
-              <title>{`${expanded ? 'Hide' : 'Show'} ${n.document} inside ${b.label}`}</title>
+              <title>{dimTitle(`${expanded ? 'Hide' : 'Show'} ${n.document} inside ${b.label}`, dimmed)}</title>
               <rect x={px(n.x + 1)} y={px(n.y + 1)} width={14} height={14} rx={3} />
               <text x={px(n.x + 8)} y={px(n.y + 12)} textAnchor="middle">
                 {expanded ? '−' : '+'}
@@ -627,9 +638,14 @@ function NestLayer({boxes, prefix, presentation, stop}: {boxes: SceneBox[]; pref
   );
 }
 
-/** The drawing of the document `part` nests, in the room of its box: boxes, badges and edges, and the parts of it that nest in turn. */
-function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: string; presentation?: Presentation}): ReactNode {
+/**
+ * The drawing of the document `part` nests, in the room of its box: boxes, badges and edges, and the
+ * parts of it that nest in turn. It dims by the host's ids on its own boxes, edges and badges (D600,
+ * D603); whether `part` itself is dimmed does not reach it (D601).
+ */
+function NestedDrawing({part, prefix, presentation, inactive}: {part: Nesting; prefix: string; presentation?: Presentation} & InactiveProps): ReactNode {
   const n = part.nested;
+  const off = inactiveParts(n, inactive);
   const curved = n.layout === 'rows';
   // A drawing of a view with `route: direct` (its edges have a weight) is drawn as a direct scene is
   // (D363, D364, D367): each edge one curve (an arc through its `bend`), its line by its weight, no
@@ -642,11 +658,13 @@ function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: str
         const classes = ['sa-scene__edge'];
         if (e.added_by) classes.push('sa-scene__edge--added');
         classes.push(...changeClass('edge', changeOf(e.change)));
+        const dimmed = off.edges.has(i);
+        if (dimmed) classes.push('sa-scene__edge--inactive');
         const r = e.label_at;
         const stroke = e.weight !== undefined ? directStroke(e.weight, false) : undefined;
         return (
-          <g key={`${e.id}-${i}`} className={classes.join(' ')} data-id={e.id} data-change={changeOf(e.change)}>
-            <title>{changeTitle(e.title, changeOf(e.change))}</title>
+          <g key={`${e.id}-${i}`} className={classes.join(' ')} data-id={e.id} data-change={changeOf(e.change)} data-inactive={dimmed ? 'true' : undefined}>
+            <title>{dimTitle(changeTitle(e.title, changeOf(e.change)), dimmed)}</title>
             <path
               d={e.weight !== undefined ? directCurve(e) : curved ? curve(e.points) : polyline(e.points)}
               markerEnd={`url(#${prefix}arrow)`}
@@ -702,10 +720,12 @@ function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: str
           if (b.hub) classes.push('sa-scene__box--hub');
           if (b.collapsed) classes.push('sa-scene__box--collapsed');
           classes.push(...changeClass('box', changeOf(b.change)));
+          const dimmed = off.boxes.has(i);
+          if (dimmed) classes.push('sa-scene__box--inactive');
           const lx = b.x + PAD + (b.icon ? ICON + 6 : 0);
           return (
-            <g key={`${b.id}-${i}`} className={classes.join(' ')} data-id={b.id} data-change={changeOf(b.change)}>
-              <title>{changeTitle(b.title, changeOf(b.change))}</title>
+            <g key={`${b.id}-${i}`} className={classes.join(' ')} data-id={b.id} data-change={changeOf(b.change)} data-inactive={dimmed ? 'true' : undefined}>
+              <title>{dimTitle(changeTitle(b.title, changeOf(b.change)), dimmed)}</title>
               <ChangeOutline box={b} />
               <rect className="sa-scene__body" x={b.x} y={b.y} width={b.w} height={b.h} rx={6} />
               {child ? (
@@ -737,9 +757,12 @@ function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: str
         {(n.badges ?? []).map((h, i) => {
           const room = h.at.w - 14;
           const label = fit(h.label, Math.max(room, 0), 11, false);
+          const dimmed = off.badges.has(i);
+          const classes = ['sa-scene__badge', ...changeClass('badge', changeOf(h.change))];
+          if (dimmed) classes.push('sa-scene__badge--inactive');
           return (
-            <g key={`${h.id}-${i}`} className={['sa-scene__badge', ...changeClass('badge', changeOf(h.change))].join(' ')} data-id={h.id} data-change={changeOf(h.change)}>
-              <title>{changeTitle(label === h.label ? h.title : `${h.label}\n${h.title}`, changeOf(h.change))}</title>
+            <g key={`${h.id}-${i}`} className={classes.join(' ')} data-id={h.id} data-change={changeOf(h.change)} data-inactive={dimmed ? 'true' : undefined}>
+              <title>{dimTitle(changeTitle(label === h.label ? h.title : `${h.label}\n${h.title}`, changeOf(h.change)), dimmed)}</title>
               <rect className="sa-scene__pill" x={h.at.x} y={h.at.y} width={h.at.w} height={h.at.h} rx={9} />
               <text className="sa-scene__edge-label" x={px(h.at.x + h.at.w / 2)} y={px(h.at.y + 13)} textAnchor="middle">
                 {label}
@@ -749,7 +772,7 @@ function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: str
         })}
       </g>
       {!direct && edges}
-      <NestLayer boxes={n.boxes} prefix={prefix} presentation={presentation} />
+      <NestLayer boxes={n.boxes} prefix={prefix} presentation={presentation} off={off} inactive={inactive} />
     </g>
   );
 }

@@ -324,6 +324,33 @@ describe('the embedded graph draws the same bytes for the same input (story:grap
     expect(a.match(/class="sa-scene__nested"/g)?.length).toBe(1);
   });
 
+  it('row 15 (story:inactive-nested): expanded at every depth, inactive absent, empty or naming no part draws the same bytes; one naming a nested part changes them, and removed again gives the first bytes', async () => {
+    const el = await mount(nestStub());
+    const root = shadow(el);
+    await click(el, expander(root, 'zz_delta'));
+    await click(el, expander(root, 'zz_in_a', 1));
+    const never = bytes(root);
+    expect(never).not.toContain('inactive');
+    for (const value of ['[]', '["zz_none"]']) {
+      el.setAttribute('inactive', value);
+      await el.updateComplete;
+      expect(bytes(root), value).toBe(never);
+    }
+    el.setAttribute('inactive', '["zz_in_b"]');
+    await el.updateComplete;
+    const dim = bytes(root);
+    expect(dim).not.toBe(never);
+    // zz_in_b is drawn at both depths: both are dimmed, with the edge to it.
+    expect(dim.match(/sa-scene__box--inactive/g)?.length).toBe(2);
+    expect(dim.match(/sa-scene__edge--inactive/g)?.length).toBe(2);
+    el.removeAttribute('inactive');
+    await el.updateComplete;
+    expect(bytes(root)).toBe(never);
+    (el as MetaspecGraph & {inactive: unknown}).inactive = [];
+    await el.updateComplete;
+    expect(bytes(root)).toBe(never);
+  });
+
   it('row 11: the bytes hold no React id, no mg prefix, no timestamp; the ids come from the view id alone', async () => {
     const el = await mount(nestStub());
     await click(el, expander(shadow(el), 'zz_delta'));

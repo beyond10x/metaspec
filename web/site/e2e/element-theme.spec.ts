@@ -188,7 +188,8 @@ test('theme:two-elements: a dark and a light element on one page keep their own 
 
 // The drawing GraphView makes with all four states (a live status, a selected part, a finding, an
 // inactive part), rendered here by the built package and put in the element's shadow root, where
-// its sheet and `theme` style it. The element takes no live store or inactive list of its own.
+// its sheet and `theme` style it. The element takes no live store of its own, so the four states
+// are drawn by GraphView here.
 const legend: ui.LiveLegend = {status: {kind: 'zz_state', values: [{value: 'zz_up', tone: 'ok', word: 'zz running'}]}};
 function fourStates(): string {
   const store = ui.createLiveStore({legend, scenes: scene as never});
