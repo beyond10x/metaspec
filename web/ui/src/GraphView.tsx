@@ -7,8 +7,9 @@ import {LiveMarks} from './LiveMarks.js';
 import {fit, markWidth as markW} from './text.js';
 import {useScrollRegion} from './scroll.js';
 import {link, part, selectable, selectMode} from './select.js';
+import {inactiveParts} from './inactive.js';
 import type {LiveStore} from './live.js';
-import type {Presentation, Scene, SceneEdge, SelectProps} from './types.js';
+import type {InactiveProps, Presentation, Scene, SceneEdge, SelectProps} from './types.js';
 
 /** The geometry of a box's text, the same as metaspec's layout measures it. */
 const PAD = 10;
@@ -71,10 +72,16 @@ function polyline(points: [number, number][]): string {
  * A view of a document (metaspec-scene/1): a drawing, or for layout matrix a table
  * ({@link MatrixTable}). With `interaction="select"` it opens nothing and tells the host what was
  * selected through `onSelect` (D450 to D459). Given a live store (`live`), a drawing shows the live
- * state of each part over its boxes ({@link LiveMarks}, D443); a table shows none.
+ * state of each part over its boxes ({@link LiveMarks}, D443); a table shows none. A drawing dims
+ * the parts named in `inactive` and their links (D530 to D539); a table ignores it.
  */
-export function GraphView({data, presentation, live, ...select}: {data: Scene; presentation?: Presentation; live?: LiveStore} & SelectProps): ReactNode {
-  return data.matrix ? <MatrixTable data={data} presentation={presentation} {...select} /> : <Drawing data={data} presentation={presentation} live={live} {...select} />;
+export function GraphView({data, presentation, live, inactive, ...select}: {data: Scene; presentation?: Presentation; live?: LiveStore} & SelectProps & InactiveProps): ReactNode {
+  return data.matrix ? <MatrixTable data={data} presentation={presentation} {...select} /> : <Drawing data={data} presentation={presentation} live={live} inactive={inactive} {...select} />;
+}
+
+/** The `<title>` text of a dimmed group: its own, then a last line `inactive` (D536). */
+function dimTitle(title: string, off: boolean): string {
+  return off ? `${title}\ninactive` : title;
 }
 
 /**
@@ -83,9 +90,10 @@ export function GraphView({data, presentation, live, ...select}: {data: Scene; p
  * identifiers on hover; a finding is a numbered mark (filled: gated; outlined: not gated) that
  * links to its row in the list of findings; the legend says what each colour and icon stands for.
  */
-function Drawing({data, presentation, live, ...props}: {data: Scene; presentation?: Presentation; live?: LiveStore} & SelectProps): ReactNode {
+function Drawing({data, presentation, live, inactive, ...props}: {data: Scene; presentation?: Presentation; live?: LiveStore} & SelectProps & InactiveProps): ReactNode {
   const scene = data;
   const select = selectMode(props);
+  const off = inactiveParts(scene, inactive);
   const frame = useRef<HTMLDivElement>(null);
   const region = useScrollRegion(frame, `${scene.view.title}, drawing`);
   const p = `sa-g${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -121,6 +129,8 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
         if (e.findings.length > 0) classes.push('sa-scene__edge--marked');
         const pick = link(e.id, e.links);
         if (select?.on(pick)) classes.push('sa-scene__edge--selected');
+        const dimmed = off.edges.has(i);
+        if (dimmed) classes.push('sa-scene__edge--inactive');
         const marks = e.findings.reduce((sum, n) => sum + markWidth(`link:${e.id}`, n) + 3, 0);
         const r = e.label_at;
         // A direct edge draws its line by its weight, at least 2.4 px with a finding, and no pill here: its
@@ -130,8 +140,8 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
         const d = pathOf(e);
         const stroke = weight !== undefined ? directStroke(weight, e.findings.length > 0) : undefined;
         return (
-          <g key={`${e.id}-${i}`} className={classes.join(' ')} id={`${p}-e${i}`} data-id={e.id} {...(select ? selectable(select, pick) : {})}>
-            <title>{e.title}</title>
+          <g key={`${e.id}-${i}`} className={classes.join(' ')} id={`${p}-e${i}`} data-id={e.id} data-inactive={dimmed ? 'true' : undefined} {...(select ? selectable(select, pick) : {})}>
+            <title>{dimTitle(e.title, dimmed)}</title>
             <path d={d} markerEnd={`url(#${p}-arrow)`} style={stroke !== undefined ? {strokeWidth: stroke} : undefined} />
             {pill && (
               <>
@@ -209,10 +219,12 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
               // Select mode: a ghost and a section container of the layout sides are inert (D451).
               const pick = select && !b.ghost && !b.id.startsWith('side:') ? part(b.id, b.members ?? b.collapsed?.members) : undefined;
               if (select && pick && select.on(pick)) classes.push('sa-scene__box--selected');
+              const dimmed = off.boxes.has(i);
+              if (dimmed) classes.push('sa-scene__box--inactive');
               let lx = b.x + PAD;
               const box = (
-                <g key={`${b.id}-${i}`} className={classes.join(' ')} id={`${p}-b${i}`} data-id={b.id} {...(select && pick ? selectable(select, pick) : {})}>
-                  <title>{b.title}</title>
+                <g key={`${b.id}-${i}`} className={classes.join(' ')} id={`${p}-b${i}`} data-id={b.id} data-inactive={dimmed ? 'true' : undefined} {...(select && pick ? selectable(select, pick) : {})}>
+                  <title>{dimTitle(b.title, dimmed)}</title>
                   {b.on_border && (
                     <rect className="sa-scene__border" x={px(b.x - 3)} y={px(b.y - 3)} width={px(b.w + 6)} height={px(b.h + 6)} rx={9} />
                   )}
@@ -271,6 +283,8 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
                 if (h.findings.length > 0) classes.push('sa-scene__badge--marked');
                 const pick = link(h.id, h.links);
                 if (select?.on(pick)) classes.push('sa-scene__badge--selected');
+                const dimmed = off.badges.has(i);
+                if (dimmed) classes.push('sa-scene__badge--inactive');
                 const marks = h.findings.reduce((sum, n) => sum + markWidth(`link:${h.id}`, n) + 3, 0);
                 const r = h.at;
                 // A badge cut to its caller's box draws its label with `…` and its title begins with the
@@ -278,8 +292,8 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
                 const room = r.w - h.findings.reduce((sum, n) => sum + markW(n) + 3, 0) - 14;
                 const label = fit(h.label, Math.max(room, 0), 11, false);
                 return (
-                  <g key={`${h.id}-${i}`} className={classes.join(' ')} id={`${p}-h${i}`} data-id={h.id} {...(select ? selectable(select, pick) : {})}>
-                    <title>{label === h.label ? h.title : `${h.label}\n${h.title}`}</title>
+                  <g key={`${h.id}-${i}`} className={classes.join(' ')} id={`${p}-h${i}`} data-id={h.id} data-inactive={dimmed ? 'true' : undefined} {...(select ? selectable(select, pick) : {})}>
+                    <title>{dimTitle(label === h.label ? h.title : `${h.label}\n${h.title}`, dimmed)}</title>
                     <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
                     <text className="sa-scene__edge-label" x={px(r.x + marks + (r.w - marks) / 2)} y={px(r.y + 13)} textAnchor="middle">
                       {label}
@@ -292,27 +306,29 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
           {!direct && edges}
           <g>
             {direct &&
-              scene.edges
-                .filter((e) => e.weight !== undefined && e.findings.length > 0)
-                .map((e, i) => {
-                  const marks = e.findings.reduce((sum, n) => sum + markWidth(`link:${e.id}`, n) + 3, 0);
-                  const r = e.label_at;
-                  const classes = ['sa-scene__edge', 'sa-scene__edge--marked'];
-                  if (e.added_by) classes.splice(1, 0, 'sa-scene__edge--added');
-                  // Select mode: the pill lies over the boxes, so it emits its edge itself, marked like
-                  // its edge; the edge's own group stays the one stop of the keyboard (D366, D455).
-                  const pick = link(e.id, e.links);
-                  if (select?.on(pick)) classes.push('sa-scene__edge--selected');
-                  return (
-                    <g key={`pill-${e.id}-${i}`} className={classes.join(' ')} data-id={e.id} {...(select ? {...selectable(select, pick), tabIndex: -1} : {})}>
-                      <title>{e.title}</title>
-                      <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
-                      <text className="sa-scene__edge-label" x={px(r.x + marks + (r.w - marks) / 2)} y={px(r.y + 13)} textAnchor="middle">
-                        {e.label}
-                      </text>
-                    </g>
-                  );
-                })}
+              scene.edges.map((e, i) => {
+                // `i` is the edge's place in the scene, by which `off` names it (D541).
+                if (e.weight === undefined || e.findings.length === 0) return null;
+                const marks = e.findings.reduce((sum, n) => sum + markWidth(`link:${e.id}`, n) + 3, 0);
+                const r = e.label_at;
+                const classes = ['sa-scene__edge', 'sa-scene__edge--marked'];
+                if (e.added_by) classes.splice(1, 0, 'sa-scene__edge--added');
+                // Select mode: the pill lies over the boxes, so it emits its edge itself, marked like
+                // its edge; the edge's own group stays the one stop of the keyboard (D366, D455).
+                const pick = link(e.id, e.links);
+                if (select?.on(pick)) classes.push('sa-scene__edge--selected');
+                const dimmed = off.edges.has(i);
+                if (dimmed) classes.push('sa-scene__edge--inactive');
+                return (
+                  <g key={`pill-${e.id}-${i}`} className={classes.join(' ')} data-id={e.id} data-inactive={dimmed ? 'true' : undefined} {...(select ? {...selectable(select, pick), tabIndex: -1} : {})}>
+                    <title>{dimTitle(e.title, dimmed)}</title>
+                    <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
+                    <text className="sa-scene__edge-label" x={px(r.x + marks + (r.w - marks) / 2)} y={px(r.y + 13)} textAnchor="middle">
+                      {e.label}
+                    </text>
+                  </g>
+                );
+              })}
             {scene.marks.map((m) => {
               // In select mode a mark takes no pointer events: a click on it reaches the box or edge under it (D459).
               const mark = (
