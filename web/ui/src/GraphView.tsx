@@ -3,8 +3,10 @@ import {viewKey} from './anchor.js';
 import {route} from './config.js';
 import {Icon} from './Icon.js';
 import {MatrixTable} from './MatrixTable.js';
+import {LiveMarks} from './LiveMarks.js';
 import {fit, markWidth as markW} from './text.js';
 import {useScrollRegion} from './scroll.js';
+import type {LiveStore} from './live.js';
 import type {Presentation, Scene} from './types.js';
 
 /** The geometry of a box's text, the same as metaspec's layout measures it. */
@@ -42,10 +44,11 @@ function polyline(points: [number, number][]): string {
 
 /**
  * A view of a document (metaspec-scene/1): a drawing, or for layout matrix a table
- * ({@link MatrixTable}).
+ * ({@link MatrixTable}). Given a live store (`live`), a drawing shows the live state of each
+ * part over its boxes ({@link LiveMarks}, D443); a table shows none.
  */
-export function GraphView({data, presentation}: {data: Scene; presentation?: Presentation}): ReactNode {
-  return data.matrix ? <MatrixTable data={data} presentation={presentation} /> : <Drawing data={data} presentation={presentation} />;
+export function GraphView({data, presentation, live}: {data: Scene; presentation?: Presentation; live?: LiveStore}): ReactNode {
+  return data.matrix ? <MatrixTable data={data} presentation={presentation} /> : <Drawing data={data} presentation={presentation} live={live} />;
 }
 
 /**
@@ -54,7 +57,7 @@ export function GraphView({data, presentation}: {data: Scene; presentation?: Pre
  * identifiers on hover; a finding is a numbered mark (filled: gated; outlined: not gated) that
  * links to its row in the list of findings; the legend says what each colour and icon stands for.
  */
-function Drawing({data, presentation}: {data: Scene; presentation?: Presentation}): ReactNode {
+function Drawing({data, presentation, live}: {data: Scene; presentation?: Presentation; live?: LiveStore}): ReactNode {
   const scene = data;
   const frame = useRef<HTMLDivElement>(null);
   const region = useScrollRegion(frame, `${scene.view.title}, drawing`);
@@ -225,6 +228,7 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
               </a>
             ))}
           </g>
+          {live && <LiveMarks scene={scene} store={live} />}
         </svg>
       </div>
       {scene.legend.length > 0 && (

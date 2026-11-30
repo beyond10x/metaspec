@@ -11,6 +11,8 @@ export {GraphView} from './GraphView.js';
 export {Icon, styleOf, word} from './Icon.js';
 export {KpiCatalogue} from './KpiCatalogue.js';
 export {LayerMap} from './LayerMap.js';
+export {LiveMarks} from './LiveMarks.js';
+export {createLiveStore, livePart, type LiveEvent, type LiveLegend, type LivePart, type LiveStore, type LiveTone} from './live.js';
 export {PageLinks} from './PageLinks.js';
 export {Lifecycle} from './Lifecycle.js';
 export {RecordTable} from './RecordTable.js';

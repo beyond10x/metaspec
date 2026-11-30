@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- The embedded graph shows live state per part (`story:graph-live-state`, D440 to D446). New in
+  `web/ui`: `createLiveStore({legend, scenes})`, a store without a framework that a host feeds with
+  events `{part_id, kind, value, at}` (`apply`, `subscribe(partId, fn)`, `get`, and the counts
+  `dropped`, `stale` and `unplaced`), and `LiveMarks`, the layer that draws it; `GraphView` draws it
+  over a drawing when given the store (`live`). A box shows its status in one of five tones the
+  host's legend maps (class `sa-live--<tone>`, colour `--sa-live-<tone>`) and its counters (absolute
+  values, the newest `at` wins, above the cap `<cap>+`) in a strip that covers nothing drawn: no
+  finding mark, badge, edge label pill, arrowhead, edge line, box text, section or band title. The
+  strip takes the top border from the left, then further right, then the bottom border; with no free
+  place it is not drawn, the box's live group carries `sa-scene__live--unplaced` and its `<title>`,
+  and the store counts it in `unplaced`. `at` is a finite number or an RFC 3339 date-time, checked
+  by a strict pattern and ordered to the nanosecond across time zones; anything else is dropped. An
+  event for an unknown part or kind, a ghost, a collapsed region or group, or a part inside one is
+  dropped and counted; a part in several boxes updates each. An event re-renders the marks of its
+  part only. Without a store every scene and page is as before, byte for byte; the scene and the
+  static page do not change. `task check:web` prints its ten slowest tests. New tests
+  `web/ui/test/live-state.test.tsx` (rows `live:*`; `live:covers-nothing` over every committed
+  drawing) and `web/ui/test/live-state-adversary.test.tsx` (rows `live-adv:*`).
+
 - A badge never widens its box with its label (`story:badge-width`, D313, D314, D325, D326). The
   badges of a view with hubs wrap in the width their caller's box has without them; a badge
   wider than that is cut to it, its label drawn with `…` and its `<title>` beginning with the
