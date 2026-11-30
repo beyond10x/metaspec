@@ -3232,6 +3232,81 @@ to know what the user picked, while the drawing itself opens nothing.
 - A roving tabindex for a view with many parts is not part of this story; it goes to
   `story:graph-viewport`.
 
+## Decided: live state per part (2026-11-30)
+
+`story:graph-live-state`: a host page outside metaspec draws a running system's architecture with
+`GraphView` and gives it a stream of events `{part_id, kind, value, at}`; a part shows its status
+and counters from them. The component form a host mounts (story:graph-renderer-embed) is still
+open, so this story builds the two pieces any form reuses, and no wrapper.
+
+- **D440.** A live store, `createLiveStore({legend, scenes})` in `web/ui/src/live.ts`, knows no
+  framework: `apply(event)`, `subscribe(partId, fn)` (returns the function that ends it),
+  `get(partId)` (a new object at each change, else the same), and the counts `dropped` and
+  `stale` a host reads. `LiveMarks` (`web/ui/src/LiveMarks.tsx`) is the React layer that draws
+  it; `GraphView` draws it when given the store (`live`), as the last layer of the drawing. A
+  table (layout `matrix`) draws none. Both are exported from `web/ui/src/index.ts`. Without a
+  store `GraphView` draws what it drew before, byte for byte; with a store and no event it adds
+  one empty group, `.sa-scene__live-layer`, with an empty group per box. The scene is read, never
+  written, and live state is no input of the layout; the static page (`svg.rs`) has no live
+  layer.
+- **D441.** A counter's `value` is absolute, not a delta, so a replayed or lost event leaves it
+  right. `at` (a number, or an RFC 3339 date-time, D446) orders the events of one part and kind: an
+  event older than the newest seen is ignored and counted `stale`; one of the same `at` is taken.
+  The newest `at` is kept per part and kind even when the value repeats, so a later event with an
+  `at` between the two changes nothing. A status never expires and is never announced: no
+  `aria-live` region, the host decides on one; each mark has a `<title>`.
+- **D442.** Five tones, `ok`, `info`, `warn`, `bad` and `idle`; the host's legend (`LiveLegend`)
+  maps each status value to a tone and a word, and names each counter kind with its word and `cap`
+  (default 99; a larger value is drawn `<cap>+`). The tone is a class `sa-live--<tone>` on the box's
+  live group; its colour is the variable `--sa-live-<tone>`, with a default in `styles.css`, so a
+  theme sets it.
+- **D443.** A box's live group (`g.sa-scene__live`, `data-part` its part id) draws a strip on a
+  border of the box, 14 px high: the status (a dot and the word), then the counters in the legend's
+  order. Where it goes and what it keeps clear of is D445. The marks of a box run leftwards from its
+  top right corner (`box_marks`, `crates/metaspec-layout/src/lib.rs`), so the strip and the marks
+  share the top edge from opposite ends; its badges lie below its text. The group's `<title>` holds
+  the whole state, the part the strip has no room for too. Each group subscribes to its own part: an
+  event re-renders the marks of its part and neither the drawing nor another part's marks.
+- **D444.** An event no box can show is dropped and counted in `dropped`: an unknown part id; a kind
+  the legend has not; a status value the legend has not; a counter value that is not a finite
+  number; an `at` that is no finite number or RFC 3339 date-time (D446); a ghost box, a collapsed
+  region, a group of parts (`collapsed.members`, a box with `members`), and every part inside them,
+  since their ids are no part ids and a region's box does not list its parts. No roll-up into a
+  collapsed box. A part drawn in several boxes (`lanes`, `sides`) updates every box of it.
+- **D445.** The live strip never covers anything drawn. It keeps 3 px sideways from, and does not
+  overlap: every finding mark, badge and edge label pill; the arrowhead at the end of every edge
+  (the marker's triangle, 7 stroke widths of the edge, 1.4 px or 2.4 px when marked); the line of
+  every edge, as wide as its stroke, the curve of a `rows` edge in pieces of at most 4 px, so an
+  edge that passes over a box's border is kept clear of too; the text and icon of every box, so in
+  layout `sides` the title of the section the box sits in, and the title of a container or region;
+  and the title of every band (`liveAvoid`). Places, in this order: the top border from the box's
+  left inset; further right along the top border, past each thing in the way; the bottom border the
+  same way. A place lies within the box's insets. The strip with the most items that has a free
+  place is drawn there: the status with its word and every counter, then with one counter less and
+  so on, then the status as a dot alone with the counters the same way. With no free place for any
+  of them no strip is drawn: the box's live group carries the tone class, the class
+  `sa-scene__live--unplaced` and the `<title>` with the whole state, so the state stays readable
+  without colour, and the store counts the box in `unplaced` (a number the host reads) while it is
+  drawn so. Its coordinates are on the tenth-pixel grid `LiveMarks` draws on, so the rectangle
+  checked is the one drawn. Measured with `live:covers-nothing` over the 113 drawings of
+  `fixtures/expected` with a status and a counter on every part: the strips of D443 overlapped 324
+  of these things (142 edge lines, 93 arrowheads, 80 band titles, 6 label pills, 3 section titles,
+  no finding mark or badge), these 0; 371 of the 373 boxes draw a strip, 2 (one box in two drawings,
+  between two rows of badges) have no free place.
+- **D446.** `at` is a finite number or an RFC 3339 date-time (section 5.6): `YYYY-MM-DDThh:mm:ss`,
+  an optional fraction of any number of digits, and `Z` or an offset `+hh:mm`/`-hh:mm`; `T` and `Z`
+  in either case. A strict pattern and the range of each field decide it (month, day of that month,
+  hour 0 to 23, minute 0 to 59, second 0 to 60, offset to 23:59), not `Date.parse`, which takes
+  `2026-11-30`, `Nov 30` or `12`. Anything else is dropped and counted, as D444 says. Events order
+  by the instant, the offset applied, to the nanosecond: the first nine digits of the fraction;
+  second 60 is read as the next minute's first. A number is milliseconds since 1970 when it meets a
+  date-time. `LivePart` keeps the `at` the host gave.
+- Tests on stub scenes, a stub legend and stub events: `web/ui/test/live-state.test.tsx`, rows
+  `live:*`; `live:covers-nothing` reads every committed drawing of `fixtures/expected` (scenes and
+  site pages). Adversary cases `web/ui/test/live-state-adversary.test.tsx`, rows `live-adv:*`. `task
+  check:web` prints its ten slowest tests from the junit file of vitest (`target/vitest/junit.xml`),
+  as `task test` does for nextest.
+
 ## Open questions
 
 Each with the default this design takes.

@@ -3,9 +3,11 @@ import {viewKey} from './anchor.js';
 import {route} from './config.js';
 import {Icon} from './Icon.js';
 import {MatrixTable} from './MatrixTable.js';
+import {LiveMarks} from './LiveMarks.js';
 import {fit, markWidth as markW} from './text.js';
 import {useScrollRegion} from './scroll.js';
 import {link, part, selectable, selectMode} from './select.js';
+import type {LiveStore} from './live.js';
 import type {Presentation, Scene, SelectProps} from './types.js';
 
 /** The geometry of a box's text, the same as metaspec's layout measures it. */
@@ -44,10 +46,11 @@ function polyline(points: [number, number][]): string {
 /**
  * A view of a document (metaspec-scene/1): a drawing, or for layout matrix a table
  * ({@link MatrixTable}). With `interaction="select"` it opens nothing and tells the host what was
- * selected through `onSelect` (D450 to D456).
+ * selected through `onSelect` (D450 to D459). Given a live store (`live`), a drawing shows the live
+ * state of each part over its boxes ({@link LiveMarks}, D443); a table shows none.
  */
-export function GraphView({data, presentation, ...select}: {data: Scene; presentation?: Presentation} & SelectProps): ReactNode {
-  return data.matrix ? <MatrixTable data={data} presentation={presentation} {...select} /> : <Drawing data={data} presentation={presentation} {...select} />;
+export function GraphView({data, presentation, live, ...select}: {data: Scene; presentation?: Presentation; live?: LiveStore} & SelectProps): ReactNode {
+  return data.matrix ? <MatrixTable data={data} presentation={presentation} {...select} /> : <Drawing data={data} presentation={presentation} live={live} {...select} />;
 }
 
 /**
@@ -56,7 +59,7 @@ export function GraphView({data, presentation, ...select}: {data: Scene; present
  * identifiers on hover; a finding is a numbered mark (filled: gated; outlined: not gated) that
  * links to its row in the list of findings; the legend says what each colour and icon stands for.
  */
-function Drawing({data, presentation, ...props}: {data: Scene; presentation?: Presentation} & SelectProps): ReactNode {
+function Drawing({data, presentation, live, ...props}: {data: Scene; presentation?: Presentation; live?: LiveStore} & SelectProps): ReactNode {
   const scene = data;
   const select = selectMode(props);
   const frame = useRef<HTMLDivElement>(null);
@@ -257,6 +260,7 @@ function Drawing({data, presentation, ...props}: {data: Scene; presentation?: Pr
               );
             })}
           </g>
+          {live && <LiveMarks scene={scene} store={live} />}
         </svg>
       </div>
       {scene.legend.length > 0 && (
