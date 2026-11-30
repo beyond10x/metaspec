@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- `metaspec quality spec` measures `layering` (`story:spec-quality-layering`, D420 to D426): the
+  dependency edges between blocks, read from the compiled model the pack was loaded with, that
+  point to a higher layer, plus those on a cycle inside one layer; behind: each edge,
+  `<from>-><to>`. A block in no numbered layer directory makes the measure a gap naming it, and
+  so does a compiled model with a table or list of its members missing or of another shape
+  (`layering::unreadable`). New `layering::dependencies` (one edge per pair of blocks with its
+  references counted), the example `layering_pairs` of metaspec-core that prints those pairs,
+  the recorded compile answer `fixtures/ess/layering/compile.json` (layering 3) with its source
+  `fixtures/ess/layering/source.patch`, the digests `fixtures/ess/layering/sources.sha256` and
+  the script that writes both (`scripts/record-layering.sh`, `task record:layering`; slow lane
+  `task check:layering:slow`), goldens `fixtures/expected/{harbor,orchard}/quality/layering.json`
+  and baselines `quality/baselines/<pack>/layering.json`. New acceptance rows
+  `quality:layering`, `quality:layering-edges`, `quality:layering-own` and
+  `quality:layering-pairs` (`scripts/acceptance.d/spec-quality-layering.sh`).
 - A badge never widens its box with its label (`story:badge-width`, D313, D314, D325, D326). The
   badges of a view with hubs wrap in the width their caller's box has without them; a badge
   wider than that is cut to it, its label drawn with `…` and its `<title>` beginning with the

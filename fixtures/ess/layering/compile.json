@@ -1,0 +1,2085 @@
+{
+  "system": "harbor",
+  "version": 1,
+  "naming": {},
+  "summary": "An invented pack: the blocks of a small harbor. Quays hold berths, vessels moor at berths, tugs tow vessels in.",
+  "domains": {
+    "harbor.berth": {
+      "name": "harbor.berth",
+      "naming": {
+        "wire": "berth",
+        "display": "Berth",
+        "summary": "A place at a quay where one vessel moors."
+      },
+      "types": [
+        "harbor.berth.Berth.State"
+      ],
+      "entities": [
+        "harbor.berth.Berth"
+      ],
+      "commands": [
+        "harbor.berth.RetireBerth",
+        "harbor.berth.StartBerth"
+      ],
+      "events": [
+        "harbor.berth.BerthRetired",
+        "harbor.berth.BerthStarted"
+      ],
+      "errors": [
+        "harbor.berth.BerthNotFound",
+        "harbor.berth.BerthStateConflict"
+      ],
+      "views": [
+        "harbor.berth.Berths"
+      ],
+      "actors": []
+    },
+    "harbor.ledger": {
+      "name": "harbor.ledger",
+      "naming": {
+        "wire": "ledger",
+        "display": "Ledger",
+        "summary": "Identifiers of every entity of the harbor blocks."
+      },
+      "types": [
+        "harbor.ledger.BerthId",
+        "harbor.ledger.QuayId",
+        "harbor.ledger.TugId",
+        "harbor.ledger.VesselId"
+      ],
+      "entities": [],
+      "commands": [],
+      "events": [],
+      "errors": [],
+      "views": [],
+      "actors": []
+    },
+    "harbor.quay": {
+      "name": "harbor.quay",
+      "naming": {
+        "wire": "quay",
+        "display": "Quay",
+        "summary": "A stretch of shore where berths are laid out."
+      },
+      "types": [
+        "harbor.quay.Quay.State"
+      ],
+      "entities": [
+        "harbor.quay.Quay"
+      ],
+      "commands": [
+        "harbor.quay.RetireQuay",
+        "harbor.quay.StartQuay"
+      ],
+      "events": [
+        "harbor.quay.QuayRetired",
+        "harbor.quay.QuayStarted"
+      ],
+      "errors": [
+        "harbor.quay.QuayNotFound",
+        "harbor.quay.QuayStateConflict"
+      ],
+      "views": [
+        "harbor.quay.Quays"
+      ],
+      "actors": []
+    },
+    "harbor.tug": {
+      "name": "harbor.tug",
+      "naming": {
+        "wire": "tug",
+        "display": "Tug",
+        "summary": "Tows a vessel between the open water and its berth."
+      },
+      "types": [
+        "harbor.tug.Tug.State"
+      ],
+      "entities": [
+        "harbor.tug.Tug"
+      ],
+      "commands": [
+        "harbor.tug.RetireTug",
+        "harbor.tug.StartTug"
+      ],
+      "events": [
+        "harbor.tug.TugRetired",
+        "harbor.tug.TugStarted"
+      ],
+      "errors": [
+        "harbor.tug.TugNotFound",
+        "harbor.tug.TugStateConflict"
+      ],
+      "views": [
+        "harbor.tug.Tugs"
+      ],
+      "actors": []
+    },
+    "harbor.vessel": {
+      "name": "harbor.vessel",
+      "naming": {
+        "wire": "vessel",
+        "display": "Vessel",
+        "summary": "A craft that comes in, moors at a berth and leaves."
+      },
+      "types": [
+        "harbor.vessel.Vessel.State"
+      ],
+      "entities": [
+        "harbor.vessel.Vessel"
+      ],
+      "commands": [
+        "harbor.vessel.RetireVessel",
+        "harbor.vessel.StartVessel"
+      ],
+      "events": [
+        "harbor.vessel.VesselRetired",
+        "harbor.vessel.VesselStarted"
+      ],
+      "errors": [
+        "harbor.vessel.VesselNotFound",
+        "harbor.vessel.VesselStateConflict"
+      ],
+      "views": [
+        "harbor.vessel.Vessels"
+      ],
+      "actors": []
+    }
+  },
+  "types": {
+    "harbor.berth.Berth.State": {
+      "name": "harbor.berth.Berth.State",
+      "body": {
+        "kind": "enum",
+        "variants": [
+          "Active",
+          "Retired"
+        ]
+      },
+      "naming": {}
+    },
+    "harbor.ledger.BerthId": {
+      "name": "harbor.ledger.BerthId",
+      "body": {
+        "kind": "newtype",
+        "of": {
+          "kind": "primitive",
+          "name": "uuid"
+        },
+        "invariants": []
+      },
+      "naming": {}
+    },
+    "harbor.ledger.QuayId": {
+      "name": "harbor.ledger.QuayId",
+      "body": {
+        "kind": "newtype",
+        "of": {
+          "kind": "primitive",
+          "name": "uuid"
+        },
+        "invariants": []
+      },
+      "naming": {}
+    },
+    "harbor.ledger.TugId": {
+      "name": "harbor.ledger.TugId",
+      "body": {
+        "kind": "newtype",
+        "of": {
+          "kind": "primitive",
+          "name": "uuid"
+        },
+        "invariants": []
+      },
+      "naming": {}
+    },
+    "harbor.ledger.VesselId": {
+      "name": "harbor.ledger.VesselId",
+      "body": {
+        "kind": "newtype",
+        "of": {
+          "kind": "primitive",
+          "name": "uuid"
+        },
+        "invariants": []
+      },
+      "naming": {}
+    },
+    "harbor.quay.Quay.State": {
+      "name": "harbor.quay.Quay.State",
+      "body": {
+        "kind": "enum",
+        "variants": [
+          "Active",
+          "Retired"
+        ]
+      },
+      "naming": {}
+    },
+    "harbor.tug.Tug.State": {
+      "name": "harbor.tug.Tug.State",
+      "body": {
+        "kind": "enum",
+        "variants": [
+          "Active",
+          "Retired"
+        ]
+      },
+      "naming": {}
+    },
+    "harbor.vessel.Vessel.State": {
+      "name": "harbor.vessel.Vessel.State",
+      "body": {
+        "kind": "enum",
+        "variants": [
+          "Active",
+          "Retired"
+        ]
+      },
+      "naming": {}
+    }
+  },
+  "conversions": [],
+  "entities": {
+    "harbor.berth.Berth": {
+      "name": "harbor.berth.Berth",
+      "domain": "harbor.berth",
+      "identity": {
+        "name": "berth_id",
+        "type_ref": {
+          "kind": "declared",
+          "name": "harbor.ledger.BerthId"
+        },
+        "naming": {}
+      },
+      "fields": [
+        {
+          "name": "quay_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.QuayId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "started_at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "state_type": "harbor.berth.Berth.State",
+      "lifecycle": {
+        "states": [
+          "Active",
+          "Retired"
+        ],
+        "initial": "Active",
+        "terminal": [
+          "Retired"
+        ],
+        "transitions": [
+          {
+            "name": "retire",
+            "from": [
+              "Active"
+            ],
+            "to": "Retired"
+          }
+        ]
+      },
+      "invariants": [],
+      "relations": [
+        {
+          "name": "quay_id",
+          "kind": "references",
+          "target": "harbor.quay.Quay",
+          "cardinality": "one",
+          "via": "quay_id"
+        }
+      ],
+      "naming": {}
+    },
+    "harbor.quay.Quay": {
+      "name": "harbor.quay.Quay",
+      "domain": "harbor.quay",
+      "identity": {
+        "name": "quay_id",
+        "type_ref": {
+          "kind": "declared",
+          "name": "harbor.ledger.QuayId"
+        },
+        "naming": {}
+      },
+      "fields": [
+        {
+          "name": "started_at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        },
+        {
+          "name": "berth_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.BerthId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "vessel_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.VesselId"
+          },
+          "naming": {}
+        }
+      ],
+      "state_type": "harbor.quay.Quay.State",
+      "lifecycle": {
+        "states": [
+          "Active",
+          "Retired"
+        ],
+        "initial": "Active",
+        "terminal": [
+          "Retired"
+        ],
+        "transitions": [
+          {
+            "name": "retire",
+            "from": [
+              "Active"
+            ],
+            "to": "Retired"
+          }
+        ]
+      },
+      "invariants": [],
+      "naming": {}
+    },
+    "harbor.tug.Tug": {
+      "name": "harbor.tug.Tug",
+      "domain": "harbor.tug",
+      "identity": {
+        "name": "tug_id",
+        "type_ref": {
+          "kind": "declared",
+          "name": "harbor.ledger.TugId"
+        },
+        "naming": {}
+      },
+      "fields": [
+        {
+          "name": "vessel_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.VesselId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "started_at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "state_type": "harbor.tug.Tug.State",
+      "lifecycle": {
+        "states": [
+          "Active",
+          "Retired"
+        ],
+        "initial": "Active",
+        "terminal": [
+          "Retired"
+        ],
+        "transitions": [
+          {
+            "name": "retire",
+            "from": [
+              "Active"
+            ],
+            "to": "Retired"
+          }
+        ]
+      },
+      "invariants": [],
+      "relations": [
+        {
+          "name": "vessel_id",
+          "kind": "references",
+          "target": "harbor.vessel.Vessel",
+          "cardinality": "one",
+          "via": "vessel_id"
+        }
+      ],
+      "naming": {}
+    },
+    "harbor.vessel.Vessel": {
+      "name": "harbor.vessel.Vessel",
+      "domain": "harbor.vessel",
+      "identity": {
+        "name": "vessel_id",
+        "type_ref": {
+          "kind": "declared",
+          "name": "harbor.ledger.VesselId"
+        },
+        "naming": {}
+      },
+      "fields": [
+        {
+          "name": "berth_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.BerthId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "started_at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "state_type": "harbor.vessel.Vessel.State",
+      "lifecycle": {
+        "states": [
+          "Active",
+          "Retired"
+        ],
+        "initial": "Active",
+        "terminal": [
+          "Retired"
+        ],
+        "transitions": [
+          {
+            "name": "retire",
+            "from": [
+              "Active"
+            ],
+            "to": "Retired"
+          }
+        ]
+      },
+      "invariants": [],
+      "relations": [
+        {
+          "name": "berth_id",
+          "kind": "references",
+          "target": "harbor.berth.Berth",
+          "cardinality": "one",
+          "via": "berth_id"
+        }
+      ],
+      "naming": {}
+    }
+  },
+  "commands": {
+    "harbor.berth.RetireBerth": {
+      "name": "harbor.berth.RetireBerth",
+      "domain": "harbor.berth",
+      "input": [
+        {
+          "name": "berth_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.BerthId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "outcomes": [
+        {
+          "name": "no-such-berth",
+          "condition": {
+            "kind": "unknown_instance"
+          },
+          "test_strategy": "send_unknown_identity",
+          "emits": [],
+          "error": "harbor.berth.BerthNotFound",
+          "error_payload": [
+            {
+              "target": "berth_id",
+              "target_type": {
+                "kind": "declared",
+                "name": "harbor.ledger.BerthId"
+              },
+              "value": {
+                "kind": "input_field",
+                "field": "berth_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.BerthId"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "retired",
+          "condition": {
+            "kind": "otherwise"
+          },
+          "subject": {
+            "entity": "harbor.berth.Berth",
+            "effect": "moves",
+            "transition": {
+              "name": "retire",
+              "from": [
+                "Active"
+              ],
+              "to": "Retired"
+            },
+            "instance": {
+              "from": "supplied",
+              "field": {
+                "name": "berth_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.BerthId"
+                },
+                "naming": {}
+              }
+            }
+          },
+          "test_strategy": "default_branch",
+          "emits": [
+            "harbor.berth.BerthRetired"
+          ],
+          "payload": [
+            {
+              "event": "harbor.berth.BerthRetired",
+              "fields": [
+                {
+                  "target": "berth_id",
+                  "target_type": {
+                    "kind": "declared",
+                    "name": "harbor.ledger.BerthId"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "berth_id",
+                    "type_ref": {
+                      "kind": "declared",
+                      "name": "harbor.ledger.BerthId"
+                    }
+                  }
+                },
+                {
+                  "target": "at",
+                  "target_type": {
+                    "kind": "primitive",
+                    "name": "timestamp"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "at",
+                    "type_ref": {
+                      "kind": "primitive",
+                      "name": "timestamp"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "summary": "The berth is Retired."
+        },
+        {
+          "name": "wrong-state",
+          "condition": {
+            "kind": "wrong_state"
+          },
+          "complete_refusal": true,
+          "test_strategy": "arrange_state",
+          "emits": [],
+          "error": "harbor.berth.BerthStateConflict",
+          "error_payload": [
+            {
+              "target": "state",
+              "target_type": {
+                "kind": "declared",
+                "name": "harbor.berth.Berth.State"
+              },
+              "value": {
+                "kind": "subject_state",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.berth.Berth.State"
+                }
+              }
+            }
+          ],
+          "summary": "The berth had already retired."
+        }
+      ],
+      "naming": {
+        "wire": "retire-berth",
+        "display": "Retire a berth"
+      }
+    },
+    "harbor.berth.StartBerth": {
+      "name": "harbor.berth.StartBerth",
+      "domain": "harbor.berth",
+      "input": [
+        {
+          "name": "berth_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.BerthId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "quay_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.QuayId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "outcomes": [
+        {
+          "name": "started",
+          "condition": {
+            "kind": "otherwise"
+          },
+          "subject": {
+            "entity": "harbor.berth.Berth",
+            "effect": "creates",
+            "instance": {
+              "from": "observed",
+              "event": "harbor.berth.BerthStarted",
+              "field": {
+                "name": "berth_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.BerthId"
+                },
+                "naming": {}
+              }
+            }
+          },
+          "test_strategy": "default_branch",
+          "emits": [
+            "harbor.berth.BerthStarted"
+          ],
+          "payload": [
+            {
+              "event": "harbor.berth.BerthStarted",
+              "fields": [
+                {
+                  "target": "berth_id",
+                  "target_type": {
+                    "kind": "declared",
+                    "name": "harbor.ledger.BerthId"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "berth_id",
+                    "type_ref": {
+                      "kind": "declared",
+                      "name": "harbor.ledger.BerthId"
+                    }
+                  }
+                },
+                {
+                  "target": "at",
+                  "target_type": {
+                    "kind": "primitive",
+                    "name": "timestamp"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "at",
+                    "type_ref": {
+                      "kind": "primitive",
+                      "name": "timestamp"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "summary": "The berth exists and is Active.",
+          "sets": [
+            {
+              "target": "quay_id",
+              "target_type": {
+                "kind": "declared",
+                "name": "harbor.ledger.QuayId"
+              },
+              "value": {
+                "kind": "input_field",
+                "field": "quay_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.QuayId"
+                }
+              }
+            },
+            {
+              "target": "started_at",
+              "target_type": {
+                "kind": "primitive",
+                "name": "timestamp"
+              },
+              "value": {
+                "kind": "input_field",
+                "field": "at",
+                "type_ref": {
+                  "kind": "primitive",
+                  "name": "timestamp"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "naming": {
+        "wire": "start-berth",
+        "display": "Start a berth"
+      }
+    },
+    "harbor.quay.RetireQuay": {
+      "name": "harbor.quay.RetireQuay",
+      "domain": "harbor.quay",
+      "input": [
+        {
+          "name": "quay_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.QuayId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "outcomes": [
+        {
+          "name": "no-such-quay",
+          "condition": {
+            "kind": "unknown_instance"
+          },
+          "test_strategy": "send_unknown_identity",
+          "emits": [],
+          "error": "harbor.quay.QuayNotFound",
+          "error_payload": [
+            {
+              "target": "quay_id",
+              "target_type": {
+                "kind": "declared",
+                "name": "harbor.ledger.QuayId"
+              },
+              "value": {
+                "kind": "input_field",
+                "field": "quay_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.QuayId"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "retired",
+          "condition": {
+            "kind": "otherwise"
+          },
+          "subject": {
+            "entity": "harbor.quay.Quay",
+            "effect": "moves",
+            "transition": {
+              "name": "retire",
+              "from": [
+                "Active"
+              ],
+              "to": "Retired"
+            },
+            "instance": {
+              "from": "supplied",
+              "field": {
+                "name": "quay_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.QuayId"
+                },
+                "naming": {}
+              }
+            }
+          },
+          "test_strategy": "default_branch",
+          "emits": [
+            "harbor.quay.QuayRetired"
+          ],
+          "payload": [
+            {
+              "event": "harbor.quay.QuayRetired",
+              "fields": [
+                {
+                  "target": "quay_id",
+                  "target_type": {
+                    "kind": "declared",
+                    "name": "harbor.ledger.QuayId"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "quay_id",
+                    "type_ref": {
+                      "kind": "declared",
+                      "name": "harbor.ledger.QuayId"
+                    }
+                  }
+                },
+                {
+                  "target": "at",
+                  "target_type": {
+                    "kind": "primitive",
+                    "name": "timestamp"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "at",
+                    "type_ref": {
+                      "kind": "primitive",
+                      "name": "timestamp"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "summary": "The quay is Retired."
+        },
+        {
+          "name": "wrong-state",
+          "condition": {
+            "kind": "wrong_state"
+          },
+          "complete_refusal": true,
+          "test_strategy": "arrange_state",
+          "emits": [],
+          "error": "harbor.quay.QuayStateConflict",
+          "error_payload": [
+            {
+              "target": "state",
+              "target_type": {
+                "kind": "declared",
+                "name": "harbor.quay.Quay.State"
+              },
+              "value": {
+                "kind": "subject_state",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.quay.Quay.State"
+                }
+              }
+            }
+          ],
+          "summary": "The quay had already retired."
+        }
+      ],
+      "naming": {
+        "wire": "retire-quay",
+        "display": "Retire a quay"
+      }
+    },
+    "harbor.quay.StartQuay": {
+      "name": "harbor.quay.StartQuay",
+      "domain": "harbor.quay",
+      "input": [
+        {
+          "name": "quay_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.QuayId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "outcomes": [
+        {
+          "name": "started",
+          "condition": {
+            "kind": "otherwise"
+          },
+          "subject": {
+            "entity": "harbor.quay.Quay",
+            "effect": "creates",
+            "instance": {
+              "from": "observed",
+              "event": "harbor.quay.QuayStarted",
+              "field": {
+                "name": "quay_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.QuayId"
+                },
+                "naming": {}
+              }
+            }
+          },
+          "test_strategy": "default_branch",
+          "emits": [
+            "harbor.quay.QuayStarted"
+          ],
+          "payload": [
+            {
+              "event": "harbor.quay.QuayStarted",
+              "fields": [
+                {
+                  "target": "quay_id",
+                  "target_type": {
+                    "kind": "declared",
+                    "name": "harbor.ledger.QuayId"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "quay_id",
+                    "type_ref": {
+                      "kind": "declared",
+                      "name": "harbor.ledger.QuayId"
+                    }
+                  }
+                },
+                {
+                  "target": "at",
+                  "target_type": {
+                    "kind": "primitive",
+                    "name": "timestamp"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "at",
+                    "type_ref": {
+                      "kind": "primitive",
+                      "name": "timestamp"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "summary": "The quay exists and is Active.",
+          "sets": [
+            {
+              "target": "started_at",
+              "target_type": {
+                "kind": "primitive",
+                "name": "timestamp"
+              },
+              "value": {
+                "kind": "input_field",
+                "field": "at",
+                "type_ref": {
+                  "kind": "primitive",
+                  "name": "timestamp"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "naming": {
+        "wire": "start-quay",
+        "display": "Start a quay"
+      }
+    },
+    "harbor.tug.RetireTug": {
+      "name": "harbor.tug.RetireTug",
+      "domain": "harbor.tug",
+      "input": [
+        {
+          "name": "tug_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.TugId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "outcomes": [
+        {
+          "name": "no-such-tug",
+          "condition": {
+            "kind": "unknown_instance"
+          },
+          "test_strategy": "send_unknown_identity",
+          "emits": [],
+          "error": "harbor.tug.TugNotFound",
+          "error_payload": [
+            {
+              "target": "tug_id",
+              "target_type": {
+                "kind": "declared",
+                "name": "harbor.ledger.TugId"
+              },
+              "value": {
+                "kind": "input_field",
+                "field": "tug_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.TugId"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "retired",
+          "condition": {
+            "kind": "otherwise"
+          },
+          "subject": {
+            "entity": "harbor.tug.Tug",
+            "effect": "moves",
+            "transition": {
+              "name": "retire",
+              "from": [
+                "Active"
+              ],
+              "to": "Retired"
+            },
+            "instance": {
+              "from": "supplied",
+              "field": {
+                "name": "tug_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.TugId"
+                },
+                "naming": {}
+              }
+            }
+          },
+          "test_strategy": "default_branch",
+          "emits": [
+            "harbor.tug.TugRetired"
+          ],
+          "payload": [
+            {
+              "event": "harbor.tug.TugRetired",
+              "fields": [
+                {
+                  "target": "tug_id",
+                  "target_type": {
+                    "kind": "declared",
+                    "name": "harbor.ledger.TugId"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "tug_id",
+                    "type_ref": {
+                      "kind": "declared",
+                      "name": "harbor.ledger.TugId"
+                    }
+                  }
+                },
+                {
+                  "target": "at",
+                  "target_type": {
+                    "kind": "primitive",
+                    "name": "timestamp"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "at",
+                    "type_ref": {
+                      "kind": "primitive",
+                      "name": "timestamp"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "summary": "The tug is Retired."
+        },
+        {
+          "name": "wrong-state",
+          "condition": {
+            "kind": "wrong_state"
+          },
+          "complete_refusal": true,
+          "test_strategy": "arrange_state",
+          "emits": [],
+          "error": "harbor.tug.TugStateConflict",
+          "error_payload": [
+            {
+              "target": "state",
+              "target_type": {
+                "kind": "declared",
+                "name": "harbor.tug.Tug.State"
+              },
+              "value": {
+                "kind": "subject_state",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.tug.Tug.State"
+                }
+              }
+            }
+          ],
+          "summary": "The tug had already retired."
+        }
+      ],
+      "naming": {
+        "wire": "retire-tug",
+        "display": "Retire a tug"
+      }
+    },
+    "harbor.tug.StartTug": {
+      "name": "harbor.tug.StartTug",
+      "domain": "harbor.tug",
+      "input": [
+        {
+          "name": "tug_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.TugId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "vessel_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.VesselId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "outcomes": [
+        {
+          "name": "started",
+          "condition": {
+            "kind": "otherwise"
+          },
+          "subject": {
+            "entity": "harbor.tug.Tug",
+            "effect": "creates",
+            "instance": {
+              "from": "observed",
+              "event": "harbor.tug.TugStarted",
+              "field": {
+                "name": "tug_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.TugId"
+                },
+                "naming": {}
+              }
+            }
+          },
+          "test_strategy": "default_branch",
+          "emits": [
+            "harbor.tug.TugStarted"
+          ],
+          "payload": [
+            {
+              "event": "harbor.tug.TugStarted",
+              "fields": [
+                {
+                  "target": "tug_id",
+                  "target_type": {
+                    "kind": "declared",
+                    "name": "harbor.ledger.TugId"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "tug_id",
+                    "type_ref": {
+                      "kind": "declared",
+                      "name": "harbor.ledger.TugId"
+                    }
+                  }
+                },
+                {
+                  "target": "at",
+                  "target_type": {
+                    "kind": "primitive",
+                    "name": "timestamp"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "at",
+                    "type_ref": {
+                      "kind": "primitive",
+                      "name": "timestamp"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "summary": "The tug exists and is Active.",
+          "sets": [
+            {
+              "target": "vessel_id",
+              "target_type": {
+                "kind": "declared",
+                "name": "harbor.ledger.VesselId"
+              },
+              "value": {
+                "kind": "input_field",
+                "field": "vessel_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.VesselId"
+                }
+              }
+            },
+            {
+              "target": "started_at",
+              "target_type": {
+                "kind": "primitive",
+                "name": "timestamp"
+              },
+              "value": {
+                "kind": "input_field",
+                "field": "at",
+                "type_ref": {
+                  "kind": "primitive",
+                  "name": "timestamp"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "naming": {
+        "wire": "start-tug",
+        "display": "Start a tug"
+      }
+    },
+    "harbor.vessel.RetireVessel": {
+      "name": "harbor.vessel.RetireVessel",
+      "domain": "harbor.vessel",
+      "input": [
+        {
+          "name": "vessel_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.VesselId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "outcomes": [
+        {
+          "name": "no-such-vessel",
+          "condition": {
+            "kind": "unknown_instance"
+          },
+          "test_strategy": "send_unknown_identity",
+          "emits": [],
+          "error": "harbor.vessel.VesselNotFound",
+          "error_payload": [
+            {
+              "target": "vessel_id",
+              "target_type": {
+                "kind": "declared",
+                "name": "harbor.ledger.VesselId"
+              },
+              "value": {
+                "kind": "input_field",
+                "field": "vessel_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.VesselId"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "retired",
+          "condition": {
+            "kind": "otherwise"
+          },
+          "subject": {
+            "entity": "harbor.vessel.Vessel",
+            "effect": "moves",
+            "transition": {
+              "name": "retire",
+              "from": [
+                "Active"
+              ],
+              "to": "Retired"
+            },
+            "instance": {
+              "from": "supplied",
+              "field": {
+                "name": "vessel_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.VesselId"
+                },
+                "naming": {}
+              }
+            }
+          },
+          "test_strategy": "default_branch",
+          "emits": [
+            "harbor.vessel.VesselRetired"
+          ],
+          "payload": [
+            {
+              "event": "harbor.vessel.VesselRetired",
+              "fields": [
+                {
+                  "target": "vessel_id",
+                  "target_type": {
+                    "kind": "declared",
+                    "name": "harbor.ledger.VesselId"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "vessel_id",
+                    "type_ref": {
+                      "kind": "declared",
+                      "name": "harbor.ledger.VesselId"
+                    }
+                  }
+                },
+                {
+                  "target": "at",
+                  "target_type": {
+                    "kind": "primitive",
+                    "name": "timestamp"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "at",
+                    "type_ref": {
+                      "kind": "primitive",
+                      "name": "timestamp"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "summary": "The vessel is Retired."
+        },
+        {
+          "name": "wrong-state",
+          "condition": {
+            "kind": "wrong_state"
+          },
+          "complete_refusal": true,
+          "test_strategy": "arrange_state",
+          "emits": [],
+          "error": "harbor.vessel.VesselStateConflict",
+          "error_payload": [
+            {
+              "target": "state",
+              "target_type": {
+                "kind": "declared",
+                "name": "harbor.vessel.Vessel.State"
+              },
+              "value": {
+                "kind": "subject_state",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.vessel.Vessel.State"
+                }
+              }
+            }
+          ],
+          "summary": "The vessel had already retired."
+        }
+      ],
+      "naming": {
+        "wire": "retire-vessel",
+        "display": "Retire a vessel"
+      }
+    },
+    "harbor.vessel.StartVessel": {
+      "name": "harbor.vessel.StartVessel",
+      "domain": "harbor.vessel",
+      "input": [
+        {
+          "name": "vessel_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.VesselId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "berth_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.BerthId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "outcomes": [
+        {
+          "name": "started",
+          "condition": {
+            "kind": "otherwise"
+          },
+          "subject": {
+            "entity": "harbor.vessel.Vessel",
+            "effect": "creates",
+            "instance": {
+              "from": "observed",
+              "event": "harbor.vessel.VesselStarted",
+              "field": {
+                "name": "vessel_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.VesselId"
+                },
+                "naming": {}
+              }
+            }
+          },
+          "test_strategy": "default_branch",
+          "emits": [
+            "harbor.vessel.VesselStarted"
+          ],
+          "payload": [
+            {
+              "event": "harbor.vessel.VesselStarted",
+              "fields": [
+                {
+                  "target": "vessel_id",
+                  "target_type": {
+                    "kind": "declared",
+                    "name": "harbor.ledger.VesselId"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "vessel_id",
+                    "type_ref": {
+                      "kind": "declared",
+                      "name": "harbor.ledger.VesselId"
+                    }
+                  }
+                },
+                {
+                  "target": "at",
+                  "target_type": {
+                    "kind": "primitive",
+                    "name": "timestamp"
+                  },
+                  "value": {
+                    "kind": "input_field",
+                    "field": "at",
+                    "type_ref": {
+                      "kind": "primitive",
+                      "name": "timestamp"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "summary": "The vessel exists and is Active.",
+          "sets": [
+            {
+              "target": "berth_id",
+              "target_type": {
+                "kind": "declared",
+                "name": "harbor.ledger.BerthId"
+              },
+              "value": {
+                "kind": "input_field",
+                "field": "berth_id",
+                "type_ref": {
+                  "kind": "declared",
+                  "name": "harbor.ledger.BerthId"
+                }
+              }
+            },
+            {
+              "target": "started_at",
+              "target_type": {
+                "kind": "primitive",
+                "name": "timestamp"
+              },
+              "value": {
+                "kind": "input_field",
+                "field": "at",
+                "type_ref": {
+                  "kind": "primitive",
+                  "name": "timestamp"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "naming": {
+        "wire": "start-vessel",
+        "display": "Start a vessel"
+      }
+    }
+  },
+  "events": {
+    "harbor.berth.BerthRetired": {
+      "name": "harbor.berth.BerthRetired",
+      "domain": "harbor.berth",
+      "fields": [
+        {
+          "name": "berth_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.BerthId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "naming": {}
+    },
+    "harbor.berth.BerthStarted": {
+      "name": "harbor.berth.BerthStarted",
+      "domain": "harbor.berth",
+      "fields": [
+        {
+          "name": "berth_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.BerthId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "naming": {}
+    },
+    "harbor.quay.QuayRetired": {
+      "name": "harbor.quay.QuayRetired",
+      "domain": "harbor.quay",
+      "fields": [
+        {
+          "name": "quay_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.QuayId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "naming": {}
+    },
+    "harbor.quay.QuayStarted": {
+      "name": "harbor.quay.QuayStarted",
+      "domain": "harbor.quay",
+      "fields": [
+        {
+          "name": "quay_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.QuayId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "naming": {}
+    },
+    "harbor.tug.TugRetired": {
+      "name": "harbor.tug.TugRetired",
+      "domain": "harbor.tug",
+      "fields": [
+        {
+          "name": "tug_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.TugId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "naming": {}
+    },
+    "harbor.tug.TugStarted": {
+      "name": "harbor.tug.TugStarted",
+      "domain": "harbor.tug",
+      "fields": [
+        {
+          "name": "tug_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.TugId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "naming": {}
+    },
+    "harbor.vessel.VesselRetired": {
+      "name": "harbor.vessel.VesselRetired",
+      "domain": "harbor.vessel",
+      "fields": [
+        {
+          "name": "vessel_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.VesselId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "naming": {}
+    },
+    "harbor.vessel.VesselStarted": {
+      "name": "harbor.vessel.VesselStarted",
+      "domain": "harbor.vessel",
+      "fields": [
+        {
+          "name": "vessel_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.VesselId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        }
+      ],
+      "naming": {}
+    }
+  },
+  "errors": {
+    "harbor.berth.BerthNotFound": {
+      "name": "harbor.berth.BerthNotFound",
+      "domain": "harbor.berth",
+      "summary": "No berth of this identity exists.",
+      "fields": [
+        {
+          "name": "berth_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.BerthId"
+          },
+          "naming": {}
+        }
+      ]
+    },
+    "harbor.berth.BerthStateConflict": {
+      "name": "harbor.berth.BerthStateConflict",
+      "domain": "harbor.berth",
+      "summary": "The berth is not in a state this command acts from.",
+      "fields": [
+        {
+          "name": "state",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.berth.Berth.State"
+          },
+          "naming": {}
+        }
+      ]
+    },
+    "harbor.quay.QuayNotFound": {
+      "name": "harbor.quay.QuayNotFound",
+      "domain": "harbor.quay",
+      "summary": "No quay of this identity exists.",
+      "fields": [
+        {
+          "name": "quay_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.QuayId"
+          },
+          "naming": {}
+        }
+      ]
+    },
+    "harbor.quay.QuayStateConflict": {
+      "name": "harbor.quay.QuayStateConflict",
+      "domain": "harbor.quay",
+      "summary": "The quay is not in a state this command acts from.",
+      "fields": [
+        {
+          "name": "state",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.quay.Quay.State"
+          },
+          "naming": {}
+        }
+      ]
+    },
+    "harbor.tug.TugNotFound": {
+      "name": "harbor.tug.TugNotFound",
+      "domain": "harbor.tug",
+      "summary": "No tug of this identity exists.",
+      "fields": [
+        {
+          "name": "tug_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.TugId"
+          },
+          "naming": {}
+        }
+      ]
+    },
+    "harbor.tug.TugStateConflict": {
+      "name": "harbor.tug.TugStateConflict",
+      "domain": "harbor.tug",
+      "summary": "The tug is not in a state this command acts from.",
+      "fields": [
+        {
+          "name": "state",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.tug.Tug.State"
+          },
+          "naming": {}
+        }
+      ]
+    },
+    "harbor.vessel.VesselNotFound": {
+      "name": "harbor.vessel.VesselNotFound",
+      "domain": "harbor.vessel",
+      "summary": "No vessel of this identity exists.",
+      "fields": [
+        {
+          "name": "vessel_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.VesselId"
+          },
+          "naming": {}
+        }
+      ]
+    },
+    "harbor.vessel.VesselStateConflict": {
+      "name": "harbor.vessel.VesselStateConflict",
+      "domain": "harbor.vessel",
+      "summary": "The vessel is not in a state this command acts from.",
+      "fields": [
+        {
+          "name": "state",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.vessel.Vessel.State"
+          },
+          "naming": {}
+        }
+      ]
+    }
+  },
+  "views": {
+    "harbor.berth.Berths": {
+      "name": "harbor.berth.Berths",
+      "domain": "harbor.berth",
+      "source": "harbor.berth.Berth",
+      "fields": [
+        {
+          "name": "berth_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.BerthId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "quay_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.QuayId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "started_at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        },
+        {
+          "name": "state",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.berth.Berth.State"
+          },
+          "naming": {}
+        }
+      ],
+      "consistency": "read_your_writes",
+      "assertion_style": "expect",
+      "naming": {
+        "wire": "berths",
+        "display": "Berths"
+      }
+    },
+    "harbor.quay.Quays": {
+      "name": "harbor.quay.Quays",
+      "domain": "harbor.quay",
+      "source": "harbor.quay.Quay",
+      "fields": [
+        {
+          "name": "quay_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.QuayId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "started_at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        },
+        {
+          "name": "state",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.quay.Quay.State"
+          },
+          "naming": {}
+        }
+      ],
+      "consistency": "read_your_writes",
+      "assertion_style": "expect",
+      "naming": {
+        "wire": "quays",
+        "display": "Quays"
+      }
+    },
+    "harbor.tug.Tugs": {
+      "name": "harbor.tug.Tugs",
+      "domain": "harbor.tug",
+      "source": "harbor.tug.Tug",
+      "fields": [
+        {
+          "name": "tug_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.TugId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "vessel_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.VesselId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "started_at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        },
+        {
+          "name": "state",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.tug.Tug.State"
+          },
+          "naming": {}
+        }
+      ],
+      "consistency": "read_your_writes",
+      "assertion_style": "expect",
+      "naming": {
+        "wire": "tugs",
+        "display": "Tugs"
+      }
+    },
+    "harbor.vessel.Vessels": {
+      "name": "harbor.vessel.Vessels",
+      "domain": "harbor.vessel",
+      "source": "harbor.vessel.Vessel",
+      "fields": [
+        {
+          "name": "vessel_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.VesselId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "berth_id",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.ledger.BerthId"
+          },
+          "naming": {}
+        },
+        {
+          "name": "started_at",
+          "type_ref": {
+            "kind": "primitive",
+            "name": "timestamp"
+          },
+          "naming": {}
+        },
+        {
+          "name": "state",
+          "type_ref": {
+            "kind": "declared",
+            "name": "harbor.vessel.Vessel.State"
+          },
+          "naming": {}
+        }
+      ],
+      "consistency": "read_your_writes",
+      "assertion_style": "expect",
+      "naming": {
+        "wire": "vessels",
+        "display": "Vessels"
+      }
+    }
+  },
+  "actors": {},
+  "bindings": {},
+  "components": {},
+  "workloads": {}
+}
