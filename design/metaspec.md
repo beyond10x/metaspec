@@ -4482,6 +4482,65 @@ Adversary pass 1 on the story, accepted by the coordinator
   their tightest at `wrap_width` 400, while each row of boxes holds 12 and fits. No cut of one
   band narrows it; the scene is that row's width, and every row of boxes keeps within the bound.
 
+## Decided: the metadata acceptance reads inherited KPI catalogues (2026-11-30)
+
+`story:metadata-kpis-root`, filed from the fix round of `story:spec-quality-metadata`:
+`scripts/acceptance.d/spec-quality-metadata.sh` read a pack's KPI catalogues and blocks from the
+pack's own manifest and directory, while `metaspec quality spec` reads them from `kpis_root` and
+`blocks_root`, the base pack's directory when a manifest that `extends` leaves the section out
+(`pack::inherit`). No current pack extends another, so the two agreed.
+
+- **D625.** The metadata acceptance resolves `blocks` and `kpis` each from the base manifest,
+  read in the base directory, when it is given a base (`--extends`, `--base-pack`) and the
+  extending manifest leaves the section out; `metaspec quality spec` of that pack gets the same
+  two flags. A section the manifest writes is read from it as before, and without a base nothing
+  changes: the five current packs have no `extends` and keep their rows (harbor and orchard
+  compared row for row before and after).
+- **D626.** The fixture is `fixtures/extends` (a base pack and a private pack that extends it),
+  unchanged. The extending pack's manifest has no `blocks`, `kpis` or `tool`; its own directory
+  holds a catalogue under `kpis/` that the manifest never names. The rows of the extending pack
+  agree only when the names behind `metadata.kpis` are those of the base catalogue (2 rows without
+  `how`, share 0), not the decoy's.
+- **D627.** The extending case runs inside `spec-quality-metadata.sh`: for each manifest of
+  `fixtures/extends/manifests/` with `extends`, its own `metaspec pack check --json` with
+  `--extends manifests/<base>.yaml --base-pack <base>/` to `$work/metadata/<pack>.check.json`, then
+  the rows of `md_metadata` under the pack's name. A refused pack stops the acceptance, as
+  `check` of `scripts/acceptance.sh` does. `scripts/acceptance.sh` and `fixtures/manifests/` are
+  not changed.
+- **D628.** One Rust case pins it,
+  `metadata_kpis_of_a_pack_that_inherits_its_catalogues_reads_the_base_rows` in
+  `crates/metaspec-core/tests/cases/quality/metadata.rs`: `kpis_root` is the base directory, and
+  `metadata.kpis` of the pair equals the share and the names read here from the base manifest's
+  `kpis.path` files, ids as written and `#<n>` without one (D575), none of them a row of the
+  catalogue in the extending pack's directory. It was green on the code as it was (the code
+  already read `kpis_root`); with the inheritance of `kpis` switched off it fails.
+- **D629.** The names come from the manifests, never written in the script or the case: the
+  extending pack is the manifest with `extends`, its base `manifests/<extends>.yaml` and
+  `<extends>/`, as `crates/metaspec-core/tests/cases/inherit.rs` finds the pair. Its last
+  sentence, that the acceptance reads a catalogue named twice twice, is replaced by D631.
+
+Adversary pass 1 on the story, decided by the coordinator; both findings were older than the
+story and no pack reached them.
+
+- **D630.** The acceptance reads the paths of a manifest one per line (`while IFS= read -r`), so a
+  path with a space is one path and no command substitution expands a glob. This holds for every
+  list of paths in `spec-quality-metadata.sh`: the `kpis.path` catalogues, the `paths` of a
+  document class (each expanded as a glob only, its matches never split) and its `exclude`. Before,
+  a catalogue path with a space read `gap` where the code read the catalogue, a document file
+  whose name has a space was never listed, and an exclude with a space was split into patterns
+  that could leave out every file.
+- **D631.** The acceptance reads each catalogue once by the file it resolves to (`realpath`), as
+  `pack.rs` reads it (`read.insert(resolved)`): a catalogue named under two spellings, or a
+  symbolic link to it beside it, gives its rows once. The documents follow the same rule as the
+  code's `files` set and `paths::shown`: a file two patterns match is listed once, and its name
+  and the match of an exclude drop every `.` and empty component (`./d/a.yaml` is `d/a.yaml`).
+- **D632.** The adversary's case `scripts/spec-quality-metadata-extends.adversary.test.sh` stays in
+  `task check:scripts`. It copies `fixtures/extends` per scenario, sources the extends part of the
+  script against the copy and compares every row of the extending pack but
+  `quality:metadata-report` with `metaspec quality spec`; the fix round added the scenarios of
+  D630 and D631 for the documents and a linked catalogue. It skips itself without
+  `target/debug/metaspec`, `ess`, `yq` or `jq`.
+
 ## Open questions
 
 Each with the default this design takes.

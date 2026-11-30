@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- The metadata acceptance reads inherited KPI catalogues and blocks (`story:metadata-kpis-root`,
+  D625 to D632). `scripts/acceptance.d/spec-quality-metadata.sh` reads `blocks` and `kpis` from
+  the base manifest and directory when a manifest that `extends` leaves them out, as
+  `metaspec quality spec` does through `kpis_root` and `blocks_root`, and runs its rows on the
+  extending pack of `fixtures/extends` (its own `pack check --json` with `--extends` and
+  `--base-pack`). A new case in `crates/metaspec-core/tests/cases/quality/metadata.rs` pins
+  `metadata.kpis` of that pair to the base catalogue's rows. The script reads every list of
+  paths one per line, so a path with a space stays one path (D630), reads each catalogue once by
+  the file it resolves to and lists each document once under the name metaspec shows (D631). The
+  script test `scripts/spec-quality-metadata-extends.adversary.test.sh` runs in
+  `task check:scripts` (D632). The rows of the five current packs do not change.
+
 - Three fixes of the embedded graph, across the stories of this batch. The live strips (D445) keep
   clear of the curves of a `route: direct` drawing too: an arc through its `bend` and a line as wide
   as its weight draws it, and the arrowhead of a direct scene at its size in px
