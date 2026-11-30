@@ -16,7 +16,10 @@
 //! `wrap_width: <px>` cuts the same way where the boxes of a row, their gaps and the margins,
 //! or the labels of its label row (those of the links inside the row and from the row above),
 //! would pass that width; a box wider stands alone. With both, the earlier cut wins. A row (or a
-//! row of labels) the placement spreads past that width is pulled in from the right.
+//! row of labels) the placement spreads past that width is pulled in from the right. A row of
+//! labels still past it stacks its pills on lines, clear of the gaps that cross it; a band whose
+//! row of boxes is still past it with its gaps is cut once more on a second pass, the gaps
+//! counted, where that makes the band narrower (D560 to D569).
 //!
 //! A view with `order: [<word>, ...]` draws the bands it names first, in its order, and the
 //! others after them in the order above; a band's word is its title without the number. The
@@ -54,6 +57,10 @@ const DUMMY_W: f64 = 8.0;
 const CARD_GAP: f64 = 32.0;
 /// Between two labels (or gaps) of a row of labels.
 const LABEL_GAP: f64 = 10.0;
+/// Between a box and a label or gap beside it.
+const SIDE_GAP: f64 = 18.0;
+/// From one line of stacked pills to the next: a pill and 4 px (D561).
+const PITCH: f64 = LABEL_H + 4.0;
 /// Height of a part drawn inside its host, without badges.
 pub const CHILD_H: f64 = 24.0;
 const CHILD_GAP: f64 = 4.0;
@@ -118,6 +125,9 @@ pub fn pava(target: &[f64], weight: &[f64]) -> Vec<f64> {
     out
 }
 
+/// The scene of a rows view. Under `wrap_width` a layered view whose row of two boxes or more
+/// passes the bound with its gaps is drawn once more, each band of such a row cut with the gaps
+/// counted where that makes the band narrower: at most two passes (D563, D568).
 pub fn layout(
     graph: &Graph,
     view: &ViewSpec,
@@ -126,6 +136,26 @@ pub fn layout(
     marked: &BTreeMap<&str, Vec<usize>>,
     elision: &Elision,
 ) -> Scene {
+    let (scene, over) = pass(graph, view, style, sel, marked, elision, &BTreeMap::new());
+    if over.is_empty() {
+        return scene;
+    }
+    pass(graph, view, style, sel, marked, elision, &over).0
+}
+
+/// One drawing of a rows view: the scene, and, by band index, the width after this first pass
+/// of each band whose row of boxes passes `wrap_width` with its gaps. A band of `recut` counts
+/// the gaps that cross a row in its cut, and keeps that cut only when its widest row so counted
+/// is narrower than the width `recut` gives it (D568).
+fn pass(
+    graph: &Graph,
+    view: &ViewSpec,
+    style: &Style,
+    sel: &Selection,
+    marked: &BTreeMap<&str, Vec<usize>>,
+    elision: &Elision,
+    recut: &BTreeMap<usize, f64>,
+) -> (Scene, BTreeMap<usize, f64>) {
     let parts = &graph.parts;
     let index = |name: &str| sel.parts.iter().copied().find(|&i| parts[i].id == name);
 
@@ -302,6 +332,7 @@ pub fn layout(
         Vec::new()
     };
     let mut titles: Vec<String> = Vec::new();
+    let mut row_band: Vec<usize> = Vec::new();
     let mut row_of: Vec<usize> = vec![0; nodes.len()];
     for (band, (_, title, _)) in keys.iter().enumerate() {
         let members: Vec<usize> = (0..nodes.len()).filter(|&k| band_of[k] == band).collect();
@@ -309,12 +340,29 @@ pub fn layout(
         let above: Vec<usize> = (0..nodes.len())
             .filter(|&k| band_of[k] < band && row_of[k] + 1 == titles.len())
             .collect();
-        // A row of the members `a..=b` after the row from `prev` (or `above`): the wider of its
-        // boxes with their gaps and its row of labels, each with the margins.
-        let span = |prev: Option<usize>, a: usize, b: usize| {
-            let boxes = 2.0 * MARGIN
+        // The boxes of the members `a..=b` in one row with the gaps between them and the
+        // margins.
+        let boxes = |a: usize, b: usize| {
+            2.0 * MARGIN
                 + members[a..=b].iter().map(|&k| nodes[k].card.w).sum::<f64>()
-                + CARD_GAP * (b - a) as f64;
+                + CARD_GAP * (b - a) as f64
+        };
+        // The room of the gaps of the links from a row above the row of the members `a..=b` to
+        // a row below it, each at the most room a gap can take in a row of boxes, whatever the
+        // order (D563).
+        let gaps = |a: usize, b: usize| {
+            let over = |k: &usize| band_of[*k] < band || members[..a].contains(k);
+            let under = |k: &usize| band_of[*k] > band || members[b + 1..].contains(k);
+            let n = labelled
+                .iter()
+                .filter(|(x, y, _)| (over(x) && under(y)) || (over(y) && under(x)))
+                .count();
+            (DUMMY_W + LABEL_GAP) * n as f64 + (SIDE_GAP - LABEL_GAP) * n.min(2) as f64
+        };
+        // A row of the members `a..=b` after the row from `prev` (or `above`): the wider of its
+        // boxes, with the room of their gaps when `counted`, and its row of labels, each with
+        // the margins.
+        let span = |counted: bool, prev: Option<usize>, a: usize, b: usize| {
             let row = &members[a..=b];
             let before: &[usize] = match prev {
                 Some(p) => &members[p..a],
@@ -333,15 +381,38 @@ pub fn layout(
             } else {
                 2.0 * MARGIN + labels.iter().sum::<f64>() + LABEL_GAP * (labels.len() - 1) as f64
             };
-            boxes.max(labels_w)
+            let room = if counted { gaps(a, b) } else { 0.0 };
+            (boxes(a, b) + room).max(labels_w)
         };
-        let cut = crate::cut_rows(members.len(), view.wrap, view.wrap_width, span);
+        let plain = || {
+            crate::cut_rows(members.len(), view.wrap, view.wrap_width, |p, a, b| {
+                span(false, p, a, b)
+            })
+        };
+        // On a second pass a band whose row of boxes passed the bound is cut with its gaps
+        // counted (D563), and keeps that cut only when its widest row of boxes with its gaps is
+        // narrower than the band was on the first pass; else it keeps the first cut (D568).
+        let cut = match recut.get(&band) {
+            Some(&drawn) => {
+                let counted =
+                    crate::cut_rows(members.len(), view.wrap, view.wrap_width, |p, a, b| {
+                        span(true, p, a, b)
+                    });
+                let widest = counted
+                    .iter()
+                    .map(|r| boxes(r.start, r.end - 1) + gaps(r.start, r.end - 1))
+                    .fold(0.0, f64::max);
+                if widest < drawn { counted } else { plain() }
+            }
+            None => plain(),
+        };
         let m = cut.len().max(1);
         for (r, range) in cut.into_iter().enumerate() {
             for &k in &members[range] {
                 row_of[k] = titles.len() + r;
             }
         }
+        row_band.extend(std::iter::repeat_n(band, m));
         for k in 1..=m {
             titles.push(if m == 1 {
                 title.clone()
@@ -578,33 +649,41 @@ pub fn layout(
     let gap = |a: usize, b: usize| -> f64 {
         match (kinds[a], kinds[b]) {
             (Kind::Card, Kind::Card) => CARD_GAP,
-            (Kind::Card, _) | (_, Kind::Card) => 18.0,
+            (Kind::Card, _) | (_, Kind::Card) => SIDE_GAP,
             _ => LABEL_GAP,
         }
     };
 
-    // Vertical placement: the rows and the gaps between them do not depend on the order.
-    let mut top_of = vec![0.0; n_layers];
-    let mut h_of = vec![0.0; n_layers];
-    let mut y = MARGIN;
-    for li in 0..n_layers {
-        let tallest = best[li].iter().map(|&it| items[it].h).fold(0.0, f64::max);
-        let h = if li % 2 == 1 {
-            TITLE_H + tallest
-        } else if best[li].is_empty() {
-            if li == 0 || li == n_layers - 1 {
-                0.0
+    // Vertical placement: the rows and the gaps between them do not depend on the order. A row
+    // of labels stacked on `lines[li]` lines grows by a pitch per line after the first (D561).
+    let tallest: Vec<f64> = best
+        .iter()
+        .map(|l| l.iter().map(|&it| items[it].h).fold(0.0, f64::max))
+        .collect();
+    let bare: Vec<bool> = best.iter().map(Vec::is_empty).collect();
+    let vertical = |lines: &[usize]| {
+        let mut top_of = vec![0.0; n_layers];
+        let mut h_of = vec![0.0; n_layers];
+        let mut y = MARGIN;
+        for li in 0..n_layers {
+            let h = if li % 2 == 1 {
+                TITLE_H + tallest[li]
+            } else if bare[li] {
+                if li == 0 || li == n_layers - 1 {
+                    0.0
+                } else {
+                    10.0
+                }
             } else {
-                10.0
-            }
-        } else {
-            tallest.max(10.0)
-        };
-        top_of[li] = y;
-        h_of[li] = h;
-        y += h + if h > 0.0 { LAYER_GAP } else { 0.0 };
-    }
-    let mut height = (y + MARGIN).ceil();
+                tallest[li].max(10.0) + PITCH * (lines[li] - 1) as f64
+            };
+            top_of[li] = y;
+            h_of[li] = h;
+            y += h + if h > 0.0 { LAYER_GAP } else { 0.0 };
+        }
+        (top_of, h_of, (y + MARGIN).ceil())
+    };
+    let (mut top_of, mut h_of, mut height) = vertical(&vec![1; n_layers]);
 
     // With `wrap_width`, a layer that the sweeps spread past the bound is pulled in from the
     // right, its order and gaps kept, as far as its left margin allows; a row the cut made then
@@ -633,6 +712,10 @@ pub fn layout(
         (None, b) => b,
     };
 
+    let mut over: BTreeMap<usize, f64> = BTreeMap::new();
+    // By item, the line of a stacked pill; by layer, the lines of its row of labels.
+    let mut line: Vec<usize> = vec![0; items.len()];
+    let mut stacked: Vec<usize> = vec![1; n_layers];
     let (_, xs, drawn) = if direct {
         // A direct view places its boxes alone, each pulled toward the boxes it links to; the
         // points that ordered the edges are dropped. Each order is judged on its curves as they
@@ -788,8 +871,33 @@ pub fn layout(
     } else {
         let mut xs = place(&best, &items, &up, &down, &side, &gap);
         fit(&best, &items, &mut xs, false, bound, &gap);
+        // A row of boxes, two or more, still past the bound: on a first pass its band is cut
+        // again with its gaps counted (D563), against the width of its widest row of boxes
+        // here (D568).
+        if let Some(bound) = bound.filter(|_| recut.is_empty()) {
+            let right = |l: &[usize]| {
+                l.iter()
+                    .map(|&it| xs[it] + items[it].w / 2.0 + MARGIN)
+                    .fold(0.0, f64::max)
+            };
+            for (li, l) in best.iter().enumerate().skip(1).step_by(2) {
+                if l.iter().filter(|&&it| kinds[it] == Kind::Card).count() > 1 && right(l) > bound {
+                    over.insert(row_band[li / 2], 0.0);
+                }
+            }
+            for (li, l) in best.iter().enumerate().skip(1).step_by(2) {
+                if let Some(w) = over.get_mut(&row_band[li / 2]) {
+                    *w = w.max(right(l));
+                }
+            }
+        }
+        // A row of labels still past the bound is stacked on lines (D560).
+        (line, stacked) = stack(&best, &items, &mut xs, bound, &gap);
         (best, xs, None)
     };
+    if stacked.iter().any(|&n| n > 1) {
+        (top_of, h_of, height) = vertical(&stacked);
+    }
     for (it, x) in xs.into_iter().enumerate() {
         items[it].x = x;
     }
@@ -806,7 +914,14 @@ pub fn layout(
         .fold(title_w.max(2.0 * MARGIN), f64::max)
         .ceil();
     let card_y = |it: usize| top_of[items[it].layer] + TITLE_H;
-    let centre_y = |it: usize| top_of[items[it].layer] + h_of[items[it].layer] / 2.0;
+    let centre_y = |it: usize| {
+        let l = items[it].layer;
+        if stacked[l] > 1 && matches!(items[it].kind, Kind::Label(_)) {
+            top_of[l] + LABEL_H / 2.0 + PITCH * line[it] as f64
+        } else {
+            top_of[l] + h_of[l] / 2.0
+        }
+    };
 
     // Ports: the ends of edges on one side of a box, spread in the order of where they go. A
     // direct view's ports are its lines' ends.
@@ -934,7 +1049,7 @@ pub fn layout(
         })
         .collect();
 
-    Scene {
+    let scene = Scene {
         format: String::new(),
         document: String::new(),
         view: SceneView {
@@ -953,7 +1068,8 @@ pub fn layout(
         marks: Vec::new(),
         legend: Vec::new(),
         matrix: None,
-    }
+    };
+    (scene, over)
 }
 
 /// The height of a part drawn inside a host of width `host_w`: its line, and its badges below.
@@ -1439,32 +1555,113 @@ fn fit(
     let Some(bound) = bound else {
         return;
     };
-    let right = bound - MARGIN;
     for layer in layers {
+        pull_in(layer, items, xs, bound - MARGIN, gap);
+    }
+}
+
+/// The items of `layer`, when one ends past `right`, pulled in from the right, their order and
+/// gaps kept, as far as the left margin allows; left edges whole pixels.
+fn pull_in(
+    layer: &[usize],
+    items: &[Item],
+    xs: &mut [f64],
+    right: f64,
+    gap: &dyn Fn(usize, usize) -> f64,
+) {
+    if !layer.iter().any(|&it| xs[it] + items[it].w / 2.0 > right) {
+        return;
+    }
+    let mut left: Vec<f64> = layer.iter().map(|&it| xs[it] - items[it].w / 2.0).collect();
+    let mut cap = right;
+    for k in (0..layer.len()).rev() {
+        let it = layer[k];
+        left[k] = left[k].min((cap - items[it].w).floor());
+        if k > 0 {
+            cap = left[k] - gap(layer[k - 1], it);
+        }
+    }
+    let mut floor = MARGIN;
+    for k in 0..layer.len() {
+        let it = layer[k];
+        left[k] = left[k].max(floor.ceil());
+        if k + 1 < layer.len() {
+            floor = left[k] + items[it].w + gap(it, layer[k + 1]);
+        }
+    }
+    for (k, &it) in layer.iter().enumerate() {
+        xs[it] = left[k] + items[it].w / 2.0;
+    }
+}
+
+/// Under `bound`, each row of labels of `layers` that `fit` left past it stacks its pills on
+/// lines (D560, D562): its gaps pulled in alone, then each pill in the row's order on the first
+/// line where it fits, left of the bound and clear of every gap by [`LABEL_GAP`], from the left
+/// margin; a pill that fits no line starts a new one, clear of the gaps if it fits there so,
+/// else at the left margin. The line of each item (0 for every other), and the lines of each
+/// layer (1 for every other).
+fn stack(
+    layers: &[Vec<usize>],
+    items: &[Item],
+    xs: &mut [f64],
+    bound: Option<f64>,
+    gap: &dyn Fn(usize, usize) -> f64,
+) -> (Vec<usize>, Vec<usize>) {
+    let mut line = vec![0; items.len()];
+    let mut lines = vec![1; layers.len()];
+    let Some(bound) = bound else {
+        return (line, lines);
+    };
+    let right = bound - MARGIN;
+    for (li, layer) in layers.iter().enumerate().step_by(2) {
         if !layer.iter().any(|&it| xs[it] + items[it].w / 2.0 > right) {
             continue;
         }
-        let mut left: Vec<f64> = layer.iter().map(|&it| xs[it] - items[it].w / 2.0).collect();
-        let mut cap = right;
-        for k in (0..layer.len()).rev() {
-            let it = layer[k];
-            left[k] = left[k].min((cap - items[it].w).floor());
-            if k > 0 {
-                cap = left[k] - gap(layer[k - 1], it);
+        let (pills, gaps): (Vec<usize>, Vec<usize>) = layer
+            .iter()
+            .partition(|&&it| matches!(items[it].kind, Kind::Label(_)));
+        if pills.is_empty() {
+            continue;
+        }
+        pull_in(&gaps, items, xs, right, gap);
+        let zones: Vec<(f64, f64)> = gaps
+            .iter()
+            .map(|&g| {
+                let half = items[g].w / 2.0 + LABEL_GAP;
+                (xs[g] - half, xs[g] + half)
+            })
+            .collect();
+        // The first left edge from `from` where a pill `w` wide meets no gap.
+        let clear = |from: f64, w: f64| {
+            let mut left = from;
+            for &(lo, hi) in &zones {
+                if left < hi && left + w > lo {
+                    left = hi.ceil();
+                }
             }
+            left
+        };
+        let mut ends: Vec<f64> = Vec::new();
+        for &it in &pills {
+            let w = items[it].w;
+            let (k, left) = match (0..ends.len()).find(|&k| clear(ends[k], w) + w <= right) {
+                Some(k) => (k, clear(ends[k], w)),
+                None => {
+                    ends.push(MARGIN);
+                    let left = clear(MARGIN, w);
+                    (
+                        ends.len() - 1,
+                        if left + w <= right { left } else { MARGIN },
+                    )
+                }
+            };
+            xs[it] = left + w / 2.0;
+            line[it] = k;
+            ends[k] = (left + w + LABEL_GAP).ceil();
         }
-        let mut floor = MARGIN;
-        for k in 0..layer.len() {
-            let it = layer[k];
-            left[k] = left[k].max(floor.ceil());
-            if k + 1 < layer.len() {
-                floor = left[k] + items[it].w + gap(it, layer[k + 1]);
-            }
-        }
-        for (k, &it) in layer.iter().enumerate() {
-            xs[it] = left[k] + items[it].w / 2.0;
-        }
+        lines[li] = ends.len();
     }
+    (line, lines)
 }
 
 /// The ports of `ends`: on each side of each box, its ends spread in the order of where they

@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- `wrap_width` counts the rows of labels and the gaps of a layered `rows` view
+  (`story:rows-wrap-width-labels`, D560 to D569). A row of labels still past the bound after the
+  pull-in stacks its pills on lines, each on the first line where it fits, 10 px clear of every
+  gap that crosses the row; the row grows by 22 px per line after the first. A row of two boxes or
+  more still past the bound with its gaps has its band cut once more on a second pass, the gaps
+  counted at the most room each can take, and keeps that cut only when its widest row so counted
+  is narrower than the band was on the first pass; at most two passes, the same scene for the
+  same input. A row of labels holding the gaps of links from bands above and below it may still
+  pass the bound; no cut narrows it. cloudspec `groups.yaml`: collapsed at 400 px, 487 to 400;
+  plain rows at 600 px, 700 to 600; the same boxes as without the key. Views without
+  `wrap_width`, scenes within the bound and direct views are byte for byte as before; the
+  committed fixture scenes, pages and site do not change.
+  D290's sentence on the uncounted labels and gaps is replaced. New row `width:labels` of
+  `scripts/acceptance.d/cloudspec-width.sh` and tests
+  `crates/metaspec-layout/tests/cases/wrap_width_labels.rs` and
+  `crates/metaspec-layout/tests/cases/wrap_width_labels_adversary.rs`.
+
 - The embedded graph dims inactive parts with their links (`story:graph-inactive-parts`, D530 to
   D542). `GraphView` and `GraphSwitch` of `web/ui` take `inactive`, a list of part ids (new type
   `InactiveProps`; new function `inactiveParts`). A named part's boxes, a group box whose parts are

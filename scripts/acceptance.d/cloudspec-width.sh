@@ -30,6 +30,15 @@
 #   width:no-box-lost  scenes of both renders whose boxes (every box id, sorted) equal those of
 #                      the scene of the same view of the same page without the key, against the
 #                      scenes without the key, twice.
+#   width:labels       (story:rows-wrap-width-labels, D560 to D569) a third copy, `labels`, adds
+#                      to every class with views four rows views: `lab400` (collapse: blocks
+#                      [architecture], a group of block edge; wrap_width 400), `lab600`
+#                      (wrap_width 600) and the same two without the key, `bare400` and
+#                      `bare600`. Scenes of lab400 and lab600 (the views made of them included)
+#                      wider than their bound and not excused, those whose boxes (id, width,
+#                      height) differ from the scene of the twin without the key, and the scenes
+#                      of architecture/groups within their bound, against 0, 0 and 2. Before the
+#                      story groups was 487 px at 400 and 700 px at 600.
 #
 # The lists are under $work/width/.
 
@@ -180,3 +189,65 @@ row cloudspec width:fit-reach "$([ "$ww_reach_lanes" -gt 0 ] && echo 1 || echo 0
   "a lanes scene and a cards scene wider than $ww_narrow px without the key ($ww_reach_lanes lanes, $ww_reach_cards cards)"
 row cloudspec width:no-box-lost "$ww_kept" "$ww_scenes_plain $ww_scenes_plain" \
   "scenes of rows, cards and lanes whose box ids with wrap_width ($ww_bound; $ww_narrow on cards and lanes) = those of the same view of the page without the key"
+
+# --- width:labels: the rows of labels and the gaps of a rows view count (D560 to D569) ---
+
+yq '(.documents[] | select(has("views")) | .views) += [
+  {"id": "lab400", "title": "Collapsed within 400", "layout": "rows", "collapse": {"blocks": ["architecture"], "groups": [{"block": "edge"}]}, "wrap_width": 400},
+  {"id": "bare400", "title": "Collapsed", "layout": "rows", "collapse": {"blocks": ["architecture"], "groups": [{"block": "edge"}]}},
+  {"id": "lab600", "title": "Rows within 600", "layout": "rows", "wrap_width": 600},
+  {"id": "bare600", "title": "Rows", "layout": "rows"}]' \
+  "$root/packs/cloudspec.yaml" > "$ww_out/cloudspec-labels.yaml"
+ww_render "$ww_out/cloudspec-labels.yaml" "$ww_out/pages-labels"
+
+# per scene of the four views: `<document> <lab|bare> <bound[/region]> <width> <fit|excused|over>
+# <box id:w:h, sorted>`; excused as above, but only by a box or a label past the bound
+wl_scenes='
+  .scenes[] | select(.view.id | test("^(lab|bare)(400|600)(/|$)"))
+  | . as $s
+  | (.view.id | capture("^(?<kind>lab|bare)(?<b>400|600)")) as $m
+  | ($m.b | tonumber) as $bound
+  | [.boxes[] | select(.parent == null)] as $top
+  | [$s.rows[] | . as $r | [$top[] | select(.y >= $r.y and .y < $r.y + $r.h) | .id]] as $bands
+  | [$bands[] | select(length == 1) | .[0]] as $alone
+  | [$top[] | select(.x + .w + 16 > $bound)] as $boxes
+  | [.edges[] | .label_at | select(.x + .w + 16 > $bound)] as $labels
+  | (($boxes | length) + ($labels | length) > 0
+     and ($boxes | all(. as $b | ($alone | index([$b.id])) != null and $b.w + 40 > $bound))
+     and ($labels | all(.w + 40 > $bound))) as $itself
+  | (if .width <= $bound then "fit" elif $itself then "excused" else "over" end) as $why
+  | "\($d) \($m.kind) \(.view.id | sub("^(lab|bare)"; "")) \(.width) \($why) \([.boxes[] | "\(.id):\(.w):\(.h)"] | sort | join(","))"'
+: > "$ww_out/scenes-labels.txt"
+for ww_class in architecture broken-architecture; do
+  case "$ww_class" in
+    architecture) ww_list=$work/cloud-architectures ;;
+    *) ww_list=$work/cloud-broken ;;
+  esac
+  while IFS= read -r ww_f; do
+    [ -n "$ww_f" ] || continue
+    ww_page=$ww_out/pages-labels/$ww_class/$(basename "$ww_f" .yaml).html
+    if [ -f "$ww_page" ]; then
+      page_data "$ww_page" | jq -r --arg d "$ww_class/$(basename "$ww_f" .yaml)" "$wl_scenes" \
+        >> "$ww_out/scenes-labels.txt"
+    else
+      echo "acceptance: no page $ww_page" >&2
+    fi
+  done < "$ww_list"
+done
+wl_over=$(awk '$2 == "lab" && $5 == "over"' "$ww_out/scenes-labels.txt" | wc -l | tr -d ' ')
+awk '$2 == "lab" && $5 == "over" { print "acceptance: labels: wider than its bound: " $1 " lab" $3 " " $4 }' \
+  "$ww_out/scenes-labels.txt" >&2
+awk '$2 == "lab" { print $1, $3, $6 }' "$ww_out/scenes-labels.txt" | sort > "$ww_out/boxes-lab.txt"
+awk '$2 == "bare" { print $1, $3, $6 }' "$ww_out/scenes-labels.txt" | sort > "$ww_out/boxes-bare.txt"
+wl_lab=$(ww_count "$ww_out/boxes-lab.txt")
+wl_lost=$(( wl_lab - $(comm -12 "$ww_out/boxes-lab.txt" "$ww_out/boxes-bare.txt" | wc -l | tr -d ' ') ))
+[ "$wl_lost" = 0 ] || {
+  echo "acceptance: labels: scenes whose boxes differ with wrap_width (< with, > without):" >&2
+  diff "$ww_out/boxes-lab.txt" "$ww_out/boxes-bare.txt" | grep '^[<>]' | cut -c1-200 | sed 's/^/  /' >&2
+}
+wl_groups=$(awk '$1 == "architecture/groups" && $2 == "lab" && ($3 == "400" || $3 == "600") && $5 == "fit"' \
+  "$ww_out/scenes-labels.txt" | wc -l | tr -d ' ')
+wl_widths=$(awk '$1 == "architecture/groups" && ($3 == "400" || $3 == "600") { s = s $2 $3 " " $4 "; " } END { print s }' \
+  "$ww_out/scenes-labels.txt")
+row cloudspec width:labels "$wl_over $wl_lost $wl_groups" "0 0 2" \
+  "scenes of the rows views lab400 (collapsed, wrap_width 400) and lab600 (wrap_width 600) wider than their bound and not excused, scenes whose boxes differ from the view without the key, and architecture/groups within 400 and 600 = 0, 0 and 2 ($wl_lab scenes; groups: $wl_widths)"
