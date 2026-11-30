@@ -2,9 +2,11 @@
 # scripts/acceptance.sh after its wave rows (it uses row, $metaspec, $work, $root, $org,
 # $agentic and $cloud, and the reports $work/<pack>.json of `metaspec pack check --json`).
 #
-# For harbor, orchard, orgspec, agenticspec and cloudspec. This file is sourced before
-# spec-quality-static.sh (name order), so it writes its own reports to
-# $work/metadata/<pack>/spec.json, outside $work/quality/: the reports of spec-quality-static.sh
+# For harbor, orchard, orgspec, agenticspec and cloudspec, and the pack of fixtures/extends whose
+# manifest extends its base: a section blocks or kpis that a manifest with `extends` leaves out
+# is read from the base's manifest and directory, as metaspec's blocks_root and kpis_root (D625,
+# D627). This file is sourced before spec-quality-static.sh (name order), so it writes its own
+# reports to $work/metadata/<pack>/spec.json, outside $work/quality/: the reports of spec-quality-static.sh
 # hold the same rows for the ratchet of zz-quality-ratchet.sh, and spec-quality-page.sh holds the
 # rows of its quality page to every row of kpis/catalogue.yaml (quality:spec-page-catalogue).
 # cloudspec runs with METASPEC_ESS_DEADLINE=1, as in spec-quality-tunability.sh: no row here
@@ -166,31 +168,46 @@ def described($fields; $name): (first($describe[] as $f | $fields[$f] | unmark
   done
 }
 
+# md_shown: each path of stdin as metaspec shows a path in the pack (paths::shown), without a
+# `.` or an empty component
+md_shown() {
+  awk -F/ '{ s = ""; for (i = 1; i <= NF; i++) if ($i != "" && $i != ".") s = s (s == "" ? "" : "/") $i; print s }'
+}
+
 # md_files <dir> <manifest> <class-index>: the files of one class, one path relative to the
-# pack per line
+# pack per line, each file once and named as metaspec names it. The patterns and excludes are
+# read one per line, so a space is part of a pattern, and a pattern is expanded as a glob only
+# (D630); an exclude is matched against the shown path, as pack.rs matches it (D631).
 md_files() {
   md_class=".documents[$3]"
   md_paths=$(yq -r "$md_class.paths[]" "$2")
-  md_exclude=$(yq -r "($md_class.exclude // [])[]" "$2")
+  md_exclude=$(yq -r "($md_class.exclude // [])[]" "$2" | md_shown)
   md_formats=$(yq -r "($md_class.formats // [])[]" "$2")
   (
     cd "$1" || exit 0
-    for md_glob in $md_paths; do
+    IFS=
+    printf '%s\n' "$md_paths" | while read -r md_glob; do
+      [ -n "$md_glob" ] || continue
+      # shellcheck disable=SC2086
       for md_file in $md_glob; do
         [ -f "$md_file" ] || continue
+        md_file=$(printf '%s\n' "$md_file" | md_shown)
         md_out=
-        for md_x in $md_exclude; do
+        while read -r md_x; do
+          [ -n "$md_x" ] || continue
           # shellcheck disable=SC2254
           case "$md_file" in $md_x) md_out=1 ;; esac
-        done
+        done << EOF
+$md_exclude
+EOF
         [ -z "$md_out" ] || continue
-        md_format=$(yq -r 'select(.format | tag == "!!str") | .format' "$md_file" 2> /dev/null || true)
+        md_format=$(yq -r 'select(.format | tag == "!!str") | .format' "$md_file" 2> /dev/null < /dev/null || true)
         if [ -n "$md_formats" ] && [ -n "$md_format" ]; then
           printf '%s\n' "$md_formats" | grep -qxF "$md_format" || continue
         fi
         printf '%s\n' "$md_file"
       done
-    done
+    done | awk '!seen[$0]++'
   )
 }
 
@@ -200,13 +217,14 @@ md_value() {
     | awk '{ if ($0 == "gap" || $0 == "") print "gap"; else printf "%.6f\n", $0 }'
 }
 
-# md_metadata <name> <dir> <name|manifest-file> <check.json> [<env>]
+# md_metadata <name> <dir> <name|manifest-file> <check.json> [<env> [<base-manifest> <base-dir>]]
 md_metadata() {
-  md_name=$1 md_dir=$2 md_check=$4 md_env=${5:-}
+  md_name=$1 md_dir=$2 md_check=$4 md_env=${5:-} md_bmanifest=${6:-} md_bdir=${7:-}
   case "$3" in
     */*) md_manifest=$3; set -- --manifest "$3" ;;
     *) md_manifest=$root/packs/$3.yaml; set -- "$3" ;;
   esac
+  [ -z "$md_bmanifest" ] || set -- "$@" --extends "$md_bmanifest" --base-pack "$md_bdir"
   md_out=$work/metadata/$md_name
   rm -rf "$md_out"
   mkdir -p "$md_out"
@@ -220,11 +238,17 @@ md_metadata() {
     return 0
   fi
 
-  md_blocks=$(yq -r .blocks.path "$md_manifest")
-  md_strip=$(yq -r '.blocks.strip_prefix // ""' "$md_manifest")
-  md_blockkey=$(yq -o=json -I0 '.blocks.field // []' "$md_manifest" \
+  # The manifest and directory blocks and kpis are read from: the base's for a section the
+  # manifest of a pack that extends leaves out (D625), as the code's blocks_root and kpis_root.
+  md_bfrom=$md_manifest md_broot=$md_dir
+  if [ -n "$md_bmanifest" ] && ! yq -e '.blocks' "$md_manifest" > /dev/null 2>&1; then
+    md_bfrom=$md_bmanifest md_broot=$md_bdir
+  fi
+  md_blocks=$(yq -r .blocks.path "$md_bfrom")
+  md_strip=$(yq -r '.blocks.strip_prefix // ""' "$md_bfrom")
+  md_blockkey=$(yq -o=json -I0 '.blocks.field // []' "$md_bfrom" \
     | jq '[.] | flatten | length == 0 or any(.[]; . == "block")')
-  (cd "$md_dir/$md_blocks" && ess specify compile --path . --format json > "$md_out/compile.json" 2> "$md_out/compile.log")
+  (cd "$md_broot/$md_blocks" && ess specify compile --path . --format json > "$md_out/compile.json" 2> "$md_out/compile.log")
   md_model "$md_out/compile.json" "$md_strip" "$md_out"
 
   : > "$md_out/documents"
@@ -252,11 +276,22 @@ md_metadata() {
   row "$md_name" quality:metadata-listed "$md_listed" "$md_want" \
     "metaspec pack check --json: documents of the classes but those of expect: invalid"
 
-  if yq -e '.kpis' "$md_manifest" > /dev/null 2>&1; then
-    md_kdir=$md_dir
-    for md_k in $(yq -r '[.kpis.path] | flatten | .[]' "$md_manifest"); do
-      yq -o=json -I0 '.kpis // []' "$md_kdir/$md_k"
-    done | jq -rs "$md_rule"'
+  md_kfrom=$md_manifest md_kdir=$md_dir
+  if [ -n "$md_bmanifest" ] && ! yq -e '.kpis' "$md_manifest" > /dev/null 2>&1; then
+    md_kfrom=$md_bmanifest md_kdir=$md_bdir
+  fi
+  if yq -e '.kpis' "$md_kfrom" > /dev/null 2>&1; then
+    # One path per line, with no field splitting and no glob (D630); each catalogue read once by
+    # the file it resolves to, as pack.rs reads it (D631).
+    yq -r '[.kpis.path] | flatten | .[]' "$md_kfrom" > "$md_out/kpis.paths"
+    : > "$md_out/kpis.read"
+    while IFS= read -r md_k; do
+      if md_real=$(realpath -- "$md_kdir/$md_k" 2> /dev/null); then
+        grep -qxF -- "$md_real" "$md_out/kpis.read" && continue
+        printf '%s\n' "$md_real" >> "$md_out/kpis.read"
+      fi
+      yq -o=json -I0 '.kpis // []' "$md_kdir/$md_k" < /dev/null
+    done < "$md_out/kpis.paths" | jq -rs "$md_rule"'
       [.[] | if type == "array" then .[] else empty end] | to_entries[]
       | .key as $i | (.value | if type == "object" then . else {} end) as $r
       | ($r.id | nm // "") as $id
@@ -288,6 +323,25 @@ md_metadata() {
 for md_file in "$root"/fixtures/manifests/*.yaml; do
   md_pack=$(basename "$md_file" .yaml)
   md_metadata "$md_pack" "$root/fixtures/packs/$md_pack" "$md_file" "$work/$md_pack.json"
+done
+# The pack of fixtures/extends whose manifest extends its base and leaves out blocks and kpis:
+# its own report of `metaspec pack check --json` (--extends, --base-pack), under $work/metadata/.
+md_ext=$root/fixtures/extends
+for md_file in "$md_ext"/manifests/*.yaml; do
+  md_base=$(yq -r '.extends // ""' "$md_file")
+  [ -n "$md_base" ] || continue
+  md_pack=$(yq -r .pack "$md_file")
+  mkdir -p "$work/metadata"
+  md_echeck=$work/metadata/$md_pack.check.json
+  "$metaspec" pack check --manifest "$md_file" --pack "$md_ext/$md_pack" \
+    --extends "$md_ext/manifests/$md_base.yaml" --base-pack "$md_ext/$md_base" --json > "$md_echeck" || true
+  if [ "$(jq -r .valid "$md_echeck")" != true ]; then
+    echo "acceptance: metaspec refused the pack $md_pack:" >&2
+    jq -r '.errors[] | "  \(.code) \(.subject): \(.message)"' "$md_echeck" >&2
+    exit 1
+  fi
+  md_metadata "$md_pack" "$md_ext/$md_pack" "$md_file" "$md_echeck" "" \
+    "$md_ext/manifests/$md_base.yaml" "$md_ext/$md_base"
 done
 md_metadata orgspec "$org" orgspec "$work/orgspec.json"
 md_metadata agenticspec "$agentic" agenticspec "$work/agenticspec.json"
