@@ -1,14 +1,18 @@
-import {useId, useRef, useState, type ReactNode} from 'react';
+import {useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject} from 'react';
 import {viewKey} from './anchor.js';
 import {route} from './config.js';
+import {neighbourhood} from './follow.js';
 import {Icon} from './Icon.js';
 import {MatrixTable} from './MatrixTable.js';
 import {LiveMarks} from './LiveMarks.js';
 import {fit, markWidth as markW} from './text.js';
 import {useScrollRegion} from './scroll.js';
 import {link, part, selectable, selectMode} from './select.js';
+import {direction, ROVING_ABOVE, step, stopsOf} from './stops.js';
+import {MIN_LABEL_PX, useViewport} from './viewport.js';
+import {ViewportTools} from './ViewportTools.js';
 import type {LiveStore} from './live.js';
-import type {Presentation, Scene, SceneBox, SceneEdge, SceneNested, SelectProps} from './types.js';
+import type {Presentation, Scene, SceneBox, SceneEdge, SceneNested, Selection, SelectProps, ViewportProps} from './types.js';
 
 /** The geometry of a box's text, the same as metaspec's layout measures it. */
 const PAD = 10;
@@ -73,20 +77,85 @@ function polyline(points: [number, number][]): string {
  * selected through `onSelect` (D450 to D459). Given a live store (`live`), a drawing shows the live
  * state of each part over its boxes ({@link LiveMarks}, D443); a table shows none.
  */
-export function GraphView({data, presentation, live, ...select}: {data: Scene; presentation?: Presentation; live?: LiveStore} & SelectProps): ReactNode {
-  return data.matrix ? <MatrixTable data={data} presentation={presentation} {...select} /> : <Drawing data={data} presentation={presentation} live={live} {...select} />;
+export function GraphView({data, presentation, live, follow, minLabelPx, ...select}: {data: Scene; presentation?: Presentation; live?: LiveStore} & SelectProps & ViewportProps): ReactNode {
+  return data.matrix ? (
+    <MatrixTable data={data} presentation={presentation} {...select} />
+  ) : (
+    <Drawing data={data} presentation={presentation} live={live} follow={follow} minLabelPx={minLabelPx} {...select} />
+  );
 }
 
 /**
- * A laid-out view of a document (metaspec-scene/1) drawn as SVG in the page, at its own size: the
- * drawing scrolls sideways in its box rather than shrinking its text. Each box and edge names its
+ * A laid-out view of a document (metaspec-scene/1) drawn as SVG in the page. Drawn at its own size
+ * first; once its frame has a width it opens fitted to it, never so small that 11 px text is under
+ * `minLabelPx` on screen, and zooms and pans in the frame (story:graph-viewport). Each box and edge names its
  * identifiers on hover; a finding is a numbered mark (filled: gated; outlined: not gated) that
  * links to its row in the list of findings; the legend says what each colour and icon stands for.
  */
-function Drawing({data, presentation, live, ...props}: {data: Scene; presentation?: Presentation; live?: LiveStore} & SelectProps): ReactNode {
+function Drawing({data, presentation, live, follow, minLabelPx = MIN_LABEL_PX, ...props}: {data: Scene; presentation?: Presentation; live?: LiveStore} & SelectProps & ViewportProps): ReactNode {
   const scene = data;
-  const select = selectMode(props);
   const frame = useRef<HTMLDivElement>(null);
+  const world = useRef<SVGGElement>(null);
+  // The viewport (D520 to D522, D528): once the frame has a width, the drawing fits it in a world
+  // group whose transform the viewport writes; before that (a server render, jsdom) it is drawn as before.
+  const {mounted, active, viewport} = useViewport(frame, world, {w: scene.width, h: scene.height}, minLabelPx);
+  // The docs site's Follow toggle: select mode in place, with a selection of its own (D525).
+  const host = selectMode(props);
+  const [following, setFollowing] = useState(false);
+  const [picked, setPicked] = useState<Selection | null>(null);
+  const local = host === undefined && following;
+  const select = local
+    ? selectMode({
+        interaction: 'select',
+        onSelect: (s) => {
+          if (s.kind === 'part') setPicked(s);
+        },
+        selected: picked ? [picked] : [],
+      })
+    : host;
+  const followed = local
+    ? picked
+      ? [picked.id, ...(picked.members ?? [])]
+      : []
+    : host && follow
+      ? (props.selected ?? []).filter((r) => r.kind === 'part').map((r) => r.id)
+      : [];
+  // A selection that no drawn box stands for dims nothing (D551).
+  const near = followed.length > 0 ? neighbourhood(scene, followed) : undefined;
+  const kept = near && near.boxes.size > 0 ? near : undefined;
+  // The stops of the keyboard (D523): above 12 one of them is the tab stop and the arrows move
+  // between them. Only once mounted, so a server render and a page without script keep every stop.
+  const selecting = select !== undefined;
+  const stops = useMemo(() => stopsOf(scene, selecting), [scene, selecting]);
+  const roving = mounted && stops.length > ROVING_ABOVE;
+  const tagged = mounted && (roving || active);
+  const [current, setCurrent] = useState<string | undefined>(undefined);
+  const tabStop = roving ? (stops.some((s) => s.key === current) ? current : stops[0].key) : undefined;
+  const tab = (key: string) => (roving ? (key === tabStop ? 0 : -1) : 0);
+  const stopOf = (key: string) => (tagged ? {'data-stop': key} : {});
+  const anchorStop = (key: string) => ({...stopOf(key), ...(roving ? {tabIndex: tab(key)} : {})});
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (active && viewport.key(e)) {
+      e.preventDefault();
+      return;
+    }
+    const dir = direction(e.key);
+    if (!dir || !tagged || e.ctrlKey || e.metaKey || e.altKey) return;
+    const from = (e.target as Element).closest?.('[data-stop]')?.getAttribute('data-stop');
+    if (!from) return;
+    e.preventDefault();
+    const next = step(stops, from, dir);
+    if (next && next !== from) (frame.current?.querySelector(`[data-stop="${next}"]`) as HTMLElement | null)?.focus({preventScroll: true});
+  };
+  const onFocus = (e: FocusEvent<HTMLDivElement>) => {
+    const key = (e.target as Element).getAttribute?.('data-stop');
+    if (!key) return;
+    if (roving && key !== tabStop) setCurrent(key);
+    // A stop reached by the keyboard is panned into view; one a pointer pressed (touch included,
+    // whose focus follows its pointerup) is not moved (D549).
+    const at = active && !viewport.pressed ? stops.find((s) => s.key === key) : undefined;
+    if (at) viewport.show(at);
+  };
   const region = useScrollRegion(frame, `${scene.view.title}, drawing`);
   const p = `sa-g${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const curved = scene.view.layout === 'rows';
@@ -121,6 +190,7 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
         if (e.findings.length > 0) classes.push('sa-scene__edge--marked');
         const pick = link(e.id, e.links);
         if (select?.on(pick)) classes.push('sa-scene__edge--selected');
+        if (kept && !kept.edges.has(i)) classes.push('sa-scene__edge--dim');
         const marks = e.findings.reduce((sum, n) => sum + markWidth(`link:${e.id}`, n) + 3, 0);
         const r = e.label_at;
         // A direct edge draws its line by its weight, at least 2.4 px with a finding, and no pill here: its
@@ -130,7 +200,7 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
         const d = pathOf(e);
         const stroke = weight !== undefined ? directStroke(weight, e.findings.length > 0) : undefined;
         return (
-          <g key={`${e.id}-${i}`} className={classes.join(' ')} id={`${p}-e${i}`} data-id={e.id} {...(select ? selectable(select, pick) : {})}>
+          <g key={`${e.id}-${i}`} className={classes.join(' ')} id={`${p}-e${i}`} data-id={e.id} {...(select ? {...selectable(select, pick, tab(`e${i}`)), ...stopOf(`e${i}`)} : {})}>
             <title>{e.title}</title>
             <path d={d} markerEnd={`url(#${p}-arrow)`} style={stroke !== undefined ? {strokeWidth: stroke} : undefined} />
             {pill && (
@@ -148,18 +218,41 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
   );
   return (
     <figure className="sa-graph" id={`view-${viewKey(scene.view.id)}`}>
-      <div className="sa-graph__frame" ref={frame} {...region}>
+      {active && (
+        <ViewportTools
+          viewport={viewport}
+          title={scene.view.title}
+          follow={
+            host
+              ? undefined
+              : {
+                  on: following,
+                  toggle: () => {
+                    setFollowing((on) => !on);
+                    setPicked(null);
+                  },
+                }
+          }
+        />
+      )}
+      <div
+        className={active ? 'sa-graph__frame sa-graph__frame--view' : 'sa-graph__frame'}
+        ref={frame}
+        // A viewport is no scroll region; with no stop of its own it is the one stop of its keys.
+        {...(active ? (stops.length === 0 ? {tabIndex: 0, role: 'region', 'aria-label': `${scene.view.title}, drawing`} : {}) : region)}
+        onKeyDown={onKeyDown}
+        onFocus={onFocus}>
         <svg
           className="sa-scene"
-          viewBox={`0 0 ${scene.width} ${scene.height}`}
-          width={scene.width}
-          height={scene.height}
+          {...(active ? {width: '100%', height: '100%'} : {viewBox: `0 0 ${scene.width} ${scene.height}`, width: scene.width, height: scene.height})}
           role={select || scene.marks.length > 0 || scene.boxes.some((b) => b.nested) ? 'group' : 'img'}
           aria-labelledby={`${p}-t ${p}-d`}>
           <title id={`${p}-t`}>{`${scene.view.title} of ${scene.document}`}</title>
           <desc id={`${p}-d`}>
             {`${drawn}${badges.length > 0 ? `; ${badges.length} links to a hub, each a badge on its caller's box` : ''}${collapsed > 0 ? `; ${collapsed} collapsed regions, each one box that links the view of its parts` : ''}${grouped}; ${scene.marks.length} findings marked with their number. The tables below the drawing list the same parts, links and findings as text.`}
           </desc>
+          {/* Everything drawn lies in the world group of the viewport once it is active (D522). */}
+          <World active={active} world={world}>
           <defs>
             <marker
               id={`${p}-arrow`}
@@ -209,9 +302,10 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
               // Select mode: a ghost and a section container of the layout sides are inert (D451).
               const pick = select && !b.ghost && !b.id.startsWith('side:') ? part(b.id, b.members ?? b.collapsed?.members) : undefined;
               if (select && pick && select.on(pick)) classes.push('sa-scene__box--selected');
+              if (kept && !kept.boxes.has(i)) classes.push('sa-scene__box--dim');
               let lx = b.x + PAD;
               const box = (
-                <g key={`${b.id}-${i}`} className={classes.join(' ')} id={`${p}-b${i}`} data-id={b.id} {...(select && pick ? selectable(select, pick) : {})}>
+                <g key={`${b.id}-${i}`} className={classes.join(' ')} id={`${p}-b${i}`} data-id={b.id} {...(select && pick ? {...selectable(select, pick, tab(`b${i}`)), ...stopOf(`b${i}`)} : {})}>
                   <title>{b.title}</title>
                   {b.on_border && (
                     <rect className="sa-scene__border" x={px(b.x - 3)} y={px(b.y - 3)} width={px(b.w + 6)} height={px(b.h + 6)} rx={9} />
@@ -251,12 +345,12 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
               return select ? (
                 box
               ) : b.collapsed ? (
-                <a key={`${b.id}-${i}`} href={`#view-${viewKey(b.collapsed.view)}`}>
+                <a key={`${b.id}-${i}`} href={`#view-${viewKey(b.collapsed.view)}`} {...anchorStop(`b${i}`)}>
                   {box}
                 </a>
               ) : b.focus ? (
                 // A part's box opens the part's focus page.
-                <a key={`${b.id}-${i}`} href={route(b.focus)}>
+                <a key={`${b.id}-${i}`} href={route(b.focus)} {...anchorStop(`b${i}`)}>
                   {box}
                 </a>
               ) : (
@@ -264,7 +358,7 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
               );
             })}
           </g>
-          <NestLayer boxes={scene.boxes} prefix={p} presentation={presentation} />
+          <NestLayer boxes={scene.boxes} prefix={p} presentation={presentation} stop={(i) => anchorStop(`n${i}`)} />
           {badges.length > 0 && (
             <g>
               {badges.map((h, i) => {
@@ -272,6 +366,7 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
                 if (h.findings.length > 0) classes.push('sa-scene__badge--marked');
                 const pick = link(h.id, h.links);
                 if (select?.on(pick)) classes.push('sa-scene__badge--selected');
+                if (kept && !kept.badges.has(i)) classes.push('sa-scene__badge--dim');
                 const marks = h.findings.reduce((sum, n) => sum + markWidth(`link:${h.id}`, n) + 3, 0);
                 const r = h.at;
                 // A badge cut to its caller's box draws its label with `…` and its title begins with the
@@ -279,7 +374,7 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
                 const room = r.w - h.findings.reduce((sum, n) => sum + markW(n) + 3, 0) - 14;
                 const label = fit(h.label, Math.max(room, 0), 11, false);
                 return (
-                  <g key={`${h.id}-${i}`} className={classes.join(' ')} id={`${p}-h${i}`} data-id={h.id} {...(select ? selectable(select, pick) : {})}>
+                  <g key={`${h.id}-${i}`} className={classes.join(' ')} id={`${p}-h${i}`} data-id={h.id} {...(select ? {...selectable(select, pick, tab(`h${i}`)), ...stopOf(`h${i}`)} : {})}>
                     <title>{label === h.label ? h.title : `${h.label}\n${h.title}`}</title>
                     <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
                     <text className="sa-scene__edge-label" x={px(r.x + marks + (r.w - marks) / 2)} y={px(r.y + 13)} textAnchor="middle">
@@ -304,6 +399,7 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
                   // its edge; the edge's own group stays the one stop of the keyboard (D366, D455).
                   const pick = link(e.id, e.links);
                   if (select?.on(pick)) classes.push('sa-scene__edge--selected');
+                  if (kept && !kept.edges.has(scene.edges.indexOf(e))) classes.push('sa-scene__edge--dim');
                   return (
                     <g key={`pill-${e.id}-${i}`} className={classes.join(' ')} data-id={e.id} {...(select ? {...selectable(select, pick), tabIndex: -1} : {})}>
                       <title>{e.title}</title>
@@ -314,7 +410,7 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
                     </g>
                   );
                 })}
-            {scene.marks.map((m) => {
+            {scene.marks.map((m, k) => {
               // In select mode a mark takes no pointer events: a click on it reaches the box or edge under it (D459).
               const mark = (
                 <g key={`${m.finding}-${m.subject}`} className={m.gate ? 'sa-scene__mark' : 'sa-scene__mark sa-scene__mark--note'} pointerEvents={select ? 'none' : undefined}>
@@ -329,15 +425,17 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
               return select ? (
                 mark
               ) : (
-                <a key={`${m.finding}-${m.subject}`} href={`#finding-${m.finding}`}>
+                <a key={`${m.finding}-${m.subject}`} href={`#finding-${m.finding}`} {...anchorStop(`m${k}`)}>
                   {mark}
                 </a>
               );
             })}
           </g>
           {live && <LiveMarks scene={scene} store={live} />}
+          </World>
         </svg>
       </div>
+      {local && <FollowCaption scene={scene} picked={picked} />}
       {scene.legend.length > 0 && (
         <ul className="sa-legend" aria-label={`Legend of ${scene.view.title}`}>
           {scene.legend.map((entry) => (
@@ -353,15 +451,55 @@ function Drawing({data, presentation, live, ...props}: {data: Scene; presentatio
   );
 }
 
+/**
+ * The world group of the viewport (D522): while `active`, what is drawn lies in one `<g>` whose
+ * transform the viewport writes through `world`, not through React; before, it is drawn as before.
+ */
+function World({active, world, children}: {active: boolean; world: RefObject<SVGGElement | null>; children: ReactNode}): ReactNode {
+  return active ? (
+    <g className="sa-scene__world" ref={world}>
+      {children}
+    </g>
+  ) : (
+    children
+  );
+}
+
+/** The caption of the docs site's Follow mode: the part followed and a link to its page (D525). */
+function FollowCaption({scene, picked}: {scene: Scene; picked: Selection | null}): ReactNode {
+  const b = picked ? scene.boxes.find((x) => x.id === picked.id) : undefined;
+  return (
+    <p className="sa-graph__follow" aria-live="polite">
+      {b ? (
+        <>
+          Following <strong>{b.label}</strong>
+          {b.focus ? (
+            <>
+              : <a href={route(b.focus)}>open its page</a>
+            </>
+          ) : b.collapsed ? (
+            <>
+              : <a href={`#view-${viewKey(b.collapsed.view)}`}>open its view</a>
+            </>
+          ) : null}
+        </>
+      ) : (
+        'Pick a part to follow it: the parts and links around it stay, the rest is dimmed.'
+      )}
+    </p>
+  );
+}
+
 type Nesting = SceneBox & {nested: SceneNested};
 
 /**
  * The parts of `boxes` that nest a document (story:graph-nested-expand): per part a button in the
  * top left of the room its box reserves, outside any link of the box, with `aria-expanded`; the
  * drawing of the nested document in that room while expanded. The room is in the scene whether the
- * drawing is shown or not, so expanding moves no other box. Nothing for boxes without one.
+ * drawing is shown or not, so expanding moves no other box. Nothing for boxes without one. `stop`
+ * gives the attributes of each button as a stop of the drawing's keyboard (D523).
  */
-function NestLayer({boxes, prefix, presentation}: {boxes: SceneBox[]; prefix: string; presentation?: Presentation}): ReactNode {
+function NestLayer({boxes, prefix, presentation, stop}: {boxes: SceneBox[]; prefix: string; presentation?: Presentation; stop?: (i: number) => {tabIndex?: number}}): ReactNode {
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const nesting = boxes.filter((b): b is Nesting => b.nested !== undefined);
   if (nesting.length === 0) return null;
@@ -382,6 +520,7 @@ function NestLayer({boxes, prefix, presentation}: {boxes: SceneBox[]; prefix: st
             <g
               role="button"
               tabIndex={0}
+              {...stop?.(i)}
               className="sa-scene__expand"
               data-id={b.id}
               aria-expanded={expanded}

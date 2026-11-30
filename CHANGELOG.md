@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- A wide graph fits, zooms, pans and follows one part (`story:graph-viewport`, D520 to D529,
+  D548 to D554). Once its frame has a width, a drawing of `GraphView` opens fitted to it, but
+  never so small that 11 px text is under 12 px on screen (`minLabelPx`, attribute
+  `min-label-px` of `<metaspec-graph>`; 0 turns the floor off; an empty or blank value is
+  `metaspec-error`); the frame clips and no longer scrolls sideways, and is at most 70 vh high
+  (`--sa-graph-height`). ctrl or meta and the wheel, a pinch, the keys `+`, `-` and `0` and a
+  toolbar (Zoom in, Zoom out, Fit) zoom up to 4; at an end of the scale its button is
+  `aria-disabled` and keeps the keyboard focus. A drag pans, and the pointer's click after it
+  does nothing; a click of a key (Enter on a link) always works, also after a touch pan. One
+  transform of the world group moves the drawing, with no render; in a frame lower than 64 px
+  every part can still be shown. Above 12 parts, edges, badges, finding marks and expand buttons
+  a drawing is one stop of the Tab key and the arrows move between them, panning each into
+  view; a stop a pointer or a touch tap focuses is not moved. `follow` (element attribute, React
+  prop) dims all but the neighbourhood of the selected parts, and nothing when no drawn box
+  stands for them; the docs site has a Follow toggle with a caption link to the part's page. A
+  server render, a frame of width 0 and `fixtures/expected/site` stay as they were. New:
+  `ViewportProps`; vitest `web/ui/test/viewport.test.tsx`, `roving.test.tsx`,
+  `follow.test.tsx`, `viewport-adversary.test.tsx`; UX lane `web/site/e2e/viewport.spec.ts`,
+  `viewport-adversary.spec.ts`.
+
 - The embedded graph tells the host what was selected (`story:graph-select-out`, D450 to D456).
   `GraphView` and `GraphSwitch` of `web/ui` take `interaction` (`navigate`, the default, or
   `select`), `onSelect` and `selected`; new types `Interaction`, `Selection`, `SelectionRef` and

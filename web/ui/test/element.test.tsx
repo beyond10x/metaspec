@@ -359,7 +359,7 @@ describe('<metaspec-graph> input (D478)', () => {
   });
 
   it('takes scene, presentation and selected from their attributes, and draws again when one changes', async () => {
-    expect(MetaspecGraph.observedAttributes).toEqual(['scene', 'presentation', 'selected']);
+    expect(MetaspecGraph.observedAttributes).toEqual(['scene', 'presentation', 'selected', 'follow', 'min-label-px']);
     const el = document.createElement('metaspec-graph') as MetaspecGraph;
     const w = watch(el);
     try {

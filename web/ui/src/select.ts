@@ -32,12 +32,13 @@ export function link(id: string, links?: string[]): Selection {
 /**
  * The attributes that make an element of a drawing one button that selects `selection`: a click,
  * Enter or Space. A held key emits once: its repeated keydowns are ignored, and still
- * default-prevented, so a held Space does not scroll the page (D458).
+ * default-prevented, so a held Space does not scroll the page (D458). `tabIndex` is -1 for a
+ * stop that is not the drawing's one tab stop (D523).
  */
-export function selectable(select: Select, selection: Selection) {
+export function selectable(select: Select, selection: Selection, tabIndex = 0) {
   return {
     role: 'button',
-    tabIndex: 0,
+    tabIndex,
     'aria-pressed': select.on(selection),
     onClick: () => select.emit(selection),
     onKeyDown: (e: KeyboardEvent) => {

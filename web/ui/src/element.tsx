@@ -7,7 +7,8 @@
  * and palette, so the page's styles neither reach the drawing nor are reached by it. A part or
  * link the reader picks is the event `metaspec-select` (bubbling, composed) with the selection as
  * its `detail`; input it cannot draw is the event `metaspec-error` with `{reason}`, and nothing is
- * drawn.
+ * drawn. `follow` (a boolean attribute) dims all but the neighbourhood of the selected parts, and
+ * `min-label-px` sets the floor of the zoom (story:graph-viewport).
  *
  *   import '@beyond10x/metaspec-ui/element';
  *   const el = document.createElement('metaspec-graph');
@@ -234,12 +235,28 @@ let instances = 0;
 const INPUTS = ['scene', 'presentation', 'selected'] as const;
 type Input = (typeof INPUTS)[number];
 
+/** The viewport's attributes and the properties they set (story:graph-viewport, D525, D520). */
+const VIEWPORT = {follow: 'follow', 'min-label-px': 'minLabelPx'} as const;
+
+/**
+ * Reads `min-label-px`: a number of 0 or more, or none (no attribute: the default, 12). Text is
+ * trimmed first; an empty or blank one is no number, not 0 (D552).
+ */
+export function readMinLabelPx(input: unknown): Read<number | undefined> {
+  if (input == null) return {ok: true, value: undefined};
+  const text = typeof input === 'string' ? input.trim() : undefined;
+  const n = typeof input === 'number' ? input : text ? Number(text) : NaN;
+  return Number.isFinite(n) && n >= 0 ? {ok: true, value: n} : {ok: false, reason: `min-label-px is not a number of 0 or more: ${JSON.stringify(input)}`};
+}
+
 export class MetaspecGraph extends Base {
-  static readonly observedAttributes: readonly Input[] = INPUTS;
+  static readonly observedAttributes: readonly string[] = [...INPUTS, ...Object.keys(VIEWPORT)];
 
   #scene: Scene | GraphSwitchData | undefined;
   #presentation: Presentation | undefined;
   #selected: Selected;
+  #follow = false;
+  #minLabelPx: number | undefined;
   /** The inputs whose last value was not taken; while `scene` or `presentation` is one, nothing is drawn. */
   readonly #refused = new Set<Input>();
   #root: Root | null = null;
@@ -285,14 +302,45 @@ export class MetaspecGraph extends Base {
     this.#render();
   }
 
+  /** Dims every part, edge and badge outside the neighbourhood of the selected parts; the attribute `follow` (D525). */
+  get follow(): boolean {
+    return this.#follow;
+  }
+
+  set follow(value: boolean | string | null | undefined) {
+    this.#follow = value === true || (typeof value === 'string' && value !== 'false');
+    this.#render();
+  }
+
+  /** The least size on screen of 11 px text, the floor of the zoom (default 12, 0 for none); the attribute `min-label-px` (D520). */
+  get minLabelPx(): number | undefined {
+    return this.#minLabelPx;
+  }
+
+  set minLabelPx(value: number | string | null | undefined) {
+    const read = readMinLabelPx(value);
+    if (!read.ok) dispatchError(this, read.reason);
+    this.#minLabelPx = read.ok ? read.value : undefined;
+    this.#render();
+  }
+
   attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    if (old === value || !(INPUTS as readonly string[]).includes(name)) return;
+    if (old === value) return;
+    if (name === 'follow') {
+      this.follow = value !== null;
+      return;
+    }
+    if (name === 'min-label-px') {
+      this.minLabelPx = value;
+      return;
+    }
+    if (!(INPUTS as readonly string[]).includes(name)) return;
     (this as Record<Input, unknown>)[name as Input] = value;
   }
 
   connectedCallback(): void {
     // A property a page set before the element was defined is an own property that hides the setter.
-    for (const key of INPUTS) {
+    for (const key of [...INPUTS, ...Object.values(VIEWPORT)]) {
       if (Object.prototype.hasOwnProperty.call(this, key)) {
         const value = (this as Record<string, unknown>)[key];
         delete (this as Record<string, unknown>)[key];
@@ -331,7 +379,7 @@ export class MetaspecGraph extends Base {
     }
     this.#root ??= createRoot(this.#mount, {identifierPrefix: this.#prefix});
     const presentation = withIcons(this.#presentation);
-    const select = selectProps(this, this.#selected);
+    const select = {...selectProps(this, this.#selected), follow: this.#follow, minLabelPx: this.#minLabelPx};
     const onError = (error: unknown) => dispatchError(this, `scene could not be drawn: ${error instanceof Error ? error.message : String(error)}`);
     this.#root.render(
       <Guard inputs={[data, this.#presentation]} onError={onError}>
@@ -348,6 +396,8 @@ export interface MetaspecGraphProps extends DetailedHTMLProps<HTMLAttributes<Met
   scene?: Scene | GraphSwitchData | string;
   presentation?: Presentation | string;
   selected?: Selected | string;
+  follow?: boolean;
+  minLabelPx?: number;
 }
 
 declare global {
