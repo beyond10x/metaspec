@@ -33,6 +33,7 @@ pub mod icons;
 pub mod lanes;
 pub mod matrix;
 pub mod nested;
+pub mod nests;
 pub mod palette;
 pub mod rows;
 pub mod scene;
@@ -852,6 +853,18 @@ fn select_with(graph: &Graph, view: &ViewSpec, unknown: &[String]) -> Selection 
 /// Lays out one view of a graph. `findings` is the check result of the document; a finding's
 /// number is its position in that list, from 1.
 pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding]) -> Scene {
+    layout_in(graph, view, style, findings, None)
+}
+
+/// [`layout`], with the documents the parts may nest and where in the nesting the graph is
+/// drawn ([`nests::layout_nesting`]); none nests nothing.
+pub(crate) fn layout_in(
+    graph: &Graph,
+    view: &ViewSpec,
+    style: &Style,
+    findings: &[Finding],
+    within: Option<&nests::Within>,
+) -> Scene {
     if view.layout == Layout::Lanes {
         let mut scene = lanes::layout(graph, view, style, findings);
         stamp(&mut scene, graph, view);
@@ -864,7 +877,7 @@ pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding
     }
     let selection = select_with(graph, view, &unknown_subjects(graph, findings));
     if selection.collapsed.is_empty() {
-        return draw(graph, view, style, findings, &selection, None);
+        return draw(graph, view, style, findings, &selection, None, within);
     }
     let folded = fold(graph, &selection);
     draw(
@@ -874,6 +887,7 @@ pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding
         findings,
         &folded.selection,
         Some((&selection, &folded)),
+        within,
     )
 }
 
@@ -922,6 +936,7 @@ fn fold(graph: &Graph, sel: &Selection) -> Folded {
             per: None,
             on_border: false,
             markers: Vec::new(),
+            nests: None,
         });
         boxes.insert(r.inside[0], out.parts.len() - 1);
     }
@@ -1015,6 +1030,7 @@ fn draw(
     findings: &[Finding],
     selection: &Selection,
     folded: Option<(&Selection, &Folded)>,
+    within: Option<&nests::Within>,
 ) -> Scene {
     let (by_part, by_link) = numbers(findings);
     let mut marked = by_link.clone();
@@ -1077,11 +1093,26 @@ fn draw(
                 elision.lines.insert(r.id.clone(), lines.clone());
             }
         }
+        // The drawings of the documents the shown parts nest, each in a room of its size.
+        let inner = within.map_or_else(BTreeMap::new, |w| w.drawings(graph, &kept, style));
+        for (id, (scene, name)) in &inner {
+            elision
+                .lines
+                .entry(id.clone())
+                .or_default()
+                .push(format!("nests {name}"));
+            elision
+                .rooms
+                .insert(id.clone(), (scene.width, scene.height));
+        }
         let mut scene = match view.layout {
             Layout::Nested => nested::layout(graph, style, &kept, &marked, &elision),
             _ => rows::layout(graph, view, style, &kept, &marked, &elision),
         };
         place_badges(&mut scene, graph, style, &elision);
+        if !inner.is_empty() {
+            nests::place(&mut scene, graph, inner, &elision);
+        }
         if let Some((_, f)) = folded {
             for b in scene.boxes.iter_mut().filter(|b| !b.ghost) {
                 let Some((r, lines, ns)) = regions.iter().find(|(r, _, _)| r.id == b.id) else {
@@ -1228,6 +1259,9 @@ pub struct Elision {
     pub counts: BTreeMap<usize, usize>,
     /// By the id of a collapsed region's box: the lines its text adds.
     pub lines: BTreeMap<String, Vec<String>>,
+    /// By the id of the box of a part that nests a document: the width and height of the room
+    /// its box reserves for the nested drawing, below its text and badges (D461).
+    pub rooms: BTreeMap<String, (f64, f64)>,
 }
 
 impl Elision {
@@ -1248,6 +1282,16 @@ impl Elision {
             .get(id)
             .map(|b| b.iter().map(|&(_, w)| w).collect())
             .unwrap_or_default()
+    }
+
+    /// Makes the room of a nested drawing in the box `id`, after its badges ([`grow`]): the box
+    /// is at least as wide as the room and as much taller as the room is high. Nothing for a
+    /// box without one.
+    pub fn reserve(&self, card: &mut Card, id: &str) {
+        if let Some(&(w, h)) = self.rooms.get(id) {
+            card.w = card.w.max(w).ceil();
+            card.h += h;
+        }
     }
 }
 
@@ -1779,6 +1823,7 @@ pub fn scene_box(
         members: Vec::new(),
         findings: Vec::new(),
         title: card.title.clone(),
+        nested: None,
     }
 }
 

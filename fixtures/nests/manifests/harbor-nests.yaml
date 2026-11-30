@@ -1,0 +1,22 @@
+format: metaspec-pack/1
+pack: harbor-nests
+title: Harbor basins
+summary: An invented pack that extends the invented harbor pack, for the tests of a part that nests a document in metaspec. It names its documents and inherits the blocks, the KPI catalogue and the tool.
+visibility: public
+extends: harbor
+
+documents:
+  - class: basin
+    title: Basins
+    paths: [basins/*.yaml]
+    shape: parts-links/1
+    name: basin
+    contain: { in: within }
+    nests: { field: holds }
+    views:
+      - id: layout
+        title: Layout
+        layout: nested
+      - id: rows
+        title: Rows
+        layout: rows

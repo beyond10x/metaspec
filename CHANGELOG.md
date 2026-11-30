@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- A part that nests a document expands in place (`story:graph-nested-expand`, D460 to D469). A
+  `parts-links/1` class names `nests: { field }`, the part field whose text is the digest
+  (`sha256:` and the SHA-256 of the bytes) of another document of the pack; the loader keeps each
+  document's digest and the graph carries it as the part's `nests`. The layouts `nested` and
+  `rows` reserve the room of the nested document's first `nested` or `rows` view inside the
+  part's box at build time, and the scene box carries that drawing as `nested`, so expanding it
+  moves no other box or edge. `GraphView` draws a button with `aria-expanded` outside any link
+  of the box and shows or hides the drawing in place; the static SVG shows the collapsed box. A
+  digest no document has draws a plain box and one finding `nest_unknown` that does not gate; a
+  chain that closes is cut, and the depth is capped at 3. An empty `nests` text is no nesting; a
+  part `rows` would draw as one line inside its host is drawn as a box of its own with the room;
+  a drawing of layout `rows` keeps its bands (`rows` of `nested`); no edge enters a room; the
+  svg of `GraphView` has role `group` when a box nests, so the button is exposed (D469). New
+  optional keys inside version 1: `nests` in `metaspec-pack/1` and `metaspec-graph/1`, `nested`
+  in `metaspec-scene/1`. New `metaspec_layout::nests` (`Nests`, `layout_nesting`, `MAX_DEPTH`).
+  Without `nests` every page, scene and site is as before, byte for byte. Invented fixture packs
+  `fixtures/nests/`, each extending one fixture pack, and their committed scenes
+  `fixtures/expected/nests/`.
+
 - A badge never widens its box with its label (`story:badge-width`, D313, D314, D325, D326). The
   badges of a view with hubs wrap in the width their caller's box has without them; a badge
   wider than that is cut to it, its label drawn with `…` and its `<title>` beginning with the

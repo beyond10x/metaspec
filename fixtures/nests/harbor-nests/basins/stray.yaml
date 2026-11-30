@@ -1,0 +1,10 @@
+format: harbor-plan/1
+basin: stray
+summary: An invented basin whose annex names a digest no document of the pack has.
+
+parts:
+  annex: { block: berth, holds: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+  ketch: { block: vessel }
+
+links:
+  - { from: ketch, to: annex, carries: moors_at }

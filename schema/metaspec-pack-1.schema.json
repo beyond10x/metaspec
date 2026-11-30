@@ -709,6 +709,15 @@
             }
           }
         },
+        "nests": {
+          "description": "For a parts-links/1 class: the part field `field` whose text is the digest of a document the part nests, `sha256:` and the SHA-256 of the document's bytes (D460). The graph carries it as the part's `nests`; the part's box holds a drawing of that document in the room the layout reserves for it, shown or hidden in place (D461). A digest no document of the pack has draws the part as a plain box with a finding `nest_unknown` that does not gate (D464). Optional; the version is unchanged.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["field"],
+          "properties": {
+            "field": { "$ref": "#/$defs/key" }
+          }
+        },
         "tables": {
           "description": "For a records/1 class: the tables of a document's page, `at` a key of the document. For a parts-links/1 class: the tables of a part's focus page, `at` a part field; a part whose field holds a non-empty list of records gets one table of their rows, any other part none.",
           "type": "array",

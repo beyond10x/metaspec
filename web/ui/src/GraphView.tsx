@@ -1,11 +1,11 @@
-import {useId, useRef, type ReactNode} from 'react';
+import {useId, useRef, useState, type ReactNode} from 'react';
 import {viewKey} from './anchor.js';
 import {route} from './config.js';
 import {Icon} from './Icon.js';
 import {MatrixTable} from './MatrixTable.js';
 import {fit, markWidth as markW} from './text.js';
 import {useScrollRegion} from './scroll.js';
-import type {Presentation, Scene} from './types.js';
+import type {Presentation, Scene, SceneBox, SceneNested} from './types.js';
 
 /** The geometry of a box's text, the same as metaspec's layout measures it. */
 const PAD = 10;
@@ -84,7 +84,7 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
           viewBox={`0 0 ${scene.width} ${scene.height}`}
           width={scene.width}
           height={scene.height}
-          role={scene.marks.length > 0 ? 'group' : 'img'}
+          role={scene.marks.length > 0 || scene.boxes.some((b) => b.nested) ? 'group' : 'img'}
           aria-labelledby={`${p}-t ${p}-d`}>
           <title id={`${p}-t`}>{`${scene.view.title} of ${scene.document}`}</title>
           <desc id={`${p}-d`}>
@@ -170,6 +170,7 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
               );
             })}
           </g>
+          <NestLayer boxes={scene.boxes} prefix={p} presentation={presentation} />
           {badges.length > 0 && (
             <g>
               {badges.map((h, i) => {
@@ -239,5 +240,158 @@ function Drawing({data, presentation}: {data: Scene; presentation?: Presentation
         </ul>
       )}
     </figure>
+  );
+}
+
+type Nesting = SceneBox & {nested: SceneNested};
+
+/**
+ * The parts of `boxes` that nest a document (story:graph-nested-expand): per part a button in the
+ * top left of the room its box reserves, outside any link of the box, with `aria-expanded`; the
+ * drawing of the nested document in that room while expanded. The room is in the scene whether the
+ * drawing is shown or not, so expanding moves no other box. Nothing for boxes without one.
+ */
+function NestLayer({boxes, prefix, presentation}: {boxes: SceneBox[]; prefix: string; presentation?: Presentation}): ReactNode {
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const nesting = boxes.filter((b): b is Nesting => b.nested !== undefined);
+  if (nesting.length === 0) return null;
+  const toggle = (id: string) =>
+    setOpen((was) => {
+      const next = new Set(was);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  return (
+    <g className="sa-scene__nests">
+      {nesting.map((b, i) => {
+        const n = b.nested;
+        const expanded = open.has(b.id);
+        return (
+          <g key={`${b.id}-${i}`}>
+            {expanded && <NestedDrawing part={b} prefix={`${prefix}-n${i}`} presentation={presentation} />}
+            <g
+              role="button"
+              tabIndex={0}
+              className="sa-scene__expand"
+              data-id={b.id}
+              aria-expanded={expanded}
+              aria-label={`${expanded ? 'Collapse' : 'Expand'} ${b.label}: ${n.document}`}
+              onClick={() => toggle(b.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  toggle(b.id);
+                }
+              }}>
+              <title>{`${expanded ? 'Hide' : 'Show'} ${n.document} inside ${b.label}`}</title>
+              <rect x={px(n.x + 1)} y={px(n.y + 1)} width={14} height={14} rx={3} />
+              <text x={px(n.x + 8)} y={px(n.y + 12)} textAnchor="middle">
+                {expanded ? '−' : '+'}
+              </text>
+            </g>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** The drawing of the document `part` nests, in the room of its box: boxes, badges and edges, and the parts of it that nest in turn. */
+function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: string; presentation?: Presentation}): ReactNode {
+  const n = part.nested;
+  const curved = n.layout === 'rows';
+  return (
+    <g className="sa-scene__nested" data-nests={part.id}>
+      <defs>
+        <marker id={`${prefix}-arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" className="sa-scene__arrowhead" />
+        </marker>
+      </defs>
+      <rect className="sa-scene__nested-room" x={n.x} y={n.y} width={n.w} height={n.h} rx={4} />
+      {(n.rows ?? []).length > 0 && (
+        <g>
+          {(n.rows ?? []).map((band) => (
+            <g key={`${band.title}-${band.y}`}>
+              <rect className="sa-scene__band" x={px(n.x + 4)} y={band.y} width={px(n.w - 8)} height={band.h} rx={6} />
+              <text className="sa-scene__band-title" x={px(n.x + 12)} y={px(band.y + 16)}>
+                {band.title}
+              </text>
+            </g>
+          ))}
+        </g>
+      )}
+      <g>
+        {n.boxes.map((b, i) => {
+          const child = b.parent !== undefined && b.lines.length === 0;
+          const classes = ['sa-scene__box', `sa-c-${b.colour}`];
+          if (b.ghost) classes.push('sa-scene__box--ghost');
+          if (b.container) classes.push('sa-scene__box--container');
+          if (child) classes.push('sa-scene__box--child');
+          if (b.hub) classes.push('sa-scene__box--hub');
+          if (b.collapsed) classes.push('sa-scene__box--collapsed');
+          const lx = b.x + PAD + (b.icon ? ICON + 6 : 0);
+          return (
+            <g key={`${b.id}-${i}`} className={classes.join(' ')} data-id={b.id}>
+              <title>{b.title}</title>
+              <rect className="sa-scene__body" x={b.x} y={b.y} width={b.w} height={b.h} rx={6} />
+              {child ? (
+                <text className="sa-scene__label" x={px(b.x + 8)} y={px(b.y + 16)}>
+                  {b.label}
+                </text>
+              ) : (
+                <>
+                  {b.icon && (
+                    <svg x={px(b.x + PAD)} y={px(b.y + PAD)} width={ICON} height={ICON} viewBox="0 0 14 14" className="sa-scene__icon">
+                      <Icon name={b.icon} presentation={presentation} className="sa-scene__icon-inner" title={b.icon} />
+                    </svg>
+                  )}
+                  <text className="sa-scene__label" x={px(lx)} y={px(b.y + PAD + 13)}>
+                    {b.label}
+                  </text>
+                  {b.lines.map((line, k) => (
+                    <text key={k} className="sa-scene__line" x={px(b.x + PAD)} y={px(b.y + PAD + LABEL_H + 11 + k * LINE_H)}>
+                      {line}
+                    </text>
+                  ))}
+                </>
+              )}
+            </g>
+          );
+        })}
+      </g>
+      <g>
+        {(n.badges ?? []).map((h, i) => {
+          const room = h.at.w - 14;
+          const label = fit(h.label, Math.max(room, 0), 11, false);
+          return (
+            <g key={`${h.id}-${i}`} className="sa-scene__badge" data-id={h.id}>
+              <title>{label === h.label ? h.title : `${h.label}\n${h.title}`}</title>
+              <rect className="sa-scene__pill" x={h.at.x} y={h.at.y} width={h.at.w} height={h.at.h} rx={9} />
+              <text className="sa-scene__edge-label" x={px(h.at.x + h.at.w / 2)} y={px(h.at.y + 13)} textAnchor="middle">
+                {label}
+              </text>
+            </g>
+          );
+        })}
+      </g>
+      <g>
+        {n.edges.map((e, i) => {
+          const classes = ['sa-scene__edge'];
+          if (e.added_by) classes.push('sa-scene__edge--added');
+          const r = e.label_at;
+          return (
+            <g key={`${e.id}-${i}`} className={classes.join(' ')} data-id={e.id}>
+              <title>{e.title}</title>
+              <path d={curved ? curve(e.points) : polyline(e.points)} markerEnd={`url(#${prefix}-arrow)`} />
+              <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
+              <text className="sa-scene__edge-label" x={px(r.x + r.w / 2)} y={px(r.y + 13)} textAnchor="middle">
+                {e.label}
+              </text>
+            </g>
+          );
+        })}
+      </g>
+      <NestLayer boxes={n.boxes} prefix={prefix} presentation={presentation} />
+    </g>
   );
 }

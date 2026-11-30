@@ -87,6 +87,11 @@ pub struct Part {
     pub per: Option<String>,
     pub on_border: bool,
     pub markers: Vec<Marker>,
+    /// The digest of the document this part nests: the text of the part field the class's
+    /// `nests` names (see [`crate::manifest::Nests`]), none when that text is empty. The field
+    /// stays in `fields` too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nests: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -776,7 +781,10 @@ pub(crate) fn read_found(
             let contain = class.contain.as_ref();
             let inside = by(contain.and_then(|c| c.inside.as_ref()));
             let per = by(contain.and_then(|c| c.per.as_ref()));
+            // An empty text names no document: no nesting (D469 c).
+            let nests = by(class.nests.as_ref().map(|n| &n.field)).filter(|d| !d.is_empty());
             parts.push(Part {
+                nests,
                 on_border: border.iter().any(|b| b == id),
                 id: id.clone(),
                 block,

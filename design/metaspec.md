@@ -307,6 +307,8 @@ Rules of the manifest:
 - A `parts-links/1` class may name `refs: [{ field, carries?, split? }]`, part fields whose
   values are links, and `tables` of its focus pages, `at` a part field (see "Decided: structured
   part fields").
+- A `parts-links/1` class may name `nests: { field }`, the part field whose text is the digest of
+  a document the part nests (see "Decided: a part that nests a document").
 - `presentation` is optional. Without it a block's row is the layer of its domain and its colour
   is the colour of its layer, from a palette of metaspec. This is the one place a pack states a
   colour or an icon; a pack that needs none writes none.
@@ -382,7 +384,9 @@ metaspec's own formats. A pack's formats stay the pack's.
   and the studio draw the same scene. The badges of a view with hubs (`badges`, each a link
   drawn on its caller's box) and a box's `hub` are written only when the view has them. A
   collapsed region's box (`collapsed`: `parts`, `view`, `findings`) and a rolled-up edge's
-  `count` and `links` are written only when the view collapses a region.
+  `count` and `links` are written only when the view collapses a region. A box's `nested` (the
+  drawing of the document its part nests) and a graph part's `nests` are written only for a part
+  that nests a document (see "Decided: a part that nests a document"), the versions unchanged.
 - `metaspec-score/1` (`schema/metaspec-score-1.schema.json`): the score of one document, what
   `metaspec score --json` prints and each baseline and variant of a result holds. `state` (`ran`,
   `no_tool`, `no_check`, `not_trusted`, `timed_out`, `refused`, `failed`); for `ran` also `valid`,
@@ -3177,6 +3181,79 @@ On cloudspec main f0b606e the 580 focus scenes are at most 958 px wide, 13 of th
   scenes are cut and 4 are excused by their columns; in no render does a mark of the card start
   left of it. 750 because at 700 three scenes sit within 29 px of the floor, at
   750 none. `packs/cloudspec.yaml` does not change.
+
+## Decided: a part that nests a document (2026-11-30)
+
+`story:graph-nested-expand`: an operator console outside metaspec draws a running system's
+architecture through the embedded renderer, and a part of it stands for another document of the
+pack. That part expands and collapses in place, by the digest of the document it nests (gap 4 of
+the consumer's list of 2026-11-30).
+
+- **D460.** A `parts-links/1` class names `nests: { field }`: the part field whose text is the
+  digest of a document the part nests, `sha256:` and the SHA-256 of the document's bytes as read
+  (`search::result::digest`, the digest a search result names its document by). The loader keeps
+  each document's digest (`pack::Document::digest`); the reader writes the text as the part's
+  `nests` in the graph and keeps the field in `fields`. The key sits beside `refs`; no word of a
+  pack enters the code.
+- **D461.** The room of the nested drawing is reserved in the outer layout, in Rust at build
+  time: the part's box grows to at least the width of the drawing and by its height, below the
+  box's text and badges (`Elision::reserve`, after `grow`), in the layouts `nested` and `rows`.
+  The scene box carries the drawing as `nested`: `digest`, `document`, `view`, `layout`, the
+  room's `x`, `y`, `w` and `h`, and the nested document's `boxes`, `edges` and `badges` in the
+  outer scene's coordinates. The box's text has one line more, `nests <name>`. No layout runs in
+  the browser.
+- **D462.** The drawing is the nested document's first view of layout `nested` or `rows`, laid out
+  as alone (no findings) and moved into the room: the room is the size of that scene, its
+  margins inside. A document whose class has no such view is drawn as a plain box. The pack's
+  style is the outer's.
+- **D463.** An edge to or from a part that nests ends on the part's box, the room inside it, in
+  both states: showing the drawing moves no box and no edge. The room is in the one scene; a
+  viewer only shows or hides the drawing.
+- **D464.** A digest no document of the pack has draws the part as a plain box, the scene as
+  without `nests`, and is one finding `nest_unknown` about the part that does not gate, after
+  the tool's findings (`Nests::findings`, added in `document::build` when the tool answered,
+  like `unread_key`). `is_unread` counts it as metaspec's own note: the page lists it, the rules
+  page does not.
+- **D465.** A document that nests itself, directly or through others, is cut where the chain
+  closes: the part whose digest is one of the documents drawn around it is a plain box. Depth
+  is capped at 3 (`nests::MAX_DEPTH`); a part past the cap is a plain box. (A digest of the bytes
+  makes a cycle of real files impossible; the cut holds for any map of digests.)
+- **D466.** Every addition is optional and inside version 1: `nests` of a class in
+  `metaspec-pack/1`, `nests` of a part in `metaspec-graph/1`, `nested` of a box in
+  `metaspec-scene/1` (`$defs/nested`), as `hub` and `focus` were added. A pack without `nests`
+  reads nothing more (`Nests::of_pack` is empty) and gives the same bytes on every page, scene and
+  site as before.
+- **D467.** `GraphView` draws per part that nests a button at the top left of the room, in its
+  margin, outside any link of the box (the box of a part with a focus page is a link, a collapsed
+  region's box too): `role="button"`, `aria-expanded`, Enter and Space toggle it, its state in
+  `GraphView` (`NestLayer`). Expanded, the nested drawing is drawn in the room
+  (`g.sa-scene__nested`), its parts that nest in turn with buttons of their own. A focus page
+  draws its parts plain.
+- **D468.** The static SVG of a scene (`svg::svg`, the pages of `metaspec render`) shows the
+  collapsed state: the box at its full size with the room empty.
+- **D469.** Found by the adversary of `story:graph-nested-expand`, decided by the coordinator:
+  - a. The svg `GraphView` draws has role `group`, not `img`, when a box of the scene has
+    `nested`, as when it has finding marks: the children of an `img` are presentational, so the
+    expand button inside it would not be exposed.
+  - b. A part `rows` draws inside its host (it exists `per` another) and that nests a document
+    the drawing has gets its drawing and room like any other box (D461 has no exception). Its one
+    line inside the host holds no room, so it is drawn as a box of its own, `per <host>` among
+    its lines, and the parts per it are drawn inside it.
+  - c. An empty `nests` text is no nesting: the reader drops it, so the graph has no `nests: ""`
+    and the part is a plain box without a finding.
+  - d. A drawing of layout `rows` keeps its bands: `nested` carries `rows`, the bands of the
+    scene of that view alone moved into the room, and `GraphView` draws them across the room
+    with their titles. The key is optional (`$defs/nested` of `metaspec-scene/1`) and absent for
+    a drawing of layout `nested`; a scene without nesting keeps its bytes.
+  - e. No edge of the outer scene enters a room: the stub of a link from a container that nests
+    to a part inside it starts below the room (the room ends the container's head), not 6 px
+    above the head's bottom.
+- Tests on the invented packs `fixtures/nests/manifests/<pack>.yaml`, each extending one fixture
+  pack (`fixtures/nests/<pack>/`), and on hand-built graphs with stub digests
+  (`crates/metaspec-layout/tests/cases/nests.rs`); `metaspec pack check` and `render` of both
+  (`crates/metaspec/tests/nests/`); the committed scenes `fixtures/expected/nests/` and the
+  component test `web/ui/test/nested-expand.test.tsx` on them. The fixture packs and their site
+  are unchanged.
 
 ## Open questions
 

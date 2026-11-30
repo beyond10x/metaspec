@@ -1,0 +1,10 @@
+format: orchard-layout/1
+plot: stray
+summary: An invented plot whose terrace names a digest no document of the pack has.
+
+parts:
+  terrace: { block: grove, plants: "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
+  forager: { block: picker }
+
+links:
+  - { from: forager, to: terrace, carries: tends }

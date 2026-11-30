@@ -229,6 +229,7 @@ pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding
             per: None,
             on_border: false,
             markers: Vec::new(),
+            nests: None,
         };
         let mut b = boxed(&part, &r.id, lines, style);
         b.collapsed = Some(crate::collapsed_box(
