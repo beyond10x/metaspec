@@ -238,7 +238,8 @@ svg.sa-scene { display: block; max-width: none; height: auto; font-family: var(-
 .sa-scene__expand { cursor: pointer; }
 .sa-scene__expand rect { fill: var(--sa-bg); stroke: var(--sa-line); stroke-width: 1; }
 .sa-scene__expand text { fill: var(--sa-fg); font-size: 12px; font-weight: 700; }
-.sa-scene__expand:focus-visible { outline: 2px solid var(--sa-finding); outline-offset: 1px; }
+/* The expand button is a role=button of the drawing: its ring outranks `.sa-scene [role='button']:focus-visible` in both modes. */
+.sa-scene [role='button'].sa-scene__expand:focus-visible { outline: 2px solid var(--sa-finding); outline-offset: 1px; }
 /* Two variants of a document (metaspec diff, D498): an outline per marked box and a line per kind, solid
    for added (thick) and changed, dashed for removed, dotted for inside, so a change reads without colour.
    --sa-change-added, --sa-change-removed, --sa-change-changed and --sa-change-inside set the colours. */

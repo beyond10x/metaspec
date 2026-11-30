@@ -49,6 +49,56 @@ function overlaps(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
+/**
+ * A stub direct scene (`route: direct`, D360 to D367): two boxes in a row and an arc between them
+ * under the row, of `weight` links, whose lowest point is at `low`; below it a third box, whose top
+ * border the arc passes over.
+ */
+function directStub(weight: number, low: number): Scene {
+  // A cubic from y 100 to y 100 with both control points at `bend` is lowest at 100 / 4 + 3 * bend / 4.
+  const bend = ((low - 25) * 4) / 3;
+  const edge = {id: 'zz_a->zz_b', from: 'zz_a', to: 'zz_b', label: 'zz_link', points: [[150, 100], [410, 100]] as [number, number][], label_at: {x: 250, y: 120, w: 60, h: 18}, findings: [], title: 'zz_link', weight, bend};
+  return {...stub([box('zz_a', 16), box('zz_b', 384), box('zz_low', 200, {y: 160})]), height: 300, edges: [edge]};
+}
+
+/** The drawn path of a direct edge, `M a C c1 c2 b`, sampled, with half its stroke as drawn (1.4 px without a style). */
+function drawnCurve(container: HTMLElement, id: string): {points: [number, number][]; half: number} {
+  const path = container.querySelector(`g.sa-scene__edge[data-id="${id}"] > path`)!;
+  const n = (path.getAttribute('d') ?? '').match(/-?[0-9.]+/g)!.map(Number);
+  expect(n, `${id}: one cubic`).toHaveLength(8);
+  const stroke = /stroke-width:\s*([0-9.]+)/.exec(path.getAttribute('style') ?? '');
+  const points: [number, number][] = [];
+  for (let k = 0; k <= 400; k++) {
+    const t = k / 400;
+    const u = 1 - t;
+    const c = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+    points.push([c[0] * n[0] + c[1] * n[2] + c[2] * n[4] + c[3] * n[6], c[0] * n[1] + c[1] * n[3] + c[2] * n[5] + c[3] * n[7]]);
+  }
+  return {points, half: (stroke ? Number(stroke[1]) : 1.4) / 2};
+}
+
+describe('live strips keep clear of the curves of a direct scene (D445, story:rows-route-direct)', () => {
+  const cases: [string, number, number][] = [
+    // The arc dips 1 px into the band of the strip on the top border of zz_low (y 153 to 167).
+    ['an arc (bend) of one link', 1, 154],
+    // The arc stays 2 px above that band: clear by a stroke of 1.4 px, not by the 6 px of 64 links.
+    ['a wide stroke (weight) of 64 links', 64, 151],
+  ];
+  it.each(cases)('live-adv:direct: no strip lies under %s', (_name, weight, low) => {
+    const data = directStub(weight, low);
+    const store = ui.createLiveStore({legend, scenes: data});
+    const {container} = render(<ui.GraphView data={data} live={store} />);
+    for (const b of data.boxes) feed(store, b.id);
+    const {points, half} = drawnCurve(container, 'zz_a->zz_b');
+    const rects = liveRects(container, 'zz_low');
+    expect(rects.length, 'zz_low draws a strip').toBeGreaterThan(0);
+    for (const r of rects) {
+      const hit = points.find(([x, y]) => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h)) < half);
+      expect(hit, `zz_low: the strip ${JSON.stringify(r)} lies under the curve (half stroke ${half}) at ${hit}`).toBeUndefined();
+    }
+  });
+});
+
 describe('live state per part, adversary cases (story:graph-live-state)', () => {
   it('live-adv:arrowheads: the strip of a box covers no arrowhead of an edge into it (rows, a committed scene)', () => {
     const data = sceneOf('harbor/scenes/plan/cove.fleets.json');

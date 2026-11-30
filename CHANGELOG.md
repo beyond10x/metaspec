@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- Three fixes of the embedded graph, across the stories of this batch. The live strips (D445) keep
+  clear of the curves of a `route: direct` drawing too: an arc through its `bend` and a line as wide
+  as its weight draws it, and the arrowhead of a direct scene at its size in px
+  (`web/ui/src/live.ts`). An expanded nested drawing of a direct view draws its edges as the
+  top-level drawing does (`story:rows-route-direct`, D363 to D367): one curve per edge, an arc
+  through its `bend`, the line by its weight, no pill, the edges behind the boxes and the arrowhead
+  in px. The focus ring of the expand button (`sa-scene__expand`) keeps its own colour in navigate
+  and select mode; the drawing's rule for its buttons, `--sa-link`, no longer outranks it. The
+  stroke rule of a direct edge moved to `web/ui/src/direct.ts`, shared by the three. New cases in
+  `web/ui/test/live-state-adversary.test.tsx` and `web/ui/test/nested-expand-adversary.test.tsx`,
+  on stub scenes; the line and arrowhead model of `live:covers-nothing` follows a direct arc as
+  drawn.
+
 - The host sets light or dark on the embedded graph (`story:graph-theme-tokens`, D500 to D509,
   D555 to D558). `<metaspec-graph>` takes `theme` (`light`, the default, or `dark`) as an attribute
   and a property; the page and live variables set on the element override the theme's set, and a

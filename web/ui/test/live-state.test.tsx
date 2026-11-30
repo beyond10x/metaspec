@@ -522,14 +522,19 @@ function labelRect(b: SceneBox): Rect {
   return {x, y: base - size * 0.8, w: width(b.label, size, !child), h: size * 1.05};
 }
 
-/** Points every half pixel along an edge's line as `GraphView` draws it: a `rows` step between two x is a cubic curve. */
+/**
+ * Points every half pixel along an edge's line as `GraphView` draws it: a `rows` step between two x is
+ * a cubic curve, and a direct arc (an edge of two points with a `bend`) a cubic with both control
+ * points at its bend.
+ */
 function along(scene: Scene, e: Scene['edges'][number]): [number, number][] {
   const out: [number, number][] = [];
+  const arc = e.weight !== undefined && e.points.length === 2 ? e.bend : undefined;
   for (let k = 0; k + 1 < e.points.length; k++) {
     const [a, p] = [e.points[k], e.points[k + 1]];
-    const bend = scene.view.layout === 'rows' && Math.abs(a[0] - p[0]) >= 0.05;
-    const my = (a[1] + p[1]) / 2;
-    const n = Math.ceil((Math.abs(p[0] - a[0]) + Math.abs(p[1] - a[1])) * 2) + 1;
+    const bend = arc !== undefined || ((scene.view.layout === 'rows' || e.weight !== undefined) && Math.abs(a[0] - p[0]) >= 0.05);
+    const my = arc ?? (a[1] + p[1]) / 2;
+    const n = Math.ceil((Math.abs(p[0] - a[0]) + Math.abs(my - a[1]) + Math.abs(p[1] - my)) * 2) + 1;
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       const u = 1 - t;
@@ -543,18 +548,26 @@ function along(scene: Scene, e: Scene['edges'][number]): [number, number][] {
   return out;
 }
 
-/** The rectangle around the arrowhead the marker draws at an edge's end (refX 9 of 10, 7 stroke widths). */
+/**
+ * The rectangle around the arrowhead the marker draws at an edge's end (refX 9 of 10, 7 stroke widths;
+ * 10 px in user units on a direct scene, where an arc meets its box vertically from its bend).
+ */
 function arrowhead(scene: Scene, e: Scene['edges'][number]): Rect {
   const p = e.points[e.points.length - 1];
   const a = e.points[e.points.length - 2];
+  const direct = scene.edges.some((x) => x.weight !== undefined);
+  const arc = e.weight !== undefined && e.points.length === 2 ? e.bend : undefined;
   let dx = p[0] - a[0];
   let dy = p[1] - a[1];
-  if (scene.view.layout === 'rows' && Math.abs(dx) >= 0.05) {
+  if (arc !== undefined && p[1] !== arc) {
+    dx = 0;
+    dy = Math.sign(p[1] - arc);
+  } else if ((scene.view.layout === 'rows' || e.weight !== undefined) && Math.abs(dx) >= 0.05) {
     dx = 0;
     dy = Math.sign(dy);
   }
   const n = Math.hypot(dx, dy) || 1;
-  const s = 0.7 * (e.findings.length > 0 ? 2.4 : 1.4);
+  const s = direct ? 1 : 0.7 * (e.findings.length > 0 ? 2.4 : 1.4);
   const [ux, uy] = [dx / n, dy / n];
   const pts = [
     [p[0] + ux * s, p[1] + uy * s],

@@ -51,6 +51,17 @@ other.
   the test step ends within 120 s, tests draw from fixtures and start no server per test.
 - No Python. Tools are Rust or POSIX sh.
 
+## No private target/ on this disk
+
+The machine operator's order of 2026-11-30, passed on from the machine's owner.
+
+- A build of another commit (a base to compare with, a mutant, a comparison run) runs in a
+  managed worktree of this repository, `worktree create --base <sha> --id <id>`, and is built
+  through slot on the repository's build node, like every other build.
+- Only the binary the comparison needs is copied into the session's scratch directory. No copy of
+  the sources with a `target/` of its own lies under scratch.
+- When the comparison is done, `worktree discard-cache <id>` drops that tree's build cache.
+
 ## Delivery
 
 - The remote is `github.com/beyond10x/metaspec`. Only the organization's bot writes a ref, and

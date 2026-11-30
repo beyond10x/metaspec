@@ -4,8 +4,9 @@
  * a framework: `LiveMarks` draws the strip in React, and a wrapper of another form reads the same
  * store. The scene is read and never written; live state is no input of the layout.
  */
+import {directStroke, EDGE_STROKE, MARKED_STROKE} from './direct.js';
 import {width} from './text.js';
-import type {Rect, Scene, SceneBox} from './types.js';
+import type {Rect, Scene, SceneBox, SceneEdge} from './types.js';
 
 /** The closed set of tones a status maps to (D442); the host's legend maps its values to them. */
 export type LiveTone = 'ok' | 'info' | 'warn' | 'bad' | 'idle';
@@ -201,10 +202,11 @@ const ICON = 16;
 /** Above and below a baseline, in parts of the font size: the ascenders and the descenders. */
 const ASCENT = 0.8;
 const DESCENT = 0.25;
-/** The marker is 7 stroke widths wide for a viewBox of 10; its tip lies 1 unit past the end, its base 9 before, 5 to each side. */
+/**
+ * The marker is 7 stroke widths wide for a viewBox of 10 (10 px in user units on a direct scene); its
+ * tip lies 1 unit past the end, its base 9 before, 5 to each side.
+ */
 const MARKER = 0.7;
-const EDGE_W = 1.4;
-const EDGE_W_MARKED = 2.4;
 
 export type LiveItem =
   | {type: 'status'; at: Rect; word: string; text?: string}
@@ -231,23 +233,50 @@ function direction(from: [number, number], to: [number, number], curved: boolean
   return [dx / n, dy / n];
 }
 
-/** The rectangle around the arrowhead at the end of an edge, and around the first stretch of its line at the start. */
+/**
+ * The stroke an edge is drawn with: a direct edge (it has a `weight`, D365) by its weight, at least
+ * 2.4 px with a finding (D367); any other by the CSS.
+ */
+function edgeStroke(e: SceneEdge): number {
+  const marked = e.findings.length > 0;
+  const css = marked ? MARKED_STROKE : EDGE_STROKE;
+  return e.weight !== undefined ? (directStroke(e.weight, marked) ?? css) : css;
+}
+
+/** The height of both control points of a direct arc (D361, D368): its `bend`, for an edge of two points; else none. */
+function arc(e: SceneEdge): number | undefined {
+  return e.weight !== undefined && e.points.length === 2 ? e.bend : undefined;
+}
+
+/** Whether an edge's steps between two x are drawn as curves: every edge of a `rows` scene, every direct edge. */
+function curvedEdge(scene: Scene, e: SceneEdge): boolean {
+  return e.weight !== undefined || scene.view.layout === 'rows';
+}
+
+/**
+ * The rectangle around the arrowhead at the end of an edge, and around the first stretch of its line
+ * at the start. The arrowhead of a direct scene is 10 px in user units, of any other 7 stroke widths
+ * (`GraphView`'s marker); an arc leaves and meets its boxes vertically, towards its `bend`.
+ */
 function edgeEnds(scene: Scene): Rect[] {
-  const curved = scene.view.layout === 'rows';
+  const direct = scene.edges.some((e) => e.weight !== undefined);
   return scene.edges.flatMap((e) => {
     const n = e.points.length;
     if (n < 2) return [];
-    const s = MARKER * (e.findings.length > 0 ? EDGE_W_MARKED : EDGE_W);
+    const curved = curvedEdge(scene, e);
+    const stroke = edgeStroke(e);
+    const s = direct ? 1 : MARKER * stroke;
+    const bend = arc(e);
     const p = e.points[n - 1];
-    const [ux, uy] = direction(e.points[n - 2], p, curved);
+    const q = e.points[0];
+    const [ux, uy] = bend !== undefined && Math.sign(p[1] - bend) !== 0 ? [0, Math.sign(p[1] - bend)] : direction(e.points[n - 2], p, curved);
     const head = bounds([
       [p[0] + ux * s, p[1] + uy * s],
       [p[0] - ux * 9 * s - uy * 5 * s, p[1] - uy * 9 * s + ux * 5 * s],
       [p[0] - ux * 9 * s + uy * 5 * s, p[1] - uy * 9 * s - ux * 5 * s],
     ]);
-    const q = e.points[0];
-    const [vx, vy] = direction(q, e.points[1], curved);
-    const half = s / MARKER / 2 + 0.5;
+    const [vx, vy] = bend !== undefined && Math.sign(bend - q[1]) !== 0 ? [0, Math.sign(bend - q[1])] : direction(q, e.points[1], curved);
+    const half = stroke / 2 + 0.5;
     const tail = bounds([
       [q[0] - vy * half, q[1] + vx * half],
       [q[0] + vy * half, q[1] - vx * half],
@@ -258,22 +287,28 @@ function edgeEnds(scene: Scene): Rect[] {
   });
 }
 
-/** The line of every edge as `GraphView` draws it (a `rows` step between two x as its curve), in rectangles of at most 4 px along it, as wide as the stroke. */
+/**
+ * The line of every edge as `GraphView` draws it (a step between two x of a `rows` or direct edge as
+ * its curve, a direct arc through its `bend`), in rectangles of at most 4 px along it, as wide as its
+ * stroke (a direct edge's by its weight).
+ */
 function edgeLines(scene: Scene): Rect[] {
-  const curved = scene.view.layout === 'rows';
   const out: Rect[] = [];
   for (const e of scene.edges) {
-    const half = (e.findings.length > 0 ? EDGE_W_MARKED : EDGE_W) / 2;
+    const curved = curvedEdge(scene, e);
+    const half = edgeStroke(e) / 2;
+    const bend = arc(e);
     for (let k = 0; k + 1 < e.points.length; k++) {
       const [a, p] = [e.points[k], e.points[k + 1]];
-      const bend = curved && Math.abs(a[0] - p[0]) >= 0.05;
-      const my = (a[1] + p[1]) / 2;
+      const bent = bend !== undefined || (curved && Math.abs(a[0] - p[0]) >= 0.05);
+      // The height of both control points: the arc's bend, else halfway between the ends.
+      const my = bend ?? (a[1] + p[1]) / 2;
       const at = (t: number): [number, number] => {
-        if (!bend) return [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
+        if (!bent) return [a[0] + (p[0] - a[0]) * t, a[1] + (p[1] - a[1]) * t];
         const u = 1 - t;
         return [a[0] + (p[0] - a[0]) * (3 * u * t * t + t * t * t), u * u * u * a[1] + 3 * u * t * my + t * t * t * p[1]];
       };
-      const n = Math.max(1, Math.ceil((Math.abs(p[0] - a[0]) + Math.abs(p[1] - a[1])) / 4));
+      const n = Math.max(1, Math.ceil((Math.abs(p[0] - a[0]) + Math.abs(my - a[1]) + Math.abs(p[1] - my)) / 4));
       let from = at(0);
       for (let i = 1; i <= n; i++) {
         const to = at(i / n);
@@ -303,7 +338,8 @@ function boxText(b: SceneBox): Rect[] {
 /**
  * The rectangles of the scene a strip keeps clear of (D445): every finding mark, badge and edge
  * label pill; the arrowhead at the end of every edge, the start of its line and the rest of its
- * line, so a strip keeps clear of an edge that passes over its border too; the text of
+ * line, so a strip keeps clear of an edge that passes over its border too, a direct edge's curve
+ * and arc at the width its weight draws included; the text of
  * every box, so the title of a section, a container or a region; and the title of every band.
  */
 export function liveAvoid(scene: Scene): Rect[] {
