@@ -12,7 +12,7 @@ use metaspec_core::graph::Marker;
 use metaspec_core::links::{self, Link};
 use metaspec_core::manifest::{DocumentClass, FocusTable, Layout, Shape, Table};
 use metaspec_core::pack::Document;
-use metaspec_core::tool::CheckState;
+use metaspec_core::tool::{CheckState, Outcome};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -1097,8 +1097,9 @@ pub fn rules_page(ctx: &Ctx) -> Page {
     );
     let mut s = String::from(ctx.banner());
     let mut rules: BTreeMap<String, RuleUse> = BTreeMap::new();
-    // Per rule, the number of documents the tool did not run it on.
-    let mut not_run_on: BTreeMap<String, usize> = BTreeMap::new();
+    // Per rule, the number of documents the tool did not run it on, or answered it with an
+    // outcome, by that outcome (none: not run) (D640).
+    let mut not_run_on: BTreeMap<String, BTreeMap<Option<Outcome>, usize>> = BTreeMap::new();
     let mut ran = 0usize;
     let mut not_ran: BTreeMap<&'static str, usize> = BTreeMap::new();
     let mut total = 0usize;
@@ -1113,15 +1114,17 @@ pub fn rules_page(ctx: &Ctx) -> Page {
             // A rule the tool did not run on the document is no break of it: it goes to the
             // documents a rule was not run on, never to those that break it, and not into `gate`.
             let mut counts: BTreeMap<&str, (bool, usize)> = BTreeMap::new();
-            let mut skipped: BTreeSet<&str> = BTreeSet::new();
+            let mut skipped: BTreeSet<(&str, Option<Outcome>)> = BTreeSet::new();
             for f in &d.findings {
                 // metaspec's own note of what it does not read is no rule of the tool: the
                 // document's page lists it, the rules page does not.
                 if is_unread(&f.rule) {
                     continue;
                 }
-                if f.not_run {
-                    skipped.insert(f.rule.as_str());
+                // A finding with an outcome (unknown, excepted) is no break either (D614); it is
+                // counted under its outcome, a rule not run with one too (D616, D640).
+                if f.not_run || f.outcome.is_some() {
+                    skipped.insert((f.rule.as_str(), f.outcome));
                     continue;
                 }
                 let e = counts.entry(f.rule.as_str()).or_insert((false, 0));
@@ -1133,8 +1136,12 @@ pub fn rules_page(ctx: &Ctx) -> Page {
                 e.0 |= gate;
                 e.1.push((d.name.clone(), d.page.clone(), n));
             }
-            for rule in skipped {
-                *not_run_on.entry(rule.to_string()).or_default() += 1;
+            for (rule, outcome) in skipped {
+                *not_run_on
+                    .entry(rule.to_string())
+                    .or_default()
+                    .entry(outcome)
+                    .or_default() += 1;
             }
         }
     }
@@ -1157,10 +1164,18 @@ pub fn rules_page(ctx: &Ctx) -> Page {
     // The column of the documents a rule was not run on is written only when the tool left a
     // rule out somewhere, so a page without such a finding is as before.
     let skipped = !not_run_on.is_empty();
+    // A count of documents answered with an outcome carries it after it (D640): "1 document
+    // (unknown)"; one of documents not run is a bare count, as before the outcome existed.
     let not_run_cell = |rule: &str| {
-        not_run_on
-            .get(rule)
-            .map_or(String::new(), |n| plural(*n, "document", "documents"))
+        not_run_on.get(rule).map_or(String::new(), |by| {
+            by.iter()
+                .map(|(outcome, n)| match outcome {
+                    None => plural(*n, "document", "documents"),
+                    Some(o) => format!("{} ({})", plural(*n, "document", "documents"), o.word()),
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        })
     };
     if rules.is_empty() {
         s.push_str("No document breaks a rule.\n");
@@ -1191,22 +1206,39 @@ pub fn rules_page(ctx: &Ctx) -> Page {
         }
     }
     // A rule only ever not run is broken by no document, so it has no row above.
-    let only: Vec<String> = not_run_on
+    // Each is named with how often it was not run and how often answered with each outcome:
+    // "zz (not run on 2 documents)", "zz (unknown on 1 document)" (D640).
+    let only: Vec<(&String, &BTreeMap<Option<Outcome>, usize>)> = not_run_on
         .iter()
         .filter(|(rule, _)| !rules.contains_key(*rule))
-        .map(|(rule, n)| {
-            format!(
-                "{} (not run on {})",
-                text(rule),
-                plural(*n, "document", "documents")
-            )
-        })
         .collect();
     if !only.is_empty() {
+        let answered = only.iter().any(|(_, by)| by.keys().any(Option::is_some));
+        let named: Vec<String> = only
+            .iter()
+            .map(|(rule, by)| {
+                let counts: Vec<String> = by
+                    .iter()
+                    .map(|(outcome, n)| {
+                        format!(
+                            "{} on {}",
+                            outcome.map_or("not run", Outcome::word),
+                            plural(*n, "document", "documents")
+                        )
+                    })
+                    .collect();
+                format!("{} ({})", text(rule), counts.join(", "))
+            })
+            .collect();
         let _ = writeln!(
             s,
-            "\nThe tool did not run these rules on some documents, and no document breaks them: {}.",
-            only.join(", ")
+            "\nThe tool did not run these rules on some documents{}, and no document breaks them: {}.",
+            if answered {
+                ", or answered unknown or excepted"
+            } else {
+                ""
+            },
+            named.join(", ")
         );
     }
     p.markdown = s;
@@ -1274,7 +1306,7 @@ pub fn pack_page(ctx: &Ctx, pages: &[Page]) -> Page {
             .flat_map(|d| {
                 d.findings
                     .iter()
-                    .filter(|f| !f.not_run && !is_unread(&f.rule))
+                    .filter(|f| !f.not_run && f.outcome.is_none() && !is_unread(&f.rule))
                     .map(|f| f.rule.as_str())
             })
             .collect::<std::collections::BTreeSet<_>>()

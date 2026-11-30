@@ -87,6 +87,10 @@ pub struct MatrixMark {
     pub gate: bool,
     /// `part:<id>` or `link:<id>`.
     pub subject: String,
+    /// The finding's outcome (D639): its title reads it in place of "(not gated)". Not written
+    /// when none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<metaspec_core::tool::Outcome>,
 }
 
 /// A part of a matrix: a column's or a row's head, or a part listed below it.
@@ -495,6 +499,10 @@ pub struct Mark {
     pub gate: bool,
     /// `part:<id>` or `link:<id>`.
     pub subject: String,
+    /// The finding's outcome (D639): its title reads it in place of "(not gated)". Not written
+    /// when none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<metaspec_core::tool::Outcome>,
     /// The centre of the mark.
     pub x: f64,
     pub y: f64,

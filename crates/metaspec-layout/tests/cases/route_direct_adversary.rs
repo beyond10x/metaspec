@@ -56,6 +56,7 @@ fn finding(subject: &str) -> Finding {
         subject: subject.to_string(),
         message: String::from("a finding"),
         not_run: false,
+        outcome: None,
         fields: BTreeMap::new(),
     }
 }

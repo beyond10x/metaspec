@@ -303,6 +303,21 @@ describe('components know no pack', () => {
     expect(cells).toEqual(['not gated', 'not run']);
   });
 
+  it('a finding with an outcome reads "unknown" or "excepted" in its gate cell (D616)', () => {
+    const row = {n: 1, rule: 'r', gate: false, subject: 'document', message: 'm', drawn_in: []};
+    const findings = [
+      row,
+      {...row, n: 2, outcome: 'unknown' as const},
+      {...row, n: 3, outcome: 'excepted' as const},
+      {...row, n: 4, not_run: true, outcome: 'unknown' as const},
+      {...row, n: 5, not_run: true},
+      {...row, n: 6, gate: true},
+    ];
+    const {container} = render(<ui.FindingsList data={{findings, views: []}} />);
+    const cells = [...container.querySelectorAll('tbody tr')].map((tr) => tr.querySelectorAll('td')[2].textContent);
+    expect(cells).toEqual(['not gated', 'unknown', 'excepted', 'unknown', 'not run', 'gate']);
+  });
+
   it('a view id is an HTML id by its key: injective, no whitespace, plain ids unchanged', () => {
     expect(ui.viewKey('v/x-y_z/edges')).toBe('v/x-y_z/edges');
     expect(ui.viewKey('v/b=eu west')).toBe('v/b~3deu~20west');

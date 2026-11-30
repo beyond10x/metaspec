@@ -492,6 +492,19 @@ directory with stdin closed and reads stdout as JSON:
   counts it in a column of its own, "not run on" (written only when a document has such a
   finding), never among the documents that break the rule, and the rule's gate is read from
   its breaks alone; a rule only ever not run has no row and is named below the table.
+- `outcome` on a finding list and on `not_run` (D610 to D619): an outcome beyond a break,
+  `unknown` (the tool could not decide the rule) or `excepted` (the tool accepts the break).
+  Written as the outcome itself, every finding of the list (or every rule not run) has it; as
+  `{ at: <pointer>, map: { <text>: unknown | excepted } }`, the value at `at` (in the entry for a
+  finding list, in the result for `not_run`; a text, or a number or boolean written out) is
+  looked up in `map`, and a value `map` does not name, or none, is no outcome. The finding
+  carries `outcome` in `metaspec-findings/1` (optional; left out, an ordinary finding) and never
+  gates: an entry mapped to an outcome whose `gate` is true is an answer the adapter cannot
+  read, and a finding list with `gate: true` and an outcome written as itself is refused by the
+  pack schema (D637). `valid` and the check sentence do not change; the rules page counts such a
+  finding among the documents a rule was "not run on", never among those that break it, with
+  the outcome after the count (D640), and the gate cell of a page and the title of the
+  finding's mark on a graph or a matrix read the outcome (D639).
 - `classes`: `{ <class>: { args, at } }`, per document class of the same manifest, the
   arguments its documents are checked with in place of `args` (the document's path still
   appended) and where their result is in place of `at` (left out: `at`). Every other pointer
@@ -501,9 +514,10 @@ directory with stdin closed and reads stdout as JSON:
   inside `tool`, so the trust of the tool covers it.
 - `ignore`: `[<member>]`, top-level members of the result left unread on purpose (echoes of the
   input). Any other member outside the first segment of the pointers above (`valid`, `error`,
-  `counts`, `kpis`, each `findings[].at`, `not_run.at`) is a finding `unread_member` that does
-  not gate, about the document, its message starting with the member's pointer; an empty
-  pointer reads the whole result, and an answer read through an entry of `classes` gives none.
+  `counts`, `kpis`, each `findings[].at`, `not_run.at`, `not_run.outcome.at`) is a finding
+  `unread_member` that does not gate, about the document, its message starting with the
+  member's pointer; an empty pointer reads the whole result, and an answer read through an
+  entry of `classes` gives none.
   After those, each key of the graph's `unread` is a finding `unread_key`, alike. `ignore` lies
   in `tool`: changing it means trusting the tool again. Both come after the tool's findings and its rules not run, and only when
   the tool answered (see "Decided: what metaspec does not read").
@@ -4481,6 +4495,97 @@ Adversary pass 1 on the story, accepted by the coordinator
   that cross the row above it and 12 that cross the row below it put 24 gaps in it, 454 px at
   their tightest at `wrap_width` 400, while each row of boxes holds 12 and fits. No cut of one
   band narrows it; the scene is that row's width, and every row of boxes keeps within the bound.
+
+## Decided: a finding carries an outcome beyond pass and fail (2026-11-30)
+
+`story:finding-outcome`. An adopter's check answers UNKNOWN (exit 3) and "excepted";
+`metaspec-findings/1` had no field for either, so the adopter wrote `not_run` and `gate: false`
+warnings, and `packs/topospec.yaml` carried a `not_run.message` saying that a page whose check
+answered UNKNOWN is shown as valid. The decisions were taken on their defaults by the
+coordinator on 2026-11-30, on the operator's condition that the change ships additive or names
+the break.
+
+- **D610.** The outcome lives on a finding: `outcome`, optional, `unknown` or `excepted`; absent,
+  an ordinary finding. `metaspec-findings/1` says that a finding with `outcome` has
+  `gate: false` (`if`/`then` on the item); `metaspec-document/1` says the same of a row.
+  `not_run` stays as it is: a rule not run may carry an outcome too. A document-level outcome is
+  a finding about the document with one; a verdict row per document on the page and in the
+  score is another story.
+- **D611.** A finding list takes `outcome`: the outcome itself, for every entry, or
+  `{ at, map }`, `at` a pointer in the entry. The value there is looked up as text, or a number
+  or boolean written out (as `fields` reads it, D219); a value `map` does not name, a list, a
+  mapping, null or none is no outcome. An entry mapped to an outcome whose `gate` is true is an
+  answer the adapter cannot read (a failed check, "entry n of the list at ..."), never a gated
+  finding with an outcome.
+- **D612.** `not_run` takes `outcome` in the same two forms; its `at` is a pointer in the result,
+  as `not_run.at` is, so a tool's verdict member gives every rule not run its outcome. The
+  unread-members check (D205) counts the first segment of `not_run.outcome.at` as read. A finding
+  list's `at` is in its entry, below the list's own member, and reads no member of the result.
+  The story's D3 wrote a constant on `not_run`; the mapping form is added so that a document's
+  verdict can be read and dropped from `ignore` (D618).
+- **D613.** `valid`, the check sentence of a page and the score do not change: an outcome never
+  gates, so the default `valid` (no finding gated) is unchanged, and a tool's `valid` is the
+  tool's.
+- **D614.** The rules page counts a finding with an outcome among the documents a rule was "not
+  run on", never among the documents that break it, and never in the rule's gate; a rule only
+  ever with an outcome or not run has no row and is named below the table. The pack page's
+  count of rules broken leaves such findings out.
+- **D615.** A page row carries `outcome` (`metaspec-document/1`, optional), copied from the
+  finding; the rendered page's gate cell reads `gate`, else the outcome, else `not gated`.
+- **D616.** The findings list of the docs site (`FindingRow.outcome`, `web/ui`) reads `gate`,
+  else the outcome, else `not run` for a rule not run, else `not gated`: a rule not run with an
+  outcome reads the outcome.
+- **D617.** The change is additive to `metaspec-findings/1`, `metaspec-document/1` and
+  `metaspec-pack/1`; the versions stay, as `not_run` was added. Each closes its members, so a
+  metaspec built before this key refuses a findings answer, a document page's data or a manifest
+  that carries it (the CHANGELOG says so). Without an outcome nothing is written: every
+  committed golden page, report and recorded answer is byte for byte as before, and a manifest
+  without the key keeps its trust digest (the tool section is digested as written back).
+- **D618.** `packs/topospec.yaml` (topospec 4b30247) reads the answer's `verdict` with
+  `not_run.outcome: { at: /verdict, map: { UNKNOWN: unknown } }` and each warning of code TS017
+  (incomplete evidence) with `outcome: { at: /code, map: { TS017: unknown } }`, the two causes
+  of UNKNOWN in topospec's check. `verdict` leaves `ignore` and the long `not_run.message` is
+  gone. Measured on a clone of 4b30247: `pack check` L3, valid, no warnings, before and after;
+  the one ecosystem answers UNKNOWN and its two rules not run read `outcome: unknown`
+  (before: no outcome, the old message); the example answers FAIL, its two rules not run carry no
+  outcome and its one break stays gated; no page has an `unread_member`.
+- **D619.** The ESS specification gains `not_run` and `outcome` on `checks.Finding`,
+  `RecordFinding` and the `Findings` view, and `outcome` on `packs.FindingList` and
+  `packs.NotRun` (types `packs.Outcome`, `packs.OutcomeRead` and the union `packs.OutcomeMap`).
+  `checks.Finding` holds the invariant that a finding with an outcome does not gate, and
+  `RecordFinding` refuses such a finding with `checks.GatedOutcome`. The conformance step stays
+  in its budget: 135 scenarios before, 136 after, all passed, synthesis 3 s and 2 s, the step
+  19 s and 15 s of wall time through slot.
+
+The adversary's pass on the unit (2026-11-30) found four notes; the coordinator decided them:
+
+- **D637.** A finding list with `gate: true` and an outcome written as itself is refused by
+  `metaspec-pack/1` (a `not` on the finding list item): every entry of it would fail the check
+  (D611), so no answer with an entry could be read. A gate read per entry (`{ at }`) or an
+  outcome read per entry (`{ at, map }`) is accepted, since an entry may meet neither; such an
+  entry still fails the check as D611 says. `manifest::parse` validates against the schema, so
+  it refuses the manifest with no code of its own.
+- **D638.** A metaspec built before the outcome refuses a `metaspec-result/1` that holds a
+  finding with one too: `docs build --result` reads the result, and the result's reader checks
+  the findings of each score against the closed `metaspec-findings/1`
+  (`search/result.rs`, `schema_issues`). The CHANGELOG names it beside the findings answer and
+  the manifest.
+- **D639.** The mark of a finding on a graph and on a matrix carries its `outcome`
+  (`metaspec-scene/1`, optional on `marks` and `matrix.marks`, not written when none), and its
+  title reads " (unknown)" or " (excepted)" in place of " (not gated)": the SVG of
+  `metaspec-layout` (`svg::mark_note`), `GraphView` and `MatrixTable` of `web/ui` (`markNote`
+  in `text.ts`) alike, as the gate cell reads it (D615, D616). No committed scene, page or site
+  carries an outcome, so no golden moves. The matrix of the rendered page writes no
+  "(not gated)" in a mark's title and is unchanged.
+- **D640.** The rules page labels each count of its "not run on" column with the outcome after
+  it: "3 documents (unknown)"; a rule not run on some documents and answered on others has one
+  count per kind, "1 document, 2 documents (unknown)". The list below the table names a rule
+  with its counts by kind, "TS017 (unknown on 1 document)", and its sentence adds ", or answered
+  unknown or excepted" only when a rule of that list has an outcome. A page whose findings carry
+  no outcome is byte for byte as before. A rule that both breaks and is excepted appears in the
+  table and in the column (D614), now labelled.
+- **D641.** `scripts/acceptance.d/dropped-keys-findings.sh` counts `not_run.outcome.at` among
+  the pointers whose first segment is read, as `unread_members` does (D612).
 
 ## Open questions
 

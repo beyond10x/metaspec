@@ -6,7 +6,7 @@ import {neighbourhood} from './follow.js';
 import {Icon} from './Icon.js';
 import {MatrixTable} from './MatrixTable.js';
 import {LiveMarks} from './LiveMarks.js';
-import {fit, markWidth as markW} from './text.js';
+import {fit, markNote, markWidth as markW} from './text.js';
 import {useScrollRegion} from './scroll.js';
 import {link, part, selectable, selectMode} from './select.js';
 import {inactiveParts} from './inactive.js';
@@ -494,7 +494,7 @@ function Drawing({
               // In select mode a mark takes no pointer events: a click on it reaches the box or edge under it (D459).
               const mark = (
                 <g key={`${m.finding}-${m.subject}`} className={m.gate ? 'sa-scene__mark' : 'sa-scene__mark sa-scene__mark--note'} pointerEvents={select ? 'none' : undefined}>
-                  <title>{`finding ${m.finding}: ${m.rule} on ${m.subject}${m.gate ? '' : ' (not gated)'}`}</title>
+                  <title>{`finding ${m.finding}: ${m.rule} on ${m.subject}${markNote(m.gate, m.outcome)}`}</title>
                   <rect x={px(m.x - m.w / 2)} y={px(m.y - 8)} width={m.w} height={16} rx={8} />
                   <text x={m.x} y={px(m.y + 3.5)} textAnchor="middle">
                     {`!${m.finding}`}

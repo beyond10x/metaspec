@@ -33,6 +33,9 @@ pub struct Row {
     /// The tool did not run the rule on the document: no break of it. Not written when false.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub not_run: bool,
+    /// The finding's outcome (D615): no break of the rule. Not written when none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<tool::Outcome>,
 }
 
 /// The data of one document's page.
@@ -226,6 +229,7 @@ pub fn build(
                             .map(|s| s.view.id.clone())
                             .collect(),
                         not_run: f.not_run,
+                        outcome: f.outcome,
                     })
                     .collect();
                 let put = links::of_document(&class.links, &document.path, page_id(&page));

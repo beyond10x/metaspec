@@ -2,6 +2,7 @@ import type {ReactNode} from 'react';
 import {viewKey} from './anchor.js';
 import {Icon} from './Icon.js';
 import {link, part, type Select, selectMode} from './select.js';
+import {markNote} from './text.js';
 import type {Matrix, MatrixHead, Presentation, Scene, Selection, SelectProps} from './types.js';
 
 /** The heads in runs of one block: the first head of each run and its length. */
@@ -39,15 +40,16 @@ function Marks({matrix, ns, select}: {matrix: Matrix; ns: number[]; select?: Sel
   return ns.map((n) => {
     const mark = matrix.marks.find((m) => m.finding === n);
     const gate = mark?.gate ?? true;
+    const title = `finding ${n}: ${mark?.rule ?? ''}${markNote(gate, mark?.outcome)}`;
     if (select) {
       return (
-        <span key={n} className={gate ? 'sa-badge' : 'sa-badge sa-badge--note'} title={`finding ${n}: ${mark?.rule ?? ''}${gate ? '' : ' (not gated)'}`}>
+        <span key={n} className={gate ? 'sa-badge' : 'sa-badge sa-badge--note'} title={title}>
           {`!${n}`}
         </span>
       );
     }
     return (
-      <a key={n} className={gate ? 'sa-badge' : 'sa-badge sa-badge--note'} href={`#finding-${n}`} title={`finding ${n}: ${mark?.rule ?? ''}${gate ? '' : ' (not gated)'}`}>
+      <a key={n} className={gate ? 'sa-badge' : 'sa-badge sa-badge--note'} href={`#finding-${n}`} title={title}>
         {`!${n}`}
       </a>
     );

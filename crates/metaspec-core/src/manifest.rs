@@ -1030,7 +1030,8 @@ pub struct CheckAdapter {
     pub batch: Option<Batch>,
     /// Top-level members of the result that metaspec leaves unread on purpose. Any other member
     /// outside the first segment of the adapter's pointers (`valid`, `error`, `counts`, `kpis`,
-    /// `findings[].at`, `not_run.at`) is a finding `unread_member` that does not gate.
+    /// `findings[].at`, `not_run.at`, `not_run.outcome.at`) is a finding `unread_member` that
+    /// does not gate.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ignore: Vec<String>,
     /// Set by [`CheckAdapter::for_class`] when the class has an entry in `classes`: the answer
@@ -1076,6 +1077,10 @@ pub struct NotRun {
     pub at: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+    /// The outcome of every rule not run (D612): always one, or read at a pointer in the
+    /// result. Absent: none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<OutcomeMap>,
 }
 
 /// One entry of `classes` of the check adapter: the arguments after `tool.run` for a document
@@ -1123,6 +1128,54 @@ pub struct FindingList {
     /// lacks, or one at no text, number or boolean, leaves the field out.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub fields: BTreeMap<String, String>,
+    /// The outcome of each entry's finding (D611): always one, or read at a pointer in the
+    /// entry. Absent: none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<OutcomeMap>,
+}
+
+/// How an adapter reads the outcome of a finding (D611, D612): always the one written, or the
+/// text at `at` looked up in `map`. A text, number or boolean there is looked up as written out;
+/// a value `map` does not name, or none, is no outcome.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(untagged)]
+pub enum OutcomeMap {
+    Always(crate::tool::Outcome),
+    Read(OutcomeRead),
+}
+
+/// The outcome read at a pointer: `at`, and per text there its outcome.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct OutcomeRead {
+    pub at: String,
+    pub map: BTreeMap<String, crate::tool::Outcome>,
+}
+
+impl OutcomeMap {
+    /// The outcome of `value`: an entry of a finding list, or the result for `not_run`.
+    pub fn of(&self, value: &Value) -> Option<crate::tool::Outcome> {
+        match self {
+            OutcomeMap::Always(outcome) => Some(*outcome),
+            OutcomeMap::Read(read) => {
+                let text = match value.pointer(&read.at)? {
+                    Value::String(s) => s.clone(),
+                    Value::Number(n) => n.to_string(),
+                    Value::Bool(b) => b.to_string(),
+                    _ => return None,
+                };
+                read.map.get(&text).copied()
+            }
+        }
+    }
+
+    /// The pointer it reads, when it reads one.
+    pub fn at(&self) -> Option<&str> {
+        match self {
+            OutcomeMap::Always(_) => None,
+            OutcomeMap::Read(read) => Some(read.at.as_str()),
+        }
+    }
 }
 
 /// What a finding is about: always the document, or a rule over the entry.

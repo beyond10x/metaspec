@@ -241,6 +241,7 @@ pub(crate) fn layout(
                 rule: f.rule.clone(),
                 gate: f.gate,
                 subject: f.subject.clone(),
+                outcome: f.outcome,
             })
         })
         .collect();

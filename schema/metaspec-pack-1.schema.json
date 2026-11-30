@@ -198,6 +198,29 @@
       "type": "string",
       "pattern": "^(/.*)?$"
     },
+    "outcome": {
+      "description": "The outcome of a finding beyond a break (metaspec-findings/1 `outcome`): unknown, the tool could not decide the rule; excepted, the tool accepts the break.",
+      "enum": ["unknown", "excepted"]
+    },
+    "outcome_map": {
+      "description": "How the check adapter reads the outcome of a finding: always the one written, or the value at `at` looked up in `map` (a text, or a number or boolean written out). A value `map` does not name, or none, is no outcome. A metaspec older than this key refuses a manifest that carries it.",
+      "oneOf": [
+        { "$ref": "#/$defs/outcome" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["at", "map"],
+          "properties": {
+            "at": { "$ref": "#/$defs/pointer" },
+            "map": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": { "$ref": "#/$defs/outcome" }
+            }
+          }
+        }
+      ]
+    },
     "template": {
       "description": "A text in which {<JSON pointer>} stands for the text at that pointer in one entry of the answer.",
       "type": "string"
@@ -279,6 +302,17 @@
                 "type": "object",
                 "propertyNames": { "$ref": "#/$defs/key" },
                 "additionalProperties": { "$ref": "#/$defs/pointer" }
+              },
+              "outcome": {
+                "description": "The outcome of each entry's finding: always the one written, or read at `at`, a pointer in the entry. An entry with an outcome whose `gate` is true fails the check, so a list with `gate: true` and an outcome written as itself is refused. Left out: none.",
+                "$ref": "#/$defs/outcome_map"
+              }
+            },
+            "not": {
+              "required": ["gate", "outcome"],
+              "properties": {
+                "gate": { "const": true },
+                "outcome": { "$ref": "#/$defs/outcome" }
               }
             }
           }
@@ -290,7 +324,11 @@
           "required": ["at"],
           "properties": {
             "at": { "$ref": "#/$defs/pointer" },
-            "message": { "type": "string", "minLength": 1 }
+            "message": { "type": "string", "minLength": 1 },
+            "outcome": {
+              "description": "The outcome of every rule not run: always the one written, or read at `at`, a pointer in the result, whose member is then read (no `unread_member`). Left out: none.",
+              "$ref": "#/$defs/outcome_map"
+            }
           }
         },
         "classes": {

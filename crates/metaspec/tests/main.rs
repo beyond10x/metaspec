@@ -13,6 +13,7 @@ mod contract_blocks;
 mod diff;
 mod document_links;
 mod document_links_adversary;
+mod finding_outcome;
 mod focus;
 mod focus_adversary;
 mod focus_fold;

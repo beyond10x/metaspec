@@ -247,6 +247,31 @@ pub struct Finding {
     /// The named texts the finding list's `fields` read from the entry. Not written when empty.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub fields: std::collections::BTreeMap<String, String>,
+    /// An outcome beyond a break (D610): the tool could not decide the rule, or it accepts the
+    /// break. Never with `gate`. Not written when none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<Outcome>,
+}
+
+/// The outcome of a finding beyond a break (D610), the finding's `outcome` in
+/// `metaspec-findings/1`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Outcome {
+    /// The tool could not decide the rule on the document.
+    Unknown,
+    /// The tool accepts the break.
+    Excepted,
+}
+
+impl Outcome {
+    /// The word a page writes for it, as in the format.
+    pub fn word(self) -> &'static str {
+        match self {
+            Outcome::Unknown => "unknown",
+            Outcome::Excepted => "excepted",
+        }
+    }
 }
 
 /// What a subject names.
