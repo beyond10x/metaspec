@@ -73,6 +73,24 @@ METASPEC_SITE_OUT=../../target/docs npx docusaurus build --out-dir build/local
 npx docusaurus serve --dir build/local --host 127.0.0.1 --port 3000
 ```
 
+### Draw a graph in another page
+
+A page outside the docs site (plain HTML, Vue or React) draws a view with the web component
+`<metaspec-graph>` of `@beyond10x/metaspec-ui`: a plain page loads `dist/element.js` by its path
+(`<script type="module" src="…/dist/element.js">`), a bundled page imports
+`@beyond10x/metaspec-ui/element`; the file holds React and the styles. The layout runs at build
+time, in metaspec:
+
+```sh
+metaspec docs build --manifest <file> --pack <dir> --out <dir>
+```
+
+Each page is `<out>/<pack>/pages/<id>.json`; its `data["scene-N"]` is a view (`metaspec-scene/1`,
+or `{"views": [...]}` for a view with hubs and its `/edges` view). The page sets it as the
+element's `scene`, and `presentation` from `<out>/<pack>/site.json`; a box or edge the reader
+picks is the event `metaspec-select`. [web/ui/README.md](web/ui/README.md) shows the page and the
+properties. The package's version is metaspec's.
+
 A pack is named by its name when metaspec knows it (`packs/<name>.yaml`); any other pack, such
 as a private one, is read with `--manifest <file>`. The pack directory is always `--pack`.
 `pack check` compiles the pack's blocks with `ess specify compile` (the `ess` CLI on PATH),

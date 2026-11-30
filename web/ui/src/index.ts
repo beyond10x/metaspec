@@ -9,6 +9,7 @@ export {FindingsList} from './FindingsList.js';
 export {GraphSwitch} from './GraphSwitch.js';
 export {GraphView} from './GraphView.js';
 export {Icon, styleOf, word} from './Icon.js';
+export {ICONS} from './icons.js';
 export {KpiCatalogue} from './KpiCatalogue.js';
 export {LayerMap} from './LayerMap.js';
 export {LiveMarks} from './LiveMarks.js';

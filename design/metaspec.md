@@ -3605,6 +3605,84 @@ the consumer's list of 2026-11-30).
   component test `web/ui/test/nested-expand.test.tsx` on them. The fixture packs and their site
   are unchanged.
 
+## Decided: an outside page draws a graph (2026-11-30)
+
+`story:graph-renderer-embed`: an operations platform draws its control plane with metaspec's
+renderer, in a page that is not the docs site and not only React (its first gap: the graph mounts
+in a plain HTML page and in a Vue 3 page from one build, with the same SVG). Form C of the story,
+the owner's default.
+
+- **D470.** One web component, `<metaspec-graph>` (`web/ui/src/element.tsx`, export `./element`
+  of `@beyond10x/metaspec-ui`), drawn in an open shadow root. Properties `scene`,
+  `presentation` and `selected`; event `metaspec-select` (bubbling, composed, the selection as
+  `detail`). It mounts `GraphView` or `GraphSwitch` in select mode (`interaction: 'select'`,
+  story:graph-select-out), where a box or edge is no link, so it needs no per-instance link
+  props; `configure` stays as it is for the docs site. `selected` takes one ref, an array or
+  none and is passed on as an array. A Vue or React page sets the properties; no wrapper.
+- **D471.** The input is what `metaspec docs build` writes, at build time: `data["scene-N"]` of
+  `<out>/<pack>/pages/<id>.json`, a `metaspec-scene/1` or a `GraphSwitchData`, and
+  `presentation` of `site.json`. No layout in the page, no WASM, no new verb.
+- **D472.** The shadow root's one style sheet is `styles.css` and `palette.css` with `:root` as
+  `:host`. `src/palette.css` is a copy of `fixtures/expected/site/palette.css`, compared byte for
+  byte by a test, and ships as `dist/palette.css`. The dark selectors stay as they are and do not
+  reach into the shadow root; theming is `story:graph-theme-tokens`.
+- **D473.** `ICONS` (`src/icons.ts`) is the table of `crates/metaspec-layout/src/icons.rs`, with
+  the sha256 of that file; a test rewrites or compares it. The element draws with it where the
+  presentation names no icon, so a page without `site.json` still draws metaspec's icons.
+- **D474.** esbuild bundles the element with React (production, minified) into one file,
+  `dist/element.js`, which a page loads with no bundler; `sideEffects` names it, so a
+  consumer's bundler keeps its `customElements.define`. A React page that uses it carries a
+  second React; the element's root is its own.
+- **D475.** Each element's React ids carry its own prefix (`identifierPrefix`), so two embeds of
+  one scene share no id; a removal unmounts the root after the task, a move keeps it; a property
+  set before the element was defined is taken when it upgrades.
+- **D476.** The package's version is the workspace version (`scripts/ui-version.sh check`, in
+  `check:scripts` and the `version` job of `release.yml`; `sync` rewrites it and the two exact
+  pins). `publish-ui.yml` runs `npm publish --dry-run` with no token on a pull request; the
+  publish job runs on a version tag only, in the protected environment `npm`, after the pack
+  job. The first real publish waits for the owner's word; whether the npm scope `@beyond10x` is
+  held is not established here.
+- **D477.** The shadow sheet starts with a `:host` rule (`HOST_RESET`) that resets the text
+  properties an ancestor passes on by inheritance: `direction: ltr; letter-spacing: normal;
+  word-spacing: normal; text-transform: none; font-style: normal; font-variant: normal;
+  line-height: normal; text-align: start`, and with them the rest of that class, which also moves
+  or widens a label metaspec measured: `writing-mode`, `font-weight`, `font-stretch`,
+  `font-kerning`, `font-feature-settings`, `font-variation-settings`, `font-size-adjust`,
+  `text-indent`, `text-shadow`, `white-space`, `word-break`, `-webkit-text-stroke-width`. A
+  right-to-left page or a styled container leaves the drawing's text as on a plain page.
+  `font-family` and `font-size` are not reset: the drawing sets both, and the page's font
+  variables (`--b10x-font-sans`) are meant to reach it.
+- **D478.** `scene` takes an object or its JSON text, set as a property or as the attribute
+  `scene` (observed); so do `presentation` and `selected`. A scene is a `metaspec-scene/1` whose
+  top-level fields have their types (`readScene`), or a `GraphSwitchData` of two; a presentation
+  has `blocks`, `groups`, `icons` and `vocabulary` (`readPresentation`). Input that is neither
+  draws nothing, never throws, and dispatches `metaspec-error` (bubbling, composed) with
+  `{reason}`; a scene of the right shape that still fails to draw is caught by an error boundary
+  and is the same event. A `selected` that is no ref is the event too, and the drawing shows none
+  selected.
+- **D479.** The publish job needs the job `allowed`, which runs only when the repository variable
+  `METASPEC_UI_PUBLISH` is `yes`; a job whose need was skipped is skipped. So a version tag
+  publishes only with that variable, the protected environment `npm` and its token `NPM_TOKEN`,
+  the owner's three settings (`web/ui/README.md`, "Publishing"); until then a tag publishes
+  nothing and creates no environment. `scripts/publish-ui.test.sh` compares the triggers, the
+  jobs and each `if:` whole and runs itself on nine mutants of the workflow (an added
+  `workflow_dispatch`, an `||` in a condition, a dropped need), each of which it must refuse.
+- `scripts/check-ui-package.sh` reads `npm pack --json` of npm 10 (a list) and of npm 11 and
+  later (an object by package name) through `scripts/ui-pack-files.mjs`, and typechecks the
+  README's React form against the tarball's types (`React.JSX.IntrinsicElements` of
+  `<metaspec-graph>`, declared by `element.tsx`). `react` and `react-dom` are optional peers
+  (`peerDependenciesMeta`), since the element bundles its own React. The README's plain HTML page
+  loads `dist/element.js` by its path; a bare import needs an import map or a bundler.
+- Tests on hand-written scenes of invented words (`web/ui/test/element.test.tsx`,
+  `web/ui/test/embed-assets.test.tsx`, `scripts/ui-version.test.sh`,
+  `scripts/publish-ui.test.sh`, `scripts/check-ui-package.test.sh`); `scripts/check-ui-package.sh`
+  packs the tarball and bundles it in a scratch consumer under `target/ui-consumer`; the UX lane
+  draws the element under hostile global `svg` rules, under an ancestor that sets every text
+  property of D477, and as the README's plain HTML page from the README's own text
+  (`web/site/e2e/element.spec.ts`). Adversary cases: `web/ui/test/element-adversary.test.tsx`,
+  `web/ui/test/element-jsx.test.tsx`, `web/site/e2e/element-adversary.spec.ts`,
+  `scripts/publish-ui-adversary.test.sh`.
+
 ## Open questions
 
 Each with the default this design takes.

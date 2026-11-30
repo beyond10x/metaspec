@@ -76,7 +76,8 @@ other.
   each with its recorded search result `--result fixtures/expected/search/<pack>.json`, `--check` against the
   one committed site `fixtures/expected/site`, which holds those results; every build that
   compares itself with that site passes them), `check:web` (tsc of `web/ui` and `web/docusaurus`, vitest of
-  `web/ui` on the committed pages of both fixture packs; needs `task web:install`), and
+  `web/ui` on the committed pages of both fixture packs, and `scripts/check-ui-package.sh`, the
+  published package as a consumer gets it; needs `task web:install`), and
   `scripts/check-vocabulary.sh` on the fixture packs (it searches `crates/`, `web/src` and
   `web/*/src`, not the manifests). A command of the gate that is no cargo call starts with
   `{{.SLOT}}`, which is `slot` where slot is installed and empty in CI.
@@ -88,8 +89,15 @@ other.
   axe runs once per page and theme, in the page (`setLegacyMode`): the default mode opens a blank
   page per call, and four calls per page cost the step 100 s on a loaded host. Run it after a
   change under `web/` or of the generated pages.
-- `web/` is one npm workspace (`ui`, `docusaurus`, `site`). Its packages are private and never
-  published. `@beyond10x/docs-system` is a git dependency of the workspace root, pinned at the
+- `web/` is one npm workspace (`ui`, `docusaurus`, `site`). One package is published:
+  `@beyond10x/metaspec-ui` (`web/ui`, the components and the web component `<metaspec-graph>`),
+  on npm by `.github/workflows/publish-ui.yml`. A pull request runs `npm publish --dry-run` with
+  no token; the real publish runs only on a version tag, in the protected environment `npm`, and
+  only while the repository variable `METASPEC_UI_PUBLISH` is `yes`. The variable, the environment
+  and its secret `NPM_TOKEN` are the owner's settings (`web/ui/README.md`, "Publishing"); until
+  the owner sets them, a version tag publishes nothing. Never set them, push a tag or publish. Its version is the workspace version of `Cargo.toml`, and the
+  other two pin it exactly (`scripts/ui-version.sh check`, `sync` rewrites them). `docusaurus`
+  and `site` are private and never published. `@beyond10x/docs-system` is a git dependency of the workspace root, pinned at the
   commit agenticspec uses; `.npmrc` allows git for the root only. `npm ci` runs without slot;
   builds and tests run through it.
 - One site, titled metaspec, holds every pack, each under `/<pack>` with its own navbar item and
