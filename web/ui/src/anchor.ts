@@ -12,3 +12,12 @@ export function viewKey(id: string): string {
   }
   return out;
 }
+
+/**
+ * The id prefix of a view's drawing (D510): `v-` and its {@link viewKey} with `/` as `.`, which no
+ * key holds, as metaspec's static page writes it (`metaspec_layout::svg::view_prefix`). It is a
+ * function of the view id alone, so a scene draws the same ids whatever was mounted before it.
+ */
+export function viewPrefix(id: string): string {
+  return `v-${viewKey(id).replace(/\//g, '.')}`;
+}

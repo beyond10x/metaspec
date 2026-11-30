@@ -15,6 +15,22 @@
   it. Without `inactive` every page draws as before, byte for byte. New vitest
   `web/ui/test/inactive.test.tsx`.
 
+- The embedded graph draws the same bytes for the same input (`story:graph-deterministic-embed`,
+  D510 to D519). A drawing's ids come from its view id, `v-` and the view's key with `/` as `.`,
+  as on the static page, in place of React's `useId`; `<metaspec-graph>` drops its per-element
+  `identifierPrefix` and instance counter, so two elements of one scene, a second page load, a
+  removal and re-add, a move, a switch there and back, a selection in another order and an
+  element made before the first mount all give the same `svg.sa-scene` bytes, and two embeds
+  carry the same ids, each in its own shadow root. A nested drawing's marker is
+  `<prefix>-n0arrow` (was `<prefix>-n0-arrow`), so no two views' ids meet. New: the element's
+  `updateComplete`, a promise that settles once what was set is drawn, the frame's scroll region
+  included (`useScrollRegion` measures in a layout effect). New: an optional `idPrefix` of
+  `GraphView` and `GraphSwitch`, for a page that draws one view twice; without it the ids are the
+  view's. The docs site's React markup changes in its ids only; the committed site is unchanged.
+  New tests `web/ui/test/determinism.test.tsx`, `web/ui/test/determinism-adversary.test.tsx` and
+  `web/site/e2e/determinism.spec.ts`; `norm()` is gone from `web/ui/test/select-out.test.tsx`
+  and `web/ui/test/inactive.test.tsx`.
+
 - The embedded graph tells the host what was selected (`story:graph-select-out`, D450 to D456).
   `GraphView` and `GraphSwitch` of `web/ui` take `interaction` (`navigate`, the default, or
   `select`), `onSelect` and `selected`; new types `Interaction`, `Selection`, `SelectionRef` and

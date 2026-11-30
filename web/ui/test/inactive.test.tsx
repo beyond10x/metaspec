@@ -77,12 +77,6 @@ function dimmed(container: Element, kind: 'box' | 'edge' | 'badge'): string[] {
     .map((g) => g.getAttribute('data-id') ?? '');
 }
 
-/** The markup with the drawing's own id prefix (from `useId`, which differs between two renders) as `P`. */
-function norm(html: string): string {
-  const p = /id="(sa-g[^"]*)-t"/.exec(html)?.[1];
-  return p ? html.split(p).join('P') : html;
-}
-
 function geometry(container: Element): string[] {
   return [...container.querySelectorAll('*')].map((el) =>
     ['x', 'y', 'width', 'height', 'd', 'cx', 'cy', 'r', 'viewBox'].map((a) => `${a}=${el.getAttribute(a) ?? ''}`).join(' '),
@@ -210,12 +204,12 @@ describe('inactive parts are dimmed with their links (story:graph-inactive-parts
     const before = JSON.stringify(data);
     const {container, rerender} = render(<ui.GraphView data={data} />);
     const shape = geometry(container);
-    const plain = norm(container.innerHTML);
+    const plain = container.innerHTML;
     act(() => rerender(<ui.GraphView data={data} inactive={['X', 'A', 'B']} />));
     expect(dimmed(container, 'box')).toEqual(['A', 'X', 'B']);
     expect(geometry(container)).toEqual(shape);
     act(() => rerender(<ui.GraphView data={data} inactive={[]} />));
-    expect(norm(container.innerHTML)).toBe(plain);
+    expect(container.innerHTML).toBe(plain);
     expect(JSON.stringify(data)).toBe(before);
   });
 
@@ -366,10 +360,10 @@ describe('inactive parts are dimmed with their links (story:graph-inactive-parts
       [edge('A->nobody', 'A', 'nobody'), edge('A~r1', 'A', 'r1', {count: 1, links: ['A->inside']})],
     );
     const {container, rerender} = render(<ui.GraphView data={data} />);
-    const plain = norm(container.innerHTML);
+    const plain = container.innerHTML;
     for (const inactive of [['nobody'], ['unknown'], ['inside'], ['nobody', 'unknown', 'inside']]) {
       expect(() => act(() => rerender(<ui.GraphView data={data} inactive={inactive} />))).not.toThrow();
-      expect(norm(container.innerHTML), inactive.join(',')).toBe(plain);
+      expect(container.innerHTML, inactive.join(',')).toBe(plain);
     }
     act(() => rerender(<ui.GraphView data={data} inactive={['A', 'nobody', 'inside']} />));
     expect(dimmed(container, 'box')).toEqual(['A']);

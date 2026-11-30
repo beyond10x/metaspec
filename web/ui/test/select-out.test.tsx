@@ -109,12 +109,6 @@ function drawn(container: HTMLElement, id: string, kind = 'box'): Element[] {
   return [...container.querySelectorAll(`g.sa-scene__${kind}`)].filter((g) => g.getAttribute('data-id') === id);
 }
 
-/** The markup with the drawing's own id prefix (from `useId`, which differs between two renders) as `P`. */
-function norm(html: string): string {
-  const p = /id="(sa-g[^"]*)-t"/.exec(html)?.[1];
-  return p ? html.split(p).join('P') : html;
-}
-
 function select(data: Scene, selected?: {kind: 'part' | 'link'; id: string}[]) {
   const onSelect = vi.fn<(s: Selection) => void>();
   const view = render(<ui.GraphView data={data} interaction="select" onSelect={onSelect} selected={selected} />);
@@ -183,10 +177,10 @@ describe('select mode of GraphView (story:graph-select-out)', () => {
 
   it('row 5: the default mode is navigate, unchanged, and emits nothing', () => {
     const onSelect = vi.fn();
-    const plain = norm(render(<ui.GraphView data={scene()} />).container.innerHTML);
+    const plain = render(<ui.GraphView data={scene()} />).container.innerHTML;
     cleanup();
     const nav = render(<ui.GraphView data={scene()} interaction="navigate" onSelect={onSelect} selected={[{kind: 'part', id: 'p1'}]} />);
-    expect(norm(nav.container.innerHTML)).toBe(plain);
+    expect(nav.container.innerHTML).toBe(plain);
     expect(nav.container.querySelector('a[href="/x/focus/p1"]')).not.toBeNull();
     expect(nav.container.querySelector('a[href="#view-v/r1"]')).not.toBeNull();
     expect(nav.container.querySelector('a[href="#finding-1"]')).not.toBeNull();
