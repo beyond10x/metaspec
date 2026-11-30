@@ -3161,7 +3161,9 @@ wider than 1198 px (the widest 2646).
   the links inside the row and of those from the row just above it, with 10 px between two
   labels and the margins; a row ends before the box that would make its boxes or that label row
   wider than the bound. The labels of longer links (between rows further apart) and the gaps
-  their routes pass are not counted. A band's title is not cut: a title (with its `(k/m)`)
+  their routes pass are counted after the cut: a row of labels still past the bound is stacked
+  on lines (D560), and a band whose row of boxes passes it with its gaps is cut once more with
+  the gaps counted (D563). A band's title is not cut: a title (with its `(k/m)`)
   wider than the bound makes the scene that wide, whatever the cut; counting it in the span
   would only stand every box alone.
 - **D267.** No new fixture pack: the tests draw hand-built graphs of invented words. Rows
@@ -4320,6 +4322,67 @@ The decisions D1 to D12 of the story, each taken on its default.
 - Tests: `crates/metaspec-graph/tests/` (one binary; rows 4 to 12 of the story), among them
   seven size cases, one per predicate, on 1,000 nodes and 20,000 edges in three shapes (random, a
   chain whose witness has 999 edges, one component), each answer under 5 s, the build untimed.
+
+## Decided: wrap_width counts the rows of labels and the gaps (2026-11-30)
+
+`story:rows-wrap-width-labels` of `epic:cloudspec-pack`: `wrap_width` did not bound a layered
+`rows` scene whose width is made by a row of labels or by the gaps of the routes, a gap the cut of
+D290 does not count. cloudspec 3819044, `architectures/groups.yaml`: a rows view
+`collapse: { blocks: [architecture], groups: [{ block: edge }] }` with `wrap_width: 400` was
+487 px (a row of 8 labels, 448 px with its gaps and margins, which the cut did not narrow); a
+plain rows view with `wrap_width: 600` was 700 px (96 gaps for 31 links in its rows of boxes).
+
+- **D560.** A row of labels that the sweeps and the pull-in (D265) leave past the bound stacks its
+  pills on lines: its gaps are pulled in alone, then each pill, in the row's order, goes on the
+  first line where it fits from the left margin, 10 px after the pill before it, its right edge
+  within the bound less the margin; a pill that fits no line starts a new one. A row of labels
+  within the bound, and every row of a view without `wrap_width`, keeps one line and its places.
+- **D561.** Lines are one pill (18 px) and 4 px apart: a stacked row is 22 px higher per line
+  after the first, and nothing else of the scene's height changes. An edge goes to its pill on
+  its line; a gap passes the whole stacked row.
+- **D562.** A pill keeps 10 px clear of each gap that crosses its row (8 px wide), as two items of
+  a row of labels keep apart. A pill that fits a new line only over a gap is drawn at the left
+  margin over it, within the bound.
+- **D563.** After a first pass, a row of two boxes or more that is still past the bound (its
+  boxes and the gaps of the links that cross it, after the pull-in) has its band cut once more:
+  on a second pass the cut of that band counts in each row the links from a row above it to a
+  row below it, each at the most room a gap can take in a row of boxes whatever the order
+  (8 px and 10 px, and for two of them 8 px more: a gap beside a box at an end, 18 px). The other
+  bands keep the cut of D290. At most two passes; the second's scene is drawn whether or not a
+  row still passes, each band cut as D568 keeps it. The same input draws the same scene.
+- **D564.** What may still pass the bound: one box, one label or one title wider than it (D290);
+  a row of one box with more gaps than the bound holds, which no cut narrows; and a row of labels
+  with more gaps than the bound holds (D569).
+- **D565.** A view without `wrap_width`, a scene within its bound and a direct view take neither
+  step: on cloudspec 3819044, with four rows views added to every class with views (the two above
+  and the same two without the key), 721 of 722 pages are byte for byte as before; on the 722nd,
+  `architecture/groups`, exactly the two scenes over their bound changed. The committed scenes,
+  pages and site of the fixture packs do not change. A direct view (D361) has no row of labels and
+  no gap, so its `wrap_width` was exact already.
+- **D566.** cloudspec 3819044 `groups.yaml`: collapsed at 400, 487 to 400 px wide, 706 to 728 px
+  high (one line more); plain at 600, 700 to 600 px wide, 14 to 16 rows, 1664 to 1900 px high;
+  each scene with the boxes (id, width, height) of the view without the key. Row `width:labels`
+  of `scripts/acceptance.d/cloudspec-width.sh` renders a scratch copy of `packs/cloudspec.yaml`
+  with those four views; `packs/cloudspec.yaml` does not change.
+- **D567.** The cases are `crates/metaspec-layout/tests/cases/wrap_width_labels.rs`: a row of
+  twelve labels above a band of one box, a gap crossing a stacked row, the bound exactly met and
+  one px less, a band cut again for its gaps, and a row whose two gaps lie at its ends, cut only
+  when each counts 8 px more (D563); each under 0.2 s.
+
+Adversary pass 1 on the story, accepted by the coordinator
+(`crates/metaspec-layout/tests/cases/wrap_width_labels_adversary.rs`):
+
+- **D568.** The second pass keeps a cut band only when its widest row with its gaps counted
+  (D563) is narrower than that band was after the first pass (its widest row of boxes, after the
+  pull-in); otherwise the band stays as the first pass drew it. A cut moves a box into a later row
+  that the links of the boxes before it then cross: at `wrap_width` 292 a band of two boxes cut in
+  two drew 566 px where the first pass was at most 358 px. So the second pass never widens the
+  scene by a row of boxes.
+- **D569.** D564 also lists a row of labels that holds the gaps of links crossing it from bands
+  above and below (links that span three bands or more): between two rows of one box, 12 links
+  that cross the row above it and 12 that cross the row below it put 24 gaps in it, 454 px at
+  their tightest at `wrap_width` 400, while each row of boxes holds 12 and fits. No cut of one
+  band narrows it; the scene is that row's width, and every row of boxes keeps within the bound.
 
 ## Open questions
 

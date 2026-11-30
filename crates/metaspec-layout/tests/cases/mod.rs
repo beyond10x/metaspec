@@ -39,3 +39,5 @@ mod wrap;
 mod wrap_adversary;
 mod wrap_width;
 mod wrap_width_adversary;
+mod wrap_width_labels;
+mod wrap_width_labels_adversary;
