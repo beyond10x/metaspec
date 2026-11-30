@@ -10,6 +10,7 @@ export {GraphSwitch} from './GraphSwitch.js';
 export {GraphView} from './GraphView.js';
 export {Icon, styleOf, word} from './Icon.js';
 export {ICONS} from './icons.js';
+export {inactiveParts, type Inactive} from './inactive.js';
 export {KpiCatalogue} from './KpiCatalogue.js';
 export {LayerMap} from './LayerMap.js';
 export {LiveMarks} from './LiveMarks.js';

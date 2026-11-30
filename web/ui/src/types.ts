@@ -359,6 +359,14 @@ export interface SelectProps {
   selected?: readonly SelectionRef[];
 }
 
+/**
+ * The parts a host marks inactive, by part id (D530): `GraphView` and `GraphSwitch` draw their boxes
+ * and the edges and badges at them dimmed. A matrix ignores it.
+ */
+export interface InactiveProps {
+  inactive?: readonly string[];
+}
+
 export interface FindingRow {
   n: number;
   rule: string;

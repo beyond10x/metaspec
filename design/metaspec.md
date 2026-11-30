@@ -3734,6 +3734,58 @@ the owner's default.
   `web/ui/test/element-jsx.test.tsx`, `web/site/e2e/element-adversary.spec.ts`,
   `scripts/publish-ui-adversary.test.sh`.
 
+## Decided: inactive parts are dimmed with their links (2026-11-30)
+
+`story:graph-inactive-parts`: a host page that draws a running system with `GraphView` marks the
+parts that are not running, and the drawing dims them and their links without a new layout.
+
+- **D530.** `GraphView` and `GraphSwitch` take `inactive`, a list of part ids (`InactiveProps` in
+  `web/ui/src/types.ts`). It needs no live store and is no field of the document. Absent or empty,
+  the view draws as before, byte for byte; the docs site sets none, so every committed page draws
+  as before.
+- **D531.** A box is dimmed when its own id is named: a part's box, a collapsed region's box, a
+  container. A ghost is never dimmed. A part drawn in two boxes with one id dims both. The children
+  of a dimmed container are not dimmed.
+- **D532.** A group box (`members`, or `collapsed.members`) is dimmed only when every part it stands
+  for is named, never by one of them.
+- **D533.** An edge and a hub badge follow their end boxes: dimmed when the box at `from` or at `to`
+  is dimmed, once when both are. The ids a rolled-up edge or badge stands for (`links`) are not
+  read, so a region with one inactive part inside dims neither its box nor its edges.
+- **D534.** An id no box draws (an unknown id, a part inside a collapsed region) and a ghost's id
+  are ignored and not counted. `inactiveParts(scene, inactive)` (`web/ui/src/inactive.ts`, exported)
+  derives the dimmed boxes, edges and badges on each render; it writes neither the scene nor the
+  list.
+- **D535.** A dimmed group carries `sa-scene__box--inactive`, `sa-scene__edge--inactive` or
+  `sa-scene__badge--inactive`; one rule sets `opacity: var(--sa-inactive-opacity, 0.7)` on the
+  three and nothing else, so nothing moves or changes size (the default: D540).
+- **D536.** A dimmed group also carries `data-inactive="true"`, and its `<title>` ends in a line
+  `inactive`, so the state does not rest on the colour alone.
+- **D537.** The live strip (D443) and the finding marks of a dimmed part stay at full strength:
+  they lie in layers of their own, outside the box group. In select mode a dimmed part stays a
+  button that emits its selection, with its `aria-pressed` and no `aria-disabled`.
+- **D538.** A matrix ignores `inactive` and draws no dimming, as it draws no live state.
+- **D539.** The whole drawing re-renders when `inactive` changes. A toggle writes only the class,
+  `data-inactive` and `<title>` of the groups of that part and of the edges and badges at it; a new
+  list with the same ids writes nothing.
+- **D540.** A dimmed part stays readable and operable: it is still a link or a button (D537), so
+  the contrast rules of the palette hold for it. The whole group is dimmed, at a default high
+  enough for that: at `0.7` on the committed palette, text on its dimmed fill or on the page keeps
+  at least 5.72:1 (light) and 6.30:1 (dark), the selected stroke at least 3.11:1 and 4.52:1. A
+  second rule sets `opacity: 1` on the three classes at `:focus-visible`, so the focus ring keeps
+  its full contrast (6.70:1 and 10.48:1). Chosen over dimming only fills, strokes and lines
+  because it needs the least CSS: one value and one rule. 0.4 put text at 2.35:1 and the ring at
+  1.96:1. The title line still says `inactive` (D536).
+- **D541.** Every group drawn for a dimmed edge is dimmed, the pill of a marked direct edge in the
+  layer of the marks (D366) too. That pill is matched by the edge's place in the scene, the index
+  `inactiveParts` names, never by its place among the marked edges.
+- **D542.** `inactive:css` asserts the default of the rule by D540's figures (text 4.5:1, selected
+  stroke 3:1, both themes, on the committed palette) and the `:focus-visible` rule, so a default of
+  0 or 0.4 fails.
+- Tests on stub scenes: `web/ui/test/inactive.test.tsx`, rows `inactive:*`; `inactive:no-layout`
+  also renders every committed scene of `fixtures/expected/site` with and without `inactive`;
+  `inactive:direct-pill` names each part of every scene of `fixtures/expected/route-direct` in
+  turn. Adversary cases `web/ui/test/inactive-adversary.test.tsx`.
+
 ## Open questions
 
 Each with the default this design takes.

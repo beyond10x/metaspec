@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- The embedded graph dims inactive parts with their links (`story:graph-inactive-parts`, D530 to
+  D542). `GraphView` and `GraphSwitch` of `web/ui` take `inactive`, a list of part ids (new type
+  `InactiveProps`; new function `inactiveParts`). A named part's boxes, a group box whose parts are
+  all named, and each edge and hub badge at such a box get `sa-scene__box--inactive`,
+  `sa-scene__edge--inactive` or `sa-scene__badge--inactive`, `data-inactive="true"` and a last
+  title line `inactive`, drawn at `opacity: var(--sa-inactive-opacity, 0.7)`, a default at which
+  text keeps 4.5:1 and the selected stroke 3:1 in both themes; focused, a dimmed group is drawn at
+  full strength. The pill of a marked direct edge, drawn over the boxes, is dimmed with its edge.
+  Nothing moves; ghosts, unknown ids and the links a rolled-up edge stands for are ignored; live
+  marks and finding marks stay at full strength; a dimmed part stays selectable; a matrix ignores
+  it. Without `inactive` every page draws as before, byte for byte. New vitest
+  `web/ui/test/inactive.test.tsx`.
+
 - The embedded graph tells the host what was selected (`story:graph-select-out`, D450 to D456).
   `GraphView` and `GraphSwitch` of `web/ui` take `interaction` (`navigate`, the default, or
   `select`), `onSelect` and `selected`; new types `Interaction`, `Selection`, `SelectionRef` and

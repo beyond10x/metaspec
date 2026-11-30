@@ -217,6 +217,8 @@ svg.sa-scene { display: block; max-width: none; height: auto; font-family: var(-
 .sa-scene__box--selected > .sa-scene__body { stroke: var(--sa-link); stroke-width: 3; }
 .sa-scene__edge--selected > path { stroke: var(--sa-link); stroke-width: 2.4; }
 .sa-scene__edge--selected .sa-scene__pill, .sa-scene__badge--selected .sa-scene__pill { stroke: var(--sa-link); stroke-width: 2; }
+.sa-scene__box--inactive, .sa-scene__edge--inactive, .sa-scene__badge--inactive { opacity: var(--sa-inactive-opacity, 0.7); }
+.sa-scene__box--inactive:focus-visible, .sa-scene__edge--inactive:focus-visible, .sa-scene__badge--inactive:focus-visible { opacity: 1; }
 .sa-matrix__select { font: inherit; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .sa-matrix__select[aria-pressed='true'] { outline: 2px solid var(--sa-link); outline-offset: 1px; border-radius: 3px; }
 .sa-matrix__select:focus-visible { outline: 2px solid var(--sa-link); outline-offset: 2px; }
