@@ -1,0 +1,8 @@
+{
+  "format": "metaspec-quality-baseline/1",
+  "pack": "orchard",
+  "measure": "layering",
+  "value": 0,
+  "direction": "lower_is_better",
+  "source_digest": "sha256:70d7c4c045ba13468e1b4a3b571d18ac1e9a69e077d3688072b3c0754714152a"
+}

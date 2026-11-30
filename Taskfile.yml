@@ -65,6 +65,16 @@ tasks:
     cmds:
       - scripts/check-spec-conform.sh --slow
 
+  check:layering:slow:
+    desc: The slow lane of the recorded compile answer of the measure layering, not part of check. Compiles its sources with ess again (fixtures/packs/harbor/blocks with fixtures/ess/layering/source.patch) and compares the bytes with fixtures/ess/layering/compile.json and the digests with fixtures/ess/layering/sources.sha256 (scripts/record-layering.sh --check); the test step compares the digests only.
+    cmds:
+      - scripts/record-layering.sh --check
+
+  record:layering:
+    desc: Write the recorded compile answer of the measure layering, fixtures/ess/layering/compile.json, and the digests of its sources, fixtures/ess/layering/sources.sha256, with ess (scripts/record-layering.sh). Not part of check.
+    cmds:
+      - scripts/record-layering.sh
+
   check:rust:
     desc: Format and lint the Rust workspace, and lint it for x86_64-pc-windows-msvc too (no link), so that the Windows paths behind cfg keep building between releases.
     cmds:

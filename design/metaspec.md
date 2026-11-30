@@ -1677,6 +1677,59 @@ metaspec", "or navigation". One site holds every pack; this replaces the site pe
     the optional `visibility` (`metaspec.packs.Visibility`, `public` or `private`), as
     `metaspec-quality/1` has it.
 
+- `layering` (`story:spec-quality-layering`, `quality/spec/layering.rs`) reads the compiled
+  model the pack was loaded with (`Pack::model`, `ess specify compile --format json`); ess does
+  not run again. Block A depends on block B when a member of A (an entity, command, event, view,
+  error or type of its domain) names a declared type of B, directly or through the declared
+  types it names, or the identity type of an entity of B, or when an entity of A has a relation
+  to an entity of B: one edge per pair of blocks, with one reference per member and per relation
+  behind it (`layering::dependencies`). The value is the edges to a higher layer plus the edges
+  inside one layer that lie on a cycle inside it; behind: those edges, kind `edge`,
+  `<from>-><to>` by the blocks' names, in the order of the blocks. The recorded answer
+  `fixtures/ess/layering/compile.json` is a fixture pack's compiled model with one upward edge
+  and one cycle of two blocks inside one layer added; the tests load that pack with it in place
+  of ess and read 3. The acceptance rows (`scripts/acceptance.d/spec-quality-layering.sh`) count
+  the same edges apart from metaspec, with jq on the pack's own compile answer and layer
+  directories, and hold orgspec and agenticspec against their own `scripts/check-layers.sh`.
+  - D420: a name belongs to the domain whose entity it identifies, else to the domain whose
+    member lists in `domains` name it, else to the longest domain of the model it starts with
+    followed by a dot; never to a fixed number of its segments (orgspec's script takes two).
+  - D421: a block in no numbered layer directory makes the measure a gap (`needs: L0`) naming
+    every such block: its edges have no layer to be held against, and a value without them would
+    be a silent zero.
+  - D422: layers are compared by their number, as the packs' scripts compare them.
+  - D423: a binding of `components.yaml` from an event of A to a command of B, which
+    agenticspec's script also counts, is not an edge here: the compiled model's bindings are
+    wiring, and three kinds of reference are what every pack's script shares. Found while
+    building: cloudspec measures 1 (a value type of its layer-0 block names the identity type
+    of an entity of a higher block), while its own `scripts/check-layers.sh`
+    passes, because it lets a value type of that block name the identifiers it holds. The
+    measure keeps the rule of the other two scripts; cloudspec is not among the acceptance rows.
+  - D424: a compiled model with a table or list the dependencies are read from missing where
+    the model needs it or of another shape makes the measure a gap (`needs: L0`) naming it,
+    never a value (`layering::unreadable`): `domains` and each domain a map, a domain's member
+    lists lists of names, a member table a map when it is there and there when a domain lists
+    a member of its kind, each listed member in its table, each member a map, the relations of
+    an entity a list when they are there, each relation a map with a target. ess writes all of
+    them; a model without one would read as fewer edges, a silent zero. A table of a kind no
+    domain lists may be missing.
+  - D425: the recorded answer is held to its source. `scripts/record-layering.sh` (`task
+    record:layering`) copies the fixture pack's blocks, applies
+    `fixtures/ess/layering/source.patch` (two fields of one entity, naming the identity types
+    of an entity of a higher block and of a block of its own layer that depends on it), runs
+    ess there and writes the answer and `fixtures/ess/layering/sources.sha256`: the sha256 of
+    every file of those blocks, of the patch, of the script and of the answer. A test compares
+    those digests and runs no ess; a change to a source fails it. The slow lane `task
+    check:layering:slow` compiles again and compares the bytes.
+  - D426: the row `quality:layering-pairs` of orgspec and agenticspec compares the set of
+    dependency pairs metaspec reads (`layering::dependencies`, printed by the example
+    `layering_pairs` of metaspec-core on the pack's compile answer) with the pairs the pack's
+    own `scripts/check-layers.sh` reads (the `edges.txt` it writes under its
+    `target/check-layers/`, without bindings, D423), not only the value 0 against its exit. A
+    rule the jq copy of the rows shares with metaspec is thereby held to the pack's own script.
+    A script that writes no such list gives `-` and a reason saying so. The fixture packs have
+    no script of their own; their rows keep the jq copy.
+
 ## Decided: containment by `in` and `per` at once (2026-11-28)
 
 `story:contain-in-and-per` of `epic:cloudspec-pack`: cloudspec places one part `in` a part and
