@@ -26,7 +26,8 @@
       "berth_without_quay": 0,
       "vessel_without_berth": 1,
       "mooring_without_berth": 1,
-      "border_names_nothing": 1
+      "border_names_nothing": 1,
+      "vessel_unmoored_count": 1
     }
   }
 ]

@@ -872,10 +872,16 @@ fn every_page_the_index_and_each_pack_site_follow_their_schemas_and_the_counts_o
         );
         assert_eq!(site["counts"]["pages"].as_u64().unwrap(), pages, "{name}");
         let checked = &entry["check"];
-        let sum = ["valid", "refused", "not_checked"]
-            .iter()
-            .map(|k| checked[k].as_u64().unwrap())
-            .sum::<u64>();
+        let sum = [
+            "valid",
+            "refused",
+            "refused_as_expected",
+            "broken_accepted",
+            "not_checked",
+        ]
+        .iter()
+        .map(|k| checked[k].as_u64().unwrap())
+        .sum::<u64>();
         assert_eq!(
             sum,
             n("document"),
@@ -909,6 +915,89 @@ fn an_untrusted_site_says_its_documents_are_not_checked() {
         assert_eq!(entry["check"]["valid"], 0);
         assert_eq!(entry["check"]["refused"], 0);
     }
+}
+
+/// The stems of the documents of every class of a fixture's manifest marked `expect: invalid`,
+/// its paths of the form `<dir>/*<suffix>` listed by hand.
+fn broken_stems(dir: &Path) -> Vec<String> {
+    let manifest: Value =
+        serde_yaml_ng::from_str(&std::fs::read_to_string(manifest_of(dir)).unwrap()).unwrap();
+    let mut stems = Vec::new();
+    for class in manifest["documents"].as_array().unwrap() {
+        if class["expect"] != "invalid" {
+            continue;
+        }
+        for path in class["paths"].as_array().unwrap() {
+            let path = path.as_str().unwrap();
+            let (folder, suffix) = path
+                .split_once("/*")
+                .unwrap_or_else(|| panic!("{path}: a path of the form <dir>/*<suffix>"));
+            for entry in std::fs::read_dir(dir.join(folder)).unwrap().flatten() {
+                let file = entry.file_name().to_string_lossy().into_owned();
+                if let Some(stem) = file.strip_suffix(suffix) {
+                    stems.push(stem.trim_end_matches('.').to_string());
+                }
+            }
+        }
+    }
+    stems.sort();
+    stems
+}
+
+/// The check summary of the site of a copy of `fixture` whose recorded tool answers are those
+/// `keep` keeps (the tool passes a document without one, as its header says).
+fn summary_of_copy(name: &str, fixture: &Path, keep: impl Fn(&str) -> bool) -> Value {
+    let manifest: Value =
+        serde_yaml_ng::from_str(&std::fs::read_to_string(manifest_of(fixture)).unwrap()).unwrap();
+    let program = manifest["tool"]["run"][0].as_str().unwrap();
+    let root = scratch(name);
+    let dir = root.join(fixture.file_name().unwrap());
+    copy(fixture, &dir);
+    let answers = dir.join(program).parent().unwrap().join("answers");
+    for entry in std::fs::read_dir(&answers).unwrap().flatten() {
+        let file = entry.file_name().to_string_lossy().into_owned();
+        if !keep(file.trim_end_matches(".json")) {
+            std::fs::remove_file(entry.path()).unwrap();
+        }
+    }
+    let state = scratch(&format!("{name}-state"));
+    assert_eq!(trust(&state, &dir).status.code(), Some(0), "{name}");
+    let out = scratch(&format!("{name}-site"));
+    let run = docs(&state, &[dir], &out, &[]);
+    assert_eq!(
+        run.status.code(),
+        Some(0),
+        "{name}: {}",
+        String::from_utf8_lossy(&run.stderr)
+    );
+    let index: Value =
+        serde_json::from_str(&std::fs::read_to_string(out.join("index.json")).unwrap()).unwrap();
+    index["packs"][0]["check"].clone()
+}
+
+/// D417: the check summary of the site reads `expect: invalid`. A broken example the tool
+/// refuses is refused as expected and leaves the pack `valid`; one it accepts is a finding,
+/// `broken accepted`.
+#[test]
+fn the_site_summary_counts_a_refused_broken_example_as_expected_and_an_accepted_one_as_a_finding() {
+    let fixture = packs()
+        .into_iter()
+        .find(|d| !broken_stems(d).is_empty())
+        .expect("a fixture pack with a class marked expect: invalid");
+    let broken = broken_stems(&fixture);
+    let n = broken.len() as u64;
+    let refused = summary_of_copy("docs-broken-refused", &fixture, |stem| {
+        broken.iter().any(|b| b == stem)
+    });
+    assert_eq!(refused["status"], "valid", "{refused}");
+    assert_eq!(refused["refused"], 0, "{refused}");
+    assert_eq!(refused["refused_as_expected"], n, "{refused}");
+    assert_eq!(refused["broken_accepted"], 0, "{refused}");
+    let accepted = summary_of_copy("docs-broken-accepted", &fixture, |_| false);
+    assert_eq!(accepted["status"], "broken accepted", "{accepted}");
+    assert_eq!(accepted["refused"], 0, "{accepted}");
+    assert_eq!(accepted["refused_as_expected"], 0, "{accepted}");
+    assert_eq!(accepted["broken_accepted"], n, "{accepted}");
 }
 
 /// The text of the SVG of view `id` in a page `metaspec render` wrote.

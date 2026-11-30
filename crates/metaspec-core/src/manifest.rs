@@ -290,6 +290,19 @@ pub struct DocumentClass {
     /// when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub links: Vec<crate::links::Link>,
+    /// What the pack's own check is meant to say of the documents of the class: `invalid` for
+    /// broken examples, each meant to fail a rule. `metaspec pack check` counts them as
+    /// `counts.broken_documents`. Absent: no expectation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expect: Option<Expect>,
+}
+
+/// The expectation of a document class ([`DocumentClass::expect`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Expect {
+    /// Every document of the class is meant to fail a rule of the pack's check.
+    Invalid,
 }
 
 /// `sequences` of a `parts-links/1` class: the top-level key `at` of a document holds a list of

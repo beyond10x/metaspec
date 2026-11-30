@@ -3,7 +3,7 @@
   "pack": "harbor",
   "visibility": "public",
   "question": "specification",
-  "source_digest": "sha256:9a6ae8eb8a484242a6368cd0235f7d2b9616768d4cc1958e5c1873c2c6d0aadd",
+  "source_digest": "sha256:4a90a887ac98188f409553bb8adc439931f09e3ae9d4011576a12d5423347e94",
   "measurements": [
     {
       "measure": "validity.refusals",
@@ -40,8 +40,8 @@
       "unit": "count",
       "direction": "lower_is_better",
       "reading": {
-        "kind": "gap",
-        "gap": "not built yet"
+        "kind": "value",
+        "value": 0
       },
       "behind": []
     },
@@ -350,7 +350,7 @@
       "direction": "higher_is_better",
       "reading": {
         "kind": "value",
-        "value": 0.16666666666666666
+        "value": 0.14285714285714285
       },
       "behind": [
         {
@@ -368,6 +368,10 @@
         {
           "kind": "document",
           "name": "harbors/reef.yaml"
+        },
+        {
+          "kind": "document",
+          "name": "broken/no_quay.yaml"
         },
         {
           "kind": "document",
@@ -402,12 +406,6 @@
     }
   ],
   "gaps": [
-    {
-      "kind": "measure",
-      "feature": "layering",
-      "needs": null,
-      "summary": "not built yet"
-    },
     {
       "kind": "measure",
       "feature": "conformance.synthesized",

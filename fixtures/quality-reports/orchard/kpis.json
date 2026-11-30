@@ -88,7 +88,7 @@
       "direction": "higher_is_better",
       "reading": {
         "kind": "gap",
-        "gap": "not built yet"
+        "gap": "the check adapter reads no `counts` and no `kpis` (`tool.verbs.check.counts`, `tool.verbs.check.kpis`), so the check gives no KPI a value"
       },
       "behind": []
     },
@@ -98,7 +98,7 @@
       "direction": "higher_is_better",
       "reading": {
         "kind": "gap",
-        "gap": "not built yet"
+        "gap": "the check adapter reads no `counts` and no `kpis` (`tool.verbs.check.counts`, `tool.verbs.check.kpis`), so the check gives no KPI a value"
       },
       "behind": []
     },
@@ -118,7 +118,7 @@
       "direction": "lower_is_better",
       "reading": {
         "kind": "gap",
-        "gap": "not built yet"
+        "gap": "the check adapter reads no `counts` and no `kpis` (`tool.verbs.check.counts`, `tool.verbs.check.kpis`), so the check gives no KPI a value"
       },
       "behind": []
     },
@@ -143,14 +143,14 @@
     {
       "kind": "measure",
       "feature": "alive",
-      "needs": null,
-      "summary": "not built yet"
+      "needs": "L3",
+      "summary": "the check adapter reads no `counts` and no `kpis` (`tool.verbs.check.counts`, `tool.verbs.check.kpis`), so the check gives no KPI a value"
     },
     {
       "kind": "measure",
       "feature": "discrimination",
-      "needs": null,
-      "summary": "not built yet"
+      "needs": "L3",
+      "summary": "the check adapter reads no `counts` and no `kpis` (`tool.verbs.check.counts`, `tool.verbs.check.kpis`), so the check gives no KPI a value"
     },
     {
       "kind": "measure",
@@ -161,8 +161,8 @@
     {
       "kind": "measure",
       "feature": "redundancy",
-      "needs": null,
-      "summary": "not built yet"
+      "needs": "L3",
+      "summary": "the check adapter reads no `counts` and no `kpis` (`tool.verbs.check.counts`, `tool.verbs.check.kpis`), so the check gives no KPI a value"
     }
   ]
 }

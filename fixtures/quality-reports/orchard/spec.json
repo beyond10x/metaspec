@@ -40,8 +40,8 @@
       "unit": "count",
       "direction": "lower_is_better",
       "reading": {
-        "kind": "gap",
-        "gap": "not built yet"
+        "kind": "value",
+        "value": 0
       },
       "behind": []
     },
@@ -386,12 +386,6 @@
     }
   ],
   "gaps": [
-    {
-      "kind": "measure",
-      "feature": "layering",
-      "needs": null,
-      "summary": "not built yet"
-    },
     {
       "kind": "measure",
       "feature": "conformance.synthesized",

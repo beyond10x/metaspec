@@ -3,7 +3,7 @@
   "pack": "harbor",
   "visibility": "public",
   "question": "kpi_catalogue",
-  "source_digest": "sha256:9a6ae8eb8a484242a6368cd0235f7d2b9616768d4cc1958e5c1873c2c6d0aadd",
+  "source_digest": "sha256:4a90a887ac98188f409553bb8adc439931f09e3ae9d4011576a12d5423347e94",
   "measurements": [
     {
       "measure": "coverage.blocks",
@@ -89,7 +89,7 @@
       "direction": "higher_is_better",
       "reading": {
         "kind": "gap",
-        "gap": "not built yet"
+        "gap": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
       },
       "behind": []
     },
@@ -99,7 +99,7 @@
       "direction": "higher_is_better",
       "reading": {
         "kind": "gap",
-        "gap": "not built yet"
+        "gap": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
       },
       "behind": []
     },
@@ -119,7 +119,7 @@
       "direction": "lower_is_better",
       "reading": {
         "kind": "gap",
-        "gap": "not built yet"
+        "gap": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
       },
       "behind": []
     },
@@ -149,14 +149,14 @@
     {
       "kind": "measure",
       "feature": "alive",
-      "needs": null,
-      "summary": "not built yet"
+      "needs": "L3",
+      "summary": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
     },
     {
       "kind": "measure",
       "feature": "discrimination",
-      "needs": null,
-      "summary": "not built yet"
+      "needs": "L3",
+      "summary": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
     },
     {
       "kind": "measure",
@@ -167,8 +167,8 @@
     {
       "kind": "measure",
       "feature": "redundancy",
-      "needs": null,
-      "summary": "not built yet"
+      "needs": "L3",
+      "summary": "the tool of the pack is not trusted, so no document is checked; `metaspec trust` trusts it"
     }
   ]
 }

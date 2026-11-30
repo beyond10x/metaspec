@@ -1,0 +1,10 @@
+{
+  "measure": "discrimination",
+  "unit": "share",
+  "direction": "higher_is_better",
+  "reading": {
+    "kind": "gap",
+    "gap": "the check adapter reads no `counts` and no `kpis` (`tool.verbs.check.counts`, `tool.verbs.check.kpis`), so the check gives no KPI a value"
+  },
+  "behind": []
+}

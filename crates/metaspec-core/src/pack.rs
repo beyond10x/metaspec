@@ -2,7 +2,7 @@
 //! the documents of each class. Nothing of the pack is executed; the blocks are compiled with
 //! `ess specify compile`.
 
-use crate::manifest::{self, DocumentClass, Manifest, Shape, Visibility};
+use crate::manifest::{self, DocumentClass, Expect, Manifest, Shape, Visibility};
 use crate::paths::{relative_inside, resolved_inside, shown};
 use crate::report::{ClassRow, Counts, FORMAT, Issue, LayerRow, Report, ToolRow, ToolState};
 use serde_json::Value;
@@ -990,6 +990,13 @@ fn load_inherited(
         planned_blocks: planned.len(),
         document_classes: manifest.documents.len(),
         documents: documents.iter().map(Vec::len).sum(),
+        broken_documents: manifest
+            .documents
+            .iter()
+            .zip(&documents)
+            .filter(|(class, _)| class.expect == Some(Expect::Invalid))
+            .map(|(_, found)| found.len())
+            .sum(),
     };
     let report = Report {
         format: FORMAT,

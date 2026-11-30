@@ -1785,6 +1785,64 @@ metaspec", "or navigation". One site holds every pack; this replaces the site pe
   ("... it may read", per catalogue); its row first takes the events of its session IR, which
   the script declares (D403), from the events behind grounding.
 
+- alive, discrimination and redundancy (`story:kpi-quality-values`), in `quality/kpis/values.rs`,
+  read the check of every document (`quality/check_pass.rs`):
+  - D410: the check pass runs the manifest's check adapter on every readable document of every
+    `parts-links/1` class, as `metaspec render` does (trust in the state directory, the deadline
+    of `--deadline`, the adapter of the document's class, the document as metaspec draws it),
+    once per run of the question. The value of a KPI on a document is the entry of the check's
+    `counts` whose key equals the KPI id; a document whose check did not answer is left out, and
+    one that answered without `counts` gives no KPI a value. When no document answered the three
+    readings are gaps naming the first document's message.
+  - D411: the gaps, each `needs: L3` and named in this order: no check adapter (no
+    `tool.verbs.check`), a check adapter without `counts` (orchard), a tool the user has not
+    trusted (naming `metaspec trust`). No KPI catalogue is the gap of L1 the other KPI measures
+    name. A missing `counts` is named before trust: trusting the tool would not supply it.
+  - D412: discrimination counts an alive KPI with at least two distinct values over the
+    documents that have one; no alive KPI is a gap, never a share of 0 over 0. redundancy counts
+    the pairs of KPIs with at least two values whose values are equal on every document checked,
+    a document without a value agreeing only with one without a value. Behind it: the two KPIs of
+    each pair, pair after pair in the order of the catalogue, so a KPI in two pairs is named
+    twice. No pair is the value 0, also with no alive KPI.
+  - D413: `expect: invalid` (D31) is an optional field of every document class in
+    `metaspec-pack/1`; `metaspec pack check` writes `counts.broken_documents`, the documents of
+    such classes (0 without one). The field is additive and optional in
+    `metaspec-pack-check/1`, which keeps its version. `packs/orgspec.yaml` has the class `broken`
+    over `organizations/broken/*.yaml`, and `scripts/acceptance.sh` reads the broken designs from
+    the render of orgspec with that manifest: the manifest of its run made with `sed` is gone, and
+    the row `pages:organization` counts the pages of the class `organization` only. harbor has
+    the class `broken` (`broken/no_quay.yaml`, failing `berth_without_quay` alone); its recorded
+    answers `inlet.json`, `reef.json` and `no_quay.json` count `vessel_unmoored_count` in their
+    `tally`, beside every bylaw as `reef.json` did.
+  - D414: found while building: `packs/agenticspec.yaml` declares `check` with `counts: /counts`
+    (b788cc3), and `agenticspec sim check --json` counts rules there, 26 of which are ids of its
+    172 KPIs, so agenticspec reads values, not the gap "no check adapter" the story expected. The
+    acceptance shows that gap on `agenticspec-no-check`, a manifest of its run made from
+    `packs/agenticspec.yaml` without `tool`, and the gap naming `metaspec trust` on harbor with a
+    state directory in which nothing is trusted (`scripts/acceptance.d/kpi-quality-values.sh`).
+  Decided after the adversary's pass (2026-11-30):
+  - D415: a KPI is alive when the pack's tool reports a value for it on some document, read by
+    the check adapter at its `kpis` pointer or in its `counts`, either; a value of 0 counts as
+    reported. Where both name the KPI on one document, the entry at `kpis` is the value.
+    discrimination and redundancy read the same values; a value is a number, so `0` and `0.0`
+    are one value. This replaces "the entry of the check's `counts`" of D410, and the gap of
+    D411 for a missing input becomes a check adapter that reads neither `counts` nor `kpis`
+    (orchard). The row file reads both the same way from each tool's own answer: harbor
+    `.[0].gauges` and `.[0].tally`, orgspec `.[0].kpis`, agenticspec `.kpis` and `.counts`.
+  - D416: the documents of a class marked `expect: invalid` do not enter alive, discrimination
+    or redundancy; they count only in `broken_documents`. The check pass still runs them (a
+    later measure reads them); the three measures leave them out, and a pack whose only
+    answered documents are broken examples reads the gap "the check of no document answered".
+    orgspec's discrimination is measured over its organizations alone, and its baseline holds
+    that value.
+  - D417: the check summary of the docs site (`check` of each pack in `index.json`) reads
+    `expect: invalid`. A document of such a class that the tool refuses is counted as
+    `refused_as_expected` and does not make the pack read `refused`; one the tool accepts is a
+    finding, counted as `broken_accepted`, and the pack reads `broken accepted` unless a
+    document of another class is refused. Both fields are additive and optional in
+    `metaspec-index/1`, which keeps its version; metaspec always writes them. A broken class
+    that is not marked (cloudspec's `broken-architecture`) is counted as before.
+
 ## Decided: containment by `in` and `per` at once (2026-11-28)
 
 `story:contain-in-and-per` of `epic:cloudspec-pack`: cloudspec places one part `in` a part and
