@@ -646,6 +646,8 @@ pub fn layout(
                 title: crate::link_title(link),
                 count: None,
                 links: Vec::new(),
+                weight: None,
+                bend: None,
             });
         }
     }

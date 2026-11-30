@@ -579,6 +579,10 @@
                 "uniqueItems": true,
                 "items": { "type": "string", "minLength": 1 }
               },
+              "route": {
+                "description": "For layout rows: how an edge is drawn. `layered`, the default: through a label in a row of labels between two rows of boxes and a narrow gap in every row it crosses. `direct`: each link one curve of two points, from a port on the lower side of the upper box to a port on the upper side of the lower box, a link inside one row an arc above it; no label row and no gap, so a row is as wide as its boxes and `wrap_width` cuts by the boxes alone. The rows are ordered by the barycentre of every neighbour of a box, in any row. A direct edge draws no pill: its label stays in its title and in the tables of the page, and an edge with a finding keeps a pill at the middle of its curve for its marks. Its line is `1.4 + 0.8 * log2(weight)` px wide, at most 6, where `weight` is the number of links it stands for (the scene writes it), and the edges are drawn behind the boxes. The views made of this view (`<id>/edges`, `<id>/<region>`, `<id>/<box id>`) share it; the focus view does not take it. Without it the scenes are as before. Layouts nested, matrix, lanes and cards ignore it (`view_route_ignored` of `metaspec pack check`).",
+                "enum": ["layered", "direct"]
+              },
               "blocks": { "type": "array", "items": { "$ref": "#/$defs/key" } },
               "carries": {
                 "description": "The link names the view shows; without it every link. An entry is a link name, or a prefix pattern: text that ends in `*` and holds no other `*`, which selects every link whose name starts with the text before the `*` (`store.*`). A link is shown when its name is selected and both its ends are shown or are no part at all. Selection happens before collapse, roll-up and wrap; the views made of the view select the same.",

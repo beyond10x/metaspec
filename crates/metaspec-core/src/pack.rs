@@ -788,6 +788,21 @@ fn load_inherited(
                     ),
                 ));
             }
+            // `route` decides how layout rows draws its edges; the other layouts ignore it.
+            if let Some(route) = view
+                .route
+                .filter(|_| view.layout != crate::manifest::Layout::Rows)
+            {
+                warnings.push(Issue::new(
+                    "view_route_ignored",
+                    format!("view:{}/{}", class.class, view.id),
+                    format!(
+                        "route: {} applies to layout rows; layout {} ignores it",
+                        route.as_str(),
+                        view.layout.as_str()
+                    ),
+                ));
+            }
             // `order` names bands of layout rows by their words: a layer name, a family name or
             // a fixed word. The other layouts ignore it.
             if !view.order.is_empty() && view.layout != crate::manifest::Layout::Rows {

@@ -3008,6 +3008,96 @@ others after them in default order.
   boxes of the same widths and the edges do not. Without `wrap_width` the titles with `order` are
   those without it, moved by the list.
 
+## Decided: direct routes (2026-11-29)
+
+`story:rows-route-direct` of `epic:cloudspec-pack`: a consumer's layered overview fills the page.
+`rows` already draws every edge as a curve; what widens it is one label pill per edge in a row of
+labels and one 8 px gap in every row of boxes the edge crosses. cloudspec 812f2e8, the scene
+`layers` of `architectures/groups.yaml`: 31 links, 31 pills, 28 gaps, 1595 x 972 px, 17 pairs of
+edges that cross as drawn (D368); its widest row by its boxes alone is 1399 px.
+
+- **D360.** A view may say `route: layered | direct` (`metaspec-pack/1`), layout `rows` only.
+  `layered`, the default, is the drawing before this story: a view without the key keeps its
+  scenes, pages and sites byte for byte. The views made of a view (`<id>/edges`, `<id>/<region>`,
+  `<id>/<box id>`) share it; the focus view, the implicit view "All parts and links" and the
+  drill-down views of a cards view are `layered`. `metaspec pack check` warns
+  `view_route_ignored` for either value on a view of layout nested, matrix, lanes or cards.
+- **D361.** `direct` draws each link as one curve of two points, from a port on the lower side of
+  the upper box to a port on the upper side of the lower box; a link inside one row (or from a
+  box to itself) is an arc over the row from the upper sides, its control points 32 px above its
+  ends (`rows::ARC`), or under it (D368). No row of labels and no gap is drawn, so a row is as
+  wide as its boxes: `wrap_width` cuts by the boxes alone, and every row is pulled in from the
+  right to the widest row of boxes (with `wrap_width`, to the narrower of the two), its order and
+  gaps kept. The ports of a box side are spread in the order of the other ends.
+- **D362.** The order is that of the layered sweeps with each direct edge passing a point of no
+  width in every layer between its boxes, so a box weighs every neighbour, in any row, through
+  the layers between; the two ends of a link inside one row are each other's neighbours (D368).
+  The boxes are then placed alone, each pulled toward the mean place of the boxes it links to.
+  Of the orders the sweeps reach, the one whose curves cross least as drawn (D368) is kept; then
+  one box moves to another place in its row, alone or with every other row put in the order of
+  where its boxes' neighbours lie, while that lowers the count, at most eight rounds. Counted as
+  drawn, `groups.yaml` `layers` crosses 8 times direct and 17 layered. The count is not bounded
+  by the layered drawing in general: a curve cannot go around a box, and a scene whose rows are
+  full may cross more (a hand-built grid of four rows of five boxes: 9 against 3; the fixture
+  view `wrapped` of `harbors/marina.yaml`: 1 against 0). Over the 117 pages of cloudspec's
+  architectures and broken architectures the scenes `layers` cross 33 times layered and 10
+  direct, and 9 against 3 in a rows view with `collapse: all`.
+- **D363.** A direct edge draws no pill: its label stays in its `<title>` and in the page's
+  tables, and the scene's description says so. An edge with a finding keeps a pill on its curve,
+  where `attach` puts its marks (`label_at`, placed by D366). Its line is
+  `1.4 + 0.8 * log2(weight)` px wide, at most 6, 1.4 for one link (a `style` on the path when the
+  weight is 2 or more; a marked line by D367). The arrowhead of a direct scene is
+  `markerUnits="userSpaceOnUse"`, 10 x 10 px, so a heavy line keeps a small head.
+- **D364.** On a direct scene the edges are drawn after the bands and before the boxes, so a
+  curve that passes a box goes behind it. The marks, and the pills of the edges with a finding
+  (D366), stay on top.
+- **D365.** `metaspec-scene/1` gains an optional `weight` on an edge: the links it stands for, its
+  `count` or 1, written for every edge of a direct view and for no other edge. It is additive, so
+  the version stays and an older scene stays valid; the docs site and the studio read it to draw
+  a scene direct. The alternative was `metaspec-scene/2`; it is flagged to the owner. Rows
+  `route:*` (`scripts/acceptance.d/cloudspec-route.sh`) render cloudspec with scratch copies of
+  `packs/cloudspec.yaml`: a rows view `collapsed` (`collapse: all`) added to every class with
+  views, then `route: direct` or `route: layered` on every rows view; the wants are read from
+  the render without the key. `packs/cloudspec.yaml` does not change.
+- **D366.** A direct edge with a finding keeps its pill and its marks visible, on the static SVG
+  and in the studio alike. Its `label_at` is the first place along its curve where the pill
+  overlaps no box and no band's title: its middle first, then points 1/16 of the curve apart on
+  either side of it; else the first such place that overlaps no box but the edge's ends; else
+  the middle. The pill is drawn over the boxes, in the layer of the marks and below them, in a
+  group with the edge's classes, title and `data-id`; the edge's line has none. Row
+  `route:findings` checks that the pill is in that layer and overlaps no box but the edge's ends
+  (a box it ends on, its host, or a box inside one of those), not only that it exists: on
+  cloudspec 6 of 6 marked edges of the `layers` views; over every direct scene of the render 13
+  marked edges and none over another box, against 6 hidden under a box on 5 pages before.
+- **D367.** A marked direct edge's line is `max(2.4, 1.4 + 0.8 * log2(weight))` px
+  (`svg::direct_stroke`), in svg.rs and the studio alike. The CSS draws a marked edge 2.4 px; a
+  `style` says the width only when it is more, from weight 3 on, so weight still shows above
+  2.4 px. A marked edge of 2 links is drawn 2.4 px, as one of 1 link.
+- **D368.** Crossings are counted on the curves as drawn, arcs included: each curve sampled as
+  svg.rs draws it, at 23 steps; two edges cross when a segment of each crosses the other
+  properly. It is the measure of the order's search (D362), of the unit tests and of the rows
+  `route:groups-crossings` and `route:groups-drawn-crossings`
+  (`scripts/acceptance.d/cloudspec-routex-drawn.sh`); the count on the points is gone. A link
+  inside one row pulls on the box order like any other link. Its arc is over the row or under it,
+  whichever crosses fewer edges as drawn, chosen once the order is: over it from the upper sides
+  of its boxes, its control points 32 px above its ends; under it from their lower sides, 32 px
+  below the lower of its ends. An arc under the last row grows the scene to hold it.
+  `metaspec-scene/1` gains an optional `bend` on such an edge, the height of both control
+  points; it is additive like `weight` (D365), so the version stays, and svg.rs and the studio
+  draw an arc at its `bend`. On `groups.yaml` `layers`, counted as drawn: 39 with the order as
+  first built (judged on the points, where an arc lies flat and crosses nothing), 10 with the
+  pull of in-row links, the drawn count and the moves of D362, 8 with arcs also bent under their
+  row; layered 17.
+- **D369.** An arc stays clear of a band's title text (11 px bold from x 12, taken with 2 px
+  around): an arc over its row that would meet its band's title bends under the row instead, and
+  stays there; under a row no title is in its way, since the next band's title begins below the
+  arc's lowest point. The pill of a marked arc covers no band's title: the places D366 tries skip
+  every title, and a marked arc over its row with no such place bends under it. Should no place
+  under the row be clear either, the pill stays at the middle; no rows view of the fixture packs
+  comes to that. Case `route_direct_arcs_and_their_pills_stay_clear_of_the_band_titles`: three
+  boxes in a row under a title wider than two of them, each linked to the other two; every rows
+  view of both fixture packs drawn direct is checked the same way.
+
 ## Open questions
 
 Each with the default this design takes.

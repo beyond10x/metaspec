@@ -22,6 +22,8 @@ mod palette;
 mod part_fields_adversary;
 mod regions;
 mod regions_hubs;
+mod route_direct;
+mod route_direct_adversary;
 mod scenes;
 mod selectors;
 mod selectors_adversary;

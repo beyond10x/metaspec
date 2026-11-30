@@ -274,6 +274,15 @@ pub struct Edge {
     /// each from or to a part inside the region, with one far end and one name.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub links: Vec<String>,
+    /// For an edge of a view with `route: direct`: the number of links it stands for, its
+    /// `count` or 1. Absent for every other edge, so a scene with it is drawn direct.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight: Option<usize>,
+    /// For a direct edge between two boxes of one row (or a box and itself): the height of both
+    /// control points of its curve, an arc over the row (above its ends) or under it (below
+    /// them). Absent for every other edge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bend: Option<f64>,
 }
 
 /// What a collapsed region's box holds.

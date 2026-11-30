@@ -331,6 +331,8 @@ pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding
                         title: into.title.clone(),
                         count: None,
                         links: Vec::new(),
+                        weight: None,
+                        bend: None,
                     });
                 }
                 x += s.card.w;
