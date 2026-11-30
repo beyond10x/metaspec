@@ -173,6 +173,27 @@ export interface SceneBox extends Rect {
   members?: string[];
   findings: number[];
   title: string;
+  /**
+   * For the box of a part that nests a document: that document's drawing in the room the box
+   * reserves (`x`, `y`, `w`, `h`), in the coordinates of the scene. GraphView shows or hides it in
+   * place; no other box moves.
+   */
+  nested?: SceneNested;
+}
+
+/** The drawing of the document a part nests, inside the part's box. */
+export interface SceneNested extends Rect {
+  /** `sha256:` and the SHA-256 of the nested document's bytes. */
+  digest: string;
+  document: string;
+  view: string;
+  /** `nested` or `rows`. */
+  layout: string;
+  /** For layout `rows`: the bands of the drawing, each across the room. */
+  rows?: {title: string; y: number; h: number}[];
+  boxes: SceneBox[];
+  edges: SceneEdge[];
+  badges?: SceneBadge[];
 }
 
 export interface SceneEdge {

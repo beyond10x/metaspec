@@ -18,6 +18,8 @@ mod matrix_adversary;
 mod matrix_counts;
 mod matrix_counts_adversary;
 mod member_links_adversary;
+mod nests;
+mod nests_adversary;
 mod palette;
 mod part_fields_adversary;
 mod regions;

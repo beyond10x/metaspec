@@ -25,7 +25,8 @@
           "inside": { "description": "The part it sits in (contain: in).", "type": "string" },
           "per": { "description": "The part it exists once per instance of (contain: per). A part may have both inside and per.", "type": "string" },
           "on_border": { "type": "boolean" },
-          "markers": { "type": "array", "items": { "$ref": "#/$defs/marker" } }
+          "markers": { "type": "array", "items": { "$ref": "#/$defs/marker" } },
+          "nests": { "description": "The digest of the document the part nests, the text of the part field the class's `nests` names (D460); the field stays in `fields` too. Absent for a part of a class without `nests`, for a part without that field and for an empty text (D469).", "type": "string", "minLength": 1 }
         }
       }
     },

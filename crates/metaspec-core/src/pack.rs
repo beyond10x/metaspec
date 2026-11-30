@@ -33,6 +33,9 @@ pub struct Document {
     pub path: String,
     /// The document, or `None` when it is no YAML document.
     pub value: Option<Value>,
+    /// `sha256:` and the SHA-256 of the file's bytes as read ([`crate::search::result::digest`]),
+    /// the digest a part names to nest the document (D460); `None` when the file cannot be read.
+    pub digest: Option<String>,
 }
 
 /// A loaded pack.
@@ -1700,15 +1703,18 @@ fn read_class(
         }
     }
     let matched = files.len();
-    let read: Vec<(PathBuf, Option<Value>)> = files
+    let read: Vec<(PathBuf, Option<Value>, Option<String>)> = files
         .into_iter()
         .map(|path| {
-            let value = std::fs::read_to_string(&path)
-                .ok()
-                .and_then(|text| serde_yaml_ng::from_str::<Value>(&text).ok());
-            (path, value)
+            let bytes = std::fs::read(&path).ok();
+            let value = bytes
+                .as_deref()
+                .and_then(|b| std::str::from_utf8(b).ok())
+                .and_then(|text| serde_yaml_ng::from_str::<Value>(text).ok());
+            let digest = bytes.as_deref().map(crate::search::result::digest);
+            (path, value, digest)
         })
-        .filter(|(_, value)| of_formats(class, value.as_ref()))
+        .filter(|(_, value, _)| of_formats(class, value.as_ref()))
         .collect();
     if read.is_empty() {
         let message = if matched > 0 {
@@ -1725,7 +1731,7 @@ fn read_class(
         ));
     }
     let mut documents = Vec::new();
-    for (path, value) in read {
+    for (path, value, digest) in read {
         let rel = shown(root, &path);
         match &value {
             None => warnings.push(Issue::new(
@@ -1755,7 +1761,11 @@ fn read_class(
                 "`parts` is no mapping from a name to a part",
             ));
         }
-        documents.push(Document { path: rel, value });
+        documents.push(Document {
+            path: rel,
+            value,
+            digest,
+        });
     }
     Ok(documents)
 }

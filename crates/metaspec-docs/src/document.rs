@@ -7,6 +7,7 @@ use metaspec_core::links::{self, Link};
 use metaspec_core::manifest::{FocusSides, Shape, Table, Visibility};
 use metaspec_core::pack::Pack;
 use metaspec_core::tool::{self, Check, CheckState, Finding, Subject};
+use metaspec_layout::nests::{Nests, layout_nesting};
 use metaspec_layout::scene::Scene;
 use metaspec_layout::{Style, ViewSpec, layout, views_of_checked};
 use serde::Serialize;
@@ -168,6 +169,8 @@ pub fn build(
     dir_of: &dyn Fn(&str) -> String,
 ) -> Drawn {
     let style = Style::of_pack(pack);
+    // The documents a part may nest, by digest: none for a pack without `nests` (D460).
+    let nests = Nests::of_pack(pack);
     let mut classes = Vec::new();
     for (class, documents) in pack.manifest.documents.iter().zip(&pack.documents) {
         let mut pages = Vec::new();
@@ -187,12 +190,23 @@ pub fn build(
                     &blocks.fields(),
                     &blocks.aliases,
                 );
-                let check = tool::check(pack, &document.path, Some(&graph), state, deadline);
+                let mut check = tool::check(pack, &document.path, Some(&graph), state, deadline);
+                // A digest no document has is metaspec's own finding, after the tool's (D464).
+                if let Some(result) = check.result.as_mut() {
+                    result.findings.extend(nests.findings(&graph));
+                }
                 let findings = check.findings().to_vec();
                 let views = views_of_checked(class, &graph, &findings);
                 let scenes: Vec<Scene> = views
                     .iter()
-                    .map(|view| layout(&graph, view, &style, &findings))
+                    .map(|view| {
+                        if nests.documents.is_empty() {
+                            layout(&graph, view, &style, &findings)
+                        } else {
+                            let own = document.digest.as_deref();
+                            layout_nesting(&graph, view, &style, &findings, &nests, own)
+                        }
+                    })
                     .collect();
                 let rows = findings
                     .iter()

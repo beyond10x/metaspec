@@ -653,11 +653,16 @@ pub const UNREAD_KEY: &str = "unread_key";
 /// read ([`unread_members`]).
 pub const UNREAD_MEMBER: &str = "unread_member";
 
+/// The rule of a finding about a part whose `nests` names a digest no document of the pack has
+/// (D464): the part is drawn as a plain box.
+pub const NEST_UNKNOWN: &str = "nest_unknown";
+
 /// Whether a finding of `rule` is metaspec's own note of what it does not read
-/// ([`UNREAD_KEY`], [`UNREAD_MEMBER`]), no rule of the pack's tool: a page lists it, the rules
-/// page and the count of rules broken leave it out. A tool rule of the same id is taken as one.
+/// ([`UNREAD_KEY`], [`UNREAD_MEMBER`]) or cannot find ([`NEST_UNKNOWN`]), no rule of the pack's
+/// tool: a page lists it, the rules page and the count of rules broken leave it out. A tool
+/// rule of the same id is taken as one.
 pub fn is_unread(rule: &str) -> bool {
-    rule == UNREAD_KEY || rule == UNREAD_MEMBER
+    rule == UNREAD_KEY || rule == UNREAD_MEMBER || rule == NEST_UNKNOWN
 }
 
 /// A finding of metaspec's own about what it does not read: not gated, about the document.

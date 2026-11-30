@@ -158,6 +158,7 @@ pub fn layout(
             card: {
                 let mut c = card(&parts[i], style, &elision.lines(&parts[i].id));
                 grow(&mut c, &elision.widths(&parts[i].id));
+                elision.reserve(&mut c, &parts[i].id);
                 c
             },
             children: Vec::new(),
@@ -226,6 +227,7 @@ pub fn layout(
         noted.extend(elision.lines(&p.id));
         nodes[k].card = card(p, style, &noted);
         grow(&mut nodes[k].card, &elision.widths(&p.id));
+        elision.reserve(&mut nodes[k].card, &p.id);
     }
     for (k, holder) in parent.iter().enumerate() {
         if let Some(p) = *holder {
@@ -481,9 +483,16 @@ pub fn layout(
                     Some(&(k, sx, _, _)) => nodes[k].x + sx,
                     None => nodes[inner].x + nodes[inner].w / 2.0,
                 };
+                // The stub starts in the container's head, or below the room of its nested
+                // drawing, which ends the head: no edge enters the room (D469 e).
+                let inset = if elision.rooms.contains_key(&nodes[outer].id) {
+                    0.0
+                } else {
+                    6.0
+                };
                 let pair = vec![
                     (cx, nodes[inner].y),
-                    (cx, nodes[outer].y + nodes[outer].card.h - 6.0),
+                    (cx, nodes[outer].y + nodes[outer].card.h - inset),
                 ];
                 if inner == a {
                     pair

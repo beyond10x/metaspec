@@ -1,0 +1,12 @@
+format: orchard-layout/1
+plot: inner
+summary: An invented inner plot that another plot nests by its digest; one gleaner tends both rows.
+
+parts:
+  row_a:   { block: tree }
+  row_b:   { block: tree }
+  gleaner: { block: picker }
+
+links:
+  - { from: gleaner, to: row_a, carries: tends }
+  - { from: gleaner, to: row_b, carries: tends }

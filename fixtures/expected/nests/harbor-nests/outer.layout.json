@@ -1,0 +1,280 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "basins/outer.yaml",
+  "view": {
+    "id": "layout",
+    "title": "Layout",
+    "layout": "nested",
+    "implicit": false
+  },
+  "width": 832.0,
+  "height": 306.0,
+  "rows": [],
+  "boxes": [
+    {
+      "id": "breakwater",
+      "block": "quay",
+      "label": "breakwater",
+      "lines": [
+        "quay"
+      ],
+      "colour": "violet",
+      "group": "1 shore",
+      "x": 16.0,
+      "y": 16.0,
+      "w": 480.0,
+      "h": 263.0,
+      "container": true,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "breakwater (block quay), 1 shore"
+    },
+    {
+      "id": "annex",
+      "block": "berth",
+      "label": "annex",
+      "lines": [
+        "berth",
+        "nests inner"
+      ],
+      "colour": "violet",
+      "group": "1 shore",
+      "x": 26.0,
+      "y": 65.0,
+      "w": 324.0,
+      "h": 204.0,
+      "parent": "breakwater",
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "annex (block berth), 1 shore\nwithin: breakwater\nholds: sha256:823e54acffda31a4c7f309a75d6a347ddb9951d3ac428cb113ca798d8006c42f",
+      "nested": {
+        "digest": "sha256:823e54acffda31a4c7f309a75d6a347ddb9951d3ac428cb113ca798d8006c42f",
+        "document": "basins/inner.yaml",
+        "view": "layout",
+        "layout": "nested",
+        "x": 26.0,
+        "y": 129.0,
+        "w": 324.0,
+        "h": 140.0,
+        "boxes": [
+          {
+            "id": "jetty",
+            "block": "quay",
+            "label": "jetty",
+            "lines": [
+              "quay"
+            ],
+            "colour": "violet",
+            "group": "1 shore",
+            "x": 42.0,
+            "y": 145.0,
+            "w": 132.0,
+            "h": 108.0,
+            "container": true,
+            "on_border": false,
+            "ghost": false,
+            "findings": [],
+            "title": "jetty (block quay), 1 shore"
+          },
+          {
+            "id": "slip",
+            "block": "berth",
+            "label": "slip",
+            "lines": [
+              "berth"
+            ],
+            "colour": "violet",
+            "group": "1 shore",
+            "x": 52.0,
+            "y": 194.0,
+            "w": 112.0,
+            "h": 49.0,
+            "parent": "jetty",
+            "container": false,
+            "on_border": false,
+            "ghost": false,
+            "findings": [],
+            "title": "slip (block berth), 1 shore\nwithin: jetty"
+          },
+          {
+            "id": "skiff",
+            "block": "vessel",
+            "label": "skiff",
+            "lines": [
+              "vessel"
+            ],
+            "colour": "green",
+            "group": "2 craft",
+            "x": 222.0,
+            "y": 145.0,
+            "w": 112.0,
+            "h": 49.0,
+            "container": false,
+            "on_border": false,
+            "ghost": false,
+            "findings": [],
+            "title": "skiff (block vessel), 2 craft"
+          }
+        ],
+        "edges": [
+          {
+            "id": "skiff->slip:moors_at",
+            "from": "skiff",
+            "to": "slip",
+            "carries": "moors_at",
+            "label": "moors_at",
+            "points": [
+              [
+                222.0,
+                185.6
+              ],
+              [
+                164.0,
+                202.4
+              ]
+            ],
+            "label_at": {
+              "x": 169.7,
+              "y": 202.5,
+              "w": 64.1,
+              "h": 18.0
+            },
+            "findings": [],
+            "title": "skiff->slip:moors_at"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mole",
+      "block": "berth",
+      "label": "mole",
+      "lines": [
+        "berth"
+      ],
+      "colour": "violet",
+      "group": "1 shore",
+      "x": 374.0,
+      "y": 65.0,
+      "w": 112.0,
+      "h": 49.0,
+      "parent": "breakwater",
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "mole (block berth), 1 shore\nwithin: breakwater"
+    },
+    {
+      "id": "ketch",
+      "block": "vessel",
+      "label": "ketch",
+      "lines": [
+        "vessel"
+      ],
+      "colour": "green",
+      "group": "2 craft",
+      "x": 544.0,
+      "y": 16.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "ketch (block vessel), 2 craft"
+    },
+    {
+      "id": "cutter",
+      "block": "vessel",
+      "label": "cutter",
+      "lines": [
+        "vessel"
+      ],
+      "colour": "green",
+      "group": "2 craft",
+      "x": 704.0,
+      "y": 16.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "cutter (block vessel), 2 craft"
+    }
+  ],
+  "edges": [
+    {
+      "id": "ketch->annex:moors_at",
+      "from": "ketch",
+      "to": "annex",
+      "carries": "moors_at",
+      "label": "moors_at",
+      "points": [
+        [
+          544.0,
+          57.7
+        ],
+        [
+          350.0,
+          117.3
+        ]
+      ],
+      "label_at": {
+        "x": 415.0,
+        "y": 272.0,
+        "w": 64.1,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "ketch->annex:moors_at"
+    },
+    {
+      "id": "cutter->mole:moors_at",
+      "from": "cutter",
+      "to": "mole",
+      "carries": "moors_at",
+      "label": "moors_at",
+      "points": [
+        [
+          704.0,
+          48.8
+        ],
+        [
+          486.0,
+          81.2
+        ]
+      ],
+      "label_at": {
+        "x": 497.6,
+        "y": 65.7,
+        "w": 64.1,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "cutter->mole:moors_at"
+    }
+  ],
+  "marks": [],
+  "legend": [
+    {
+      "label": "1 shore",
+      "colour": "violet",
+      "blocks": [
+        "quay",
+        "berth"
+      ]
+    },
+    {
+      "label": "2 craft",
+      "colour": "green",
+      "blocks": [
+        "vessel"
+      ]
+    }
+  ]
+}

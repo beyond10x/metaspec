@@ -268,6 +268,10 @@ pub struct DocumentClass {
     /// adds (see [`Ref`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub refs: Vec<Ref>,
+    /// For a `parts-links/1` class: the part field that names, by its digest, a document the
+    /// part nests (see [`Nests`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nests: Option<Nests>,
     /// The focus pages of a `parts-links/1` class: none writes one per part (see
     /// [`DocumentClass::focus_min_links`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -380,6 +384,15 @@ impl Ref {
             None => (self.field.as_str(), None),
         }
     }
+}
+
+/// `nests` of a `parts-links/1` class: the part field `field` holds, as a text, the digest of a
+/// document the part nests, `sha256:` and the SHA-256 of the document's bytes (D460). The part
+/// is drawn with the nested document inside its box.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Nests {
+    pub field: String,
 }
 
 /// `focus` of a document class: `true` or `false`, or `{ min_links?: <n>, sides?: {...},

@@ -1,0 +1,14 @@
+format: harbor-plan/1
+basin: outer
+summary: An invented outer basin; its annex nests the inner basin by the digest of its bytes, and a ketch moors at the annex.
+
+parts:
+  breakwater: { block: quay }
+  annex:      { block: berth, within: breakwater, holds: "sha256:823e54acffda31a4c7f309a75d6a347ddb9951d3ac428cb113ca798d8006c42f" }
+  mole:       { block: berth, within: breakwater }
+  ketch:      { block: vessel }
+  cutter:     { block: vessel }
+
+links:
+  - { from: ketch,  to: annex, carries: moors_at }
+  - { from: cutter, to: mole,  carries: moors_at }

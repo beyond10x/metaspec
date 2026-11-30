@@ -1,0 +1,336 @@
+{
+  "format": "metaspec-scene/1",
+  "document": "plots/outer.yaml",
+  "view": {
+    "id": "nested",
+    "title": "Nested",
+    "layout": "nested",
+    "implicit": false
+  },
+  "width": 660.0,
+  "height": 308.0,
+  "rows": [],
+  "boxes": [
+    {
+      "id": "terrace",
+      "block": "grove",
+      "label": "terrace",
+      "lines": [
+        "grove",
+        "nests inner"
+      ],
+      "colour": "violet",
+      "group": "1 soil",
+      "x": 16.0,
+      "y": 16.0,
+      "w": 288.0,
+      "h": 276.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "terrace (block grove), 1 soil\nplants: sha256:ac45fd4b3fd416e27d8e7f84d380eae403318c3fafde4c6d3b4d1dc38193de14",
+      "nested": {
+        "digest": "sha256:ac45fd4b3fd416e27d8e7f84d380eae403318c3fafde4c6d3b4d1dc38193de14",
+        "document": "plots/inner.yaml",
+        "view": "work",
+        "layout": "rows",
+        "x": 16.0,
+        "y": 80.0,
+        "w": 288.0,
+        "h": 212.0,
+        "rows": [
+          {
+            "title": "2 hands",
+            "y": 92.0,
+            "h": 77.0
+          },
+          {
+            "title": "1 soil",
+            "y": 195.0,
+            "h": 77.0
+          }
+        ],
+        "boxes": [
+          {
+            "id": "gleaner",
+            "block": "picker",
+            "label": "gleaner",
+            "lines": [
+              "picker"
+            ],
+            "colour": "green",
+            "group": "2 hands",
+            "x": 104.0,
+            "y": 116.0,
+            "w": 112.0,
+            "h": 49.0,
+            "container": false,
+            "on_border": false,
+            "ghost": false,
+            "findings": [],
+            "title": "gleaner (block picker), 2 hands"
+          },
+          {
+            "id": "row_a",
+            "block": "tree",
+            "label": "row_a",
+            "lines": [
+              "tree"
+            ],
+            "colour": "violet",
+            "group": "1 soil",
+            "x": 32.0,
+            "y": 219.0,
+            "w": 112.0,
+            "h": 49.0,
+            "container": false,
+            "on_border": false,
+            "ghost": false,
+            "findings": [],
+            "title": "row_a (block tree), 1 soil"
+          },
+          {
+            "id": "row_b",
+            "block": "tree",
+            "label": "row_b",
+            "lines": [
+              "tree"
+            ],
+            "colour": "violet",
+            "group": "1 soil",
+            "x": 176.0,
+            "y": 219.0,
+            "w": 112.0,
+            "h": 49.0,
+            "container": false,
+            "on_border": false,
+            "ghost": false,
+            "findings": [],
+            "title": "row_b (block tree), 1 soil"
+          }
+        ],
+        "edges": [
+          {
+            "id": "gleaner->row_a:tends",
+            "from": "gleaner",
+            "to": "row_a",
+            "carries": "tends",
+            "label": "tends",
+            "points": [
+              [
+                151.0,
+                165.0
+              ],
+              [
+                124.0,
+                182.0
+              ],
+              [
+                88.0,
+                219.0
+              ]
+            ],
+            "label_at": {
+              "x": 102.0,
+              "y": 173.0,
+              "w": 43.9,
+              "h": 18.0
+            },
+            "findings": [],
+            "title": "gleaner->row_a:tends"
+          },
+          {
+            "id": "gleaner->row_b:tends",
+            "from": "gleaner",
+            "to": "row_b",
+            "carries": "tends",
+            "label": "tends",
+            "points": [
+              [
+                169.0,
+                165.0
+              ],
+              [
+                196.0,
+                182.0
+              ],
+              [
+                232.0,
+                219.0
+              ]
+            ],
+            "label_at": {
+              "x": 174.0,
+              "y": 173.0,
+              "w": 43.9,
+              "h": 18.0
+            },
+            "findings": [],
+            "title": "gleaner->row_b:tends"
+          }
+        ]
+      }
+    },
+    {
+      "id": "forager",
+      "block": "picker",
+      "label": "forager",
+      "lines": [
+        "picker"
+      ],
+      "colour": "green",
+      "group": "2 hands",
+      "x": 352.0,
+      "y": 16.0,
+      "w": 132.0,
+      "h": 108.0,
+      "container": true,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "forager (block picker), 2 hands"
+    },
+    {
+      "id": "sack",
+      "block": "basket",
+      "label": "sack",
+      "lines": [
+        "basket"
+      ],
+      "colour": "green",
+      "group": "2 hands",
+      "x": 362.0,
+      "y": 65.0,
+      "w": 112.0,
+      "h": 49.0,
+      "parent": "forager",
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "sack (block basket), 2 hands\neach: forager"
+    },
+    {
+      "id": "yield",
+      "block": "harvest",
+      "label": "yield",
+      "lines": [
+        "harvest"
+      ],
+      "colour": "teal",
+      "group": "3 yield",
+      "x": 532.0,
+      "y": 16.0,
+      "w": 112.0,
+      "h": 49.0,
+      "container": false,
+      "on_border": false,
+      "ghost": false,
+      "findings": [],
+      "title": "yield (block harvest), 3 yield"
+    }
+  ],
+  "edges": [
+    {
+      "id": "forager->terrace:tends",
+      "from": "forager",
+      "to": "terrace",
+      "carries": "tends",
+      "label": "tends",
+      "points": [
+        [
+          352.0,
+          91.5
+        ],
+        [
+          304.0,
+          107.1
+        ]
+      ],
+      "label_at": {
+        "x": 306.0,
+        "y": 90.3,
+        "w": 43.9,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "forager->terrace:tends"
+    },
+    {
+      "id": "sack->yield:hauls_to",
+      "from": "sack",
+      "to": "yield",
+      "carries": "hauls_to",
+      "label": "hauls_to",
+      "points": [
+        [
+          474.0,
+          73.4
+        ],
+        [
+          532.0,
+          56.6
+        ]
+      ],
+      "label_at": {
+        "x": 481.9,
+        "y": 73.5,
+        "w": 59.6,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "sack->yield:hauls_to"
+    },
+    {
+      "id": "forager->yield:hauls_to",
+      "from": "forager",
+      "to": "yield",
+      "carries": "hauls_to",
+      "label": "hauls_to",
+      "points": [
+        [
+          484.0,
+          58.5
+        ],
+        [
+          532.0,
+          50.2
+        ]
+      ],
+      "label_at": {
+        "x": 478.2,
+        "y": 127.0,
+        "w": 59.6,
+        "h": 18.0
+      },
+      "findings": [],
+      "title": "forager->yield:hauls_to"
+    }
+  ],
+  "marks": [],
+  "legend": [
+    {
+      "label": "1 soil",
+      "colour": "violet",
+      "blocks": [
+        "grove"
+      ]
+    },
+    {
+      "label": "2 hands",
+      "colour": "green",
+      "blocks": [
+        "picker",
+        "basket"
+      ]
+    },
+    {
+      "label": "3 yield",
+      "colour": "teal",
+      "blocks": [
+        "harvest"
+      ]
+    }
+  ]
+}

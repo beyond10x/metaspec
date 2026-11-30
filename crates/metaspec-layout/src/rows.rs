@@ -130,11 +130,16 @@ pub fn layout(
     let index = |name: &str| sel.parts.iter().copied().find(|&i| parts[i].id == name);
 
     // A part that exists once per instance of another shown part is drawn inside it; a hub is
-    // drawn apart, in the band of hubs.
+    // drawn apart, in the band of hubs. A part whose box holds the room of a nested drawing is
+    // drawn as a box of its own, `per <host>` in its text, since its one line inside the host
+    // holds no room (D469 b); the parts per it are drawn inside it.
     let mut host: BTreeMap<usize, usize> = BTreeMap::new();
     for &i in sel.parts.iter().filter(|i| !elision.hubs.contains(i)) {
         let mut cur = i;
         for _ in 0..8 {
+            if elision.rooms.contains_key(&parts[cur].id) {
+                break;
+            }
             match parts[cur].per.as_deref().and_then(index) {
                 Some(next) if next != i && next != cur => cur = next,
                 _ => break,
@@ -178,6 +183,7 @@ pub fn layout(
         noted.extend(elision.lines(&part.id));
         let mut c = card(part, style, &noted);
         grow(&mut c, &elision.widths(&part.id));
+        elision.reserve(&mut c, &part.id);
         let children: Vec<usize> = sel
             .parts
             .iter()

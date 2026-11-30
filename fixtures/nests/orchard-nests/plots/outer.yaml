@@ -1,0 +1,14 @@
+format: orchard-layout/1
+plot: outer
+summary: An invented outer plot; its terrace nests the inner plot by the digest of its bytes, and a forager tends the terrace.
+
+parts:
+  terrace: { block: grove, plants: "sha256:ac45fd4b3fd416e27d8e7f84d380eae403318c3fafde4c6d3b4d1dc38193de14" }
+  forager: { block: picker }
+  sack:    { block: basket, each: forager }
+  yield:   { block: harvest }
+
+links:
+  - { from: forager, to: terrace, carries: tends }
+  - { from: sack,    to: yield,   carries: hauls_to }
+  - { from: forager, to: yield,   carries: hauls_to }

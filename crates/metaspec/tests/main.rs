@@ -22,6 +22,8 @@ mod matrix_adversary;
 mod matrix_counts;
 mod matrix_counts_adversary;
 mod matrix_heads;
+mod nests;
+mod nests_adversary;
 mod part_fields;
 mod ratchet_adversary;
 mod route_direct;
