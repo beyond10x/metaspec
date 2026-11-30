@@ -1,6 +1,7 @@
 //! How much a pack offers to optimize (`story:spec-quality-tunability`): `tunability.dimensions`,
 //! `tunability.documents`, `tunability.space` and `tunability.ignored`, read with the search's
-//! own `Space::read` over the documents of the classes of shape `parts-links/1`.
+//! own `Space::read` over the documents of the classes of shape `parts-links/1`, but those of a
+//! class of broken examples (`expect: invalid`, D620).
 //!
 //! The wants are read from the documents themselves, apart from metaspec: a mark is a mapping of
 //! exactly `value` and `vary`, and its points are the distinct values of a `vary` list with
@@ -11,7 +12,7 @@
 
 use super::super::common::{copy_dir, load_changed, load_pack, packs, repo, scratch};
 use metaspec_core::Pack;
-use metaspec_core::manifest::Shape;
+use metaspec_core::manifest::{Expect, Shape};
 use metaspec_core::quality::catalogue;
 use metaspec_core::quality::registry::{self, Input};
 use metaspec_core::quality::report::{self, Outcome, Question};
@@ -81,13 +82,16 @@ fn points(mark: &Value) -> u64 {
     seen.len() as u64
 }
 
-/// The `parts-links/1` documents of a pack whose value is a mapping: path and value.
+/// The `parts-links/1` documents of a pack whose value is a mapping, but those of a class of
+/// broken examples (`expect: invalid`, D620): path and value.
 fn documents(pack: &Pack) -> Vec<(String, Value)> {
     pack.manifest
         .documents
         .iter()
         .zip(&pack.documents)
-        .filter(|(class, _)| class.shape == Shape::PartsLinks)
+        .filter(|(class, _)| {
+            class.shape == Shape::PartsLinks && class.expect != Some(Expect::Invalid)
+        })
         .flat_map(|(_, docs)| docs)
         .filter_map(|d| match &d.value {
             Some(v @ Value::Object(_)) => Some((d.path.clone(), v.clone())),
@@ -402,6 +406,80 @@ fn tunability_without_a_parts_links_class_is_four_gaps_that_need_l2() {
                     assert!(gap.contains("parts-links/1"), "{name}: {id}: {gap}");
                 }
                 other => panic!("{name}: {id} without a parts-links class is {other:?}"),
+            }
+        }
+    }
+}
+
+// --- D620: the documents of a class of broken examples take no part ---
+
+#[test]
+fn tunability_leaves_out_the_documents_of_a_class_of_broken_examples() {
+    for (name, dir) in packs() {
+        let copy = scratch(&format!("tunability-broken-{name}")).join(&name);
+        copy_dir(&dir, &copy);
+        let base = pack_of(&copy);
+        let before: Vec<(f64, Vec<(String, String)>)> =
+            BUILT_HERE.iter().map(|id| value(id, &base)).collect();
+        let (path, doc, _, _) = marked_document(&base);
+        let class = base
+            .manifest
+            .documents
+            .iter()
+            .zip(&base.documents)
+            .find(|(_, docs)| docs.iter().any(|d| d.path == path))
+            .map(|(class, _)| class.clone())
+            .expect("the marked document has a class");
+        // The marked document again, in a class of its own: its places are a search's.
+        std::fs::create_dir_all(copy.join("zz_broken")).unwrap();
+        write_yaml(&copy.join("zz_broken/zz_a.yaml"), &doc);
+        let with = |expect: Option<Expect>| {
+            let mut class = class.clone();
+            class.class = "zz_broken".into();
+            class.paths = vec!["zz_broken/*.yaml".into()];
+            class.exclude.clear();
+            class.formats.clear();
+            class.expect = expect;
+            let (report, pack) = load_changed(&copy, move |m| m.documents.push(class));
+            let pack = pack.unwrap_or_else(|| panic!("{name} loads: {:?}", report.errors));
+            assert_eq!(
+                pack.documents.last().map(Vec::len),
+                Some(1),
+                "{name}: the class reads its document"
+            );
+            pack
+        };
+        let broken = with(Some(Expect::Invalid));
+        for (id, want) in BUILT_HERE.iter().zip(&before) {
+            assert_eq!(&value(id, &broken), want, "{name}: {id}");
+        }
+        // The same class without `expect`: its document counts, so the case can tell.
+        let counted = with(None);
+        assert!(
+            value(DIMENSIONS, &counted).0 > before[0].0,
+            "{name}: the document's places count when its class expects nothing"
+        );
+    }
+}
+
+#[test]
+fn tunability_whose_parts_links_classes_are_all_broken_examples_is_four_gaps_that_need_l2() {
+    for (name, dir) in packs() {
+        let (report, pack) = load_changed(&dir, |m| {
+            m.documents
+                .iter_mut()
+                .filter(|c| c.shape == Shape::PartsLinks)
+                .for_each(|c| c.expect = Some(Expect::Invalid));
+        });
+        let pack = pack.unwrap_or_else(|| panic!("{name} loads: {:?}", report.errors));
+        for id in BUILT_HERE {
+            match measure(id, &pack) {
+                Outcome::Gap { gap, needs } => {
+                    assert_eq!(needs.as_deref(), Some("L2"), "{name}: {id}");
+                    assert!(gap.contains("parts-links/1"), "{name}: {id}: {gap}");
+                    assert!(gap.contains("broken examples"), "{name}: {id}: {gap}");
+                }
+                other => panic!("{name}: {id} over broken examples only is {other:?}"),
             }
         }
     }

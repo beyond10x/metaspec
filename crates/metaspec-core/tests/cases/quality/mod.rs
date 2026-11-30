@@ -23,5 +23,6 @@ mod spec;
 mod spec_adversary;
 mod tunability;
 mod tunability_adversary;
+mod tunability_broken_adversary;
 mod values;
 mod values_adversary;

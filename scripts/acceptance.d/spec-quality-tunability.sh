@@ -14,9 +14,10 @@
 #   quality:tunability-report      (cloudspec only) `metaspec quality spec --json` exits 0 and
 #                                  its report is valid against schema/metaspec-quality-1 (ajv);
 #                                  the other packs have quality:spec-report and spec-schema.
-#   quality:tunability-listed      the documents of the classes of shape parts-links/1, resolved
-#                                  here from the manifest's paths, exclude and formats, are as
-#                                  many as `metaspec pack check --json` lists for those classes.
+#   quality:tunability-listed      the documents of the classes of shape parts-links/1 but those
+#                                  of `expect: invalid`, broken examples (D620), resolved here from
+#                                  the manifest's paths, exclude and formats, are as many as
+#                                  `metaspec pack check --json` lists for those classes.
 #   quality:tunability.dimensions  the marks (a mapping of exactly value and vary, yq) of those
 #                                  documents whose value is a mapping, less the ones a search
 #                                  passes over: a vary that is neither a non-empty list nor
@@ -38,6 +39,9 @@
 #                                  numbers are not exact.
 #   quality:tunability.ignored     the marks passed over, as above.
 #   quality:tunability-marks       dimensions + ignored of the report = the yq count of marks.
+#                                  A manifest with no class of shape parts-links/1 but those of
+#                                  `expect: invalid` (or none at all) wants the gap for
+#                                  dimensions, documents, space and ignored (D634).
 #   quality:tunability-per-document  `<document> <points>` behind tunability.space = the same
 #                                  read here, sorted.
 #   quality:tunability-page        (not cloudspec) the specification section of quality.html of
@@ -111,13 +115,13 @@ def points: if (.vary | type) == "array" then
   else "\(.places | length) \(.ignored) \($at | length) \($size)" end' "$1"
 }
 
-# st_documents <dir> <manifest>: the documents of the classes of shape parts-links/1, one path
-# relative to the pack per line, in the order of the classes
+# st_documents <dir> <manifest>: the documents of the classes of shape parts-links/1 but those
+# of expect: invalid (D620), one path relative to the pack per line, in the order of the classes
 st_documents() {
-  st_n=$(yq '[.documents[] | select(.shape == "parts-links/1")] | length' "$2")
+  st_n=$(yq '[.documents[] | select(.shape == "parts-links/1" and .expect != "invalid")] | length' "$2")
   st_i=0
   while [ "$st_i" -lt "$st_n" ]; do
-    st_class="[.documents[] | select(.shape == \"parts-links/1\")][$st_i]"
+    st_class="[.documents[] | select(.shape == \"parts-links/1\" and .expect != \"invalid\")][$st_i]"
     st_paths=$(yq -r "$st_class.paths[]" "$2")
     st_exclude=$(yq -r "($st_class.exclude // [])[]" "$2")
     st_formats=$(yq -r "($st_class.formats // [])[]" "$2")
@@ -159,9 +163,11 @@ tunability() {
   st_out=$work/tunability/$st_name
   mkdir -p "$st_out"
   st_documents "$st_dir" "$st_manifest" > "$st_out/documents"
+  # the classes the measures read: shape parts-links/1, but those of expect: invalid (D620)
+  st_classes=$(yq -o=json -I0 '[.documents[] | select(.shape == "parts-links/1" and .expect != "invalid") | .class]' "$st_manifest")
   row "$st_name" quality:tunability-listed "$(wc -l < "$st_out/documents" | tr -d ' ')" \
-    "$(jq '[.documents[] | select(.shape == "parts-links/1") | .documents] | add // 0' "$st_check")" \
-    "metaspec pack check --json: documents of the classes of shape parts-links/1"
+    "$(jq --argjson c "$st_classes" '[.documents[] | select(.class as $n | any($c[]; . == $n)) | .documents] | add // 0' "$st_check")" \
+    "metaspec pack check --json: documents of the classes of shape parts-links/1 but those of expect: invalid"
 
   # whether a part's field block is a block field: blocks.field names it, or names none
   st_block=$(yq -o=json '([.blocks.field // []] | flatten) as $f | ($f | length) == 0 or ([$f[] | select(. == "block")] | length) > 0' "$st_manifest")
@@ -180,6 +186,11 @@ tunability() {
     fi
   done < "$st_out/documents"
 
+  # no class of shape parts-links/1 left once those of expect: invalid are out: the four
+  # measures are the L2 gap (P5, D621, D634)
+  if [ "$st_classes" = "[]" ]; then
+    st_places=gap st_points=gap st_ignored=gap
+  fi
   row "$st_name" quality:tunability.dimensions "$(st_value "$st_report" tunability.dimensions)" "$st_places" \
     "yq: marks {value, vary} that are places"
   st_got=$(st_value "$st_report" tunability.documents)
