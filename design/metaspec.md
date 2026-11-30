@@ -3957,12 +3957,14 @@ list). The coordinator took the scoper's defaults D1 to D7.
   stored and a current drawing side by side) gives one of them its own `idPrefix`; the nested
   drawings' ids follow it as in D513. The figure's anchor `view-<key>` (and a switch's anchor of
   its other view) is a link target of the docs site and keeps the view key.
-- **D518.** `updateComplete` settles only after the frame measurement (`useScrollRegion`) has run
-  for the last render, so the whole shadow root, not only the svg, is what the inputs set so far
-  draw: a frame that scrolls is a region when it settles, with no later change. The measurement
-  runs in a layout effect, whose update React commits before the commit that drew the frame
-  returns, and so before the microtask that settles `updateComplete`. A later change of the host's
-  width (a `ResizeObserver` callback) is no input and may still change the frame.
+- **D518.** `updateComplete` settles only after the frame measurements have run for the last
+  render: the scroll region's (`useScrollRegion`) and the viewport's (`useViewport`, D520 to D529:
+  whether the frame has a width, and with it the world group, the toolbar and the open height). So
+  the whole shadow root, not only the svg, is what the inputs set so far draw: a frame that scrolls
+  is a region when it settles, and a frame with a width is a viewport, with no later change. Both
+  measurements run in layout effects, whose updates React commits before the commit that drew the
+  frame returns, and so before the microtask that settles `updateComplete`. A later change of the
+  host's width (a `ResizeObserver` callback) is no input and may still change the frame.
 - **D519.** The test headers cite D510 to D519; the adversary's case of two `GraphView`s of one
   view id in one React page sets `idPrefix` on one of the two drawings.
 - The docs site's React markup changes in its ids only (`sa-g` and React's id, `sa-g_r_0_-t`,
@@ -4145,8 +4147,9 @@ at least 12 px on screen). The coordinator accepted the scoper's defaults D1 to 
   page and every page without script keep their bytes and their tab order.
 - **D529.** The frame's height is the scene's height times the open scale
   (`--sa-graph-open-height`, written by the viewport), at most 70 vh; a host sets
-  `--sa-graph-height` to override both. When capped, the reader pans vertically too. New colours
-  of the toolbar are custom properties of the palette, each with a fallback.
+  `--sa-graph-height` to override both. When capped, the reader pans vertically too. The colours
+  of the toolbar are variables of the palette, with no fallback, since `styles.css` writes no
+  literal colour (D506).
 
 The adversary's pass on the story found eight cases red (2026-11-30); the coordinator decided
 D548 to D554 for them.
@@ -4226,7 +4229,10 @@ shared design tokens. The defaults of the story's decisions 1 to 10, but decisio
   (`--sa-card`, `--sa-edge`, `--sa-rule`); every other colour is a variable of the palette
   (`theme:no-literal`).
 - **D507.** A variable set on an ancestor of the element is not read: the `:host` rules set every
-  page variable on the element, which wins over what it would inherit. The README says so and
+  page variable on the element, which wins over what it would inherit. `--sa-graph-height` and the
+  colours of a variant diff (`--sa-change-added`, `--sa-change-removed`, `--sa-change-changed`,
+  `--sa-change-inside`) are no exception: like every other variable they are declared on `:host`,
+  so a host sets them on the element itself. The README says so and
   `theme:ancestor-is-not-read` holds it.
 - **D508.** The opacity of an inactive part stays D540's `var(--sa-inactive-opacity, 0.7)`, in
   both themes: decision 5's default of 0.4 is superseded, since 0.4 put text at 2.35:1. At 0.7 the

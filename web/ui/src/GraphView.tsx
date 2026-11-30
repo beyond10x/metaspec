@@ -1,6 +1,7 @@
 import {useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject} from 'react';
 import {viewKey, viewPrefix} from './anchor.js';
 import {route} from './config.js';
+import {directStroke} from './direct.js';
 import {neighbourhood} from './follow.js';
 import {Icon} from './Icon.js';
 import {MatrixTable} from './MatrixTable.js';
@@ -51,21 +52,6 @@ function directCurve(e: SceneEdge): string {
     return `M${px(a[0])} ${px(a[1])}C${px(a[0])} ${px(e.bend)} ${px(b[0])} ${px(e.bend)} ${px(b[0])} ${px(b[1])}`;
   }
   return curve(e.points);
-}
-
-/** The stroke width of a direct edge of `weight` links: 1.4 px for one, 0.8 px more per doubling, at most 6. */
-function strokeWidth(weight: number): number {
-  return Math.round(Math.min(1.4 + 0.8 * Math.log2(Math.max(weight, 1)), 6) * 100) / 100;
-}
-
-/** The stroke of an edge with a finding, by the CSS (`.sa-scene__edge--marked > path`). */
-const MARKED_STROKE = 2.4;
-
-/** The inline stroke width of a direct edge, when it is wider than its CSS: a marked edge is at least 2.4 px. */
-function directStroke(weight: number, marked: boolean): number | undefined {
-  const w = strokeWidth(weight);
-  if (marked) return w > MARKED_STROKE ? w : undefined;
-  return weight > 1 ? w : undefined;
 }
 
 /**
@@ -645,10 +631,50 @@ function NestLayer({boxes, prefix, presentation, stop}: {boxes: SceneBox[]; pref
 function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: string; presentation?: Presentation}): ReactNode {
   const n = part.nested;
   const curved = n.layout === 'rows';
+  // A drawing of a view with `route: direct` (its edges have a weight) is drawn as a direct scene is
+  // (D363, D364, D367): each edge one curve (an arc through its `bend`), its line by its weight, no
+  // pill, the edges behind the boxes and the arrowhead in px. A nested drawing has no findings (D462),
+  // so no edge of it has a pill over the boxes.
+  const direct = n.edges.some((e) => e.weight !== undefined);
+  const edges = (
+    <g>
+      {n.edges.map((e, i) => {
+        const classes = ['sa-scene__edge'];
+        if (e.added_by) classes.push('sa-scene__edge--added');
+        classes.push(...changeClass('edge', changeOf(e.change)));
+        const r = e.label_at;
+        const stroke = e.weight !== undefined ? directStroke(e.weight, false) : undefined;
+        return (
+          <g key={`${e.id}-${i}`} className={classes.join(' ')} data-id={e.id} data-change={changeOf(e.change)}>
+            <title>{changeTitle(e.title, changeOf(e.change))}</title>
+            <path
+              d={e.weight !== undefined ? directCurve(e) : curved ? curve(e.points) : polyline(e.points)}
+              markerEnd={`url(#${prefix}arrow)`}
+              style={stroke !== undefined ? {strokeWidth: stroke} : undefined}
+            />
+            {e.weight === undefined && (
+              <>
+                <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
+                <text className="sa-scene__edge-label" x={px(r.x + r.w / 2)} y={px(r.y + 13)} textAnchor="middle">
+                  {e.label}
+                </text>
+              </>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
   return (
     <g className="sa-scene__nested" data-nests={part.id}>
       <defs>
-        <marker id={`${prefix}arrow`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <marker
+          id={`${prefix}arrow`}
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          {...(direct ? {markerUnits: 'userSpaceOnUse', markerWidth: '10', markerHeight: '10'} : {markerWidth: '7', markerHeight: '7'})}
+          orient="auto-start-reverse">
           <path d="M0 0L10 5L0 10z" className="sa-scene__arrowhead" />
         </marker>
       </defs>
@@ -665,6 +691,7 @@ function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: str
           ))}
         </g>
       )}
+      {direct && edges}
       <g>
         {n.boxes.map((b, i) => {
           const child = b.parent !== undefined && b.lines.length === 0;
@@ -721,25 +748,7 @@ function NestedDrawing({part, prefix, presentation}: {part: Nesting; prefix: str
           );
         })}
       </g>
-      <g>
-        {n.edges.map((e, i) => {
-          const classes = ['sa-scene__edge'];
-          if (e.added_by) classes.push('sa-scene__edge--added');
-          classes.push(...changeClass('edge', changeOf(e.change)));
-          const r = e.label_at;
-          return (
-            <g key={`${e.id}-${i}`} className={classes.join(' ')} data-id={e.id} data-change={changeOf(e.change)}>
-              <title>{changeTitle(e.title, changeOf(e.change))}</title>
-              <path d={curved ? curve(e.points) : polyline(e.points)} markerEnd={`url(#${prefix}arrow)`} />
-
-              <rect className="sa-scene__pill" x={r.x} y={r.y} width={r.w} height={r.h} rx={9} />
-              <text className="sa-scene__edge-label" x={px(r.x + r.w / 2)} y={px(r.y + 13)} textAnchor="middle">
-                {e.label}
-              </text>
-            </g>
-          );
-        })}
-      </g>
+      {!direct && edges}
       <NestLayer boxes={n.boxes} prefix={prefix} presentation={presentation} />
     </g>
   );
