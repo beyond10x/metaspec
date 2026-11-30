@@ -25,7 +25,10 @@ fn a_static_svg_linked_only_by_a_collapsed_box_is_a_group_and_one_with_no_link_a
             let what = format!("{} {}", d.graph.document, view.id);
             if s.boxes.iter().any(|b| b.collapsed.is_some()) {
                 let drawn = svg::svg(&s, "v");
-                assert!(drawn.contains("<a "), "{what}: a collapsed box draws a link");
+                assert!(
+                    drawn.contains("<a "),
+                    "{what}: a collapsed box draws a link"
+                );
                 assert_eq!(role(&drawn), "group", "{what}: collapsed only");
                 collapsed_only += 1;
             }
@@ -40,6 +43,9 @@ fn a_static_svg_linked_only_by_a_collapsed_box_is_a_group_and_one_with_no_link_a
             }
         }
     }
-    assert!(collapsed_only > 0, "no view of the packs has a collapsed box");
+    assert!(
+        collapsed_only > 0,
+        "no view of the packs has a collapsed box"
+    );
     eprintln!("collapsed only: {collapsed_only}, no link with a nested part: {bare_nested}");
 }
