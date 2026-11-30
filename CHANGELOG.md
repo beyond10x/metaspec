@@ -34,6 +34,25 @@
   `web/ui/test/live-state.test.tsx` (rows `live:*`; `live:covers-nothing` over every committed
   drawing) and `web/ui/test/live-state-adversary.test.tsx` (rows `live-adv:*`).
 
+- An outside page draws a metaspec architecture graph (`story:graph-renderer-embed`, D470 to
+  D479). `@beyond10x/metaspec-ui` is published and carries the web component `<metaspec-graph>`
+  (`./element`, `dist/element.js`, bundled with React by esbuild): properties and attributes
+  `scene` (a `metaspec-scene/1` or a `GraphSwitchData`, or its JSON text), `presentation` and
+  `selected` (one ref or an array), the events `metaspec-select` and `metaspec-error`
+  (`{reason}`: input that is no scene or presentation draws nothing and throws nothing), drawn in
+  select mode in an open shadow root whose style sheet resets the inherited text properties on
+  `:host` and is `styles.css` with `:root` as `:host` and the palette. A React page's TypeScript
+  knows the tag (`React.JSX.IntrinsicElements`); `react` and `react-dom` are optional peers. The
+  package ships `palette.css` (a copy of the docs site's, byte-checked) and `ICONS` (the table of
+  `metaspec-layout`'s `icons.rs`, digest-checked). Its version is the workspace version, 0.2.0
+  (`scripts/ui-version.sh`, checked by the `version` job of `release.yml`). New workflow
+  `publish-ui.yml`: a pull request runs `npm publish --dry-run` with no token; the publish runs on
+  a version tag in the protected environment `npm`, and only once the owner set the repository
+  variable `METASPEC_UI_PUBLISH` to `yes` (`web/ui/README.md`, "Publishing"). `check:web` runs
+  `scripts/check-ui-package.sh` (the tarball's files, read from `npm pack --json` of npm 10 and
+  later, a scratch consumer that bundles the tarball with React, and the README's React form
+  typechecked against the tarball's types). The docs site is unchanged, byte for byte.
+
 - A badge never widens its box with its label (`story:badge-width`, D313, D314, D325, D326). The
   badges of a view with hubs wrap in the width their caller's box has without them; a badge
   wider than that is cut to it, its label drawn with `…` and its `<title>` beginning with the

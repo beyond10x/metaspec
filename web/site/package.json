@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@beyond10x/metaspec-docusaurus": "0.1.0",
-    "@beyond10x/metaspec-ui": "0.1.0",
+    "@beyond10x/metaspec-ui": "0.2.0",
     "@docusaurus/core": "3.10.2",
     "@docusaurus/faster": "3.10.2",
     "@docusaurus/preset-classic": "3.10.2",

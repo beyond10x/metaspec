@@ -9,6 +9,7 @@ on:
       - .github/workflows/release.yml
       - scripts/release.sh
       - scripts/ess-replay.rs
+      - scripts/ui-version.sh
   workflow_dispatch:
 
 permissions:
@@ -29,6 +30,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+
+      - name: The version of web/ui is the workspace version, and web/ pins it
+        run: sh scripts/ui-version.sh check
 
       - name: Read the workspace version; on a tag, it is the tag
         id: version

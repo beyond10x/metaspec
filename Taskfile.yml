@@ -124,7 +124,7 @@ tasks:
       - cd web && {{.SLOT}} npm run build --workspace ui && {{.SLOT}} npm run build --workspace docusaurus
 
   check:web:
-    desc: Typecheck web/ui and web/docusaurus, then run the vitest suite of web/ui on the committed pages of both fixture packs (a test is killed at 60 s). Prints the ten slowest tests. Needs task web:install first.
+    desc: Typecheck web/ui and web/docusaurus, run the vitest suite of web/ui on the committed pages of both fixture packs (a test is killed at 60 s) and print the ten slowest tests, then check the published package @beyond10x/metaspec-ui as a consumer gets it (scripts/check-ui-package.sh; scripts/ui-version.sh, run by check:scripts, ties its version to Cargo.toml). Needs task web:install first.
     cmds:
       - |
         [ -d web/node_modules ] || { echo "check:web: web/node_modules is missing; run task web:install"; exit 1; }
@@ -139,6 +139,7 @@ tasks:
           sed -n 's/.*<testcase classname="\([^"]*\)" name="\([^"]*\)" time="\([0-9.]*\)".*/\3 \1 \2/p' \
             target/vitest/junit.xml | sort -rn | head -10 | sed 's/&gt;/>/g; s/&lt;/</g; s/&quot;/"/g; s/&amp;/\&/g'
           exit $status
+      - '{{.SLOT}} sh scripts/check-ui-package.sh'
 
   ux:
     desc: The UX lane, not part of check. Builds the one docs site of both fixture packs and runs the Playwright gates on every page, light and dark, with no serious or critical axe-core violation at 1440x900 and no sideways scroll at 1440x900 and 1280x800 (scripts/ux.sh). Needs task web:install and a Chromium for Playwright.

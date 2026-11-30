@@ -5,6 +5,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['test/**/*.test.tsx'],
     testTimeout: 60_000,
+    css: {include: [/\.css\?raw$/]},
     reporters: ['default'],
   },
 });
