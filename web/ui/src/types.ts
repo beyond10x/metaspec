@@ -301,6 +301,33 @@ export interface GraphSwitchData {
   views: [Scene, Scene];
 }
 
+/** What a click on a view does: open what it links (the docs site), or tell the host what was selected. */
+export type Interaction = 'navigate' | 'select';
+
+/** A part or a link of a scene, by its id. */
+export interface SelectionRef {
+  kind: 'part' | 'link';
+  id: string;
+}
+
+/** What a click, Enter or Space selected in select mode. */
+export interface Selection extends SelectionRef {
+  /** For a rolled-up edge or badge: the ids of the links it stands for. */
+  links?: string[];
+  /** For a group box: the ids of the parts it stands for. */
+  members?: string[];
+}
+
+/**
+ * The select mode of `GraphView` and `GraphSwitch`. With `interaction: 'select'` the view draws no
+ * link, calls `onSelect` and marks what `selected` names; the default `navigate` ignores both.
+ */
+export interface SelectProps {
+  interaction?: Interaction;
+  onSelect?: (selection: Selection) => void;
+  selected?: readonly SelectionRef[];
+}
+
 export interface FindingRow {
   n: number;
   rule: string;

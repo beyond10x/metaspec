@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- The embedded graph tells the host what was selected (`story:graph-select-out`, D450 to D456).
+  `GraphView` and `GraphSwitch` of `web/ui` take `interaction` (`navigate`, the default, or
+  `select`), `onSelect` and `selected`; new types `Interaction`, `Selection`, `SelectionRef` and
+  `SelectProps`. In select mode the drawing and the matrix hold no link: a click, Enter or Space
+  on a part, an edge or a badge calls `onSelect` with `{kind, id}`, plus `members` for a group
+  box and `links` for a rolled-up link; ghosts, section containers and matrix cells are inert.
+  `selected` marks parts and links with `aria-pressed` and a selected class, and an edge gets a
+  wide transparent hit path. In the default mode every page draws as before, byte for byte. New
+  vitest `web/ui/test/select-out.test.tsx`.
+  The hit paths lie in one layer beneath the boxes, so a click on a box or a pill reaches it; a
+  held Enter or Space emits once; `selected` also marks a rolled-up link by a link it stands for
+  and a group by a member; a finding mark takes no click in select mode (D457 to D459).
+
 - A badge never widens its box with its label (`story:badge-width`, D313, D314, D325, D326). The
   badges of a view with hubs wrap in the width their caller's box has without them; a badge
   wider than that is cut to it, its label drawn with `…` and its `<title>` beginning with the

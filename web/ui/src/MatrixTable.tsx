@@ -1,7 +1,8 @@
 import type {ReactNode} from 'react';
 import {viewKey} from './anchor.js';
 import {Icon} from './Icon.js';
-import type {Matrix, MatrixHead, Presentation, Scene} from './types.js';
+import {link, part, type Select, selectMode} from './select.js';
+import type {Matrix, MatrixHead, Presentation, Scene, Selection, SelectProps} from './types.js';
 
 /** The heads in runs of one block: the first head of each run and its length. */
 function runs(heads: MatrixHead[]): [MatrixHead, number][] {
@@ -14,11 +15,37 @@ function runs(heads: MatrixHead[]): [MatrixHead, number][] {
   return out;
 }
 
-/** The number marks of findings, each a link to its row in the list of findings. */
-function Marks({matrix, ns}: {matrix: Matrix; ns: number[]}): ReactNode {
+/**
+ * Select mode: a native button that selects a part or a link of the matrix (D454). A held Enter
+ * or Space clicks it once: the default of a repeated keydown is prevented (D458).
+ */
+function Pick({select, pick, children}: {select: Select; pick: Selection; children: ReactNode}): ReactNode {
+  return (
+    <button
+      type="button"
+      className="sa-matrix__select"
+      aria-pressed={select.on(pick)}
+      onClick={() => select.emit(pick)}
+      onKeyDown={(e) => {
+        if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+      }}>
+      {children}
+    </button>
+  );
+}
+
+/** The number marks of findings, each a link to its row in the list of findings; in select mode text only. */
+function Marks({matrix, ns, select}: {matrix: Matrix; ns: number[]; select?: Select}): ReactNode {
   return ns.map((n) => {
     const mark = matrix.marks.find((m) => m.finding === n);
     const gate = mark?.gate ?? true;
+    if (select) {
+      return (
+        <span key={n} className={gate ? 'sa-badge' : 'sa-badge sa-badge--note'} title={`finding ${n}: ${mark?.rule ?? ''}${gate ? '' : ' (not gated)'}`}>
+          {`!${n}`}
+        </span>
+      );
+    }
     return (
       <a key={n} className={gate ? 'sa-badge' : 'sa-badge sa-badge--note'} href={`#finding-${n}`} title={`finding ${n}: ${mark?.rule ?? ''}${gate ? '' : ' (not gated)'}`}>
         {`!${n}`}
@@ -28,22 +55,31 @@ function Marks({matrix, ns}: {matrix: Matrix; ns: number[]}): ReactNode {
 }
 
 /** A head: its id, for a collapsed region or a group a link to the view of its parts. */
-function HeadText({matrix, head, marks}: {matrix: Matrix; head: MatrixHead; marks: boolean}): ReactNode {
+function HeadText({matrix, head, marks, select}: {matrix: Matrix; head: MatrixHead; marks: boolean; select?: Select}): ReactNode {
   const id = <code>{head.id}</code>;
   const c = head.collapsed;
+  const shown = select ? (
+    <Pick select={select} pick={part(head.id, c?.members)}>
+      {id}
+    </Pick>
+  ) : c ? (
+    <a href={`#view-${viewKey(c.view)}`}>{id}</a>
+  ) : (
+    id
+  );
   const inside = c
     ? `${c.members && c.members.length > 0 ? `${c.parts} parts` : `${c.parts} part(s) inside`}${c.findings.length > 0 ? `, ${c.findings.length} finding(s) inside` : ''}`
     : '';
   return (
     <>
-      {c ? <a href={`#view-${viewKey(c.view)}`}>{id}</a> : id}
+      {shown}
       {c && (
         <>
           <br />
           <span className="sa-matrix__inside">{inside}</span>
         </>
       )}
-      {marks && <Marks matrix={matrix} ns={head.findings} />}
+      {marks && <Marks matrix={matrix} ns={head.findings} select={select} />}
     </>
   );
 }
@@ -57,9 +93,10 @@ function HeadText({matrix, head, marks}: {matrix: Matrix; head: MatrixHead; mark
  * `cells: count` each cell writes its count before the names and carries its shade, and the matrix
  * says its total below the table.
  */
-export function MatrixTable({data, presentation}: {data: Scene; presentation?: Presentation}): ReactNode {
+export function MatrixTable({data, presentation, ...props}: {data: Scene; presentation?: Presentation} & SelectProps): ReactNode {
   const scene = data;
   const m = scene.matrix!;
+  const select = selectMode(props);
   const cell = (caller: string, target: string) => m.cells.find((c) => c.caller === caller && c.target === target);
   let k = 0;
   return (
@@ -85,7 +122,7 @@ export function MatrixTable({data, presentation}: {data: Scene; presentation?: P
               <tr>
                 {m.targets.map((t) => (
                   <th key={t.id} scope="col" className={`sa-matrix__head sa-c-${t.colour}${t.findings.length > 0 ? ' sa-matrix--marked' : ''}`} title={t.title}>
-                    <HeadText matrix={m} head={t} marks />
+                    <HeadText matrix={m} head={t} marks select={select} />
                   </th>
                 ))}
               </tr>
@@ -103,7 +140,7 @@ export function MatrixTable({data, presentation}: {data: Scene; presentation?: P
                   {rows.map((c) => (
                     <tr key={c.id}>
                       <th scope="row" className={`sa-matrix__head sa-c-${c.colour}${c.findings.length > 0 ? ' sa-matrix--marked' : ''}`} title={c.title}>
-                        <HeadText matrix={m} head={c} marks />
+                        <HeadText matrix={m} head={c} marks select={select} />
                       </th>
                       {m.targets.map((t) => {
                         const x = cell(c.id, t.id);
@@ -128,7 +165,7 @@ export function MatrixTable({data, presentation}: {data: Scene; presentation?: P
                                 {name}
                               </span>
                             ))}
-                            <Marks matrix={m} ns={x.findings} />
+                            <Marks matrix={m} ns={x.findings} select={select} />
                           </td>
                         );
                       })}
@@ -160,11 +197,11 @@ export function MatrixTable({data, presentation}: {data: Scene; presentation?: P
               {m.parts.map((p) => (
                 <tr key={p.id}>
                   <td title={p.title}>
-                    <HeadText matrix={m} head={p} marks={false} />
+                    <HeadText matrix={m} head={p} marks={false} select={select} />
                   </td>
                   <td>{p.block_label}</td>
                   <td>
-                    <Marks matrix={m} ns={p.findings} />
+                    <Marks matrix={m} ns={p.findings} select={select} />
                   </td>
                 </tr>
               ))}
@@ -189,13 +226,13 @@ export function MatrixTable({data, presentation}: {data: Scene; presentation?: P
               {m.links.map((l) => (
                 <tr key={l.id}>
                   <td title={l.title}>
-                    <code>{l.id}</code>
+                    {select ? <Pick select={select} pick={link(l.id, l.links)}><code>{l.id}</code></Pick> : <code>{l.id}</code>}
                   </td>
                   <td>{l.from}</td>
                   <td>{l.to}</td>
                   <td>{l.label}</td>
                   <td>
-                    <Marks matrix={m} ns={l.findings} />
+                    <Marks matrix={m} ns={l.findings} select={select} />
                   </td>
                 </tr>
               ))}
