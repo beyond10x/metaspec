@@ -358,7 +358,30 @@ fn focus_each_part_on_the_document_page_links_its_focus_page() {
 /// The page of a document with focus on, without the links to the focus pages.
 /// The links are the part's id in the table, the box of the part in a drawing (`<a …><g …>…</g></a>`,
 /// the box's `</g>` the first one followed by `</a>`), and the box's `focus` in the page's data.
+/// A drawing left with no link is `role="img"` again, as one that never had any (D594).
 fn without_focus_links(html: &str, s: &str, parts: &[String]) -> String {
+    let out = without_focus_anchors(html, s, parts);
+    let head = "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"scene\" ";
+    let mut done = String::with_capacity(out.len());
+    let mut rest = out.as_str();
+    while let Some(at) = rest.find(head) {
+        let end = at + rest[at..].find("</svg>").expect("the end of the drawing");
+        let drawing = &rest[at..end];
+        let open = drawing.find('>').expect("the end of the svg tag");
+        done.push_str(&rest[..at]);
+        if drawing[open..].contains("<a ") {
+            done.push_str(drawing);
+        } else {
+            done.push_str(&drawing[..open].replace(" role=\"group\" ", " role=\"img\" "));
+            done.push_str(&drawing[open..]);
+        }
+        rest = &rest[end..];
+    }
+    done.push_str(rest);
+    done
+}
+
+fn without_focus_anchors(html: &str, s: &str, parts: &[String]) -> String {
     let mut out = html.to_string();
     for part in parts {
         out = out.replace(

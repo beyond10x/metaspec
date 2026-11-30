@@ -299,9 +299,9 @@ test('ux:axe: the toolbar has no serious or critical violation, light and dark, 
     await expect(page.locator('.sa-graph__follow')).toHaveCount(1);
     const added = await new AxeBuilder({page}).include('.sa-graph__tools').include('.sa-graph__follow').withTags(tags).options({resultTypes: ['violations']}).setLegacyMode().analyze();
     expect(added.violations.filter(serious).map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), theme).toEqual([]);
-    // The whole page: nothing but the links around parts that the docs site already nests (story:scene-nested-interactive).
+    // The whole page.
     const whole = await new AxeBuilder({page}).withTags(tags).options({resultTypes: ['violations']}).setLegacyMode().analyze();
-    expect(whole.violations.filter(serious).map((v) => v.id).filter((id) => id !== 'nested-interactive'), theme).toEqual([]);
+    expect(whole.violations.filter(serious).map((v) => v.id), theme).toEqual([]);
   }
   await openEmbed(page);
   const embed = await new AxeBuilder({page}).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).options({resultTypes: ['violations']}).setLegacyMode().analyze();

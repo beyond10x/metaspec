@@ -42,6 +42,14 @@
   and as an attribute in the markup is now taken from the property, for every input; before, the
   markup's attribute won (D608).
 
+- A drawing that holds a link is `role="group"`, not `role="img"`, so assistive technology reaches
+  its links and axe's `nested-interactive` no longer fails it (`story:scene-nested-interactive`,
+  D593 to D599). `GraphView` takes `group` when a box has a `focus` page or is `collapsed`, besides
+  select mode, marks and nested parts; the static svg of `metaspec render` and the HTML pages takes
+  `group` when it draws an `<a>`. A drawing with no link stays `img`. The committed pages are
+  regenerated (48 files, 77 drawings, the role only). The `ux:axe` test checks the whole page with
+  no rule filtered out.
+
 - Three fixes of the embedded graph, across the stories of this batch. The live strips (D445) keep
   clear of the curves of a `route: direct` drawing too: an arc through its `bend` and a line as wide
   as its weight draws it, and the arrowhead of a direct scene at its size in px
