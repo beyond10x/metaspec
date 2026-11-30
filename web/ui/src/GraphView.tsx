@@ -315,7 +315,8 @@ function Drawing({
         <svg
           className="sa-scene"
           {...(active ? {width: '100%', height: '100%'} : {viewBox: `0 0 ${scene.width} ${scene.height}`, width: scene.width, height: scene.height})}
-          role={select || scene.marks.length > 0 || scene.boxes.some((b) => b.nested) ? 'group' : 'img'}
+          // A drawing that holds a link or a control is a group; role img would hide it (D593).
+          role={select || scene.marks.length > 0 || scene.boxes.some((b) => b.nested || b.focus || b.collapsed) ? 'group' : 'img'}
           aria-labelledby={`${p}-t ${p}-d`}>
           <title id={`${p}-t`}>{`${scene.view.title} of ${scene.document}`}</title>
           <desc id={`${p}-d`}>

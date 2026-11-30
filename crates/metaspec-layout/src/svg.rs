@@ -112,9 +112,17 @@ pub fn view_prefix(id: &str) -> String {
 pub fn svg(scene: &Scene, prefix: &str) -> String {
     let mut out = String::new();
     let (w, h) = (px(scene.width), px(scene.height));
+    // An svg that draws a link (a box with a focus page, a collapsed region's box, a finding
+    // mark) is a group: an element of role img holds no interactive element (D594).
+    let links = !scene.marks.is_empty()
+        || scene
+            .boxes
+            .iter()
+            .any(|b| b.focus.is_some() || b.collapsed.is_some());
+    let role = if links { "group" } else { "img" };
     let _ = write!(
         out,
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"scene\" viewBox=\"0 0 {w} {h}\" width=\"{w}\" height=\"{h}\" role=\"img\" aria-labelledby=\"{p}-t {p}-d\">",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"scene\" viewBox=\"0 0 {w} {h}\" width=\"{w}\" height=\"{h}\" role=\"{role}\" aria-labelledby=\"{p}-t {p}-d\">",
         p = esc(prefix)
     );
     let badges = if scene.badges.is_empty() {

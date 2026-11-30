@@ -34,6 +34,8 @@ mod selectors;
 mod selectors_adversary;
 mod sides;
 mod sides_adversary;
+mod svg_role;
+mod svg_role_adversary;
 mod text_fit;
 mod wrap;
 mod wrap_adversary;
