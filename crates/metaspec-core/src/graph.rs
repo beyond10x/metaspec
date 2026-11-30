@@ -46,6 +46,11 @@ pub struct Graph {
     /// when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sequences: Vec<Sequence>,
+    /// The part field the class's `nests` names, which holds the digest in each part's `nests`
+    /// (D544): the one field `diff::compare` leaves out when it compares the documents two parts
+    /// nest. Not written (the class names it), so a graph read back from its JSON has none.
+    #[serde(skip)]
+    pub nests_field: Option<String>,
 }
 
 /// One sequence of a document: its name, the part it starts at, and its steps in the order of
@@ -1037,6 +1042,7 @@ pub(crate) fn read_found(
         markers,
         unread,
         sequences,
+        nests_field: class.nests.as_ref().map(|n| n.field.clone()),
     };
     (graph, found)
 }

@@ -29,6 +29,7 @@
 //! decimal. This crate knows no pack: names, colours and icons come from the manifest.
 
 pub mod cards;
+pub mod diff;
 pub mod icons;
 pub mod lanes;
 pub mod matrix;
@@ -1531,6 +1532,7 @@ fn place_badges(scene: &mut Scene, graph: &Graph, style: &Style, elision: &Elisi
                         title: link_title(link),
                         count: None,
                         links: Vec::new(),
+                        change: None,
                     },
                 ));
                 x += w + BADGE_GAP;
@@ -1840,6 +1842,7 @@ pub fn scene_box(
         findings: Vec::new(),
         title: card.title.clone(),
         nested: None,
+        change: None,
     }
 }
 

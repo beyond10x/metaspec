@@ -16,6 +16,8 @@ mod containment;
 mod contract_blocks;
 mod contract_blocks_adversary;
 mod contract_files_beside_adversary;
+mod diff;
+mod diff_adversary;
 mod document_links;
 mod exclude_edges;
 mod fixtures;

@@ -319,6 +319,7 @@ pub fn layout(graph: &Graph, view: &ViewSpec, style: &Style, findings: &[Finding
                         links: Vec::new(),
                         weight: None,
                         bend: None,
+                        change: None,
                     });
                 }
                 x += s.card.w;

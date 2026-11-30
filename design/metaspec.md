@@ -3976,6 +3976,101 @@ list). The coordinator took the scoper's defaults D1 to D7.
   before the first mount, references inside nested shadow roots, a narrow and a wide host).
   Adversary cases: `web/ui/test/determinism-adversary.test.tsx`.
 
+## Decided: two variants of a document (2026-11-30)
+
+`story:graph-variant-diff`: the operator console draws two variants of a running system's
+architecture, and only what differs is marked (gap 7 of the consumer's list of 2026-11-30). The
+decisions A to K of the story, each its default, accepted by the coordinator.
+
+- **D490.** A verb at build time in Rust, `metaspec diff [NAME | --manifest FILE] --pack DIR BASE
+  OTHER [--out FILE] [--deadline SECONDS]` (`--extends` and `--base-pack` as for `score`). BASE and
+  OTHER are `parts-links/1` documents of the one pack, relative to DIR. Each is checked by the
+  pack's tool and laid out as `metaspec render` lays it out (`views_of_checked`, `layout_nesting`
+  with the document's digest, the findings with `nest_unknown`). It writes `metaspec-diff/1`
+  (`schema/metaspec-diff-1.schema.json`) to `--out` or stdout: `pack`, `base` and `other`
+  (`document`, `digest`), `summary`, `changes` and `scenes` (`base`, `other`). Exit 0 when written;
+  1 when the pack is refused or a check did not answer (`not_trusted`, `no_tool` and the others, as
+  `score`: the state is printed and nothing is written), and when `--out` cannot be written
+  (D547); 2 on bad usage, a document outside the
+  pack, and a file of no `parts-links/1` class. No `docs build` flag and no layout in the browser.
+- **D491.** The marks live in the scenes the verb writes (B): the base scenes mark what was
+  `removed`, `changed` or is `inside`, the other scenes what was `added`, `changed` or is `inside`
+  (D: a removed part is marked on the base, no ghost on the other, so neither layout changes).
+- **D492.** A part that nests a document on both sides, with two digests, is compared by the
+  graphs of the two documents (C, I): an inner part that differs is an entry with the path of the
+  nesting parts before its id, and each nesting part above it is `inside`. Two digests whose
+  documents read as equal graphs are no change. A graph is compared by its parts and links only;
+  its path, name, top-level markers and sequences are not. A digest no document has on either side,
+  a chain that closes (a digest already on the chain of its side) and a part at the depth cap
+  (`nests::MAX_DEPTH`, as the drawing) are compared by the text of the digest: a different text is
+  `changed` with the nesting field.
+- **D493.** Identity and fields: a. a part by its id; b. a link by its id as it is (H), so a renamed
+  link is `removed` plus `added` (repeats of one text: D543); c. a field by its value: a marked place is its value and its
+  `vary` is not compared (E). `fields` of a `changed` entry are the names that differ, sorted:
+  the part's or link's field keys, `block` for the block word, `border` for a part on the border of
+  one side only, `added_by` for a link. The field that holds the two digests is left out when the
+  documents are compared by their graphs. A part whose own fields differ is `changed` even when
+  its document differs too; its inner entries follow it.
+- **D494.** `changes` are in this order: the parts of the base in its order (each `removed`,
+  `changed` or `inside`, a nesting part's inner entries right after it), then the parts only the
+  other has in its order, then the links the same way. `summary` counts the entries of each change;
+  a document against itself has no entry and four zeros. Two runs write the same bytes.
+- **D495.** `change` is an optional key of a box, an edge and a badge of `metaspec-scene/1`
+  (`$defs/change`, `added`, `removed`, `changed`, `inside`), inside version 1 as `hub`, `focus` and
+  `nested` were added; nested boxes, edges and badges take it through the same items. It is set
+  after layout (`metaspec_layout::diff::mark`, as `Scene::link_focus` sets `focus`), so no box
+  moves, and is skipped when absent: every committed scene, the docs site and every page keep
+  their bytes. `diff::unmark` drops it; a marked scene without it equals the unmarked one byte for
+  byte.
+- **D496.** A box that stands for several parts (G): a collapsed region's box takes the change of
+  its own part, else `inside` when a part in the region (through `in`, at any depth) or a link
+  between two of its parts differs; a group's box takes the change all its members share, else
+  `inside`. An edge or a badge that stands for several links (`links`) takes the change they all
+  share, else `inside`. A ghost is never marked.
+- **D497.** No marks in a matrix scene and none in the static SVG (`svg.rs`) (F): `changes` still
+  names them. Search variants (patches of `metaspec-result/1`) are out of scope (J).
+- **D498.** `GraphView` draws a `change` on a box, an edge and a badge, at the top level and in a
+  nested drawing: a class `sa-scene__<box|edge|badge>--<new|removed|changed|inside>` (an added
+  part or link is `--new`: `sa-scene__edge--added` is a link a refs field added), the attribute
+  `data-change` with the word, a last line of its `<title>` (`added in this variant`, `removed in
+  this variant`, `changed in this variant`, `changed inside`), and on a box one outline rect
+  `sa-scene__change` 6 px outside its body. The `<desc>` says how many differ. Solid, thick, dashed
+  and dotted lines tell the four apart without colour; the colours are `--sa-change-added`,
+  `--sa-change-removed`, `--sa-change-changed` and `--sa-change-inside`, falling back to
+  `--sa-link`, `--sa-finding` and `--sa-muted`. No coordinate of a box, an edge or a pill changes;
+  select and live layers work on a changed box as on any other. `<metaspec-graph>` draws it in its
+  shadow root.
+- **D499.** Tests on hand-built graphs of invented words with stub digests
+  (`crates/metaspec-core/tests/cases/diff.rs`, `crates/metaspec-layout/tests/cases/diff.rs`), on the
+  two packs of `fixtures/nests/` and on a copy of each in the target directory with a variant of the
+  nested document beside it (`crates/metaspec/tests/diff/`), and on stub scenes and every committed
+  scene (`web/ui/test/variant-diff.test.tsx`). That a scene without `change` draws as before is
+  held by `web/ui/test/variant-diff.scenes.sha256`, the digest of `GraphView`'s markup of every
+  committed scene with each nested drawing shown, written on the commit before this story;
+  `METASPEC_BLESS=1` rewrites it, and its diff is part of the review of a change of the markup. No
+  fixture pack changes. K: the story depends on `story:graph-nested-expand` for the nesting.
+
+Adversary pass 1 on the story, accepted by the coordinator:
+
+- **D543.** Repeats of one link text (`<from>-><to>:<carries>`, the second and later with `#<n>`,
+  from refs records or repeated `links`) are paired first by equal fields (`fields` and
+  `added_by`): a repeat with an equal repeat of the same id, then with the first equal one left in
+  the other document's order. The rest pair by their order among the repeats, the same `#<n>`, so a
+  `changed` pair has one id in both documents and each scene marks its own edge (D496); a repeat
+  left without one is `removed` or `added`. Swapping two repeats is no change
+  (`crates/metaspec-core/src/diff.rs`, `pair_links`).
+- **D544.** Only the field the class's `nests.field` names is left out as the nesting field when
+  the two documents are compared by their graphs; a graph read carries that name
+  (`Graph::nests_field`, not written in `metaspec-graph/1`: the class names it). Another field
+  holding the same digest text counts as a field change.
+- **D545.** A `change` word outside `added`, `removed`, `changed` and `inside` (a scene of another
+  writer or release) draws as no change in `GraphView`: no class, no `data-change`, no title line,
+  no outline and not counted in the `<desc>`; the markup equals the scene's without `change`.
+- **D546.** The drawing's `<desc>` counts every marked box, edge and badge of the scene, those of
+  nested drawings included, whether a nested drawing is shown or not.
+- **D547.** D490's exit list names an `--out` that cannot be written: exit 1, its path and the
+  error on stderr, nothing on stdout (`crates/metaspec/src/diff.rs`), as the code does.
+
 ## Open questions
 
 Each with the default this design takes.

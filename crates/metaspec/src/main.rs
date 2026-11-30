@@ -1,5 +1,6 @@
 //! metaspec: one docs site and one studio for every specification pack.
 
+mod diff;
 mod docs;
 mod page;
 mod quality;
@@ -102,6 +103,19 @@ enum Command {
     /// its manifest without a check adapter, the document no parts-links/1 document of the pack
     /// or without a marked place, 2 on bad usage.
     Search(search::SearchArgs),
+    /// Compare two variants of a document: what differs, part by part and link by link and
+    /// inside the documents their parts nest, and the scenes of both with it marked.
+    ///
+    /// `[NAME | --manifest FILE] --pack DIR BASE OTHER`; BASE and OTHER are parts-links/1
+    /// documents inside the pack, relative to DIR. Each is checked by the pack's tool (trusted
+    /// with `metaspec trust`) and laid out as `metaspec render` lays it out; nothing moves. The
+    /// diff, format metaspec-diff/1, goes to --out or stdout: the two documents and their
+    /// digests, a summary, the changes and the scenes of both, the base's marked with what was
+    /// removed, changed or is inside, the other's with what was added, changed or is inside.
+    /// Exits 0 when the diff is written, 1 when the pack is refused, a check did not answer
+    /// (its state is printed) or --out cannot be written, 2 on bad usage or a document outside the pack or of no
+    /// parts-links/1 class.
+    Diff(diff::DiffArgs),
     /// The docs site of a pack.
     Docs {
         #[command(subcommand)]
@@ -527,6 +541,7 @@ fn main() -> ExitCode {
         }
         Command::Quality { command } => quality::run(command),
         Command::Search(args) => search::run(args),
+        Command::Diff(args) => diff::run(args),
         Command::Render {
             pack,
             out,

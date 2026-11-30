@@ -657,6 +657,7 @@ pub fn layout(
                 links: Vec::new(),
                 weight: None,
                 bend: None,
+                change: None,
             });
         }
     }

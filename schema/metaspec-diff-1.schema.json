@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/beyond10x/metaspec/schema/metaspec-diff-1.schema.json",
+  "title": "metaspec-diff/1",
+  "description": "Two variants of a document of one pack (`metaspec diff`, D490 to D499): what differs between the base and the other document, part by part and link by link and inside the documents their parts nest, and the scenes of both documents with what differs marked by `change` (metaspec-scene/1). The scenes are laid out as without a diff and marked after layout, so no box moves. Produced by metaspec only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "pack", "base", "other", "summary", "changes", "scenes"],
+  "properties": {
+    "format": { "const": "metaspec-diff/1" },
+    "pack": { "type": "string", "minLength": 1 },
+    "base": { "$ref": "#/$defs/document" },
+    "other": { "$ref": "#/$defs/document" },
+    "summary": {
+      "description": "The number of entries of `changes` of each change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["added", "removed", "changed", "inside"],
+      "properties": {
+        "added": { "type": "integer", "minimum": 0 },
+        "removed": { "type": "integer", "minimum": 0 },
+        "changed": { "type": "integer", "minimum": 0 },
+        "inside": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "changes": {
+      "description": "Each part and link that differs, in this order: the parts of the base in its order (removed, changed or inside, the inner entries of a nesting part right after it), then the parts only the other has in its order, then the links the same way. A document against itself has none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "path", "change", "fields"],
+        "properties": {
+          "kind": { "enum": ["part", "link"] },
+          "path": {
+            "description": "The ids of the parts that nest it, outermost first, then its own id (a link's id is `<from>-><to>:<carries>`).",
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string" }
+          },
+          "change": {
+            "description": "added: only the other has it; removed: only the base has it; changed: a field differs; inside: unchanged itself, and the document it nests differs.",
+            "enum": ["added", "removed", "changed", "inside"]
+          },
+          "fields": {
+            "description": "For changed: the names of the fields that differ, sorted; `block` for the block word, `border` for a part on the border of one document only, `added_by` for a link the other adds by another field. Empty for the other changes.",
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "scenes": {
+      "description": "The scenes of each view of both documents, as `metaspec render` lays them out, with `change` on what differs: on the base scenes removed, changed and inside; on the other scenes added, changed and inside. A matrix scene carries none.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "other"],
+      "properties": {
+        "base": { "$ref": "#/$defs/scenes" },
+        "other": { "$ref": "#/$defs/scenes" }
+      }
+    }
+  },
+  "$defs": {
+    "document": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "digest"],
+      "properties": {
+        "document": { "description": "The path of the document relative to the pack.", "type": "string", "minLength": 1 },
+        "digest": { "description": "sha256: and the SHA-256 of the document's bytes.", "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
+    "scenes": {
+      "description": "Scenes, each a metaspec-scene/1 (schema/metaspec-scene-1.schema.json).",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["format"],
+        "properties": { "format": { "const": "metaspec-scene/1" } }
+      }
+    }
+  }
+}
