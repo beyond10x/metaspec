@@ -204,6 +204,44 @@ types:
       - {name: gate, type: metaspec.packs.Gate}
       - {name: message, type: metaspec.packs.Template}
       - {name: subject, type: metaspec.packs.FindingSubject}
+      - name: outcome
+        type: Optional<metaspec.packs.OutcomeMap>
+        summary: >-
+          The outcome of each entry's finding, read in the entry (D611); an entry with an outcome
+          that its gate gates fails the check, and a list whose gate is always true and whose
+          outcome is written as itself is refused (D637). Absent, none.
+
+  # story:finding-outcome: a tool answers that it could not decide a rule (unknown) or that it
+  # accepts a break (excepted); metaspec-findings/1 carries it as a finding's `outcome`.
+  - name: metaspec.packs.Outcome
+    kind: enum
+    naming:
+      summary: >-
+        An outcome of a finding beyond a break (D610): unknown, the tool could not decide the
+        rule; excepted, the tool accepts the break. A finding with one never gates.
+    variants: [unknown, excepted]
+
+  - name: metaspec.packs.OutcomeRead
+    kind: struct
+    naming:
+      summary: >-
+        The outcome read at `at`: the value there, a text or a number or boolean written out, looked
+        up in `map` (one entry at least); a value `map` does not name, or none, is no outcome.
+    fields:
+      - {name: at, type: metaspec.packs.Pointer}
+      - {name: map, type: "Map<String, metaspec.packs.Outcome>"}
+
+  - name: metaspec.packs.OutcomeMap
+    kind: union
+    tag: kind
+    naming:
+      summary: >-
+        How the check adapter reads the outcome of a finding (D611, D612): always the one written,
+        or read at a pointer. The manifest writes it untagged (an outcome or a mapping); ESS
+        writes every union tagged.
+    variants:
+      always: metaspec.packs.Outcome
+      read: metaspec.packs.OutcomeRead
 
   - name: metaspec.packs.CheckAdapter
     kind: struct
@@ -259,6 +297,11 @@ types:
     fields:
       - {name: at, type: metaspec.packs.Pointer}
       - {name: message, type: Optional<String>}
+      - name: outcome
+        type: Optional<metaspec.packs.OutcomeMap>
+        summary: >-
+          The outcome of every rule not run, read in the result (D612), whose member is then read;
+          absent, none.
 
   # story:cloudspec-check-companions: a document read against another (a load profile against
   # an architecture) is checked with arguments of its own class.

@@ -492,6 +492,19 @@ directory with stdin closed and reads stdout as JSON:
   counts it in a column of its own, "not run on" (written only when a document has such a
   finding), never among the documents that break the rule, and the rule's gate is read from
   its breaks alone; a rule only ever not run has no row and is named below the table.
+- `outcome` on a finding list and on `not_run` (D610 to D619): an outcome beyond a break,
+  `unknown` (the tool could not decide the rule) or `excepted` (the tool accepts the break).
+  Written as the outcome itself, every finding of the list (or every rule not run) has it; as
+  `{ at: <pointer>, map: { <text>: unknown | excepted } }`, the value at `at` (in the entry for a
+  finding list, in the result for `not_run`; a text, or a number or boolean written out) is
+  looked up in `map`, and a value `map` does not name, or none, is no outcome. The finding
+  carries `outcome` in `metaspec-findings/1` (optional; left out, an ordinary finding) and never
+  gates: an entry mapped to an outcome whose `gate` is true is an answer the adapter cannot
+  read, and a finding list with `gate: true` and an outcome written as itself is refused by the
+  pack schema (D637). `valid` and the check sentence do not change; the rules page counts such a
+  finding among the documents a rule was "not run on", never among those that break it, with
+  the outcome after the count (D640), and the gate cell of a page and the title of the
+  finding's mark on a graph or a matrix read the outcome (D639).
 - `classes`: `{ <class>: { args, at } }`, per document class of the same manifest, the
   arguments its documents are checked with in place of `args` (the document's path still
   appended) and where their result is in place of `at` (left out: `at`). Every other pointer
@@ -501,9 +514,10 @@ directory with stdin closed and reads stdout as JSON:
   inside `tool`, so the trust of the tool covers it.
 - `ignore`: `[<member>]`, top-level members of the result left unread on purpose (echoes of the
   input). Any other member outside the first segment of the pointers above (`valid`, `error`,
-  `counts`, `kpis`, each `findings[].at`, `not_run.at`) is a finding `unread_member` that does
-  not gate, about the document, its message starting with the member's pointer; an empty
-  pointer reads the whole result, and an answer read through an entry of `classes` gives none.
+  `counts`, `kpis`, each `findings[].at`, `not_run.at`, `not_run.outcome.at`) is a finding
+  `unread_member` that does not gate, about the document, its message starting with the
+  member's pointer; an empty pointer reads the whole result, and an answer read through an
+  entry of `classes` gives none.
   After those, each key of the graph's `unread` is a finding `unread_key`, alike. `ignore` lies
   in `tool`: changing it means trusting the tool again. Both come after the tool's findings and its rules not run, and only when
   the tool answered (see "Decided: what metaspec does not read").
@@ -2812,9 +2826,11 @@ above, and that of `story:search-result-best` is not written yet.
 `specification` say what a search may vary in a pack. Accepted P1 to P9:
 
 - P1. The source is the search's own: `quality/spec/tunability.rs` calls `Space::read` on every
-  document of a class of shape `parts-links/1`, with the manifest's `blocks.fields()` and
-  `blocks.aliases`, as `search::run` does. No manifest key and no YAML read of its own, so measure
-  and search cannot disagree.
+  document of a class of shape `parts-links/1` but the classes of broken examples
+  (`expect: invalid`, D620), with the manifest's `blocks.fields()` and `blocks.aliases`, as
+  `search::run` does. No manifest key and no YAML read of its own, so measure and search cannot
+  disagree on a document the measure reads. The search still takes the documents of the
+  left-out classes: the measure reads a narrower set than the search may take (D622, D636).
 - P2. `tunability.dimensions` (count): the places over all documents. `tunability.documents`
   (share): the documents with at least one place over the documents. `tunability.space` (count):
   the sum of `Space::size` (the original point included) over the documents with a place,
@@ -2823,9 +2839,11 @@ above, and that of `story:search-result-best` is not written yet.
   only forbids a pack losing what it offers. No row sets `gate`.
 - P4. The documents are those of every class of shape `parts-links/1`, broken examples
   included (no class says it holds broken examples, and no pack word may be read). A `records/1`
-  class, and a document whose value is no mapping, take no part.
+  class, and a document whose value is no mapping, take no part. Since `expect: invalid` says
+  which class holds broken examples, D620 leaves them out.
 - P5. A manifest without `tool.verbs.check` makes the four rows gaps that need L3 (a search
-  needs the check); one without a class of shape `parts-links/1` gaps that need L2. Documents
+  needs the check); one without a class of shape `parts-links/1` (apart from classes of broken
+  examples, D621) gaps that need L2. Documents
   without a mark score 0 on dimensions, space and ignored, a true zero; classes that hold no
   document make `tunability.documents` a gap (a share over nothing).
 - P6. Behind, never blank: `tunability.dimensions` one `<document>#<subject>:<path> <n> values`
@@ -2883,6 +2901,48 @@ Decided while building:
   it reads D432, D433, a second place at a taken path and the bound of 100000 values as the
   reader does. This replaces D431's reading of a range. Above 2^53 points jq's numbers are not
   exact; no pack is near.
+
+`story:tunability-broken-examples` (2026-11-30): `story:kpi-quality-values` gave the manifest
+`expect: invalid` for a class of broken examples, so P4's reason to count them is gone. Decided on
+their defaults by the coordinator:
+
+- D620: one filter at the top of `quality/spec/tunability.rs` leaves out the classes of shape
+  `parts-links/1` whose `expect` is `invalid`, for all four measures, as D570 does for metadata.
+  Their documents are meant to fail a rule; a share over them says nothing of what a pack offers
+  to optimize. `tunability.documents` goes back to 1/6 on harbor (from 1/7) and to 3/8 on
+  orgspec (from 3/38); the other three keep their values, as no broken example of either pack
+  marks a place. The acceptance (`scripts/acceptance.d/spec-quality-tunability.sh`) resolves its
+  documents and the count of `pack check --json` with the same filter. Reversible: drop the
+  filter.
+- D621: a manifest whose classes of shape `parts-links/1` are all classes of broken examples
+  keeps the L2 gap of P5; its text keeps `parts-links/1` and adds "apart from classes of broken
+  examples", as does the gap of a share over classes that hold no document.
+- D622: a search still takes a broken document (`search::run` does not read `expect`): the
+  measure counts a narrower set than the search may take, and P1's "measure and search cannot
+  disagree" holds for every document the measure counts.
+- D623: the ratchet takes 1/6 (harbor) and 3/8 (orgspec) as better values; no baseline is
+  edited by hand.
+- D624: the `summary` of `tunability.documents` and the `how` of the four rows in
+  `kpis/catalogue.yaml` name the classes of broken examples they leave out.
+
+Decided by the coordinator on the adversary's report of the same story:
+
+- D633: the adversary's case `tests/cases/quality/tunability_broken_adversary.rs` of
+  `metaspec-core` stays. It is the only case that pins D621's text of the share over classes that
+  hold no document: on each fixture pack it keeps only the broken examples of the classes of shape
+  `parts-links/1`.
+- D634: `scripts/acceptance.d/spec-quality-tunability.sh` wants the gap, as the code gives it, for
+  `tunability.dimensions`, `tunability.space` and `tunability.ignored` when no class of shape
+  `parts-links/1` is left once those of `expect: invalid` are out, and when the manifest has no
+  such class at all (P5, D621). Before, it wanted 0 for those three. No pack the acceptance reads
+  is in that state; a manifest built for it made the rows red before and green after.
+- D635: the recorded report `fixtures/quality-reports/harbor/spec.json` and the golden page
+  `fixtures/expected/harbor/pages/quality.html` move with this story, written again by the
+  repository's commands (`regenerate_spec` in `crates/metaspec/tests/main.rs`, then
+  `METASPEC_BLESS=1`). Only `tunability.documents` moves: 1/6, and `broken/no_quay.yaml` leaves
+  `behind`. The KPI reports and orchard's spec report come out the same bytes.
+- D636: P1 names the left-out classes and the difference of D622 between what the measure reads
+  and what the search may take.
 
 ## Decided: whether a pack carries meaningful metadata (2026-11-30)
 
@@ -3546,8 +3606,9 @@ to know what the user picked, while the drawing itself opens nothing.
 - **D452.** Select mode draws no `<a>` and no `href`: no box opens its focus page or its
   region's view, and a finding mark is drawn without its link. The SVG's role is `group`. Each
   part, edge and badge is one element with `role="button"`, `tabIndex` 0 and `aria-pressed`,
-  with nothing focusable inside it; Enter and Space emit what a click emits. The nesting of
-  links on the docs site stays as it is (`story:scene-nested-interactive`).
+  with nothing focusable inside it; Enter and Space emit what a click emits. On the docs site a
+  drawing that holds a link is `role="group"` too, so no link sits inside an element of role
+  `img` (D593, `story:scene-nested-interactive`).
 - **D453.** `selected` lists parts and links by kind and id. Each element drawn for one of them
   has `aria-pressed` true and the class `sa-scene__box--selected`, `sa-scene__edge--selected`
   or `sa-scene__badge--selected`; a part drawn twice is marked twice. An element is also marked
@@ -3948,6 +4009,66 @@ parts that are not running, and the drawing dims them and their links without a 
   also renders every committed scene of `fixtures/expected/site` with and without `inactive`;
   `inactive:direct-pill` names each part of every scene of `fixtures/expected/route-direct` in
   turn. Adversary cases `web/ui/test/inactive-adversary.test.tsx`.
+
+## Decided: inactive dimming reaches nested drawings and the embed element (2026-11-30)
+
+`story:inactive-nested`: D530 to D542 dimmed only the top-level drawing. The boxes and edges of an
+expanded nested drawing, the expand buttons and `<metaspec-graph>` were left out.
+
+- **D600.** The one flat list `inactive` names parts at any depth by id. `inactiveParts` runs on
+  each nested document on its own, on its boxes, edges and badges (its parameter is
+  `Pick<Scene, 'boxes' | 'edges' | 'badges'>`, which a `SceneNested` is); D531 to D534 hold inside
+  it as outside. A nested id equal to an outer id dims both, as D531 does for two boxes with one id.
+- **D601.** A dimmed part does not dim its open nested drawing as a whole: the drawing follows its
+  own ids, as D531 leaves a container's children undimmed. The room and every group of the drawing
+  carry no `--inactive` unless the list names them.
+- **D602.** The expand button of a dimmed part takes `sa-scene__expand--inactive`,
+  `data-inactive="true"` and a last title line `inactive` (D536). It stays a button with its tab
+  stop, `aria-expanded` and no `aria-disabled`, and opens and closes its drawing by click, Enter
+  and Space (D537). The dim rule and the `:focus-visible` rule of D540 list the class, so it takes
+  `--sa-inactive-opacity` and full opacity while focused. At 0.7 on the committed palette its sign
+  (`--sa-fg` on its `--sa-bg` square, dimmed over a dimmed fill, the band or the page) keeps at
+  least 6.57:1 (light) and 7.82:1 (dark). A nested `NestLayer` takes the dimmed set of its own
+  drawing.
+- **D603.** Edges and badges inside a nested drawing follow their end boxes there (D533); an edge
+  to the nesting part is a top-level edge and follows that part's box.
+- **D604.** `<metaspec-graph>` takes `inactive` as a property (a list of strings) and as an
+  attribute (its JSON text), read by `readInactive` beside `readSelected`; `null`, `undefined` and
+  no attribute are none. Any other value is `metaspec-error` with its reason (`inactive is not
+  JSON: ...`, `inactive is not a list of part ids`) and dims nothing; it is not in `#refused`, so
+  the scene and every other input are still drawn. It passes on to `GraphView` and `GraphSwitch`
+  with the select props.
+- **D605.** `inactive` joins `INPUTS` (so a value set before the element was upgraded is taken,
+  over the attribute in the markup too, by D608) and `observedAttributes`, now `scene`, `presentation`, `selected`, `inactive`, `follow`,
+  `min-label-px`; the pin in `element.test.tsx` moved with it. `MetaspecGraphProps` has
+  `inactive`.
+- **D606.** With `inactive` absent or empty every drawing is byte for byte as before, nested ones
+  included: the digests of the committed nest scenes expanded at every depth in both modes, and of
+  every committed scene of `fixtures/expected/site`, 93 in all, are equal before and after this
+  story. No committed file moved.
+- **D607.** The element reads an attribute only when its text changes, for every input alike
+  (`scene`, `presentation`, `selected`, `inactive`, `follow`, `min-label-px`):
+  `attributeChangedCallback` returns when the old and the new text are equal. Writing the same text
+  again after a property write changes nothing; the property's value stays drawn. A page that
+  wants the attribute's value back writes the property, or removes the attribute and writes it
+  again.
+- **D608.** An input set both as an own property and as an attribute in the markup before the
+  element is upgraded is taken from the property, for every input of the upgrade loop (`scene`,
+  `presentation`, `selected`, `inactive`, `follow`, `minLabelPx`, `theme`). The upgrade runs the
+  attribute callbacks before `connectedCallback`, and a setter call there would write the own
+  property that hides the setter; so `attributeChangedCallback` reads no attribute of an input
+  whose own property is still there, and `connectedCallback` takes the property through the
+  setter. `theme` is no observed attribute; its setter writes the attribute, so the property wins
+  there as well.
+- **D609.** The other nine adversary cases of `web/ui/test/inactive-nested-adversary.test.tsx`
+  stay as written.
+- Tests on stub scenes: rows `inactive:nested-*` in `web/ui/test/inactive.test.tsx`
+  (`inactive:nested-no-layout` expands every committed scene of `fixtures/expected/nests`),
+  `inactive:element*` in `web/ui/test/element.test.tsx`, and row 15 of
+  `web/ui/test/determinism.test.tsx`. Adversary cases
+  `web/ui/test/inactive-nested-adversary.test.tsx`; `adv:attr-after-prop-every` (D607) and
+  `adv:upgrade-both`, `adv:upgrade-both-selected` and `adv:upgrade-both-every` (D608) cover each
+  input.
 
 ## Decided: paired views (2026-11-30)
 
@@ -4481,6 +4602,188 @@ Adversary pass 1 on the story, accepted by the coordinator
   that cross the row above it and 12 that cross the row below it put 24 gaps in it, 454 px at
   their tightest at `wrap_width` 400, while each row of boxes holds 12 and fits. No cut of one
   band narrows it; the scene is that row's width, and every row of boxes keeps within the bound.
+
+## Decided: the metadata acceptance reads inherited KPI catalogues (2026-11-30)
+
+`story:metadata-kpis-root`, filed from the fix round of `story:spec-quality-metadata`:
+`scripts/acceptance.d/spec-quality-metadata.sh` read a pack's KPI catalogues and blocks from the
+pack's own manifest and directory, while `metaspec quality spec` reads them from `kpis_root` and
+`blocks_root`, the base pack's directory when a manifest that `extends` leaves the section out
+(`pack::inherit`). No current pack extends another, so the two agreed.
+
+- **D625.** The metadata acceptance resolves `blocks` and `kpis` each from the base manifest,
+  read in the base directory, when it is given a base (`--extends`, `--base-pack`) and the
+  extending manifest leaves the section out; `metaspec quality spec` of that pack gets the same
+  two flags. A section the manifest writes is read from it as before, and without a base nothing
+  changes: the five current packs have no `extends` and keep their rows (harbor and orchard
+  compared row for row before and after).
+- **D626.** The fixture is `fixtures/extends` (a base pack and a private pack that extends it),
+  unchanged. The extending pack's manifest has no `blocks`, `kpis` or `tool`; its own directory
+  holds a catalogue under `kpis/` that the manifest never names. The rows of the extending pack
+  agree only when the names behind `metadata.kpis` are those of the base catalogue (2 rows without
+  `how`, share 0), not the decoy's.
+- **D627.** The extending case runs inside `spec-quality-metadata.sh`: for each manifest of
+  `fixtures/extends/manifests/` with `extends`, its own `metaspec pack check --json` with
+  `--extends manifests/<base>.yaml --base-pack <base>/` to `$work/metadata/<pack>.check.json`, then
+  the rows of `md_metadata` under the pack's name. A refused pack stops the acceptance, as
+  `check` of `scripts/acceptance.sh` does. `scripts/acceptance.sh` and `fixtures/manifests/` are
+  not changed.
+- **D628.** One Rust case pins it,
+  `metadata_kpis_of_a_pack_that_inherits_its_catalogues_reads_the_base_rows` in
+  `crates/metaspec-core/tests/cases/quality/metadata.rs`: `kpis_root` is the base directory, and
+  `metadata.kpis` of the pair equals the share and the names read here from the base manifest's
+  `kpis.path` files, ids as written and `#<n>` without one (D575), none of them a row of the
+  catalogue in the extending pack's directory. It was green on the code as it was (the code
+  already read `kpis_root`); with the inheritance of `kpis` switched off it fails.
+- **D629.** The names come from the manifests, never written in the script or the case: the
+  extending pack is the manifest with `extends`, its base `manifests/<extends>.yaml` and
+  `<extends>/`, as `crates/metaspec-core/tests/cases/inherit.rs` finds the pair. Its last
+  sentence, that the acceptance reads a catalogue named twice twice, is replaced by D631.
+
+Adversary pass 1 on the story, decided by the coordinator; both findings were older than the
+story and no pack reached them.
+
+- **D630.** The acceptance reads the paths of a manifest one per line (`while IFS= read -r`), so a
+  path with a space is one path and no command substitution expands a glob. This holds for every
+  list of paths in `spec-quality-metadata.sh`: the `kpis.path` catalogues, the `paths` of a
+  document class (each expanded as a glob only, its matches never split) and its `exclude`. Before,
+  a catalogue path with a space read `gap` where the code read the catalogue, a document file
+  whose name has a space was never listed, and an exclude with a space was split into patterns
+  that could leave out every file.
+- **D631.** The acceptance reads each catalogue once by the file it resolves to (`realpath`), as
+  `pack.rs` reads it (`read.insert(resolved)`): a catalogue named under two spellings, or a
+  symbolic link to it beside it, gives its rows once. The documents follow the same rule as the
+  code's `files` set and `paths::shown`: a file two patterns match is listed once, and its name
+  and the match of an exclude drop every `.` and empty component (`./d/a.yaml` is `d/a.yaml`).
+- **D632.** The adversary's case `scripts/spec-quality-metadata-extends.adversary.test.sh` stays in
+  `task check:scripts`. It copies `fixtures/extends` per scenario, sources the extends part of the
+  script against the copy and compares every row of the extending pack but
+  `quality:metadata-report` with `metaspec quality spec`; the fix round added the scenarios of
+  D630 and D631 for the documents and a linked catalogue. It skips itself without
+  `target/debug/metaspec`, `ess`, `yq` or `jq`.
+
+## Decided: a drawing that holds a link is a group (2026-11-30)
+
+`story:scene-nested-interactive`: the UX lane failed 34 of its 112 tests on the axe rule
+`nested-interactive` (serious). WAI-ARIA 1.2 gives the role `img` "children presentational:
+true", and the drawings of the harbor pages and of three orchard focus pages were `role="img"`
+around boxes that link a focus page or a region's view.
+
+- **D593.** `GraphView`'s svg is `role="group"` when it holds a link or a control: select mode,
+  a finding mark, a nested part (its expand button), a box with a `focus` page or a `collapsed`
+  box. Otherwise it is `role="img"`. The accessible name is the same either way (`aria-labelledby`
+  on its `<title>` and `<desc>`).
+- **D594.** The static svg (`svg::svg`, read by `metaspec render` and the HTML pages) follows the
+  same rule for what it draws: `role="group"` when it draws an `<a>` (a box with `focus`, a
+  `collapsed` box, a finding mark), `role="img"` otherwise. It draws no nested part and no
+  select mode.
+- **D595.** A drawing that holds no link keeps `role="img"` in both.
+- **D596.** The `ux:axe` test (`web/site/e2e/viewport.spec.ts`) checks the whole page with no
+  rule filtered out; the filter of `nested-interactive` is gone.
+- **D597.** The UX lane keeps no baseline of axe counts; nothing is ratcheted. A serious or
+  critical violation fails the page's test.
+- **D598.** The committed pages are regenerated by `METASPEC_BLESS=1 cargo nextest run`: 48 files
+  under `fixtures/expected/harbor/pages`, `fixtures/expected/orchard/pages` and
+  `fixtures/expected/route-direct`, 77 drawings from `img` to `group` and no other byte. The
+  four drawings left `img` draw no link. The focus test that compares a page with focus on to
+  the page with focus off (`crates/metaspec/tests/focus/mod.rs`) takes the links out and gives a
+  drawing left with no link its role `img` back.
+- **D599.** Tests: `crates/metaspec-layout/tests/cases/svg_role.rs` (every view of both packs as
+  laid out, without marks, and without marks with a focus page on every part: `group` exactly
+  when the svg draws an `<a>`), `web/ui/test/scene-role.test.tsx` (a focus box, a collapsed box,
+  a scene with no link, and every drawing of `fixtures/expected/site`: `img` exactly when it
+  holds no link and no focusable element).
+
+## Decided: a finding carries an outcome beyond pass and fail (2026-11-30)
+
+`story:finding-outcome`. An adopter's check answers UNKNOWN (exit 3) and "excepted";
+`metaspec-findings/1` had no field for either, so the adopter wrote `not_run` and `gate: false`
+warnings, and `packs/topospec.yaml` carried a `not_run.message` saying that a page whose check
+answered UNKNOWN is shown as valid. The decisions were taken on their defaults by the
+coordinator on 2026-11-30, on the operator's condition that the change ships additive or names
+the break.
+
+- **D610.** The outcome lives on a finding: `outcome`, optional, `unknown` or `excepted`; absent,
+  an ordinary finding. `metaspec-findings/1` says that a finding with `outcome` has
+  `gate: false` (`if`/`then` on the item); `metaspec-document/1` says the same of a row.
+  `not_run` stays as it is: a rule not run may carry an outcome too. A document-level outcome is
+  a finding about the document with one; a verdict row per document on the page and in the
+  score is another story.
+- **D611.** A finding list takes `outcome`: the outcome itself, for every entry, or
+  `{ at, map }`, `at` a pointer in the entry. The value there is looked up as text, or a number
+  or boolean written out (as `fields` reads it, D219); a value `map` does not name, a list, a
+  mapping, null or none is no outcome. An entry mapped to an outcome whose `gate` is true is an
+  answer the adapter cannot read (a failed check, "entry n of the list at ..."), never a gated
+  finding with an outcome.
+- **D612.** `not_run` takes `outcome` in the same two forms; its `at` is a pointer in the result,
+  as `not_run.at` is, so a tool's verdict member gives every rule not run its outcome. The
+  unread-members check (D205) counts the first segment of `not_run.outcome.at` as read. A finding
+  list's `at` is in its entry, below the list's own member, and reads no member of the result.
+  The story's D3 wrote a constant on `not_run`; the mapping form is added so that a document's
+  verdict can be read and dropped from `ignore` (D618).
+- **D613.** `valid`, the check sentence of a page and the score do not change: an outcome never
+  gates, so the default `valid` (no finding gated) is unchanged, and a tool's `valid` is the
+  tool's.
+- **D614.** The rules page counts a finding with an outcome among the documents a rule was "not
+  run on", never among the documents that break it, and never in the rule's gate; a rule only
+  ever with an outcome or not run has no row and is named below the table. The pack page's
+  count of rules broken leaves such findings out.
+- **D615.** A page row carries `outcome` (`metaspec-document/1`, optional), copied from the
+  finding; the rendered page's gate cell reads `gate`, else the outcome, else `not gated`.
+- **D616.** The findings list of the docs site (`FindingRow.outcome`, `web/ui`) reads `gate`,
+  else the outcome, else `not run` for a rule not run, else `not gated`: a rule not run with an
+  outcome reads the outcome.
+- **D617.** The change is additive to `metaspec-findings/1`, `metaspec-document/1` and
+  `metaspec-pack/1`; the versions stay, as `not_run` was added. Each closes its members, so a
+  metaspec built before this key refuses a findings answer, a document page's data or a manifest
+  that carries it (the CHANGELOG says so). Without an outcome nothing is written: every
+  committed golden page, report and recorded answer is byte for byte as before, and a manifest
+  without the key keeps its trust digest (the tool section is digested as written back).
+- **D618.** `packs/topospec.yaml` (topospec 4b30247) reads the answer's `verdict` with
+  `not_run.outcome: { at: /verdict, map: { UNKNOWN: unknown } }` and each warning of code TS017
+  (incomplete evidence) with `outcome: { at: /code, map: { TS017: unknown } }`, the two causes
+  of UNKNOWN in topospec's check. `verdict` leaves `ignore` and the long `not_run.message` is
+  gone. Measured on a clone of 4b30247: `pack check` L3, valid, no warnings, before and after;
+  the one ecosystem answers UNKNOWN and its two rules not run read `outcome: unknown`
+  (before: no outcome, the old message); the example answers FAIL, its two rules not run carry no
+  outcome and its one break stays gated; no page has an `unread_member`.
+- **D619.** The ESS specification gains `not_run` and `outcome` on `checks.Finding`,
+  `RecordFinding` and the `Findings` view, and `outcome` on `packs.FindingList` and
+  `packs.NotRun` (types `packs.Outcome`, `packs.OutcomeRead` and the union `packs.OutcomeMap`).
+  `checks.Finding` holds the invariant that a finding with an outcome does not gate, and
+  `RecordFinding` refuses such a finding with `checks.GatedOutcome`. The conformance step stays
+  in its budget: 135 scenarios before, 136 after, all passed, synthesis 3 s and 2 s, the step
+  19 s and 15 s of wall time through slot.
+
+The adversary's pass on the unit (2026-11-30) found four notes; the coordinator decided them:
+
+- **D637.** A finding list with `gate: true` and an outcome written as itself is refused by
+  `metaspec-pack/1` (a `not` on the finding list item): every entry of it would fail the check
+  (D611), so no answer with an entry could be read. A gate read per entry (`{ at }`) or an
+  outcome read per entry (`{ at, map }`) is accepted, since an entry may meet neither; such an
+  entry still fails the check as D611 says. `manifest::parse` validates against the schema, so
+  it refuses the manifest with no code of its own.
+- **D638.** A metaspec built before the outcome refuses a `metaspec-result/1` that holds a
+  finding with one too: `docs build --result` reads the result, and the result's reader checks
+  the findings of each score against the closed `metaspec-findings/1`
+  (`search/result.rs`, `schema_issues`). The CHANGELOG names it beside the findings answer and
+  the manifest.
+- **D639.** The mark of a finding on a graph and on a matrix carries its `outcome`
+  (`metaspec-scene/1`, optional on `marks` and `matrix.marks`, not written when none), and its
+  title reads " (unknown)" or " (excepted)" in place of " (not gated)": the SVG of
+  `metaspec-layout` (`svg::mark_note`), `GraphView` and `MatrixTable` of `web/ui` (`markNote`
+  in `text.ts`) alike, as the gate cell reads it (D615, D616). No committed scene, page or site
+  carries an outcome, so no golden moves. The matrix of the rendered page writes no
+  "(not gated)" in a mark's title and is unchanged.
+- **D640.** The rules page labels each count of its "not run on" column with the outcome after
+  it: "3 documents (unknown)"; a rule not run on some documents and answered on others has one
+  count per kind, "1 document, 2 documents (unknown)". The list below the table names a rule
+  with its counts by kind, "TS017 (unknown on 1 document)", and its sentence adds ", or answered
+  unknown or excepted" only when a rule of that list has an outcome. A page whose findings carry
+  no outcome is byte for byte as before. A rule that both breaks and is excepted appears in the
+  table and in the column (D614), now labelled.
+- **D641.** `scripts/acceptance.d/dropped-keys-findings.sh` counts `not_run.outcome.at` among
+  the pointers whose first segment is read, as `unread_members` does (D612).
 
 ## Open questions
 

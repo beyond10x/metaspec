@@ -261,6 +261,8 @@ export interface SceneMark {
   rule: string;
   gate: boolean;
   subject: string;
+  /** The finding's outcome (D639): the mark's title reads it in place of "(not gated)". Left out: none. */
+  outcome?: 'unknown' | 'excepted';
   x: number;
   y: number;
   w: number;
@@ -321,7 +323,7 @@ export interface Matrix {
   cells: MatrixCell[];
   parts: MatrixHead[];
   links: MatrixLink[];
-  marks: {finding: number; rule: string; gate: boolean; subject: string}[];
+  marks: {finding: number; rule: string; gate: boolean; subject: string; outcome?: 'unknown' | 'excepted'}[];
   /** With `cells: count`: the cell counts plus the links listed below the matrix. */
   total?: number;
 }
@@ -406,6 +408,8 @@ export interface FindingRow {
   drawn_in: string[];
   /** The tool did not run the rule on the document: no break of it. Left out: false. */
   not_run?: boolean;
+  /** An outcome beyond a break (D615): no break of the rule, never gated. Left out: an ordinary finding. */
+  outcome?: 'unknown' | 'excepted';
 }
 
 export interface FindingsData {

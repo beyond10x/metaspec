@@ -2,6 +2,84 @@
 
 ## Unreleased
 
+- The metadata acceptance reads inherited KPI catalogues and blocks (`story:metadata-kpis-root`,
+  D625 to D632). `scripts/acceptance.d/spec-quality-metadata.sh` reads `blocks` and `kpis` from
+  the base manifest and directory when a manifest that `extends` leaves them out, as
+  `metaspec quality spec` does through `kpis_root` and `blocks_root`, and runs its rows on the
+  extending pack of `fixtures/extends` (its own `pack check --json` with `--extends` and
+  `--base-pack`). A new case in `crates/metaspec-core/tests/cases/quality/metadata.rs` pins
+  `metadata.kpis` of that pair to the base catalogue's rows. The script reads every list of
+  paths one per line, so a path with a space stays one path (D630), reads each catalogue once by
+  the file it resolves to and lists each document once under the name metaspec shows (D631). The
+  script test `scripts/spec-quality-metadata-extends.adversary.test.sh` runs in
+  `task check:scripts` (D632). The rows of the five current packs do not change.
+
+- The four tunability measures leave out the documents of a class of broken examples
+  (`expect: invalid`), as the metadata measures do (`story:tunability-broken-examples`, D620 to
+  D624, D633 to D636). `tunability.documents` reads 1/6 on harbor again (was 1/7) and 3/8 on
+  orgspec (was 3/38); the other three keep their values. A manifest whose `parts-links/1` classes
+  are all broken examples gives the L2 gap, whose text now says "apart from classes of broken
+  examples". A search still takes such a document; P1 of the design says so. The acceptance
+  (`scripts/acceptance.d/spec-quality-tunability.sh`) counts with the same filter and wants the
+  gap for all four measures when no `parts-links/1` class is left. The catalogue rows say so, the
+  harbor golden `fixtures/expected/harbor/quality/tunability.documents.json` was blessed, the
+  recorded report `fixtures/quality-reports/harbor/spec.json` was written again and the golden
+  page `fixtures/expected/harbor/pages/quality.html` blessed from it, and the ratchet took the two
+  better baselines. New cases in `crates/metaspec-core/tests/cases/quality/tunability.rs` and
+  `tunability_broken_adversary.rs`.
+
+- Inactive dimming reaches nested drawings and the embedded graph (`story:inactive-nested`, D600 to
+  D609). The one list `inactive` names parts at any depth: an expanded nested drawing dims its own
+  boxes, edges and badges by it, and a dimmed part does not dim its open drawing. The expand button
+  of a dimmed part takes `sa-scene__expand--inactive`, `data-inactive` and the title line
+  `inactive`, and still opens and closes its drawing. `<metaspec-graph>` takes `inactive` as a
+  property (a list of part ids) and an attribute (its JSON text); a malformed value is
+  `metaspec-error` and dims nothing, and `observedAttributes` now includes `inactive`. With
+  `inactive` absent or empty every drawing is byte for byte as before. `inactiveParts` takes any
+  `{boxes, edges, badges}`, so a `SceneNested` too. New rows `inactive:nested-*` and
+  `inactive:element*`, and row 15 of `determinism.test.tsx`. The element reads an attribute only
+  when its text changes, for every input (D607). An input set before the upgrade both as a property
+  and as an attribute in the markup is now taken from the property, for every input; before, the
+  markup's attribute won (D608).
+
+- A drawing that holds a link is `role="group"`, not `role="img"`, so assistive technology reaches
+  its links and axe's `nested-interactive` no longer fails it (`story:scene-nested-interactive`,
+  D593 to D599). `GraphView` takes `group` when a box has a `focus` page or is `collapsed`, besides
+  select mode, marks and nested parts; the static svg of `metaspec render` and the HTML pages takes
+  `group` when it draws an `<a>`. A drawing with no link stays `img`. The committed pages are
+  regenerated (48 files, 77 drawings, the role only). The `ux:axe` test checks the whole page with
+  no rule filtered out.
+
+- A finding carries an outcome beyond pass and fail (`story:finding-outcome`, D610 to D619,
+  D637 to D641). A finding of `metaspec-findings/1` takes `outcome`, optional, `unknown` (the
+  tool could not decide the rule) or `excepted` (the tool accepts the break); the schema refuses
+  it with `gate: true`. The check adapter of `metaspec-pack/1` reads it with `outcome` on a
+  finding list (the outcome itself, or `{ at, map }` with `at` in the entry) and on `not_run`
+  (the same, `at` in the result, whose member then counts as read). An entry mapped to an
+  outcome that its gate gates fails the check, and the pack schema refuses a finding list with
+  `gate: true` and an outcome written as itself. A row of `metaspec-document/1` carries it;
+  the rendered page's gate cell and the docs site's findings list read `unknown` or `excepted`;
+  the mark of such a finding on a graph or a matrix carries it (`metaspec-scene/1`, optional)
+  and its title reads "(unknown)" or "(excepted)" in place of "(not gated)", in the SVG and in
+  `GraphView` and `MatrixTable` alike; the rules page counts such a finding in "not run on"
+  with the outcome after the count ("1 document (unknown)"), never among the documents that
+  break the rule, names a rule of the list below the table with its outcome ("TS017 (unknown
+  on 1 document)") and says "or answered unknown or excepted" only when that list holds one;
+  the pack page's count of rules broken leaves it out. `valid`, the check sentence and the
+  score do not change. **The formats keep their versions; a metaspec built before this change
+  refuses a findings answer, a document page's data, a manifest or a `metaspec-result/1` (read
+  by `docs build --result`, whose scores' findings it checks against `metaspec-findings/1`)
+  that carries `outcome`.** Without it nothing is written, so every committed page, scene,
+  report and recorded answer is as before. `scripts/acceptance.d/dropped-keys-findings.sh`
+  counts `not_run.outcome.at` as read. `packs/topospec.yaml` reads topospec's verdict UNKNOWN
+  as `outcome: unknown` on the rules not run and on each warning of incomplete evidence, and
+  no longer ignores `verdict`; its `not_run.message` is gone. The ESS specification models
+  `not_run` and `outcome` on `checks.Finding` and `outcome` on `packs.FindingList` and
+  `packs.NotRun`. New tests `crates/metaspec-core/tests/cases/finding_outcome.rs`,
+  `crates/metaspec/tests/finding_outcome/mod.rs`,
+  `crates/metaspec-layout/tests/cases/finding_outcome.rs`, `web/ui/test/finding-outcome.test.tsx`
+  and a case in `web/ui/test/pages.test.tsx`.
+
 - Three fixes of the embedded graph, across the stories of this batch. The live strips (D445) keep
   clear of the curves of a `route: direct` drawing too: an arc through its `bend` and a line as wide
   as its weight draws it, and the arrowhead of a direct scene at its size in px

@@ -86,6 +86,7 @@ impl Nests {
                         "{digest}: no document of the pack has this digest, so the part is drawn without the document it nests."
                     ),
                     not_run: false,
+                    outcome: None,
                     fields: BTreeMap::new(),
                 })
             })

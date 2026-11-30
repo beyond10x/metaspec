@@ -48,15 +48,23 @@ height, alignment) are reset on the element.
 | `scene` | a scene, or `{views: [scene, edgesScene]}`, or its JSON text |
 | `presentation` | optional: the pack's presentation table, or its JSON text; without it the blocks are drawn by their colour and metaspec's icons |
 | `selected` | optional: the part or link drawn as selected, `{kind, id}`, a list of them, or its JSON text |
+| `inactive` | optional: the ids of the parts drawn dimmed with their edges and badges, a list of strings or its JSON text; one flat list names parts at any depth, inside an expanded nested drawing too; the expand button of a dimmed part is dimmed and still opens and closes its drawing |
 | `follow` | optional, a boolean attribute or property: dims all but the selected parts, their links and the parts at the other ends; a selection that no drawn box stands for dims nothing |
 | `min-label-px` | optional, property `minLabelPx`: the least size on screen of 11 px text, the floor of the zoom; 12 by default, 0 turns the floor off |
 | `theme` | optional: `light` (the default) or `dark` |
 
-`scene`, `presentation` and `selected` are each a property and an attribute (JSON text); `theme`
-is a property and an attribute of plain text. Input that is not a scene or a presentation table
-draws nothing and throws nothing; the element sends `metaspec-error` with the reason. A
-`min-label-px` that is no number of 0 or more, an empty or blank one too, is `metaspec-error`, and
-the default holds.
+`scene`, `presentation`, `selected` and `inactive` are each a property and an attribute (JSON
+text); `theme` is a property and an attribute of plain text. Input that is not a scene or a
+presentation table draws nothing and throws nothing; the element sends `metaspec-error` with the
+reason. A `min-label-px` that is no number of 0 or more, an empty or blank one too, is
+`metaspec-error`, and the default holds. An `inactive` that is no list of strings is
+`metaspec-error` and dims nothing; the scene is still drawn.
+
+An attribute is read only when its text changes, for every input: writing the same text again after
+a property write changes nothing, and the property's value stays drawn. To go back to the
+attribute's value, write the property, or remove the attribute and write it again. An input set
+before the element is defined, both as a property and as an attribute in the markup, is taken from
+the property.
 
 | Event | `detail` |
 |---|---|
@@ -65,7 +73,7 @@ the default holds.
 
 `await graph.updateComplete` settles once what was set is drawn in the shadow root. The same input
 draws the same bytes: the `outerHTML` of the drawing's `svg.sa-scene` depends only on `scene`,
-`presentation`, `selected` and what the reader expanded or switched, not on how many elements were
+`presentation`, `selected`, `inactive` and what the reader expanded or switched, not on how many elements were
 made or mounted before, nor on the element's width. Its ids come from the view id (`v-` and the
 view's key, as on metaspec's static page); two elements of one view carry the same ids, each in
 its own shadow root, so a page can compare a drawing with a stored one byte for byte.

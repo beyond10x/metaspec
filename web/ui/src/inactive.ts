@@ -1,6 +1,9 @@
 import type {Scene, SceneBox} from './types.js';
 
-/** The boxes, edges and badges of a scene drawn dimmed, by their index in the scene's lists. */
+/** What `inactiveParts` reads of a drawing: a scene, or the nested document of a part (`SceneNested`, D600). */
+export type Drawn = Pick<Scene, 'boxes' | 'edges' | 'badges'>;
+
+/** The boxes, edges and badges of a drawing dimmed, by their index in its lists. */
 export interface Inactive {
   boxes: Set<number>;
   edges: Set<number>;
@@ -20,12 +23,13 @@ function dim(b: SceneBox, off: ReadonlySet<string>): boolean {
 }
 
 /**
- * What a scene draws dimmed when the host names the parts `inactive` (D530 to D534): the boxes of
+ * What a drawing draws dimmed when the host names the parts `inactive` (D530 to D534): the boxes of
  * those parts, and each edge and hub badge with such a box at its `from` or `to`. The ids a
  * rolled-up edge or badge stands for (`links`) are not read. An id no box draws is ignored. Reads
- * the scene and the ids only; writes neither.
+ * the scene and the ids only; writes neither. A nested drawing is read on its own, with the same
+ * flat list of ids (D600): its edges follow its own boxes (D603).
  */
-export function inactiveParts(scene: Scene, inactive: readonly string[] | undefined): Inactive {
+export function inactiveParts(scene: Drawn, inactive: readonly string[] | undefined): Inactive {
   const out: Inactive = {boxes: new Set(), edges: new Set(), badges: new Set()};
   if (!inactive || inactive.length === 0) return out;
   const off = new Set(inactive);

@@ -13,9 +13,10 @@
 //! No word of a pack is written here: names come from the loaded pack, and the texts the copies
 //! add are invented `zz_` words.
 
-use super::super::common::{copy_dir, load_changed, load_pack, packs, repo, scratch};
+use super::super::common::{compiled, copy_dir, load_changed, load_pack, packs, repo, scratch};
 use metaspec_core::Pack;
 use metaspec_core::manifest::{DocumentClass, Expect, Shape};
+use metaspec_core::pack::{BaseArgs, load_extending, read_manifest};
 use metaspec_core::quality::catalogue;
 use metaspec_core::quality::registry::{self, Input};
 use metaspec_core::quality::report::{self, Outcome, Question};
@@ -860,4 +861,103 @@ fn metadata_links_of_documents_without_a_link_is_a_share_over_nothing() {
             "{name}"
         );
     }
+}
+
+// --- a pack that inherits its KPI catalogues ---
+
+/// The rows of the catalogues a manifest names at `kpis.path` (one path or a list), read in
+/// `dir`, as `(kind, name, described)`: a row's id as written, `#<n>` without one (D575).
+fn catalogue_rows(manifest: &Path, dir: &Path) -> Items {
+    let paths = match &read_yaml(manifest)["kpis"]["path"] {
+        Value::String(one) => vec![one.clone()],
+        Value::Array(many) => many
+            .iter()
+            .map(|p| p.as_str().unwrap().to_string())
+            .collect(),
+        other => panic!("{}: kpis.path is {other}", manifest.display()),
+    };
+    let rows: Vec<Value> = paths
+        .iter()
+        .flat_map(|p| {
+            read_yaml(&dir.join(p))["kpis"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+        })
+        .collect();
+    rows.iter()
+        .enumerate()
+        .map(|(i, row)| {
+            let id = match &row["id"] {
+                Value::String(s) if !s.trim().is_empty() => Some(s.clone()),
+                Value::Number(n) => Some(n.to_string()),
+                Value::Bool(b) => Some(b.to_string()),
+                _ => None,
+            };
+            let name = id.clone().unwrap_or_default();
+            let described =
+                meaningful(row.get("summary"), &name) && meaningful(row.get("how"), &name);
+            (
+                "kpi".to_string(),
+                id.unwrap_or_else(|| format!("#{i}")),
+                described,
+            )
+        })
+        .collect()
+}
+
+/// D628: a manifest that `extends` its base and leaves out `kpis` is measured on the base's
+/// catalogues, read in the base's directory (`kpis_root`), never on a catalogue in its own
+/// directory that the manifest does not name.
+#[test]
+fn metadata_kpis_of_a_pack_that_inherits_its_catalogues_reads_the_base_rows() {
+    let root = repo().join("fixtures/extends");
+    let mut base = None;
+    let mut extending = None;
+    for entry in std::fs::read_dir(root.join("manifests")).unwrap() {
+        let path = entry.unwrap().path();
+        let manifest = read_manifest(&path).unwrap();
+        let dir = root.join(&manifest.pack);
+        if manifest.extends.is_some() {
+            assert!(extending.replace((dir, path, manifest)).is_none());
+        } else {
+            assert!(base.replace((dir, path)).is_none());
+        }
+    }
+    let (base_dir, base_manifest) = base.expect("a base pack");
+    let (dir, manifest_file, manifest) = extending.expect("an extending pack");
+    assert!(
+        manifest.kpis.is_none(),
+        "the extending manifest inherits kpis"
+    );
+    let (report, pack) = load_extending(
+        &dir,
+        manifest,
+        BaseArgs {
+            manifest: Some(&base_manifest),
+            dir: Some(&base_dir),
+        },
+        &compiled,
+    );
+    let pack = pack.unwrap_or_else(|| panic!("{}: {:?}", manifest_file.display(), report.errors));
+    assert_eq!(pack.kpis_root(), base_dir.canonicalize().unwrap().as_path());
+
+    let want = catalogue_rows(&base_manifest, &base_dir);
+    assert!(!want.is_empty(), "the base catalogue has rows");
+    let (share, behind) = value(KPIS, &pack);
+    assert_eq!((share, behind.clone()), reading(&want));
+
+    // The catalogue in the extending pack's directory, which its manifest does not name.
+    let mut own = Vec::new();
+    yaml_files(&dir.join("kpis"), &mut own);
+    let decoys: BTreeSet<String> = own
+        .iter()
+        .flat_map(|f| read_yaml(f)["kpis"].as_array().cloned().unwrap_or_default())
+        .filter_map(|row| row["id"].as_str().map(str::to_string))
+        .collect();
+    assert!(!decoys.is_empty(), "the extending pack holds a catalogue");
+    assert!(
+        behind.iter().all(|(_, name)| !decoys.contains(name)),
+        "{behind:?} names a row of {decoys:?}"
+    );
 }

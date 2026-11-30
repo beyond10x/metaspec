@@ -67,6 +67,7 @@ fn finding(subject: &str, fields: &[(&str, &str)]) -> Finding {
         subject: subject.to_string(),
         message: String::from("too dim"),
         not_run: false,
+        outcome: None,
         fields: fields
             .iter()
             .map(|(k, v)| (k.to_string(), v.to_string()))

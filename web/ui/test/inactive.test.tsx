@@ -10,7 +10,7 @@ import {join, relative, resolve} from 'node:path';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import * as ui from '../src/index.js';
-import type {GraphSwitchData, MatrixHead, Scene, SceneBadge, SceneBox, SceneEdge, Selection} from '../src/index.js';
+import type {GraphSwitchData, MatrixHead, Scene, SceneBadge, SceneBox, SceneEdge, SceneNested, Selection} from '../src/index.js';
 
 afterEach(() => {
   cleanup();
@@ -475,5 +475,231 @@ describe('inactive parts are dimmed with their links (story:graph-inactive-parts
     expect(w.take()).toEqual([]);
     expect(dimmed(container, 'box')).toEqual(['A', 'X']);
     w.stop();
+  });
+});
+
+/** A room of a nested drawing at (x, y) with its boxes, edges and badges. */
+function room(x: number, y: number, boxes: SceneBox[], edges: SceneEdge[], badges?: SceneBadge[]): SceneNested {
+  return {x, y, w: 300, h: 160, digest: 'sha256:zz', document: 'inner.yaml', view: 'inner', layout: 'nested', boxes, edges, ...(badges ? {badges} : {})};
+}
+
+/**
+ * A, and P, which nests N1, N2, N3 and hub nhub (edges N1->N2, N2->N3, N1->N3, badge N2->nhub);
+ * N1 nests M1 and M2 (edge M1->M2). `extra` adds boxes to P's document.
+ */
+function nest(extra: SceneBox[] = []): Scene {
+  const inner = room(230, 80, [box('M1', 240, 90), box('M2', 340, 90)], [edge('M1->M2', 'M1', 'M2')]);
+  const mid = room(
+    210,
+    50,
+    [box('N1', 220, 60, {w: 200, h: 120, nested: inner}), box('N2', 430, 60), box('N3', 430, 140), box('nhub', 520, 60, {hub: true}), ...extra],
+    [edge('N1->N2', 'N1', 'N2'), edge('N2->N3', 'N2', 'N3'), edge('N1->N3', 'N1', 'N3')],
+    [badge('N2->nhub', 'N2', 'nhub', 440)],
+  );
+  return scene([box('A', 20, 0), box('P', 200, 40, {w: 420, h: 260, nested: mid})], [edge('A->P', 'A', 'P')]);
+}
+
+/** The expand button of part `id` at nesting depth `depth` (0: the top-level drawing). */
+function expander(container: Element, id: string, depth = 0): Element {
+  const all = [...container.querySelectorAll(`[role="button"].sa-scene__expand[data-id="${id}"]`)];
+  const b = all.find((e) => {
+    let n = 0;
+    for (let p = e.parentElement; p; p = p.parentElement) if (p.classList.contains('sa-scene__nested')) n += 1;
+    return n === depth;
+  });
+  if (!b) throw new Error(`no expand button of ${id} at depth ${depth}`);
+  return b;
+}
+
+/** The groups of `kind` drawn in `drawing` itself (null: the top-level drawing), not in a drawing nested in it. */
+function own(container: Element, drawing: Element | null, kind: 'box' | 'edge' | 'badge'): Element[] {
+  return [...container.querySelectorAll(`g.sa-scene__${kind}`)].filter((g) => g.closest('.sa-scene__nested') === drawing);
+}
+
+function dimmedIn(container: Element, drawing: Element | null, kind: 'box' | 'edge' | 'badge'): string[] {
+  return own(container, drawing, kind)
+    .filter((g) => g.classList.contains(`sa-scene__${kind}--inactive`))
+    .map((g) => g.getAttribute('data-id') ?? '');
+}
+
+function drawingOf(container: Element, id: string): Element {
+  const d = container.querySelector(`g.sa-scene__nested[data-nests="${id}"]`);
+  if (!d) throw new Error(`no nested drawing of ${id}`);
+  return d;
+}
+
+const lastLine = (g: Element) => g.querySelector(':scope > title')!.textContent!.split('\n').at(-1);
+
+/** Expands every part of the drawing, at every depth. */
+function expandAll(container: Element): void {
+  for (;;) {
+    const b = container.querySelector('[role="button"].sa-scene__expand[aria-expanded="false"]');
+    if (!b) return;
+    fireEvent.click(b);
+  }
+}
+
+describe('inactive dimming reaches nested drawings (story:inactive-nested)', () => {
+  it('inactive:nested-parts: an id of a nested document dims its box, its edges and its badge there, with data-inactive and the title line; nothing outside (D600, D603)', () => {
+    const {container} = render(<ui.GraphView data={nest()} inactive={['N2']} />);
+    expect(dimmedIn(container, null, 'box')).toEqual([]);
+    fireEvent.click(expander(container, 'P'));
+    const p = drawingOf(container, 'P');
+    expect(dimmedIn(container, p, 'box')).toEqual(['N2']);
+    expect(dimmedIn(container, p, 'edge')).toEqual(['N1->N2', 'N2->N3']);
+    expect(dimmedIn(container, p, 'badge')).toEqual(['N2->nhub']);
+    const dim = own(container, p, 'box')
+      .filter((g) => g.getAttribute('data-id') === 'N2')
+      .concat(own(container, p, 'edge').filter((g) => ['N1->N2', 'N2->N3'].includes(g.getAttribute('data-id')!)))
+      .concat(own(container, p, 'badge'));
+    expect(dim).toHaveLength(4);
+    for (const g of dim) {
+      expect(g.getAttribute('data-inactive'), g.getAttribute('data-id')!).toBe('true');
+      expect(lastLine(g), g.getAttribute('data-id')!).toBe('inactive');
+    }
+    for (const g of own(container, p, 'box').filter((g) => g.getAttribute('data-id') !== 'N2')) {
+      expect(g.hasAttribute('data-inactive')).toBe(false);
+      expect(g.querySelector(':scope > title')!.textContent).not.toContain('inactive');
+    }
+    expect(own(container, p, 'edge').find((g) => g.getAttribute('data-id') === 'N1->N3')!.getAttribute('class')).toBe('sa-scene__edge');
+    expect(dimmedIn(container, null, 'box')).toEqual([]);
+    expect(dimmedIn(container, null, 'edge')).toEqual([]);
+    expect(expander(container, 'P').classList.contains('sa-scene__expand--inactive')).toBe(false);
+    expect(ui.inactiveParts(nest().boxes[1].nested!, ['N2'])).toEqual({boxes: new Set([1]), edges: new Set([0, 1]), badges: new Set([0])});
+  });
+
+  it('inactive:nested-deep: an id two levels down dims only in the drawing that draws it (D600)', () => {
+    const {container} = render(<ui.GraphView data={nest()} inactive={['M2']} />);
+    fireEvent.click(expander(container, 'P'));
+    fireEvent.click(expander(container, 'N1', 1));
+    const n1 = drawingOf(container, 'N1');
+    expect(dimmedIn(container, n1, 'box')).toEqual(['M2']);
+    expect(dimmedIn(container, n1, 'edge')).toEqual(['M1->M2']);
+    expect(dimmedIn(container, drawingOf(container, 'P'), 'box')).toEqual([]);
+    expect(dimmedIn(container, drawingOf(container, 'P'), 'edge')).toEqual([]);
+    expect(dimmedIn(container, null, 'box')).toEqual([]);
+  });
+
+  it('inactive:nested-same-id: an id that names a part outside and one inside dims both (D600)', () => {
+    const {container} = render(<ui.GraphView data={nest([box('A', 430, 220)])} inactive={['A']} />);
+    fireEvent.click(expander(container, 'P'));
+    expect(dimmedIn(container, null, 'box')).toEqual(['A']);
+    expect(dimmedIn(container, null, 'edge')).toEqual(['A->P']);
+    expect(dimmedIn(container, drawingOf(container, 'P'), 'box')).toEqual(['A']);
+  });
+
+  it('inactive:nested-container: a dimmed part that nests a document dims its box, its edges and its button, not its open drawing (D601, D603)', () => {
+    const {container} = render(<ui.GraphView data={nest()} inactive={['P']} />);
+    fireEvent.click(expander(container, 'P'));
+    fireEvent.click(expander(container, 'N1', 1));
+    expect(dimmedIn(container, null, 'box')).toEqual(['P']);
+    expect(dimmedIn(container, null, 'edge')).toEqual(['A->P']);
+    expect(expander(container, 'P').classList.contains('sa-scene__expand--inactive')).toBe(true);
+    const p = drawingOf(container, 'P');
+    expect(p.getAttribute('class')).toBe('sa-scene__nested');
+    expect(p.querySelectorAll('[data-inactive], [class*="--inactive"]')).toHaveLength(0);
+    expect(p.closest('[data-inactive], [class*="--inactive"]')).toBeNull();
+  });
+
+  it('inactive:nested-expand: the button of a dimmed part carries the class, data-inactive and the title line, and still opens and closes by click, Enter and Space, in both modes (D602)', () => {
+    for (const mode of ['navigate', 'select'] as const) {
+      const data = nest();
+      const {container, rerender, unmount} = render(<ui.GraphView data={data} interaction={mode} inactive={['P', 'N1']} />);
+      const p = expander(container, 'P');
+      expect(p.getAttribute('class'), mode).toBe('sa-scene__expand sa-scene__expand--inactive');
+      expect(p.getAttribute('data-inactive')).toBe('true');
+      expect(p.querySelector(':scope > title')!.textContent).toBe('Show inner.yaml inside P\ninactive');
+      expect(p.getAttribute('tabindex')).toBe('0');
+      expect(p.hasAttribute('aria-disabled')).toBe(false);
+      fireEvent.click(p);
+      expect(p.getAttribute('aria-expanded')).toBe('true');
+      expect(lastLine(p)).toBe('inactive');
+      const n1 = expander(container, 'N1', 1);
+      expect(n1.classList.contains('sa-scene__expand--inactive'), mode).toBe(true);
+      expect(n1.getAttribute('data-inactive')).toBe('true');
+      fireEvent.keyDown(n1, {key: 'Enter'});
+      expect(n1.getAttribute('aria-expanded')).toBe('true');
+      expect(drawingOf(container, 'N1')).toBeDefined();
+      fireEvent.keyDown(n1, {key: ' '});
+      expect(n1.getAttribute('aria-expanded')).toBe('false');
+      act(() => rerender(<ui.GraphView data={data} interaction={mode} inactive={[]} />));
+      expect(p.getAttribute('class')).toBe('sa-scene__expand');
+      expect(p.hasAttribute('data-inactive')).toBe(false);
+      expect(p.querySelector(':scope > title')!.textContent).toBe('Hide inner.yaml inside P');
+      expect(expander(container, 'N1', 1).getAttribute('class')).toBe('sa-scene__expand');
+      fireEvent.keyDown(p, {key: ' '});
+      expect(p.getAttribute('aria-expanded')).toBe('false');
+      unmount();
+    }
+  });
+
+  it('inactive:nested-css: the expand button is in the dim rule and its focus-visible rule, and its sign keeps 4.5:1 on its square dimmed over every fill, the band and the page (D602)', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({selector: m[1].trim(), body: m[2]}));
+    const has = (sel: string) => (r: {selector: string}) => r.selector.split(',').some((s) => s.trim() === sel);
+    const dimRule = rules.find(has('.sa-scene__box--inactive'))!;
+    expect(dimRule.selector.split(',').map((s) => s.trim())).toContain('.sa-scene__expand--inactive');
+    const focus = rules.find(has('.sa-scene__expand--inactive:focus-visible'));
+    expect(focus !== undefined && /opacity:\s*1\b/.test(focus.body)).toBe(true);
+    const a = Number(/var\(--sa-inactive-opacity,\s*([0-9.]+)\)/.exec(dimRule.body)![1]);
+    const palette = readFileSync(resolve(process.cwd(), '../../fixtures/expected/site/palette.css'), 'utf8');
+    const vars = (body: string) => Object.fromEntries([...body.matchAll(/--sa-([a-z-]+):(#[0-9a-f]{6})/g)].map((m) => [m[1], hex(m[2])]));
+    const fails: string[] = [];
+    let least = Infinity;
+    for (const [theme, page, dark] of [
+      ['light', vars(/:root\{([^}]*)\}/.exec(palette)![1]), false],
+      ['dark', vars(/html\[data-theme='dark'\]\{([^}]*)\}/.exec(palette)![1]), true],
+    ] as const) {
+      const fills = [...palette.matchAll(/^(html\[data-theme='dark'\] )?\.sa-c-([a-z0-9]+)\{--sa-fill:(#[0-9a-f]{6})/gm)]
+        .filter((m) => Boolean(m[1]) === dark)
+        .map((m) => [m[2], over(hex(m[3]), page.bg, a)] as const);
+      expect(fills.length, theme).toBeGreaterThan(5);
+      // The button lies on its part's box, dimmed with it, on the room of the open drawing, or on the page.
+      for (const [name, under] of [...fills, ['band', page.band] as const, ['page', page.bg] as const]) {
+        const r = ratio(over(page.fg, under, a), over(page.bg, under, a));
+        least = Math.min(least, r);
+        if (r < 4.5) fails.push(`${theme} ${name}: sign ${r.toFixed(2)}:1 at opacity ${a}`);
+      }
+    }
+    expect(fails).toEqual([]);
+    expect(least).toBeGreaterThan(4.5);
+  });
+
+  it('inactive:nested-no-layout: every committed nest scene, expanded at every depth, draws the same bytes with inactive absent, empty or unknown, and with every id inactive keeps its geometry (D600, D606)', () => {
+    const dir = resolve(process.cwd(), '../../fixtures/expected/nests');
+    let reached = 0;
+    for (const file of files(dir).sort()) {
+      const s = JSON.parse(readFileSync(file, 'utf8')) as Scene;
+      if (!s.boxes.some((b) => b.nested)) continue;
+      const ids: string[] = [];
+      const collect = (boxes: SceneBox[]) => {
+        for (const b of boxes) {
+          ids.push(b.id, ...(b.members ?? b.collapsed?.members ?? []));
+          if (b.nested) collect(b.nested.boxes);
+        }
+      };
+      collect(s.boxes);
+      for (const mode of ['navigate', 'select'] as const) {
+        const drawn = (inactive?: readonly string[]) => {
+          const {container, unmount} = render(<ui.GraphView data={s} interaction={mode} inactive={inactive} />);
+          expandAll(container);
+          const html = container.innerHTML;
+          unmount();
+          return html;
+        };
+        const plain = drawn();
+        expect(plain, file).toContain('sa-scene__nested');
+        expect(plain, file).not.toContain('inactive');
+        expect(drawn([]), file).toBe(plain);
+        expect(drawn(['no such part']), file).toBe(plain);
+        const all = drawn(ids);
+        const coords = (html: string) => html.match(/ (x|y|width|height|d|viewBox)="[^"]*"/g) ?? [];
+        expect(coords(all), file).toEqual(coords(plain));
+        expect(all, file).toContain('sa-scene__expand--inactive');
+        expect(all, file).toMatch(/class="sa-scene__nested"[^]*sa-scene__box--inactive/);
+      }
+      reached += 1;
+    }
+    expect(reached).toBeGreaterThanOrEqual(2);
   });
 });

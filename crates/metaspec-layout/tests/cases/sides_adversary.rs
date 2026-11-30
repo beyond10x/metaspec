@@ -57,6 +57,7 @@ fn finding(subject: &str) -> Finding {
         subject: subject.to_string(),
         message: String::from("too dim"),
         not_run: false,
+        outcome: None,
         fields: BTreeMap::new(),
     }
 }

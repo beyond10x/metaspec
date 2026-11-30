@@ -112,9 +112,17 @@ pub fn view_prefix(id: &str) -> String {
 pub fn svg(scene: &Scene, prefix: &str) -> String {
     let mut out = String::new();
     let (w, h) = (px(scene.width), px(scene.height));
+    // An svg that draws a link (a box with a focus page, a collapsed region's box, a finding
+    // mark) is a group: an element of role img holds no interactive element (D594).
+    let links = !scene.marks.is_empty()
+        || scene
+            .boxes
+            .iter()
+            .any(|b| b.focus.is_some() || b.collapsed.is_some());
+    let role = if links { "group" } else { "img" };
     let _ = write!(
         out,
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"scene\" viewBox=\"0 0 {w} {h}\" width=\"{w}\" height=\"{h}\" role=\"img\" aria-labelledby=\"{p}-t {p}-d\">",
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"scene\" viewBox=\"0 0 {w} {h}\" width=\"{w}\" height=\"{h}\" role=\"{role}\" aria-labelledby=\"{p}-t {p}-d\">",
         p = esc(prefix)
     );
     let badges = if scene.badges.is_empty() {
@@ -384,7 +392,7 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
             "<a href=\"#finding-{n}\"><g class=\"{class}\"><title>finding {n}: {} on {}{}</title><rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"16\" rx=\"8\"/><text x=\"{}\" y=\"{}\" text-anchor=\"middle\">{}</text></g></a>",
             esc(&m.rule),
             esc(&m.subject),
-            if m.gate { "" } else { " (not gated)" },
+            mark_note(m.gate, m.outcome),
             px(m.x - m.w / 2.0),
             px(m.y - 8.0),
             px(m.w),
@@ -396,6 +404,17 @@ pub fn svg(scene: &Scene, prefix: &str) -> String {
     }
     out.push_str("</g></svg>");
     out
+}
+
+/// What the title of a finding's mark says after its subject: nothing for a gated finding, else
+/// its outcome (D639), else "(not gated)".
+pub fn mark_note(gate: bool, outcome: Option<metaspec_core::tool::Outcome>) -> &'static str {
+    match (gate, outcome) {
+        (true, _) => "",
+        (false, Some(metaspec_core::tool::Outcome::Unknown)) => " (unknown)",
+        (false, Some(metaspec_core::tool::Outcome::Excepted)) => " (excepted)",
+        (false, None) => " (not gated)",
+    }
 }
 
 /// The stroke width of a direct edge of `weight` links (D363): 1.4 px for one, wider by 0.8 px
