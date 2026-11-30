@@ -20,6 +20,8 @@ mod diff;
 mod diff_adversary;
 mod document_links;
 mod exclude_edges;
+mod finding_outcome;
+mod finding_outcome_adversary;
 mod fixtures;
 mod formats;
 mod formats_adversary;

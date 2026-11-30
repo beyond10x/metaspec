@@ -674,6 +674,7 @@ fn unread(rule: &str, message: String) -> Finding {
         message,
         not_run: false,
         fields: BTreeMap::new(),
+        outcome: None,
     }
 }
 
@@ -690,10 +691,10 @@ fn first_segment(pointer: &str) -> Option<String> {
 }
 
 /// The top-level members of a result, in its order, that no pointer of the adapter reads (the
-/// first segment of `valid`, `error`, `counts`, `kpis`, each `findings[].at` and `not_run.at`)
-/// and that `ignore` does not list. None when the result is no mapping, when a pointer reads the
-/// whole result, and when the answer was read through an entry of `classes`
-/// ([`CheckAdapter::classed`]): such an answer is about another document.
+/// first segment of `valid`, `error`, `counts`, `kpis`, each `findings[].at`, `not_run.at` and
+/// `not_run.outcome.at`) and that `ignore` does not list. None when the result is no mapping,
+/// when a pointer reads the whole result, and when the answer was read through an entry of
+/// `classes` ([`CheckAdapter::classed`]): such an answer is about another document.
 pub fn unread_members(adapter: &CheckAdapter, result: &Value) -> Vec<String> {
     if adapter.classed {
         return Vec::new();
@@ -709,7 +710,15 @@ pub fn unread_members(adapter: &CheckAdapter, result: &Value) -> Vec<String> {
         .chain(adapter.counts.as_deref())
         .chain(adapter.kpis.as_deref())
         .chain(adapter.findings.iter().map(|l| l.at.as_str()))
-        .chain(adapter.not_run.iter().map(|n| n.at.as_str()));
+        .chain(adapter.not_run.iter().map(|n| n.at.as_str()))
+        // The outcome of the rules not run is read in the result (D612); a finding list's is
+        // read in its entry, below the list's own member.
+        .chain(
+            adapter
+                .not_run
+                .iter()
+                .filter_map(|n| n.outcome.as_ref()?.at()),
+        );
     let mut read = Vec::new();
     for pointer in pointers {
         match first_segment(pointer) {
@@ -735,6 +744,7 @@ fn not_run_findings(not_run: &NotRun, result: &Value) -> Result<Vec<Finding>, St
         Some(_) => return Err(format!("the answer has no list of rules not run at {at:?}")),
     };
     let message = not_run.message.as_deref().unwrap_or(NOT_RUN_MESSAGE);
+    let outcome = not_run.outcome.as_ref().and_then(|map| map.of(result));
     entries
         .iter()
         .enumerate()
@@ -746,6 +756,7 @@ fn not_run_findings(not_run: &NotRun, result: &Value) -> Result<Vec<Finding>, St
                 message: message.to_string(),
                 not_run: true,
                 fields: BTreeMap::new(),
+                outcome,
             }),
             _ => Err(format!(
                 "entry {n} of the list of rules not run at {at:?} is no rule id"
@@ -779,6 +790,14 @@ fn finding(list: &FindingList, entry: &Value, graph: Option<&Graph>) -> Result<F
             Some((name.clone(), text))
         })
         .collect();
+    let outcome = list.outcome.as_ref().and_then(|map| map.of(entry));
+    // An outcome is no break: a finding with one never gates (D611).
+    if let (Some(outcome), true) = (outcome, gate) {
+        return Err(format!(
+            "the finding is gated and its outcome is {}",
+            outcome.word()
+        ));
+    }
     Ok(Finding {
         rule,
         gate,
@@ -786,6 +805,7 @@ fn finding(list: &FindingList, entry: &Value, graph: Option<&Graph>) -> Result<F
         message,
         not_run: false,
         fields,
+        outcome,
     })
 }
 

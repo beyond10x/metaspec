@@ -490,7 +490,11 @@ fn findings(h: &mut String, p: &DocumentPage) {
                 "<tr id=\"finding-{n}\"><td><span class=\"badge{}\">!{n}</span></td><td><code>{}</code></td><td>{}</td><td><code>{}</code></td><td>{}</td><td>{drawn}</td></tr>",
                 if f.gate { "" } else { " note" },
                 esc(&f.rule),
-                if f.gate { "gate" } else { "not gated" },
+                match (f.gate, f.outcome) {
+                    (true, _) => "gate",
+                    (false, Some(outcome)) => outcome.word(),
+                    (false, None) => "not gated",
+                },
                 esc(&f.subject),
                 esc(&f.message),
                 n = f.n

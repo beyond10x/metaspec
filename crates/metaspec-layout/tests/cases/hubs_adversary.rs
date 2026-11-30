@@ -54,6 +54,7 @@ fn findings_on(link: &str, n: usize) -> Vec<Finding> {
             subject: format!("link:{link}"),
             message: String::from("m"),
             not_run: false,
+            outcome: None,
             fields: BTreeMap::new(),
         })
         .collect()

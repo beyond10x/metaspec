@@ -69,3 +69,9 @@ export function fit(s: string, room: number, size: number, bold: boolean): strin
 export function markWidth(n: number): number {
   return width(`!${n}`, 10, true) + 10;
 }
+
+/** What the title of a finding's mark says after its subject: nothing when gated, else its outcome (D639), else "(not gated)". */
+export function markNote(gate: boolean, outcome?: 'unknown' | 'excepted'): string {
+  if (gate) return '';
+  return outcome ? ` (${outcome})` : ' (not gated)';
+}

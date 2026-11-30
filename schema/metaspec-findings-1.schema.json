@@ -28,8 +28,14 @@
             "description": "The named texts the finding list's `fields` read from the tool's entry, each by its name: a text, or a number or boolean written out. A pointer the entry lacks leaves its field out. Left out: none.",
             "type": "object",
             "additionalProperties": { "type": "string" }
+          },
+          "outcome": {
+            "description": "An outcome beyond a break, as the check adapter's `outcome` reads it: unknown, the tool could not decide the rule on the document; excepted, the tool accepts the break. A finding with an outcome never gates and breaks no rule. Left out: an ordinary finding. A metaspec older than this key refuses a result that carries it.",
+            "enum": ["unknown", "excepted"]
           }
-        }
+        },
+        "if": { "required": ["outcome"] },
+        "then": { "properties": { "gate": { "const": false } } }
       }
     },
     "counts": {

@@ -179,8 +179,19 @@ entities:
           The named texts the finding list's fields read from the tool's entry (D219), each a
           text, or a number or boolean written out; empty when the list maps none. A class's
           sequences.findings binds a finding to a sequence by them.
+      - name: not_run
+        type: Boolean
+        summary: >-
+          The tool did not run the rule on the document (the check adapter's not_run): no break
+          of it, never gated.
+      - name: outcome
+        type: Optional<metaspec.packs.Outcome>
+        summary: >-
+          An outcome beyond a break (D610): unknown or excepted, no break of the rule, never
+          gated; absent, an ordinary finding.
     invariants:
       - n >= 1
+      - {any: [gate == false, not defined(outcome)]}
     relations:
       - name: rule
         kind: references
@@ -220,6 +231,9 @@ errors:
     summary: A finding's number is its position in the tool's answer, from 1; nothing was recorded.
     fields:
       - {name: n, type: Integer}
+  - name: metaspec.checks.GatedOutcome
+    summary: A finding with an outcome never gates (D610); nothing was recorded.
+    fields: []
   - name: metaspec.checks.NoSuchCheck
     summary: No check result has this id.
     fields:
@@ -380,12 +394,17 @@ commands:
       - {name: subject, type: metaspec.checks.Subject}
       - {name: message, type: String}
       - {name: fields, type: "Map<String, String>"}
+      - {name: not_run, type: Boolean}
+      - {name: outcome, type: Optional<metaspec.packs.Outcome>}
     outcomes:
       - name: bad-number
         when: n < 1
         error: metaspec.checks.BadFindingNumber
         payload:
           metaspec.checks.BadFindingNumber: {n: input.n}
+      - name: gated-outcome
+        when: {all: [gate == true, defined(outcome)]}
+        error: metaspec.checks.GatedOutcome
       - name: no-check
         when_related: {via: input.check_result_id, exists: false}
         error: metaspec.checks.NoSuchCheck
@@ -416,6 +435,8 @@ commands:
           subject: input.subject
           message: input.message
           fields: input.fields
+          not_run: input.not_run
+          outcome: input.outcome
         emits: [metaspec.checks.FindingRecorded]
         payload:
           metaspec.checks.FindingRecorded:
@@ -553,6 +574,8 @@ views:
       - {name: subject, type: metaspec.checks.Subject}
       - {name: message, type: String}
       - {name: fields, type: "Map<String, String>"}
+      - {name: not_run, type: Boolean}
+      - {name: outcome, type: Optional<metaspec.packs.Outcome>}
       - {name: state, type: metaspec.checks.Finding.State}
 
   - name: metaspec.checks.RuleCounts

@@ -10,6 +10,7 @@ mod contract_blocks;
 mod contract_blocks_adversary;
 mod diff;
 mod diff_adversary;
+mod finding_outcome;
 mod groups;
 mod groups_adversary;
 mod hubs;

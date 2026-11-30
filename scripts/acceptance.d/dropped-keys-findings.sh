@@ -8,7 +8,7 @@
 # class's `ignore` and holds no marked place (`{value, vary}`) is a finding `unread_key` that does
 # not gate, its message starting with the key's pointer. A top-level member of the check's answer
 # outside the first segment of the adapter's pointers (valid, error, counts, kpis, findings[].at,
-# not_run.at) and outside the adapter's `ignore` is a finding `unread_member`, its message
+# not_run.at, not_run.outcome.at) and outside the adapter's `ignore` is a finding `unread_member`, its message
 # starting with the member's pointer. The key of the sequences is cloudspec's word for its
 # journeys, `journeys` (format cloudspec-architecture/2), not read from the manifest under test
 # (D245): a manifest whose sequences read another key turns unread:keys and unread:sequences
@@ -74,7 +74,7 @@ done < "$work/cloud-architectures"
 sort -o "$dk_out/keys-own.txt" "$dk_out/keys-own.txt"
 
 # --- wants: the members of cloudspec's answers outside the declared pointers and ignore ---
-yq -o=json -I=0 '.tool.verbs.check | [.valid.at, .error, .counts, .kpis, (.findings // [] | .[].at), .not_run.at] | map(select(. != null))' \
+yq -o=json -I=0 '.tool.verbs.check | [.valid.at, .error, .counts, .kpis, (.findings // [] | .[].at), .not_run.at, .not_run.outcome.at] | map(select(. != null))' \
   "$dk_manifest" > "$dk_out/pointers.json"
 yq -o=json -I=0 '.tool.verbs.check.ignore // []' "$dk_manifest" > "$dk_out/members-ignore.json"
 (cd "$cloud" && { target/debug/cloudspec check --json --batch --binding-beside $(cat "$work/cloud-architectures") 2> /dev/null || true; }) \
